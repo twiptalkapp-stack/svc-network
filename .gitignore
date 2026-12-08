@@ -1,0 +1,116 @@
+Dependencies
+
+node_modules/
+vendor/
+
+Build outputs
+
+target/
+dist/
+build/
+out/
+coverage/
+.expo/
+.expo-shared/
+
+Environment variables and secrets
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+secrets/
+credentials/
+private-keys/
+keyring/
+keyrings/
+
+Validator and blockchain data
+
+data/
+chain-data/
+validator-data/
+cometbft/
+.tendermint/
+*.db
+*.sqlite
+*.sqlite3
+*.wal
+*.wasm
+
+Genesis and local network files
+
+local-genesis.json
+local-validators.json
+validator-priv-validator-state.json
+priv_validator_key.json
+node_key.json
+config/local/
+networks/local/
+
+Logs and temporary files
+
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+.DS_Store
+Thumbs.db
+
+Testing and reports
+
+.nyc_output/
+test-results/
+playwright-report/
+artifacts/
+
+IDE and editor files
+
+.idea/
+.vscode/
+*.iml
+*.sublime-workspace
+
+Operating system files
+
+Desktop.ini
+
+Python
+
+pycache/
+*.py[cod]
+.venv/
+venv/
+
+Rust
+
+**/target/
+
+Local package archives
+
+*.zip
+*.tar
+*.tar.gz
+*.deb
+*.rpm
+*.apk
+*.aab
+
+Local backups
+
+backups/
+*.backup
+*.snapshot
+
+Signing and release credentials
+
+signing/
+release-secrets/
