@@ -1,0 +1,38 @@
+# Example Prometheus rules for the SVC textfile metrics written by
+# scripts/ops/svc-monitor.py. Thresholds are operator choices, not chain
+# parameters. Load with `promtool check rules` before deployment.
+groups:
+  - name: svc-private-testnet
+    rules:
+      - alert: SvcNodeUnreachable
+        expr: svc_node_reachable == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SVC node {{ $labels.node }} is unreachable"
+          description: "The monitor cannot query the node RPC for one minute."
+      - alert: SvcNodeCatchingUp
+        expr: svc_node_catching_up == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SVC node {{ $labels.node }} is catching up"
+          description: "The node has reported catching_up=true for five minutes."
+      - alert: SvcClusterHeightSpread
+        expr: svc_cluster_height_spread > 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SVC cluster height spread is {{ $value }} blocks"
+          description: "Reachable nodes differ by more than the operator threshold."
+      - alert: SvcMonitorCriticalAlert
+        expr: svc_monitor_alert_active{severity="critical"} > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SVC monitor reports {{ $value }} critical alert(s)"
+          description: "Inspect the monitor JSON evidence and follow the incident runbook."

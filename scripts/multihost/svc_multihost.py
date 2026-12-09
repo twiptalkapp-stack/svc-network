@@ -982,19 +982,51 @@ def load_inventory(path: str) -> dict:
     for key in ("network", "hosts"):
         if key not in inv:
             raise HarnessError(f"inventory missing {key!r}")
-    if not inv["network"].get("chain_id"):
+    net = inv["network"]
+    if not net.get("chain_id"):
         raise HarnessError("inventory network.chain_id is required")
-    if not inv["network"]["chain_id"].startswith("svc-local-"):
-        raise HarnessError("chain_id must start with svc-local- (this build is private/devnet only)")
-    if len(inv["hosts"]) < 1:
+    for key in ("chain_id", "network_id"):
+        value = net.get(key, net["chain_id"] if key == "network_id" else "")
+        if not str(value).startswith("svc-local-"):
+            raise HarnessError(f"network.{key} must start with svc-local- (private/devnet only)")
+    hosts = inv["hosts"]
+    if len(hosts) < 1:
         raise HarnessError("inventory needs at least one host")
+    for field in ("name", "ssh", "home"):
+        values = [str(h.get(field, "")).strip() for h in hosts]
+        if any(not v for v in values):
+            raise HarnessError(f"every host needs a non-empty {field}")
+    for field in ("name", "ssh"):
+        values = [str(h[field]).strip() for h in hosts]
+        if len(set(values)) != len(values):
+            raise HarnessError(f"duplicate host {field}")
+    for h in hosts:
+        if not all(c.isalnum() or c in "-_." for c in str(h["name"])):
+            raise HarnessError(f"unsafe host name {h['name']!r}")
+    alloc = inv.get("allocations")
+    if alloc is not None:
+        if not isinstance(alloc, dict) or not alloc:
+            raise HarnessError("allocations must be a non-empty object")
+        for name, addr in alloc.items():
+            if not isinstance(addr, str) or not addr.strip():
+                raise HarnessError(f"allocation {name!r} needs a public address")
+    def find_secret(obj, path=""):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if any(word in k.lower() for word in ("priv_key", "private_key", "secret", "passphrase", "mnemonic", "secret_seed")):
+                    raise HarnessError(f"inventory contains secret-like field {path}{k}")
+                find_secret(v, f"{path}{k}.")
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                find_secret(v, f"{path}{i}.")
+    find_secret(inv)
     return inv
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="SSH orchestration harness for a disposable SVC private testnet")
     ap.add_argument("--inventory", required=True, help="inventory JSON (see inventory.example.json)")
-    ap.add_argument("--workdir", required=True, help="coordinator working directory")
+    ap.add_argument("--workdir", default="", help="coordinator working directory")
     ap.add_argument("--evidence", default="", help="evidence JSON output (default WORKDIR/evidence/multihost.json)")
     ap.add_argument("--transport", choices=["ssh", "local"], default="ssh",
                     help="ssh for real hosts; local only rehearses orchestration on one machine")
@@ -1018,8 +1050,23 @@ def main() -> int:
     ap.add_argument("--keep", action="store_true", help="leave nodes running for inspection")
     ap.add_argument("--preflight-only", action="store_true",
                     help="run H1 and exit; no key is generated, no binary is uploaded")
+    ap.add_argument("--validate-inventory", action="store_true",
+                    help="validate the inventory offline and exit; no SSH connection")
     args = ap.parse_args()
 
+    if args.validate_inventory:
+        try:
+            inv = load_inventory(args.inventory)
+        except (HarnessError, OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps({"ok": True, "hosts": len(inv["hosts"]),
+                          "chain_id": inv["network"]["chain_id"],
+                          "secret_fields": 0}, sort_keys=True))
+        return 0
+    if not args.workdir:
+        print("error: --workdir is required", file=sys.stderr)
+        return 2
     if args.transport == "ssh" and not args.ssh_key:
         print("error: --transport ssh requires --ssh-key", file=sys.stderr)
         return 2

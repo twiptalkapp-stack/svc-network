@@ -145,6 +145,17 @@ class MonitorTests(unittest.TestCase):
         self.assertIn('svc_node_height{node="n1"} 100', text)
         self.assertIn("svc_cluster_height_spread 90", text)
 
+    def test_prometheus_rules_reference_emitted_metrics(self):
+        import re
+        rules = (HERE / "prometheus-svc-rules.yml").read_text()
+        n1 = svc_monitor.Node(name="n1", url=self.server.url)
+        n2 = svc_monitor.Node(name="n2", url=self.server.url)
+        svc_monitor.sample(n1, timeout=5)
+        svc_monitor.sample(n2, timeout=5)
+        text = svc_monitor.metrics_text([n1, n2], [], "svc-local-test-1")
+        for metric in set(re.findall(r"\b(svc_[a-z_]+)", rules)):
+            self.assertIn(metric, text, metric)
+
     def test_cli_healthy_exit_zero(self):
         proc = subprocess.run(
             [sys.executable, str(MONITOR), "--node", f"n1={self.server.url}",

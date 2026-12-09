@@ -1,0 +1,2 @@
+ok: svc-laptop-0.1.0-linux-amd64.tar.gz sha256=cd782a1b201f146a26d1ab98d99d5b35ac90571a988252817f6526e3f83521dd manifest=ok binaries_run=svc-node,cometbft
+ok: svc-laptop-0.1.0-windows-amd64.zip sha256=ac51b3cf3805e621be237de040484e03e66667c2a861ce6c56d82c6a0782a283 manifest=ok binaries_run=none

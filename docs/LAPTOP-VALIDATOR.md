@@ -37,6 +37,9 @@ and no validator key. Keys are generated only when the operator runs `init` or
 Linux:
 
 ```bash
+# Verify the archive before extracting it.
+sha256sum -c SHA256SUMS
+scripts/verify-package.sh svc-laptop-0.1.0-linux-amd64.tar.gz  # from the repository checkout
 tar -xzf svc-laptop-0.1.0-linux-amd64.tar.gz
 cd svc-laptop-0.1.0-linux-amd64
 sha256sum -c MANIFEST.sha256
@@ -47,10 +50,15 @@ svc-wallet version
 cometbft version
 ```
 
-Windows (cross-compiled, not validated):
+Windows (CI runtime-tested; physical laptop rehearsal still pending):
 
 ```powershell
-Expand-Archive svc-laptop-0.1.0-windows-amd64.zip -DestinationPath .
+# Verify the zip against SHA256SUMS before extracting.
+$zip = "svc-laptop-0.1.0-windows-amd64.zip"
+$expected = ((Get-Content .\SHA256SUMS) -split '  ')[0]
+$actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+if ($expected -ne $actual) { throw "zip sha256 mismatch" }
+Expand-Archive $zip -DestinationPath .
 cd svc-laptop-0.1.0-windows-amd64
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 $env:Path = "$env:LOCALAPPDATA\SVC\bin;$env:Path"
