@@ -976,7 +976,7 @@ class Orchestrator:
         return self.evidence()
 
 
-def load_inventory(path: str) -> dict:
+def load_inventory(path: str, allow_duplicate_ssh: bool = False) -> dict:
     with open(path) as f:
         inv = json.load(f)
     for key in ("network", "hosts"):
@@ -996,10 +996,12 @@ def load_inventory(path: str) -> dict:
         values = [str(h.get(field, "")).strip() for h in hosts]
         if any(not v for v in values):
             raise HarnessError(f"every host needs a non-empty {field}")
-    for field in ("name", "ssh"):
-        values = [str(h[field]).strip() for h in hosts]
-        if len(set(values)) != len(values):
-            raise HarnessError(f"duplicate host {field}")
+    names = [str(h["name"]).strip() for h in hosts]
+    if len(set(names)) != len(names):
+        raise HarnessError("duplicate host name")
+    ssh_targets = [str(h["ssh"]).strip() for h in hosts]
+    if not allow_duplicate_ssh and len(set(ssh_targets)) != len(ssh_targets):
+        raise HarnessError("duplicate host ssh target; pass --allow-duplicate-ssh only for a single-host orchestration smoke")
     for h in hosts:
         if not all(c.isalnum() or c in "-_." for c in str(h["name"])):
             raise HarnessError(f"unsafe host name {h['name']!r}")
@@ -1052,11 +1054,13 @@ def main() -> int:
                     help="run H1 and exit; no key is generated, no binary is uploaded")
     ap.add_argument("--validate-inventory", action="store_true",
                     help="validate the inventory offline and exit; no SSH connection")
+    ap.add_argument("--allow-duplicate-ssh", action="store_true",
+                    help="test-only: allow several nodes behind one SSH target (single-host orchestration smoke)")
     args = ap.parse_args()
 
     if args.validate_inventory:
         try:
-            inv = load_inventory(args.inventory)
+            inv = load_inventory(args.inventory, allow_duplicate_ssh=args.allow_duplicate_ssh)
         except (HarnessError, OSError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -1078,7 +1082,7 @@ def main() -> int:
         return 2
 
     try:
-        inv = load_inventory(args.inventory)
+        inv = load_inventory(args.inventory, allow_duplicate_ssh=args.allow_duplicate_ssh)
         orch = Orchestrator(args, inv)
         ev = orch.run()
     except HarnessError as exc:

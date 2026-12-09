@@ -141,6 +141,7 @@ python3 "$HARNESS" \
   --ssh-key "$SSH_DIR/client_key" \
   --known-hosts "$SSH_DIR/known_hosts" \
   --upload-binaries "$BIN_DIR" \
+  --allow-duplicate-ssh \
   --preflight-only
 python3 - "$PRE_EVIDENCE" "$INVENTORY" <<'PY'
 import json, os, sys
@@ -182,6 +183,7 @@ python3 "$HARNESS" \
   --ssh-key "$SSH_DIR/client_key" \
   --known-hosts "$SSH_DIR/known_hosts" \
   --upload-binaries "$BIN_DIR" \
+  --allow-duplicate-ssh \
   --create-allocations \
   --restart-check \
   --min-height 5 \
