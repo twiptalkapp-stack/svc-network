@@ -44,6 +44,7 @@ Both record `scope: local-single-host` and `multi_host: false`.
 | Purpose | Command |
 |---|---|
 | Fast regression | `--minutes 3 --restart-every 45 --partition-every 70` |
+| 30-minute engineering | `--minutes 30 --sample-interval 10 --restart-every 180 --partition-every 300` |
 | Sustained engineering | `--minutes 60 --sample-interval 10 --restart-every 300 --partition-every 600` |
 | Long stability | `--minutes 360 --sample-interval 30 --restart-every 900 --partition-every 1800` |
 
@@ -52,8 +53,10 @@ multi-host rehearsal (`docs/MULTI-HOST-HARNESS.md`) or an independent audit.
 
 ## Current evidence
 
-See `docs/evidence/2026-12-09-soak/` for the latest summary, sample stream and
-checksums.
+See `docs/evidence/2026-12-09-soak/` for the 10-minute run and
+`docs/evidence/2026-12-09-soak-30min/` for the 30-minute run (174 samples,
+maximum height 2142, 9 restarts, 5 partitions, one app hash). Both are
+local-single-host with `multi_host: false`.
 
 ## Honest limits
 

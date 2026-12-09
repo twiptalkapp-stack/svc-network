@@ -1,0 +1,46 @@
+name: ops-alerts
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - readiness/**
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ops-alerts-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.26.12"
+  COMETBFT_VERSION: "v0.38.27"
+
+jobs:
+  multinode-alerts:
+    name: Multi-node alert and recovery exercise
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run local five-node alert exercise
+        run: |
+          python3 scripts/ops/exercise_multinode_alerts.py \
+            --json-out "$RUNNER_TEMP/alert-evidence.json"
+      - name: Upload alert evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-multinode-alert-evidence
+          path: ${{ runner.temp }}/alert-evidence.json
+          if-no-files-found: error
+          retention-days: 30

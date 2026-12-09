@@ -1,0 +1,92 @@
+{
+  "harness": "svc-multinode-alert-exercise",
+  "generated_at": "2026-12-09T10:10:05Z",
+  "duration_seconds": 13.0,
+  "workdir": "/tmp/svc-alert-run",
+  "chain_id": "svc-local-devnet-1",
+  "criteria": [
+    {
+      "id": "A1_healthy_cluster",
+      "description": "All five nodes report ok",
+      "passed": true,
+      "details": {
+        "status": "ok",
+        "nodes": 5
+      }
+    },
+    {
+      "id": "A2_stopped_validator_alert",
+      "description": "Stopped validator raises a critical reachability alert",
+      "passed": true,
+      "details": {
+        "node": "v3"
+      }
+    },
+    {
+      "id": "A3_alert_command",
+      "description": "Alert command receives the alert payload",
+      "passed": true,
+      "details": {
+        "node": "v3",
+        "alerts": [
+          {
+            "message": "RPC unreachable: <urlopen error [Errno 111] Connection refused>",
+            "node": "v3",
+            "rule": "reachable",
+            "severity": "critical"
+          }
+        ],
+        "alert_command_delivered": true
+      }
+    },
+    {
+      "id": "A4_restart_recovery",
+      "description": "Restarted validator catches up and clears the alert",
+      "passed": true,
+      "details": {
+        "node": "v3",
+        "height": 1
+      }
+    },
+    {
+      "id": "A5_clear_after_recovery",
+      "description": "Monitor returns ok after recovery",
+      "passed": true,
+      "details": {
+        "status": "ok"
+      }
+    },
+    {
+      "id": "A6_height_spread",
+      "description": "Isolated validator raises a height-spread alert and rejoins",
+      "passed": true,
+      "details": {
+        "spread": "height spread 5 > 1 (min 2, max 7)",
+        "rejoined": true
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "validator_stopped",
+      "node": "v3",
+      "ts_utc": "2026-12-09T10:09:57Z"
+    },
+    {
+      "event": "validator_restarted",
+      "node": "v3",
+      "height": 1,
+      "ts_utc": "2026-12-09T10:09:58Z"
+    },
+    {
+      "event": "app_stall_restored",
+      "node": "v3",
+      "spread": "height spread 5 > 1 (min 2, max 7)",
+      "ts_utc": "2026-12-09T10:10:04Z"
+    }
+  ],
+  "passed": true,
+  "scope": "local-single-host",
+  "multi_host": false,
+  "tokens_have_no_value": true
+}

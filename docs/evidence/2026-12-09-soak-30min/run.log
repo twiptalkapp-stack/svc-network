@@ -1,0 +1,21 @@
+nohup: ignoring input
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+[soak] start 30.0 min, 5 nodes
+[soak] restart v0 -> height 223
+[soak] partition v0 rejoined at 374
+[soak] restart v1 -> height 435
+[soak] restart v2 -> height 656
+[soak] partition v1 rejoined at 735
+[soak] restart v3 -> height 870
+[soak] restart v0 -> height 1090
+[soak] partition v2 rejoined at 1096
+[soak] restart v1 -> height 1303
+[soak] partition v3 rejoined at 1453
+[soak] restart v2 -> height 1514
+[soak] restart v3 -> height 1734
+[soak] partition v0 rejoined at 1810
+[soak] restart v0 -> height 1946
+[soak] PASS samples=174 max_height=2142 restarts=9 partitions=5
+[soak] evidence /tmp/soak-30.json
+[soak] workdir /tmp/svc-soak-30

@@ -1,0 +1,31 @@
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+{
+  "passed": true,
+  "criteria": [
+    {
+      "id": "A1_healthy_cluster",
+      "passed": true
+    },
+    {
+      "id": "A2_stopped_validator_alert",
+      "passed": true
+    },
+    {
+      "id": "A3_alert_command",
+      "passed": true
+    },
+    {
+      "id": "A4_restart_recovery",
+      "passed": true
+    },
+    {
+      "id": "A5_clear_after_recovery",
+      "passed": true
+    },
+    {
+      "id": "A6_height_spread",
+      "passed": true
+    }
+  ]
+}
