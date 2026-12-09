@@ -1,0 +1,708 @@
+{
+  "allocations": {
+    "addresses": {
+      "founder": "svcec83c55b565eff75f5fa8127125904093841dbd5",
+      "founders": "svcc961c431d0cf4f5a2e051fe687c856268aeed4a0",
+      "participation": "svc96b1e580608e214b590ddef72bff18609abb1c77",
+      "treasury": "svc5bb4f4f8d7e5f5847c7fbc13d84e78077ac54a99"
+    },
+    "keystore_sha256": {
+      "founder.wallet.json": "d6349ceaf064e56611eb6ff7e18eea5a12d2e35d8a5d6ed622e20cda2c22330f",
+      "founders.wallet.json": "49f3125027a0747c36463f5cf252109e12f24bc069fab985b3b862be3e7d7e43",
+      "participation.wallet.json": "5bb0cc3b14b43fa7f20277ec449558de78d74382627e480d8f277898d70ae528",
+      "treasury.wallet.json": "73c7bc21b08324776f08305104127f78c29bcd61e52b54b837538bce87966c5b"
+    },
+    "keystores_stay_local": true
+  },
+  "checks": [
+    {
+      "description": "Every host passes SSH, OS, arch, binary, resource and port preflight",
+      "detail": "all hosts ok",
+      "id": "H1_preflight",
+      "passed": true
+    },
+    {
+      "description": "Operator binaries uploaded and checksum-verified on every host",
+      "detail": "uploaded",
+      "id": "H2_binaries",
+      "passed": true
+    },
+    {
+      "description": "Each host initialises a fresh node home with local keys",
+      "detail": "all homes initialised",
+      "id": "H3_init",
+      "passed": true
+    },
+    {
+      "description": "Public identities are unique and match chain/network",
+      "detail": "4 unique validators",
+      "id": "H4_identity",
+      "passed": true
+    },
+    {
+      "description": "One coordinator-built genesis verifies and is hash-pinned",
+      "detail": "sha256=6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0",
+      "genesis_sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0",
+      "id": "H5_genesis",
+      "passed": true,
+      "validators": 4
+    },
+    {
+      "description": "Genesis and peer list delivered with remote SHA-256 match",
+      "detail": "all hosts match",
+      "id": "H6_distribute",
+      "passed": true
+    },
+    {
+      "description": "Pre-start doctor reports no errors on every host",
+      "detail": "all ok",
+      "id": "H7_doctor_prestart",
+      "passed": true
+    },
+    {
+      "description": "Node process launched on every host",
+      "detail": "started",
+      "id": "H8_start",
+      "passed": true
+    },
+    {
+      "description": "All nodes finalise blocks, have peers and agree on the network",
+      "detail": "{\"orch-node1\": {\"catching_up\": false, \"height\": 7, \"network_ok\": true, \"peers\": 3, \"validator_address\": \"8CF18E70942FBD4EE5FA95081174F317CEAC5942\"}, \"orch-node2\": {\"catching_up\": false, \"height\": 7, \"network_ok\": true, \"peers\": 3, \"validator_address\": \"04C10187261659B486D94A60C7104E9219AA36E3\"}, \"orch-node3\": {\"catching_up\": false, \"height\": 8, \"network_ok\": true, \"peers\": 3, \"validator_address\": \"133AE9887721AE14F5038605F880297A92E22E58\"}, \"orch-node4\": {\"catching_up\": false, \"height\": 8, \"network_ok\": true, \"peers\": 3, \"validator_address\": \"0BAEBCBE469A57CA252CAB7C0AC8CE9C74354389\"}}",
+      "height_tolerance": 300,
+      "heights": {
+        "orch-node1": {
+          "catching_up": false,
+          "height": 7,
+          "network_ok": true,
+          "peers": 3,
+          "validator_address": "8CF18E70942FBD4EE5FA95081174F317CEAC5942"
+        },
+        "orch-node2": {
+          "catching_up": false,
+          "height": 7,
+          "network_ok": true,
+          "peers": 3,
+          "validator_address": "04C10187261659B486D94A60C7104E9219AA36E3"
+        },
+        "orch-node3": {
+          "catching_up": false,
+          "height": 8,
+          "network_ok": true,
+          "peers": 3,
+          "validator_address": "133AE9887721AE14F5038605F880297A92E22E58"
+        },
+        "orch-node4": {
+          "catching_up": false,
+          "height": 8,
+          "network_ok": true,
+          "peers": 3,
+          "validator_address": "0BAEBCBE469A57CA252CAB7C0AC8CE9C74354389"
+        }
+      },
+      "id": "H9_health",
+      "passed": true
+    },
+    {
+      "description": "Stopping one of four keeps finality; restart catches up",
+      "detail": "before={'orch-node1': 8, 'orch-node2': 8, 'orch-node3': 8} during={'orch-node1': 33, 'orch-node2': 33, 'orch-node3': 33} recovered=True",
+      "id": "H10_restart",
+      "passed": true
+    },
+    {
+      "description": "No private key moved; only public artifacts transferred; local perms 0600/0700",
+      "detail": "clean",
+      "downloads": [],
+      "id": "H11_key_isolation",
+      "passed": true,
+      "uploads": [
+        "cometbft",
+        "genesis.json",
+        "peers.txt",
+        "svc-node",
+        "svc-wallet"
+      ]
+    },
+    {
+      "description": "Node processes stopped cleanly on every host",
+      "detail": "stopped",
+      "id": "H12_cleanup",
+      "passed": true
+    }
+  ],
+  "date_utc": "2026-12-09T09:11:46Z",
+  "error": "",
+  "harness": {
+    "name": "svc-multihost",
+    "version": "0.1.0"
+  },
+  "hosts": [
+    {
+      "checks": {
+        "distribute": {
+          "detail": "genesis+peers verified",
+          "passed": true
+        },
+        "doctor_prestart": {
+          "detail": "ok",
+          "passed": true
+        },
+        "identity": {
+          "detail": "ok",
+          "passed": true
+        },
+        "init": {
+          "detail": "ok",
+          "passed": true
+        },
+        "key_isolation": {
+          "detail": "{\"home\": \"\", \"node_key\": \"\", \"validator_key\": \"\", \"validator_state\": \"\"}",
+          "passed": true,
+          "perms": {
+            "home": "",
+            "node_key": "",
+            "validator_key": "",
+            "validator_state": ""
+          }
+        },
+        "preflight": {
+          "detail": "ok",
+          "passed": true
+        },
+        "start": {
+          "detail": "pid ",
+          "passed": true
+        }
+      },
+      "doctor_ok": true,
+      "facts": {
+        "bin_cometbft": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+        "bin_svc_node": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+        "bin_svc_wallet": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+        "boot_id": "4603b422-7f98-4041-b475-36675429d47b",
+        "clock": "1796807323",
+        "cometbft": "",
+        "disk_free_mb": "57294",
+        "home_exists": "0",
+        "home_nonempty": "0",
+        "home_perm": "",
+        "hostname": "runtime-bmodioowfhtxgqms-569d89678d-x6jnq",
+        "machine_id": "b945e9cf0c2249a1bfbe739394fa0f91",
+        "mem_mb": "15990",
+        "nproc": "4",
+        "perm_node_key": "",
+        "perm_validator_key": "",
+        "perm_validator_state": "",
+        "pid_running": "0",
+        "port_used_abci": "0",
+        "port_used_p2p": "0",
+        "port_used_rpc": "0",
+        "probe_ok": "1",
+        "remote_home": "/home/openhands",
+        "svc_node": "",
+        "svc_wallet": "",
+        "uid": "10001",
+        "uname_m": "x86_64",
+        "uname_s": "Linux",
+        "user": "openhands"
+      },
+      "home": "/tmp/svc-orch-preflight-test2/hosts/node1",
+      "identity": {
+        "abci_port": 44852,
+        "chain_id": "svc-local-orch-1796807322-1",
+        "moniker": "orch-node1",
+        "network_id": "svc-local-orch-1796807322-1",
+        "node_id": "87cd8006d65e80f909d68bbba70cf6893d44c9ef",
+        "p2p_listen": "tcp://0.0.0.0:44850",
+        "p2p_port": 44850,
+        "public_endpoint": "127.0.0.1",
+        "rpc_port": 44851,
+        "schema_version": 1,
+        "validator_address": "8CF18E70942FBD4EE5FA95081174F317CEAC5942",
+        "validator_pubkey": "yTNPJfI5fCpC1vxSVwpads9SmIien6BCcuF3nmzsWZ0="
+      },
+      "name": "orch-node1",
+      "p2p_advertise": "127.0.0.1",
+      "ports": {
+        "abci": 44852,
+        "p2p": 44850,
+        "rpc": 44851
+      },
+      "target": "openhands@127.0.0.1"
+    },
+    {
+      "checks": {
+        "distribute": {
+          "detail": "genesis+peers verified",
+          "passed": true
+        },
+        "doctor_prestart": {
+          "detail": "ok",
+          "passed": true
+        },
+        "identity": {
+          "detail": "ok",
+          "passed": true
+        },
+        "init": {
+          "detail": "ok",
+          "passed": true
+        },
+        "key_isolation": {
+          "detail": "{\"home\": \"\", \"node_key\": \"\", \"validator_key\": \"\", \"validator_state\": \"\"}",
+          "passed": true,
+          "perms": {
+            "home": "",
+            "node_key": "",
+            "validator_key": "",
+            "validator_state": ""
+          }
+        },
+        "preflight": {
+          "detail": "ok",
+          "passed": true
+        },
+        "start": {
+          "detail": "pid ",
+          "passed": true
+        }
+      },
+      "doctor_ok": true,
+      "facts": {
+        "bin_cometbft": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+        "bin_svc_node": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+        "bin_svc_wallet": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+        "boot_id": "4603b422-7f98-4041-b475-36675429d47b",
+        "clock": "1796807323",
+        "cometbft": "",
+        "disk_free_mb": "57294",
+        "home_exists": "0",
+        "home_nonempty": "0",
+        "home_perm": "",
+        "hostname": "runtime-bmodioowfhtxgqms-569d89678d-x6jnq",
+        "machine_id": "b945e9cf0c2249a1bfbe739394fa0f91",
+        "mem_mb": "15990",
+        "nproc": "4",
+        "perm_node_key": "",
+        "perm_validator_key": "",
+        "perm_validator_state": "",
+        "pid_running": "0",
+        "port_used_abci": "0",
+        "port_used_p2p": "0",
+        "port_used_rpc": "0",
+        "probe_ok": "1",
+        "remote_home": "/home/openhands",
+        "svc_node": "",
+        "svc_wallet": "",
+        "uid": "10001",
+        "uname_m": "x86_64",
+        "uname_s": "Linux",
+        "user": "openhands"
+      },
+      "home": "/tmp/svc-orch-preflight-test2/hosts/node2",
+      "identity": {
+        "abci_port": 44862,
+        "chain_id": "svc-local-orch-1796807322-1",
+        "moniker": "orch-node2",
+        "network_id": "svc-local-orch-1796807322-1",
+        "node_id": "8a4551cd5373709683dace67ac61d02322346e5a",
+        "p2p_listen": "tcp://0.0.0.0:44860",
+        "p2p_port": 44860,
+        "public_endpoint": "127.0.0.1",
+        "rpc_port": 44861,
+        "schema_version": 1,
+        "validator_address": "04C10187261659B486D94A60C7104E9219AA36E3",
+        "validator_pubkey": "8XSn2EtVyGrHwnIl0Pa0BRk2c1GXU6wYQX3VC8Rf1Aw="
+      },
+      "name": "orch-node2",
+      "p2p_advertise": "127.0.0.1",
+      "ports": {
+        "abci": 44862,
+        "p2p": 44860,
+        "rpc": 44861
+      },
+      "target": "openhands@127.0.0.1"
+    },
+    {
+      "checks": {
+        "distribute": {
+          "detail": "genesis+peers verified",
+          "passed": true
+        },
+        "doctor_prestart": {
+          "detail": "ok",
+          "passed": true
+        },
+        "identity": {
+          "detail": "ok",
+          "passed": true
+        },
+        "init": {
+          "detail": "ok",
+          "passed": true
+        },
+        "key_isolation": {
+          "detail": "{\"home\": \"\", \"node_key\": \"\", \"validator_key\": \"\", \"validator_state\": \"\"}",
+          "passed": true,
+          "perms": {
+            "home": "",
+            "node_key": "",
+            "validator_key": "",
+            "validator_state": ""
+          }
+        },
+        "preflight": {
+          "detail": "ok",
+          "passed": true
+        },
+        "start": {
+          "detail": "pid ",
+          "passed": true
+        }
+      },
+      "doctor_ok": true,
+      "facts": {
+        "bin_cometbft": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+        "bin_svc_node": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+        "bin_svc_wallet": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+        "boot_id": "4603b422-7f98-4041-b475-36675429d47b",
+        "clock": "1796807323",
+        "cometbft": "",
+        "disk_free_mb": "57294",
+        "home_exists": "0",
+        "home_nonempty": "0",
+        "home_perm": "",
+        "hostname": "runtime-bmodioowfhtxgqms-569d89678d-x6jnq",
+        "machine_id": "b945e9cf0c2249a1bfbe739394fa0f91",
+        "mem_mb": "15990",
+        "nproc": "4",
+        "perm_node_key": "",
+        "perm_validator_key": "",
+        "perm_validator_state": "",
+        "pid_running": "0",
+        "port_used_abci": "0",
+        "port_used_p2p": "0",
+        "port_used_rpc": "0",
+        "probe_ok": "1",
+        "remote_home": "/home/openhands",
+        "svc_node": "",
+        "svc_wallet": "",
+        "uid": "10001",
+        "uname_m": "x86_64",
+        "uname_s": "Linux",
+        "user": "openhands"
+      },
+      "home": "/tmp/svc-orch-preflight-test2/hosts/node3",
+      "identity": {
+        "abci_port": 44872,
+        "chain_id": "svc-local-orch-1796807322-1",
+        "moniker": "orch-node3",
+        "network_id": "svc-local-orch-1796807322-1",
+        "node_id": "dfbe4dfce41d11f21bfae6d781414dabd02c91e0",
+        "p2p_listen": "tcp://0.0.0.0:44870",
+        "p2p_port": 44870,
+        "public_endpoint": "127.0.0.1",
+        "rpc_port": 44871,
+        "schema_version": 1,
+        "validator_address": "133AE9887721AE14F5038605F880297A92E22E58",
+        "validator_pubkey": "M9g9TpkxMLOcz3/TOgQcW2NMuOTgp1r9n/fpzJsoh/s="
+      },
+      "name": "orch-node3",
+      "p2p_advertise": "127.0.0.1",
+      "ports": {
+        "abci": 44872,
+        "p2p": 44870,
+        "rpc": 44871
+      },
+      "target": "openhands@127.0.0.1"
+    },
+    {
+      "checks": {
+        "distribute": {
+          "detail": "genesis+peers verified",
+          "passed": true
+        },
+        "doctor_prestart": {
+          "detail": "ok",
+          "passed": true
+        },
+        "identity": {
+          "detail": "ok",
+          "passed": true
+        },
+        "init": {
+          "detail": "ok",
+          "passed": true
+        },
+        "key_isolation": {
+          "detail": "{\"home\": \"\", \"node_key\": \"\", \"validator_key\": \"\", \"validator_state\": \"\"}",
+          "passed": true,
+          "perms": {
+            "home": "",
+            "node_key": "",
+            "validator_key": "",
+            "validator_state": ""
+          }
+        },
+        "preflight": {
+          "detail": "ok",
+          "passed": true
+        },
+        "start": {
+          "detail": "pid ",
+          "passed": true
+        }
+      },
+      "doctor_ok": true,
+      "facts": {
+        "bin_cometbft": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+        "bin_svc_node": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+        "bin_svc_wallet": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+        "boot_id": "4603b422-7f98-4041-b475-36675429d47b",
+        "clock": "1796807323",
+        "cometbft": "",
+        "disk_free_mb": "57294",
+        "home_exists": "0",
+        "home_nonempty": "0",
+        "home_perm": "",
+        "hostname": "runtime-bmodioowfhtxgqms-569d89678d-x6jnq",
+        "machine_id": "b945e9cf0c2249a1bfbe739394fa0f91",
+        "mem_mb": "15990",
+        "nproc": "4",
+        "perm_node_key": "",
+        "perm_validator_key": "",
+        "perm_validator_state": "",
+        "pid_running": "0",
+        "port_used_abci": "0",
+        "port_used_p2p": "0",
+        "port_used_rpc": "0",
+        "probe_ok": "1",
+        "remote_home": "/home/openhands",
+        "svc_node": "",
+        "svc_wallet": "",
+        "uid": "10001",
+        "uname_m": "x86_64",
+        "uname_s": "Linux",
+        "user": "openhands"
+      },
+      "home": "/tmp/svc-orch-preflight-test2/hosts/node4",
+      "identity": {
+        "abci_port": 44882,
+        "chain_id": "svc-local-orch-1796807322-1",
+        "moniker": "orch-node4",
+        "network_id": "svc-local-orch-1796807322-1",
+        "node_id": "83e7cd9b703a8025b3471c8d3c10732ea4f5fc0d",
+        "p2p_listen": "tcp://0.0.0.0:44880",
+        "p2p_port": 44880,
+        "public_endpoint": "127.0.0.1",
+        "rpc_port": 44881,
+        "schema_version": 1,
+        "validator_address": "0BAEBCBE469A57CA252CAB7C0AC8CE9C74354389",
+        "validator_pubkey": "Ro7WNu9KS4N7vjQJ8S9i4sXUDgVoFLxnbkCR+vlybGg="
+      },
+      "name": "orch-node4",
+      "p2p_advertise": "127.0.0.1",
+      "ports": {
+        "abci": 44882,
+        "p2p": 44880,
+        "rpc": 44881
+      },
+      "target": "openhands@127.0.0.1"
+    }
+  ],
+  "key_isolation": {
+    "private_keys_downloaded": 0,
+    "private_keys_uploaded": 0,
+    "violations": []
+  },
+  "network": {
+    "chain_id": "svc-local-orch-1796807322-1",
+    "genesis_sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0",
+    "network_id": "svc-local-orch-1796807322-1",
+    "power": 10,
+    "validators": 4
+  },
+  "not_a_public_network": true,
+  "preflight_only": false,
+  "schema_version": 1,
+  "scope": {
+    "all_loopback_p2p": true,
+    "boot_ids": [
+      "4603b422-7f98-4041-b475-36675429d47b"
+    ],
+    "claim": "ORCHESTRATION-ONLY: all hosts resolved to one machine identity or loopback; this is NOT multi-host evidence.",
+    "distinct_machines": 1,
+    "limitations": [
+      "Harness evidence describes orchestration and single-machine rehearsal; it is not a physical multi-host proof.",
+      "No public testnet, mainnet, token, staking or economic parameter is activated.",
+      "Firewall/NAT traversal, cross-site latency and independent operator action are not exercised by a loopback run."
+    ],
+    "machine_ids": [
+      "b945e9cf0c2249a1bfbe739394fa0f91"
+    ],
+    "multi_host": false,
+    "orchestration_only": true
+  },
+  "status": "ok",
+  "transfers": [
+    {
+      "bytes": 29248698,
+      "direction": "upload",
+      "host": "orch-node1",
+      "label": "svc-node",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+      "sha256": "7585930ee2659728b1c9dd39d5342333e119b3ff681d07eb2d8ba0aed24f351b"
+    },
+    {
+      "bytes": 3870980,
+      "direction": "upload",
+      "host": "orch-node1",
+      "label": "svc-wallet",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+      "sha256": "bd78c1ab65310ce41a6f1ddbf66db3dcd611e6d55fa8fe23d4a4078e642b3c7d"
+    },
+    {
+      "bytes": 39387692,
+      "direction": "upload",
+      "host": "orch-node1",
+      "label": "cometbft",
+      "path": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+      "sha256": "385f748e5d4c5c38bb196850b120ded639acfae078b1af6dea40697126f05f78"
+    },
+    {
+      "bytes": 29248698,
+      "direction": "upload",
+      "host": "orch-node2",
+      "label": "svc-node",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+      "sha256": "7585930ee2659728b1c9dd39d5342333e119b3ff681d07eb2d8ba0aed24f351b"
+    },
+    {
+      "bytes": 3870980,
+      "direction": "upload",
+      "host": "orch-node2",
+      "label": "svc-wallet",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+      "sha256": "bd78c1ab65310ce41a6f1ddbf66db3dcd611e6d55fa8fe23d4a4078e642b3c7d"
+    },
+    {
+      "bytes": 39387692,
+      "direction": "upload",
+      "host": "orch-node2",
+      "label": "cometbft",
+      "path": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+      "sha256": "385f748e5d4c5c38bb196850b120ded639acfae078b1af6dea40697126f05f78"
+    },
+    {
+      "bytes": 29248698,
+      "direction": "upload",
+      "host": "orch-node3",
+      "label": "svc-node",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+      "sha256": "7585930ee2659728b1c9dd39d5342333e119b3ff681d07eb2d8ba0aed24f351b"
+    },
+    {
+      "bytes": 3870980,
+      "direction": "upload",
+      "host": "orch-node3",
+      "label": "svc-wallet",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+      "sha256": "bd78c1ab65310ce41a6f1ddbf66db3dcd611e6d55fa8fe23d4a4078e642b3c7d"
+    },
+    {
+      "bytes": 39387692,
+      "direction": "upload",
+      "host": "orch-node3",
+      "label": "cometbft",
+      "path": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+      "sha256": "385f748e5d4c5c38bb196850b120ded639acfae078b1af6dea40697126f05f78"
+    },
+    {
+      "bytes": 29248698,
+      "direction": "upload",
+      "host": "orch-node4",
+      "label": "svc-node",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-node",
+      "sha256": "7585930ee2659728b1c9dd39d5342333e119b3ff681d07eb2d8ba0aed24f351b"
+    },
+    {
+      "bytes": 3870980,
+      "direction": "upload",
+      "host": "orch-node4",
+      "label": "svc-wallet",
+      "path": "/tmp/svc-orch-preflight-test2/bin/svc-wallet",
+      "sha256": "bd78c1ab65310ce41a6f1ddbf66db3dcd611e6d55fa8fe23d4a4078e642b3c7d"
+    },
+    {
+      "bytes": 39387692,
+      "direction": "upload",
+      "host": "orch-node4",
+      "label": "cometbft",
+      "path": "/tmp/svc-orch-preflight-test2/bin/cometbft",
+      "sha256": "385f748e5d4c5c38bb196850b120ded639acfae078b1af6dea40697126f05f78"
+    },
+    {
+      "bytes": 2806,
+      "direction": "upload",
+      "host": "orch-node1",
+      "label": "genesis.json",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node1/config/genesis.json",
+      "sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0"
+    },
+    {
+      "bytes": 228,
+      "direction": "upload",
+      "host": "orch-node1",
+      "label": "peers.txt",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node1/config/peers.txt",
+      "sha256": "f8a10b0dc4391aaec8e817394d6303e906b85eff0bddffc109651f23c5b2037f"
+    },
+    {
+      "bytes": 2806,
+      "direction": "upload",
+      "host": "orch-node2",
+      "label": "genesis.json",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node2/config/genesis.json",
+      "sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0"
+    },
+    {
+      "bytes": 228,
+      "direction": "upload",
+      "host": "orch-node2",
+      "label": "peers.txt",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node2/config/peers.txt",
+      "sha256": "f8a10b0dc4391aaec8e817394d6303e906b85eff0bddffc109651f23c5b2037f"
+    },
+    {
+      "bytes": 2806,
+      "direction": "upload",
+      "host": "orch-node3",
+      "label": "genesis.json",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node3/config/genesis.json",
+      "sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0"
+    },
+    {
+      "bytes": 228,
+      "direction": "upload",
+      "host": "orch-node3",
+      "label": "peers.txt",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node3/config/peers.txt",
+      "sha256": "f8a10b0dc4391aaec8e817394d6303e906b85eff0bddffc109651f23c5b2037f"
+    },
+    {
+      "bytes": 2806,
+      "direction": "upload",
+      "host": "orch-node4",
+      "label": "genesis.json",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node4/config/genesis.json",
+      "sha256": "6d74a9ca098497c50581b6e52654b67f00f19acfd99772c0bc21e1c0609f12f0"
+    },
+    {
+      "bytes": 228,
+      "direction": "upload",
+      "host": "orch-node4",
+      "label": "peers.txt",
+      "path": "/tmp/svc-orch-preflight-test2/hosts/node4/config/peers.txt",
+      "sha256": "f8a10b0dc4391aaec8e817394d6303e906b85eff0bddffc109651f23c5b2037f"
+    }
+  ]
+}
