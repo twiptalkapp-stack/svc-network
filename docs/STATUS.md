@@ -12,7 +12,7 @@ economics, real-value transfers or Siviio control.
 
 | Workstream | Status | Evidence / notes |
 |---|---|---|
-| 1. Repository and PR audit | done | `main` is `8855084` (PR #5 merged); PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
+| 1. Repository and PR audit | done | `main` is `032fd47` (PR #7 merged; PR #6 `50c1f80` and PR #5 `8855084` merged before it); PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
 | 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). This is not four physical laptops or independently hosted machines; a true multi-host SSH run is still pending. |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
 | 4. Decentralized governance | implemented, disabled, not ledger-integrated | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template. No proposal/vote transaction, deposit escrow or ledger state yet. D10/D12 values are unresolved. |

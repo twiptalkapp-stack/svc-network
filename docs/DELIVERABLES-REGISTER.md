@@ -13,14 +13,22 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `8855084` | PR #5 merged; `origin/main` points here |
+| `main` | `032fd47` | latest verified `origin/main`; PR #7 merged; commit `032fd47185cdbc99177fe8a4968794b31d17adbb` |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
+| PR #6 wallet/checkpoint/governance/custody/packages | merged | `50c1f80`; CI run `48253537844` all checks pass |
+| PR #7 post-merge deploy evidence | merged | `032fd47`; install/smoke evidence `docs/evidence/2026-12-09-deploy-50c1f80/`; baseline 2 record |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| PR #6 | merged `50c1f80` | wallet/checkpoint/governance/custody/package milestone; CI run `48253537844` all checks pass |
-| Current work | branch `readiness/post-merge-deploy-50c1f80` | post-merge deployment evidence and baseline 2 update |
+| Register reconciliation | this change | corrects the pre-merge `main` pointer and "current work branch" row left in the baseline-2 text |
+
+Reconciliation note: the baseline-2 text was authored on
+`readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
+still pointed at `8855084` (PR #5) and described itself as in-flight work. The
+verified `origin/main` is now `032fd47` (PR #7 merged). This change fixes only
+that pointer and the merge table; it adds no new engineering and does not
+change baseline-2 percentages.
 
 Overlap decisions:
 
