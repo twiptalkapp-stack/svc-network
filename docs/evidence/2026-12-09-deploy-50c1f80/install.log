@@ -1,0 +1,21 @@
+svc-node 0.1.0 (local devnet prototype)
+0.1.0
+0.38.26
+
+SVC laptop validator installed.
+
+  binaries: /tmp/deploy-50c1f80/prefix/bin
+  docs:     /tmp/deploy-50c1f80/prefix/share/svc/docs
+  data:     /tmp/deploy-50c1f80/home/.svc
+
+Add the binary directory to PATH if needed:
+  export PATH="/tmp/deploy-50c1f80/prefix/bin:$PATH"
+
+Next steps:
+  1. Read /tmp/deploy-50c1f80/prefix/share/svc/docs/LAPTOP-VALIDATOR.md
+  2. Initialise a node with a disposable svc-local-* chain ID.
+  3. Exchange only public identities with the other laptops.
+  4. Build one genesis, install it everywhere, then start.
+  5. Run: svc-node doctor --home <node-home>
+
+This package contains no keys and no official network parameters.

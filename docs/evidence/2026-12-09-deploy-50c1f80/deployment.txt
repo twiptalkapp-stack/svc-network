@@ -1,0 +1,24 @@
+Post-merge deployment record, 2026-12-09
+
+Commit: 50c1f80177307dc6b856e3742248e5efc7e64a4f
+PR: #6 (merged 2026-12-09T07:40:31Z)
+Artifact: svc-laptop-0.1.0-linux-amd64.tar.gz
+SHA-256: 46566e87eb9037118146daacc3b225ca056756700641820be5083392107a8dfb
+Windows artifact: svc-laptop-0.1.0-windows-amd64.zip
+Windows SHA-256: 2bf45a2987a06eeb759e2256c09009907b2fe4cddf4cbea645fde90129a2d98c
+Reproducibility: two independent builds from the same commit produced identical
+Linux and Windows archive hashes.
+
+Target environment: local disposable Linux x64 container, user-owned prefix
+/tmp/deploy-50c1f80/prefix. No system service, no root install, no public
+network, no production host.
+
+Install: extract/scripts/install.sh --prefix /tmp/deploy-50c1f80/prefix -> exit 0
+Installed binaries: svc-node 0.1.0, svc-wallet 0.1.0, cometbft 0.38.26.
+
+Smoke test: scripts/laptop/test-local-bootstrap.sh using the installed binaries
+-> exit 0. Four local processes reached height 3, checkpoint create/verify
+passed, and a tampered checkpoint was rejected. See smoke-output.json.
+
+Rollback: delete /tmp/deploy-50c1f80; no persistent service or system state was
+changed. This was NOT a public testnet or production deployment.
