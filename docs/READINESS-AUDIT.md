@@ -94,8 +94,8 @@ cargo test --locked --all-targets                      # 22 unit + 14 CLI tests 
 
 ### Multi-node integration run
 
-`docs/evidence/devnet-evidence-20261209.json` records a run with 4 validators
-and 1 full node:
+`docs/evidence/devnet-evidence-20261209.json` records a run at commit
+`ef74701` with a clean working tree, 4 validators and 1 full node:
 
 | Check | Result |
 |---|---|
@@ -123,7 +123,11 @@ and 1 full node:
   binary hashes, CometBFT module version)
 
 The script extracts the archive, verifies every manifest entry and runs both
-binaries before printing the archive SHA-256. The Windows package is built by
+binaries before printing the archive SHA-256. Two independent builds of commit
+`ef74701` produced the identical archive SHA-256
+`7ca832130fae696d73504c665f9f9384a47ec70edc03f759283b4d495a44f3fb`
+(35,396,485 bytes). The checksum and both binary hashes are recorded in
+`docs/evidence/linux-package-20261209.txt`. The Windows package is built by
 `scripts/package-devnet.ps1` with the same manifest and checksum scheme.
 
 Note: the CometBFT module is v0.38.27 while the binary self-reports `0.38.26`.

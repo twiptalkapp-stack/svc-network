@@ -1,0 +1,17 @@
+product=svc-devnet
+package=svc-devnet-0.1.0-linux-x64.tar.gz
+sha256=7ca832130fae696d73504c665f9f9384a47ec70edc03f759283b4d495a44f3fb
+size_bytes=35396485
+built_from_commit=ef74701cf0d5028f710f6377f1f13211743a94d3
+reproducible=true
+reproducibility_note=two independent builds of the same commit produced an identical archive SHA-256
+svc_node_sha256=82e3358b4735a5856952cdd32577bac577dc80d6bfa0641047c353d0459b6761
+cometbft_sha256=f2242a73287a10ece96b15fe3155d04a5bd42dada0fc8c5dfcbc29b3f4f8e876
+cometbft_module=v0.38.27
+cometbft_binary_version=0.38.26
+go_version=go1.27.5 linux/amd64
+build_epoch_utc=2023-11-14T22:13:20Z
+source_date_epoch=1700000000
+scope=local-devnet-only
+tokens_have_value=false
+verification=archive extracted; every MANIFEST.sha256 entry verified; svc-node and cometbft executed
