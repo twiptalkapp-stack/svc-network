@@ -12,13 +12,13 @@ SCRIPT = HERE / "svc_multihost.py"
 EXAMPLE = HERE / "inventory.example.json"
 
 
-def validate(doc):
+def validate(doc, *extra):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(doc, f)
         path = f.name
     try:
         return subprocess.run(
-            [sys.executable, str(SCRIPT), "--inventory", path, "--validate-inventory"],
+            [sys.executable, str(SCRIPT), "--inventory", path, "--validate-inventory", *extra],
             capture_output=True, text=True, timeout=30,
         )
     finally:
@@ -41,6 +41,12 @@ class InventoryTests(unittest.TestCase):
     def test_duplicate_ssh_rejected(self):
         self.base["hosts"][1]["ssh"] = self.base["hosts"][0]["ssh"]
         self.assertNotEqual(validate(self.base).returncode, 0)
+
+    def test_shared_ssh_allowed_only_with_flag(self):
+        for host in self.base["hosts"]:
+            host["ssh"] = "operator@127.0.0.1"
+        self.assertNotEqual(validate(self.base).returncode, 0)
+        self.assertEqual(validate(self.base, "--allow-shared-ssh-target").returncode, 0)
 
     def test_secret_field_rejected(self):
         self.base["hosts"][0]["private_key"] = "nope"

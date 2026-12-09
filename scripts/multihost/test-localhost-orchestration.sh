@@ -138,6 +138,7 @@ python3 "$HARNESS" \
   --workdir "$WORK/coordinator-preflight" \
   --evidence "$PRE_EVIDENCE" \
   --transport ssh \
+  --allow-shared-ssh-target \
   --ssh-key "$SSH_DIR/client_key" \
   --known-hosts "$SSH_DIR/known_hosts" \
   --upload-binaries "$BIN_DIR" \
@@ -179,6 +180,7 @@ python3 "$HARNESS" \
   --workdir "$WORK/coordinator" \
   --evidence "$EVIDENCE" \
   --transport ssh \
+  --allow-shared-ssh-target \
   --ssh-key "$SSH_DIR/client_key" \
   --known-hosts "$SSH_DIR/known_hosts" \
   --upload-binaries "$BIN_DIR" \
