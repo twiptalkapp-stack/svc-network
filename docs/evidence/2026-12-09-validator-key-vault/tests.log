@@ -1,0 +1,26 @@
+=== RUN   TestVaultRoundTripAndPermissions
+--- PASS: TestVaultRoundTripAndPermissions (0.28s)
+=== RUN   TestVaultRejectsWrongPassphrase
+--- PASS: TestVaultRejectsWrongPassphrase (0.29s)
+=== RUN   TestVaultRejectsTamperedMetadata
+--- PASS: TestVaultRejectsTamperedMetadata (0.19s)
+=== RUN   TestVaultNeverOverwrites
+--- PASS: TestVaultNeverOverwrites (0.28s)
+=== RUN   TestVaultRejectsShortPassphrase
+--- PASS: TestVaultRejectsShortPassphrase (0.00s)
+=== RUN   TestRequirePlaintextIfVault
+--- PASS: TestRequirePlaintextIfVault (0.16s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.201s
+=== RUN   TestLoadValidatorKeyPublicPlaintext
+--- PASS: TestLoadValidatorKeyPublicPlaintext (0.00s)
+=== RUN   TestLoadValidatorKeyPublicFromVault
+--- PASS: TestLoadValidatorKeyPublicFromVault (0.34s)
+=== RUN   TestLoadValidatorKeyPublicVaultRequiresPassphrase
+--- PASS: TestLoadValidatorKeyPublicVaultRequiresPassphrase (0.20s)
+=== RUN   TestKeyAtRestStates
+--- PASS: TestKeyAtRestStates (0.00s)
+=== RUN   TestValidatorKeyVaultFileUnderConfig
+--- PASS: TestValidatorKeyVaultFileUnderConfig (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.565s

@@ -1,0 +1,6 @@
+{
+  "key_at_rest": "encrypted-vault",
+  "ok": true,
+  "plaintext_removed": true,
+  "vault": "/tmp/tmp.oKA1KV53ID/config/priv_validator_key.json.enc"
+}

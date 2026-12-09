@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `99cdae2` | latest verified `origin/main`; PR #15 governance design merged |
+| `main` | `e73bc2f` | latest verified `origin/main`; PR #16 preflight gate merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -29,7 +29,7 @@ custody, this register is the current evidence-based record.
 | Light-client header verification | merged | `a84939b` (PR #13); `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
 | Validator signer evaluation | merged | `ea071d0` (PR #14); CometBFT v0.38.27 signer/remote-signer/at-rest options evaluated; status reports structured fields; no HSM claim; evidence `docs/evidence/2026-12-09-key-custody/` |
 | Governance ledger design | merged | `99cdae2` (PR #15); `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default status helper; no tx, escrow, ledger state or parameter values |
-| Preflight-only harness gate | this change | `--preflight-only` runs H1 and exits without keys or uploads; orchestration test asserts no home is created; evidence `docs/evidence/2026-12-09-multihost-preflight/` |
+| Preflight-only harness gate | merged | `e73bc2f` (PR #16); `--preflight-only` runs H1 and exits without keys or uploads; orchestration test asserts no home is created; evidence `docs/evidence/2026-12-09-multihost-preflight/` |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -65,7 +65,7 @@ as verified just because CI built it.
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated; design documented) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`, `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default params, tally, lifecycle, tests, `governance status`; no proposal/vote tx, deposit escrow or ledger state; no parameter values | OpenHands | D10/D12 values; ledger integration implementation; founder approval |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
-| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 60 | 40 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT signer options evaluated against v0.38.27 source; status reports `signer_mode`, `remote_signer_configured`, `key_at_rest`, `hsm`; evidence `docs/evidence/2026-12-09-key-custody/`; validator key still plaintext at rest | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
+| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (encrypted-at-rest option; no HSM/remote signer) | 65 | 50 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT signer options evaluated against v0.38.27 source; opt-in scrypt/AES-256-GCM validator key vault with `validator-key encrypt/decrypt`, start guard against silent key regeneration, encrypted-vault status and tests; evidence `docs/evidence/2026-12-09-validator-key-vault/`; plaintext key still exists while running; no HSM or remote signer tested | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 55 | 40 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, `bootstrap.sh` backup/restore. Multi-node alerting not yet exercised live | OpenHands | Operational soak and multi-node incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (10-min run, 9 restarts/4 partitions) | 50 | 35 | `scripts/soak/run_soak.py`; 602.8 s, 110 samples, max height 683, all 5 nodes at 689 with one app hash; evidence `docs/evidence/2026-12-09-soak/`; no multi-hour/72h run and no multi-host soak | OpenHands | Longer local run; multi-host soak needs hosts |
@@ -79,19 +79,24 @@ Implementation:
 
 ```
 15*1.00 + 8*0.90 + 7*0.95 + 7*0.75 + 12*0.55 + 6*0.45 + 7*1.00
-+ 5*0.00 + 6*0.60 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
-= 68.10 / 100
++ 5*0.00 + 6*0.65 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
+= 68.40 / 100
 ```
 
 Verification/readiness:
 
 ```
 15*0.95 + 8*0.60 + 7*0.85 + 7*0.75 + 12*0.25 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.40 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
-= 55.25 / 100
++ 5*0.00 + 6*0.50 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
+= 55.85 / 100
 ```
 
-Baseline 8: **68.10% implementation, 55.25% verification/readiness**.
+Baseline 9: **68.40% implementation, 55.85% verification/readiness**.
+
+Change from baseline 8: D9 implementation 60% -> 65% and verification
+40% -> 50% (+0.30 impl, +0.60 verify). The validator key now has an opt-in,
+tested encrypted-at-rest vault and a start guard. No remote signer or HSM was
+tested, so the gain is bounded and D9 remains open.
 
 Change from baseline 7: D9 implementation 55% -> 60% and verification
 35% -> 40% (+0.30 impl, +0.30 verify). The signer options are now evaluated
@@ -278,6 +283,7 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
 - `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
 - `docs/evidence/2026-12-09-multihost-preflight/` - `--preflight-only` H1 gate with no key/home creation, plus the same-inventory full run; orchestration-only.
+- `docs/evidence/2026-12-09-validator-key-vault/` - encrypted vault round trip, wrong-passphrase/tamper rejection, start guard and status evidence; no key material.
 - `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
