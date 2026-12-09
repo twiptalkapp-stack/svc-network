@@ -41,7 +41,7 @@ economics, real-value transfers or Siviio control.
 
 ## Test evidence
 
-Environment: Linux x64, Go 1.25.0, CometBFT module v0.38.27.
+Environment: Linux x64, Go 1.26.12, CometBFT module v0.38.27.
 
 ```bash
 cd node

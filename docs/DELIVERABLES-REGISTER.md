@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `1094fa0` | latest verified `origin/main`; PR #10 operational monitor merged |
+| `main` | `fccea49` | latest verified `origin/main`; PR #11 local soak merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -24,7 +24,8 @@ custody, this register is the current evidence-based record.
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
 | Operational monitor + runbook | merged | `1094fa0` (PR #10); `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
-| Local soak harness | this change | `scripts/soak/`, `docs/SOAK.md`; 10-minute run with 9 restarts/4 partitions; single-host only |
+| Local soak harness | merged | `fccea49` (PR #11); `scripts/soak/`, `docs/SOAK.md`; 10-minute run with 9 restarts/4 partitions; single-host only |
+| Dependency audit + Go 1.26.12 | this change | `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -64,7 +65,7 @@ as verified just because CI built it.
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 55 | 40 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, `bootstrap.sh` backup/restore. Multi-node alerting not yet exercised live | OpenHands | Operational soak and multi-node incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (10-min run, 9 restarts/4 partitions) | 50 | 35 | `scripts/soak/run_soak.py`; 602.8 s, 110 samples, max height 683, all 5 nodes at 689 with one app hash; evidence `docs/evidence/2026-12-09-soak/`; no multi-hour/72h run and no multi-host soak | OpenHands | Longer local run; multi-host soak needs hosts |
-| D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 70 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; package manifests; two independent builds from `50c1f80` produced identical Linux/Windows hashes; no `govulncheck`/dependency audit | OpenHands | CI workflow for new packages; dependency audit |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean; external audit open) | 85 | 80 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; two independent builds from `50c1f80` produced identical hashes; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows runtime verification |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
 
@@ -74,19 +75,25 @@ Implementation:
 
 ```
 15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.55 + 6*0.45 + 7*1.00
-+ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.70 + 3*0.60 + 2*0.00
-= 65.65 / 100
++ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
+= 66.40 / 100
 ```
 
 Verification/readiness:
 
 ```
 15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.25 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.70 + 3*0.35 + 2*0.00
-= 54.10 / 100
++ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
+= 54.60 / 100
 ```
 
-Baseline 5: **65.65% implementation, 54.10% verification/readiness**.
+Baseline 6: **66.40% implementation, 54.60% verification/readiness**.
+
+Change from baseline 5: D13 implementation 70% -> 85% and verification
+70% -> 80% (+0.75 impl, +0.50 verify). govulncheck found 36 reachable standard
+library vulnerabilities on Go 1.25.0; Go 1.26.12 plus `x/net v0.60.0` cleared
+them, and CI now runs `go mod verify` and `govulncheck`. External audit remains
+open.
 
 Change from baseline 4: D12 implementation 20% -> 50% and verification
 10% -> 35% (+1.80 impl, +1.50 verify). A 10-minute local soak completed 9
@@ -221,7 +228,10 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    Done: `scripts/soak/`, `docs/SOAK.md`, 10-minute run with 9 restarts and 4
    partitions, evidence `docs/evidence/2026-12-09-soak/`. A multi-hour run and
    multi-host soak remain pending.
-5. Add CI for the Linux/Windows laptop package and a dependency audit.
+5. ~~Add CI for the Linux/Windows laptop package and a dependency audit.~~
+   Done: Linux/Windows package jobs exist; `security-audit` runs `go mod
+   verify` + `govulncheck`; 0 called vulnerabilities on Go 1.26.12. Evidence
+   `docs/evidence/2026-12-09-dependency-audit/`.
 6. Prepare the founder-assisted physical-laptop rehearsal package.
 
 ## 7. Evidence index
@@ -236,4 +246,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
 - `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
+- `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.
