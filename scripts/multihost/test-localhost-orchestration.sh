@@ -171,6 +171,40 @@ if problems:
 print("PREFLIGHT-ONLY PASSED: no key created")
 PY
 
+# ---- strict distinct-machine gate ------------------------------------------
+STRICT_EVIDENCE="$WORK/strict-preflight-evidence.json"
+log "checking --require-distinct-machines rejects a one-machine inventory"
+set +e
+python3 "$HARNESS" \
+  --inventory "$INVENTORY" \
+  --workdir "$WORK/coordinator-strict" \
+  --evidence "$STRICT_EVIDENCE" \
+  --transport ssh \
+  --allow-shared-ssh-target \
+  --require-distinct-machines \
+  --ssh-key "$SSH_DIR/client_key" \
+  --known-hosts "$SSH_DIR/known_hosts" \
+  --upload-binaries "$BIN_DIR" \
+  --preflight-only > "$WORK/strict-preflight.log" 2>&1
+STRICT_RC=$?
+set -e
+if [ "$STRICT_RC" -eq 0 ]; then
+  echo "STRICT-DISTINCT FAIL: one-machine inventory was accepted" >&2
+  cat "$WORK/strict-preflight.log" >&2
+  exit 1
+fi
+python3 - "$STRICT_EVIDENCE" <<'PY'
+import json, sys
+ev = json.load(open(sys.argv[1]))
+if ev.get("status") != "failed":
+    raise SystemExit("STRICT-DISTINCT FAIL: evidence status is not failed")
+if "require-distinct-machines" not in ev.get("error", ""):
+    raise SystemExit("STRICT-DISTINCT FAIL: error does not name the strict gate")
+if ev.get("scope", {}).get("multi_host") is not False:
+    raise SystemExit("STRICT-DISTINCT FAIL: scope incorrectly claims multi-host")
+print("STRICT-DISTINCT PASSED: one-machine run rejected")
+PY
+
 # ---- run harness ------------------------------------------------------------
 EVIDENCE="$WORK/multihost-evidence.json"
 log "running harness (orchestration-only, ssh transport over loopback)"
