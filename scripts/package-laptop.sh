@@ -27,6 +27,7 @@ while [ $# -gt 0 ]; do
 done
 
 mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
