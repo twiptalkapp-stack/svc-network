@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `b5503ca` | latest verified code baseline; PRs #28-#30 merged. This register update is a docs-only follow-up. |
+| `main` | `c9143de` | latest verified code baseline; PRs #28-#35 merged. This register update is a docs-only follow-up that records baseline 13. |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -21,12 +21,12 @@ custody, this register is the current evidence-based record.
 | PR #7 post-merge deploy evidence | merged | `032fd47`; install/smoke evidence `docs/evidence/2026-12-09-deploy-50c1f80/`; baseline 2 record |
 | PR #8 register reconciliation | merged | `1b0897d`; corrected the stale pre-merge `main` pointer; docs-only |
 | PR #9 SSH orchestration harness | merged | `632849e`; `scripts/multihost/`; H1-H12 over real SSH on one host; orchestration-only, not multi-host |
-| PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
-| PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
+| PR #1 Windows supervisor | closed | head `6902830`; supervisor only, not a consensus node; superseded by the laptop package |
+| PR #2 whitepaper | closed | head `4e5630e`; docs-only; stale claims that no node existed |
 | Operational monitor + runbook | merged | `1094fa0` (PR #10); `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting exercised on one host (PR #18); no multi-host incident |
-| Local soak harness | merged | `fccea49` (PR #11); `scripts/soak/`, `docs/SOAK.md`; 30-minute runs (PR #18 and a second independent run); single-host only |
+| Local soak harness | merged | `fccea49` (PR #11); `scripts/soak/`, `docs/SOAK.md`; two 30-minute runs and one 60-minute run; single-host only |
 | Dependency audit + Go 1.26.12 | merged | `15e5de0` (PR #12); `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
-| Light-client header verification | merged | `a84939b` (PR #13); `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
+| Light-client header verification | merged | `a84939b` (PR #13); `node/internal/lightclient`, `svc-node light verify`; 11 live checks after PR #34; local-only; no default trust policy |
 | Validator signer evaluation | merged | `ea071d0` (PR #14); CometBFT v0.38.27 signer/remote-signer/at-rest options evaluated; status reports structured fields; no HSM claim; evidence `docs/evidence/2026-12-09-key-custody/` |
 | Governance ledger design | merged | `99cdae2` (PR #15); `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default status helper; no tx, escrow, ledger state or parameter values |
 | Preflight-only harness gate | merged | `e73bc2f` (PR #16); `--preflight-only` runs H1 and exits without keys or uploads; orchestration test asserts no home is created; evidence `docs/evidence/2026-12-09-multihost-preflight/` |
@@ -42,12 +42,17 @@ custody, this register is the current evidence-based record.
 | Evidence checksum CI | merged | `8647fca` (PR #28); `scripts/check-evidence.py`; safety job verifies local SHA-256 manifests; absolute artifact paths reported as external |
 | Safe backup restore | merged | `c458eb1` (PR #29); rejects absolute paths, parent traversal, symlinks, hardlinks, devices and FIFOs before extraction; malicious-archive tests |
 | Governance cast bound | merged | `b5503ca` (PR #30); `TallyVotes` and `Evaluate` reject cast power above eligible total; boundary and race tests |
+| Restore permission tightening | merged | `47ca1e5` (PR #32); `bootstrap.sh restore` sets 0700 directories and 0600 key/state files; backup-vault test asserts modes |
+| Reproducible package CI | merged | `6901b82` (PR #33); `scripts/test-reproducible-package.sh`; `package-reproducibility` CI job; linux/amd64 package byte-identical across two builds |
+| Light-client negative guards | merged | `1cdd044` (PR #34); live smoke adds max-header and target-height rejection checks; 11 checks |
+| Strict multi-host gate | merged | `c9143de` (PR #35); `--require-distinct-machines`; one-host rehearsal asserts rejection before key creation |
+| 60-minute local soak | recorded | 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash; evidence `docs/evidence/2026-12-09-soak-60min/`; single-host |
 
-Reconciliation note: this register was last canonical at `e73bc2f` (PR #16)
-and still pointed at `032fd47`. PRs #17-#30 have since merged. PR #22 merged as
-`f07f44c`; PRs #28-#30 add evidence checksum CI, safe restore and the
-governance cast bound. This update records their evidence and resets the
-weighted baseline to baseline 12. No public activation, parameter value or
+Reconciliation note: this register was last canonical at baseline 12
+(`3404e56`, PR #31) and pointed at `b5503ca`. PRs #32-#35 add restore
+permissions, reproducible-package CI, light-client negative guards and a strict
+multi-host gate. A 60-minute local soak was also recorded. This update resets
+the weighted baseline to baseline 13. No public activation, parameter value or
 production deployment is included.
 
 Overlap decisions:
@@ -57,7 +62,7 @@ Overlap decisions:
 - Do **not** merge PR #1 as the consensus-node deliverable. It supervises an
   external node. The laptop package in this branch contains `svc-node` and
   `cometbft` themselves.
-- Do **not** merge PR #2 until its "no consensus node" statements are updated.
+- PR #2 is closed; do not revive its stale "no consensus node" claims.
 - Windows packaging overlaps PR #1's CI pattern; reuse the idea, not the branch.
 
 ## 2. Baseline deliverables and weighted progress
@@ -72,16 +77,16 @@ as verified just because CI built it.
 | D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
 | D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (physical laptop open) | 95 | 80 | `scripts/package-laptop.sh`; Linux/Windows packages; 18/18 manifest entries; Linux install smoke; `scripts/laptop/test-windows-smoke.ps1` builds `svc-node.exe`, `svc-wallet.exe`, `cometbft.exe`, creates a wallet, init/genesis, reaches height 2, vault and start guard; Windows CI job passes; package CI #23 builds and verifies both packages; no physical Windows laptop or package install on physical hardware | OpenHands + founder physical | Physical Windows laptop; independent operator |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
-| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 75 | 75 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 9 live checks incl. tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
-| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS (offline validation + one-host SSH; physical multi-host open) | 60 | 30 | `scripts/multihost/svc_multihost.py` (SSH preflight, `--preflight-only` no-key gate, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test_inventory.py` 8 tests including default duplicate-SSH rejection and the test-only `--allow-shared-ssh-target` case; `scripts/multihost/test-localhost-orchestration.sh` asserts the preflight gate then passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; evidence dirs are orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
+| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 80 | 80 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 11 live checks incl. max-header cap, target-height rejection, tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
+| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS (offline validation + one-host SSH + strict gate; physical multi-host open) | 65 | 35 | `scripts/multihost/svc_multihost.py` (SSH preflight, `--preflight-only` no-key gate, `--require-distinct-machines` guard, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test_inventory.py` 8 tests including default duplicate-SSH rejection and the test-only `--allow-shared-ssh-target` case; `scripts/multihost/test-localhost-orchestration.sh` asserts the preflight gate and strict rejection then passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; evidence dirs are orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated; design documented) | 50 | 55 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`, `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default params, tally, lifecycle, tests, `governance status`; cast power above eligible total rejected in tally and evaluation; no proposal/vote tx, deposit escrow or ledger state; no parameter values | OpenHands | D10/D12 values; ledger integration implementation; founder approval |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
-| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (encrypted-at-rest option; no HSM/remote signer) | 75 | 70 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, vault-aware `doctor`; wallet encrypted; backup excludes keys and the vault unless `--include-secrets`; restore rejects unsafe archive members before extraction; CometBFT signer options evaluated against v0.38.27 source; opt-in scrypt/AES-256-GCM validator key vault with `validator-key encrypt/decrypt`, start guard against silent key regeneration, encrypted-vault status and tests; evidence `docs/evidence/2026-12-09-validator-key-vault/`; end-to-end custody drill in `docs/evidence/2026-12-09-custody-drill/`; plaintext key still exists while running; no HSM or remote signer tested | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
+| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (encrypted-at-rest option; restore modes; no HSM/remote signer) | 80 | 75 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, vault-aware `doctor`; wallet encrypted; backup excludes keys and the vault unless `--include-secrets`; restore rejects unsafe archive members before extraction and forces 0700 directories and 0600 key/state files; CometBFT signer options evaluated against v0.38.27 source; opt-in scrypt/AES-256-GCM validator key vault with `validator-key encrypt/decrypt`, start guard against silent key regeneration, encrypted-vault status and tests; evidence `docs/evidence/2026-12-09-validator-key-vault/`; end-to-end custody drill in `docs/evidence/2026-12-09-custody-drill/`; plaintext key still exists while running; no HSM or remote signer tested | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 60 | 65 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `scripts/ops/exercise_multinode_alerts.py` A1-A6 alert/recovery exercise (PR #18); `scripts/ops/test-incident-drill.sh` four-validator stop/alert/rejoin drill (PR #22); monitor sampling fix (PR #26); `bootstrap.sh stop --force` for disposable drills; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, backup/restore. Multi-node alerting exercised on one host; no multi-host incident | OpenHands | Multi-host incident exercise; independent operator |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
-| D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min runs) | 55 | 50 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; no multi-hour/72h run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
-| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean; external audit open) | 90 | 90 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows runtime verification |
+| D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min and one 60-min run) | 60 | 55 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; 60-min run: 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-60min/`; no multi-hour/72h run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows runtime verification |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
 
@@ -90,27 +95,28 @@ as verified just because CI built it.
 Implementation:
 
 ```
-15*1.00 + 8*0.95 + 7*0.95 + 7*0.75 + 12*0.60 + 6*0.50 + 7*1.00
-+ 5*0.00 + 6*0.75 + 7*0.60 + 4*0.30 + 6*0.55 + 5*0.90 + 3*0.60 + 2*0.00
-= 71.20 / 100
+15*1.00 + 8*0.95 + 7*0.95 + 7*0.80 + 12*0.65 + 6*0.50 + 7*1.00
++ 5*0.00 + 6*0.80 + 7*0.60 + 4*0.30 + 6*0.60 + 5*0.95 + 3*0.60 + 2*0.00
+= 73.00 / 100
 ```
 
 Verification/readiness:
 
 ```
-15*0.95 + 8*0.80 + 7*0.85 + 7*0.75 + 12*0.30 + 6*0.55 + 7*0.95
-+ 5*0.00 + 6*0.70 + 7*0.65 + 4*0.00 + 6*0.50 + 5*0.90 + 3*0.35 + 2*0.00
-= 62.70 / 100
+15*0.95 + 8*0.80 + 7*0.85 + 7*0.80 + 12*0.35 + 6*0.55 + 7*0.95
++ 5*0.00 + 6*0.75 + 7*0.65 + 4*0.00 + 6*0.55 + 5*0.95 + 3*0.35 + 2*0.00
+= 64.50 / 100
 ```
 
-Baseline 12: **71.20% implementation, 62.70% verification/readiness**.
+Baseline 13: **73.00% implementation, 64.50% verification/readiness**.
 
-Change from baseline 11: D6 +5 impl/+5 verify; D9 +5/+5; D13
-+0/+5. Evidence: the governance tally now rejects cast power above eligible
-total; restore rejects unsafe archive members with malicious-archive tests; CI
-verifies committed evidence checksums. These are bounded hardening gains, not
-activation. Physical multi-host and physical laptop validation remain
-unverified.
+Change from baseline 12: D4 +5 impl/+5 verify; D5 +5/+5; D9 +5/+5; D12
++5/+5; D13 +5/+5. Evidence: two additional live light-client negative guards;
+a strict multi-host preflight gate that rejects one-machine inventories; restore
+forces restrictive permissions; a 60-minute local soak passed with 352 samples
+and one app hash; CI now rebuilds and compares linux/amd64 packages
+byte-for-byte. These are bounded hardening gains, not activation. Physical
+multi-host and physical laptop validation remain unverified.
 
 Change from baseline 8: D9 implementation 60% -> 65% and verification
 40% -> 50% (+0.30 impl, +0.60 verify). The validator key now has an opt-in,
@@ -210,15 +216,16 @@ Implemented but not verified:
   package on physical hardware. Windows CI runtime is verified.
 - True separate-host networking, firewall/NAT, time sync, independent operator
   bootstrap. The SSH harness exists but has only run on one machine.
-- Full light-client header-chain verification and weak-subjectivity policy.
+- Light-client state proofs and a founder-approved weak-subjectivity/trust policy; header-chain verification and negative guards are verified.
 - Governance ledger integration (proposal/vote tx, deposit escrow, execution).
 - Multi-host monitoring/alert delivery and a multi-host incident exercise;
   one-host alert delivery, the four-validator incident drill and the rule
   engine are verified.
 - HSM/remote signer; the opt-in encrypted-at-rest vault is verified, but the
   plaintext key still exists while the node runs.
-- A multi-hour/72-hour soak and an independent audit. Two 30-minute local soaks
-  with 5-9 restarts and 2-5 partition/rejoin cycles are verified.
+- A multi-hour/72-hour soak and an independent audit. Two 30-minute and one
+  60-minute local soak with 5-11 restarts and 2-5 partition/rejoin cycles are
+  verified.
 
 Blocked on founder decisions:
 
@@ -283,9 +290,10 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    `docs/evidence/2026-12-09-ops-monitor/`, multi-node alert exercise and
    one-host incident drill. Multi-host incident exercise remains pending.
 4. ~~Run a sustained local soak with restart and partition cycles; record evidence.~~
-   Done: `scripts/soak/`, `docs/SOAK.md`, two 30-minute runs, evidence
-   `docs/evidence/2026-12-09-soak-30min/` and `...-second/`. A multi-hour run
-   and multi-host soak remain pending.
+   Done: `scripts/soak/`, `docs/SOAK.md`, two 30-minute runs and one 60-minute
+   run, evidence `docs/evidence/2026-12-09-soak-30min/`, `...-second/` and
+   `docs/evidence/2026-12-09-soak-60min/`. A multi-hour run and multi-host soak
+   remain pending.
 5. ~~Add CI for the Linux/Windows laptop package and a dependency audit.~~
    Done: Linux/Windows package jobs and laptop package CI exist;
    `security-audit` runs `go mod verify` + `govulncheck`; 0 called
@@ -294,7 +302,7 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    Governance design (D6): `docs/GOVERNANCE-LEDGER-INTEGRATION.md` and
    `svc-node governance status`; disabled by default, no values chosen.
 6. ~~Implement header-chain light-client verification with a safe trust guard.~~
-   Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 9 live checks in
+   Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 11 live checks in
    `docs/evidence/2026-12-09-light-client/`. Weak-subjectivity policy is still
    a founder decision; no default is invented.
 7. ~~Evaluate CometBFT signer, remote-signer and encrypted-at-rest options.~~
@@ -322,10 +330,11 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/2026-12-09-soak-30min/` - PR #18 30-minute soak, 174 samples, max height 2142, 9 restarts, 5 partitions.
 - `docs/evidence/2026-12-09-soak-30min-second/` - second independent 30-minute soak, 177 samples, max height 2177, 5 restarts, 2 partitions.
+- `docs/evidence/2026-12-09-soak-60min/` - 60-minute soak, 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash.
 - `docs/evidence/2026-12-09-alert-exercise/` - A1-A6 multi-node alert and recovery exercise on one host.
 - `docs/evidence/2026-12-09-package-eaeeb89/` - reproducible package builds and verification.
 - `docs/evidence/2026-12-09-windows-runtime/` - Windows runtime evidence from the package lane.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
-- `docs/evidence/2026-12-09-light-client/` - 9/9 live header-chain checks on a 4-validator loopback devnet.
+- `docs/evidence/2026-12-09-light-client/` - 11/11 live header-chain checks on a 4-validator loopback devnet.
 - `docs/evidence/2026-12-09-key-custody/` - local-file and remote-socket status outputs; no private key material.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

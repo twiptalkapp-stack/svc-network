@@ -12,13 +12,13 @@ economics, real-value transfers or Siviio control.
 
 | Workstream | Status | Evidence / notes |
 |---|---|---|
-| 1. Repository and PR audit | done | `main` includes PR #8 register reconciliation, PR #9 SSH harness, PR #10 monitor, PR #11 soak and PR #12 dependency audit; `docs/DELIVERABLES-REGISTER.md` records the exact SHA. PR #7 `032fd47`, PR #6 `50c1f80`, PR #5 `8855084`, PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
-| 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). A new SSH orchestration harness (`scripts/multihost/svc_multihost.py`) passes H1-H12 over real SSH on one host, including restart/rejoin and key isolation; that run is orchestration-only (`docs/evidence/2026-12-09-multihost-orchestration/`). `--preflight-only` now runs H1 and exits without creating a key or home (`docs/evidence/2026-12-09-multihost-preflight/`). A true physical multi-host run is still pending founder-operated rehearsal (`docs/MULTI-HOST-HARNESS.md`). |
+| 1. Repository and PR audit | done | Current verified code baseline is `c9143de` (PR #35). PRs #22-#35 are merged and `docs/DELIVERABLES-REGISTER.md` records their exact SHAs. PR #1 (Windows supervisor) and PR #2 (whitepaper) are closed. No PR is open. |
+| 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). A new SSH orchestration harness (`scripts/multihost/svc_multihost.py`) passes H1-H12 over real SSH on one host, including restart/rejoin and key isolation; that run is orchestration-only (`docs/evidence/2026-12-09-multihost-orchestration/`). `--preflight-only` runs H1 and exits without creating a key or home (`docs/evidence/2026-12-09-multihost-preflight/`). `--require-distinct-machines` now fails preflight unless at least two machine IDs differ and P2P is not loopback; the one-host rehearsal asserts that gate. A true physical multi-host run is still pending founder-operated rehearsal (`docs/MULTI-HOST-HARNESS.md`). |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
-| 4. Decentralized governance | implemented, disabled, not ledger-integrated; design documented | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template and `governance status` reports the blocked state. `docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes tx, state, escrow, snapshot, timelock and execution shapes without choosing values. No proposal/vote transaction, deposit escrow or ledger state exists. D10/D12 values are unresolved. |
-| 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity, custody controls, `signer_mode`, `remote_signer_configured`, `key_at_rest` and `hsm`. CometBFT v0.38.27 signer options are evaluated in `docs/VALIDATOR-KEY-CUSTODY.md`. Wallet keys use encrypted scrypt/AES-GCM keystores. An opt-in scrypt/AES-256-GCM vault encrypts the validator key while the node is stopped and `start` refuses a vault without plaintext. CometBFT still reads a plaintext key while running; no remote signer or HSM was tested; rotation is pending (D9). |
-| 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period; it refuses mainnet and public-testnet chain IDs. Weak-subjectivity policy and checkpoint distribution remain unresolved founder decisions (D13). |
-| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 10-minute run with 9 validator restarts and 4 partition/rejoin cycles. Multi-node alert delivery, Windows runtime, true multi-host, a multi-hour soak and a live incident exercise remain incomplete. No public activation. |
+| 4. Decentralized governance | implemented, disabled, not ledger-integrated; design documented | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template and `governance status` reports the blocked state. `docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes tx, state, escrow, snapshot, timelock and execution shapes without choosing values. Tally and evaluation reject cast power above the eligible snapshot total. No proposal/vote transaction, deposit escrow or ledger state exists. D10/D12 values are unresolved. |
+| 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity, custody controls, `signer_mode`, `remote_signer_configured`, `key_at_rest` and `hsm`. CometBFT v0.38.27 signer options are evaluated in `docs/VALIDATOR-KEY-CUSTODY.md`. Wallet keys use encrypted scrypt/AES-GCM keystores. An opt-in scrypt/AES-256-GCM vault encrypts the validator key while the node is stopped and `start` refuses a vault without plaintext. Restore rejects unsafe archive members and forces directories to 0700 and key/state files to 0600. CometBFT still reads a plaintext key while running; no remote signer or HSM was tested; rotation is pending (D9). |
+| 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period; it refuses mainnet and public-testnet chain IDs. The live smoke has 11 checks, including max-header and target-height guards. Weak-subjectivity policy and checkpoint distribution remain unresolved founder decisions. |
+| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 60-minute run plus two 30-minute runs with restarts and partition/rejoin cycles. Windows runtime smoke, multi-node alerts, incident drills and a reproducible-package CI check exist. True multi-host, a multi-hour (2h+) soak and a live multi-host incident exercise remain incomplete. No public activation. |
 
 ## Implemented and tested
 
@@ -38,26 +38,28 @@ economics, real-value transfers or Siviio control.
   `query validators|validator|delegations|unbonding|staking-params`,
   `genesis build --staking-config`.
 - Light-client header verification: `svc-node light verify` with checkpoint pin,
-  adjacent, non-adjacent and full-chain modes, expiry check and
-  `svc-local-*`-only chain guard; 9 live checks on a 4-validator loopback devnet
-  (`docs/evidence/2026-12-09-light-client/`).
+  adjacent, non-adjacent and full-chain modes, expiry check, max-header and
+  target-height guards and a `svc-local-*`-only chain guard; 11 live checks on a
+  4-validator loopback devnet (`docs/evidence/2026-12-09-light-client/`).
+- Governance tally cast-power bound, safe restore archive/mode validation and a
+  byte-identical package rebuild check.
 - Repository safety scan passes; no key material or build outputs are tracked.
 
 ## Test evidence
 
-Environment: Linux x64, Go 1.26.12, CometBFT module v0.38.27.
+Environment: Linux x64, Go 1.26.12, CometBFT v0.38.27.
+
+Current full test, race, vet, package, light-client, soak and CI evidence is
+maintained in `docs/DELIVERABLES-REGISTER.md` (baseline 13). The latest verified
+code baseline is `c9143de`; the `devnet`, `ops-alerts` and
+`build-windows-validator` workflows on that commit passed. Run locally with:
 
 ```bash
-cd node
-go vet ./...                       # pass
-go test ./... -count=1             # 58 tests pass, 0 failures
-go test ./... -race -count=1       # 58 tests pass, 0 failures
-bash ../scripts/check-repo-safety.sh  # pass
-go build -trimpath -buildvcs=false -o /tmp/svc-node ./cmd/svc-node
-sha256sum /tmp/svc-node            # 6dd14c6ebc9444529529677893728e0a312876bbcee70191c0e05d4943ea275c
+cd node && go vet ./... && go test ./... -count=1 && go test ./... -race -count=1
+bash ../scripts/check-repo-safety.sh
+python3 ../scripts/check-evidence.py
 ```
 
-GitHub Actions `devnet` run [48242621159](https://github.com/twiptalkapp-stack/svc-network/actions/runs/48242621159) at commit `7935c47` passed safety, Go/Rust unit tests, Windows build/tests/package, multi-node devnet and Linux packaging.
 
 Test packages: `cmd/svc-node`, `internal/app`, `internal/genesis`,
 `internal/home`, `internal/keys`, `internal/ledger`.
@@ -108,10 +110,13 @@ multi-node evidence remains loopback multi-process on one host.
   three-host run must be executed on actual hosts before any multi-host claim.
 - Public testnet operation, public chain ID/genesis/seeds, monitoring,
   validator onboarding for external operators and incident runbooks.
-- Governance lifecycle, proposal deposits, quorum, approval threshold, voting
-  period, timelock and treasury execution authority.
-- Encrypted validator/account keys, HSM/remote signer, key rotation/revocation.
-- Light-client header verification and state proofs.
+- Governance ledger integration, proposal/vote transactions, deposits, quorum,
+  approval threshold, voting period, timelock and treasury execution authority;
+  D10/D12 values remain unresolved.
+- HSM or remote signer, key rotation/revocation; CometBFT still reads a
+  plaintext validator key while the node runs.
+- Light-client state proofs and a founder-approved weak-subjectivity/trust
+  policy; header verification exists.
 - Fee market, inflation policy and any real-value economics.
 
 ## Founder decision register (exact blockers)

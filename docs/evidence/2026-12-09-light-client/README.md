@@ -5,12 +5,14 @@ single host. No public testnet, mainnet or production deployment.
 
 ## Result
 
-`result: PASS`, 9/9 checks, 11.2 s.
+`result: PASS`, 11/11 checks, 11.1 s.
 
 ```
-PASS checkpoint_create: height=5 sha256=d68f37d9...52bfa0e
+PASS checkpoint_create: height=5 sha256=e70cd00e...54d0f4
 PASS non_adjacent: mode=non-adjacent headers=1
 PASS full_chain: mode=full-chain headers=5
+PASS max_headers_enforced: full-chain verification needs more than max_headers=3 headers
+PASS target_not_above_checkpoint_rejected: target height 5 must be greater than checkpoint height 5
 PASS adjacent: mode=adjacent headers=1
 PASS wrong_pin_rejected
 PASS tampered_block_rejected: checkpoint block_hash does not match the trusted header
@@ -25,6 +27,8 @@ PASS public_testnet_refused: chain_id "svc-testnet-1" is not a private/disposabl
 - SHA-256 pinning of the checkpoint file.
 - `light.VerifyNonAdjacent` from height 5 to 10.
 - `light.VerifyAdjacent` for every header 6-10 (`--full-chain`, 5 headers).
+- `--max-headers 3` rejection on the 5-header full chain.
+- Rejection of a target height at or below the checkpoint.
 - Adjacent verification from height 9 to 10.
 - Rejection of a wrong pin, a tampered block hash, an expired 1ns trusting
   period, a mainnet chain ID and a public-testnet chain ID.
@@ -33,10 +37,10 @@ PASS public_testnet_refused: chain_id "svc-testnet-1" is not a private/disposabl
 
 | File | SHA-256 |
 |---|---|
-| `summary.json` | `89f7c5bc93d18436b6fd7652bbe3dbcf36345c88cf0d48590b1c2aab61c0027d` |
-| `svc-node` binary | `fbe8e4bbb1aebf1beffbce1cfc399b51f7cff09801e334059576982ad5356c78` |
-| `cometbft` binary | `8a7b1c2d236cadb17f909c6650dc2a6c87834e828d457a3c59a1a615ca78015a` |
-| checkpoint file (run-local) | `d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e` |
+| `summary.json` | `7abf5c42a92c6bb830627d6e59599e59ff617f8540c4a7aea393ba52fc7b65ea` |
+| `svc-node` binary | `623d743c9ba3b4dcb4b1f4892fe05a7b7c88b9d56f4a8ab66a3edb749d36f58e` |
+| `cometbft` binary | `6bd90c453bc2639d08e1413cf2cf59afbd9a8d89917ef52d35fb409963043a44` |
+| checkpoint file (run-local) | `e70cd00ea9004fbf0eefd28248b305ea9410321852d171d82906439ae654d0f4` |
 | `govulncheck.txt` | `cd603802373c0ab24cb1e859ec21635183b92cc81aeb083b21f3061103e3822f` |
 
 ## Dependency note
