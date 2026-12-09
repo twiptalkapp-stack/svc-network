@@ -1,0 +1,12 @@
+nohup: ignoring input
+[soak] start 30.0 min, 5 nodes
+[soak] restart v0 -> height 371
+[soak] restart v1 -> height 739
+[soak] partition v0 rejoined at 745
+[soak] restart v2 -> height 1102
+[soak] restart v3 -> height 1471
+[soak] partition v1 rejoined at 1477
+[soak] restart v0 -> height 1833
+[soak] PASS samples=177 max_height=2177 restarts=5 partitions=2
+[soak] evidence /tmp/soak30/summary.json
+[soak] workdir /tmp/svc-soak-w883ims9
