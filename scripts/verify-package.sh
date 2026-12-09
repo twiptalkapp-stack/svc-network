@@ -64,7 +64,9 @@ PY
 }
 
 name="$(basename "$ARCHIVE")"
-expected="$(awk -v n="$name" '$2 == n {print $1}' "$SUMS")"
+# Windows PowerShell writes checksum files with CRLF; strip CR so a package
+# built on Windows verifies identically on Linux.
+expected="$(tr -d '\r' < "$SUMS" | awk -v n="$name" '$2 == n {print $1}')"
 [ -n "$expected" ] || fail "no checksum for $name in $SUMS"
 actual="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
 [ "$actual" = "$expected" ] || fail "archive sha256 $actual != $expected"
@@ -80,7 +82,7 @@ esac
 manifest="$(find "$TMP" -name MANIFEST.sha256 -type f -print -quit)"
 [ -n "$manifest" ] || fail "MANIFEST.sha256 missing"
 root="$(dirname "$manifest")"
-( cd "$root" && sha256sum -c MANIFEST.sha256 >/dev/null ) || fail "manifest mismatch"
+( cd "$root" && tr -d '\r' < MANIFEST.sha256 | sha256sum -c - >/dev/null ) || fail "manifest mismatch"
 
 bad="$(find "$root" -type f \( -name 'priv_validator_key.json' -o -name 'node_key.json' \
   -o -name 'priv_validator_state.json' -o -name 'genesis.json' -o -name '*.wallet.json' \

@@ -23,7 +23,7 @@ make_pkg "$WORK/good"
 "$VERIFY" "$WORK/good/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null
 
 make_win_pkg() {
-  local dir="$1" machine="$2"
+  local dir="$1" machine="$2" crlf="${3:-lf}"
   mkdir -p "$dir/pkg/bin"
   python3 - "$dir/pkg/bin/svc-node.exe" "$machine" <<'PY'
 import struct, sys
@@ -37,6 +37,14 @@ open(path, "wb").write(buf)
 PY
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
+  if [ "$crlf" = crlf ]; then
+    python3 - "$dir/pkg/MANIFEST.sha256" <<'PY'
+import sys
+p = sys.argv[1]
+data = open(p, "rb").read().replace(b"\n", b"\r\n")
+open(p, "wb").write(data)
+PY
+  fi
   python3 - "$dir" <<'PY'
 import os, sys, zipfile
 d = sys.argv[1]
@@ -50,11 +58,23 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(p, os.path.relpath(p, d))
 PY
   ( cd "$dir" && sha256sum svc-win-0.1.0-windows-amd64.zip > SHA256SUMS )
+  if [ "$crlf" = crlf ]; then
+    python3 - "$dir/SHA256SUMS" <<'PY'
+import sys
+p = sys.argv[1]
+data = open(p, "rb").read().replace(b"\n", b"\r\n")
+open(p, "wb").write(data)
+PY
+  fi
 }
 
 # A correct x86-64 PE is accepted; the wrong ABI is rejected without running it.
 make_win_pkg "$WORK/win-good" 0x8664
 "$VERIFY" "$WORK/win-good/svc-win-0.1.0-windows-amd64.zip" >/dev/null
+
+# CRLF checksum and manifest files (as written by Windows PowerShell) verify too.
+make_win_pkg "$WORK/win-crlf" 0x8664 crlf
+"$VERIFY" "$WORK/win-crlf/svc-win-0.1.0-windows-amd64.zip" >/dev/null
 
 make_win_pkg "$WORK/win-arm64" 0xAA64
 if "$VERIFY" "$WORK/win-arm64/svc-win-0.1.0-windows-amd64.zip" >/dev/null 2>&1; then
