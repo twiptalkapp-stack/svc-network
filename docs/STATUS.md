@@ -50,7 +50,7 @@ go build -trimpath -buildvcs=false -o /tmp/svc-node ./cmd/svc-node
 sha256sum /tmp/svc-node            # 6dd14c6ebc9444529529677893728e0a312876bbcee70191c0e05d4943ea275c
 ```
 
-GitHub Actions `devnet` run [48242165413](https://github.com/twiptalkapp-stack/svc-network/actions/runs/48242165413) at commit `f40df3a` passed safety, Go/Rust unit tests, Windows build/tests/package, multi-node devnet and Linux packaging.
+GitHub Actions `devnet` run [48242621159](https://github.com/twiptalkapp-stack/svc-network/actions/runs/48242621159) at commit `7935c47` passed safety, Go/Rust unit tests, Windows build/tests/package, multi-node devnet and Linux packaging.
 
 Test packages: `cmd/svc-node`, `internal/app`, `internal/genesis`,
 `internal/home`, `internal/keys`, `internal/ledger`.
@@ -73,8 +73,8 @@ The staking suite covers:
 ## Untested / not yet implemented
 
 - Real separate-host execution. The current evidence is multi-process on one
-  host with network namespaces. A three-host run must be executed on actual
-  hosts before any multi-host claim.
+  host using loopback isolation (this run did not use network namespaces). A
+  three-host run must be executed on actual hosts before any multi-host claim.
 - Public testnet operation, public chain ID/genesis/seeds, monitoring,
   validator onboarding for external operators and incident runbooks.
 - Governance lifecycle, proposal deposits, quorum, approval threshold, voting
