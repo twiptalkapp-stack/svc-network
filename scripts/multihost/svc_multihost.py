@@ -742,8 +742,19 @@ class Orchestrator:
         script += 'else\n'
         script += f'  nohup "{host.svc_node}" start --home {shlex.quote(host.home)} >> {shlex.quote(host.home)}/svc-node.log 2>&1 < /dev/null &\n'
         script += 'fi\n'
-        script += f'echo $! > {shlex.quote(host.home)}/svc-node.pid\n'
+        script += 'pid=$!\n'
+        script += f'echo "$pid" > {shlex.quote(host.home)}/svc-node.pid\n'
+        script += 'echo "$pid"\n'
         return script
+
+    def _log_tail(self, host: Host, lines: int = 20) -> str:
+        try:
+            res = host.run(
+                f'tail -n {lines} {shlex.quote(host.home)}/svc-node.log 2>/dev/null || true',
+                timeout=30)
+            return res.out.strip()[-2000:]
+        except Exception:  # noqa: BLE001
+            return ""
 
     def start_nodes(self) -> None:
         ok = True
@@ -759,8 +770,20 @@ class Orchestrator:
                 ok = False
                 host.record("start", False, str(exc))
                 details.append(f"{host.name}: {exc}")
+        if ok:
+            time.sleep(self.args.start_settle)
+            for host in self.hosts:
+                probe = host.run(
+                    f'pid=$(cat {shlex.quote(host.home)}/svc-node.pid 2>/dev/null); '
+                    f'if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo alive; else echo dead; fi',
+                    timeout=30)
+                if probe.out.strip() != "alive":
+                    ok = False
+                    tail = self._log_tail(host)
+                    host.record("start", False, "process exited after launch", log_tail=tail)
+                    details.append(f"{host.name}: process exited after launch; log: {tail}")
         self.add_criterion("H8_start", "Node process launched on every host", ok,
-                           "; ".join(details) if details else "started")
+                           "; ".join(details) if details else "started and still running")
 
     def wait_health(self) -> None:
         deadline = time.time() + self.args.health_timeout
@@ -792,6 +815,18 @@ class Orchestrator:
             if healthy:
                 break
             time.sleep(self.args.poll_interval)
+        for host in self.hosts:
+            entry = last.setdefault(host.name, {})
+            unhealthy = ("error" in entry or entry.get("height", 0) < self.args.min_height
+                         or entry.get("peers", 0) < 1 or entry.get("catching_up")
+                         or not entry.get("network_ok"))
+            if unhealthy:
+                tail = self._log_tail(host)
+                if tail:
+                    entry["log_tail"] = tail
+                host.record("health", False, json.dumps(entry, sort_keys=True), log_tail=tail)
+            else:
+                host.record("health", True, json.dumps(entry, sort_keys=True))
         heights = [v.get("height", 0) for v in last.values() if "height" in v]
         converged = bool(heights) and (max(heights) - min(heights)) <= self.args.height_tolerance
         ok = healthy and converged
@@ -1101,6 +1136,8 @@ def main() -> int:
     ap.add_argument("--height-tolerance", type=int, default=100, help="max height spread across nodes")
     ap.add_argument("--health-timeout", type=int, default=300, help="seconds to wait for health")
     ap.add_argument("--poll-interval", type=float, default=2.0)
+    ap.add_argument("--start-settle", type=float, default=3.0,
+                    help="seconds to wait after launch before checking node liveness")
     ap.add_argument("--restart-check", action="store_true", help="stop one of four and verify rejoin")
     ap.add_argument("--restart-gap", type=float, default=10.0)
     ap.add_argument("--min-disk-mb", type=int, default=512)

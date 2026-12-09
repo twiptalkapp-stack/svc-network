@@ -27,10 +27,13 @@ machines through a complete validator lifecycle:
 6. **Distribution (H6).** `genesis.json` and `peers.txt` are uploaded and the
    remote SHA-256 is compared with the coordinator's.
 7. **Pre-start doctor (H7).** `svc-node doctor` must report no errors.
-8. **Start (H8).** Nodes start detached; a pid file is written per host.
+8. **Start (H8).** Nodes start detached; a pid file is written per host. After
+   `--start-settle` seconds each pid must still be alive, otherwise H8 fails
+   with the node's log tail.
 9. **Health (H9).** Every node must reach `--min-height`, report at least one
    peer, report `catching_up=false`, report the expected network and be within
-   `--height-tolerance` blocks of the others.
+   `--height-tolerance` blocks of the others. An unhealthy node's log tail is
+   recorded in the evidence.
 10. **Restart/rejoin (H10, optional).** With four hosts, stop one, confirm the
     other three keep finalising, restart it and confirm it catches up.
 11. **Key isolation (H11).** No private key transferred; remote home `0700`
