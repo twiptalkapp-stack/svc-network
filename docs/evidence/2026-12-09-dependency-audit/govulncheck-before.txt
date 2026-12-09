@@ -1,0 +1,1014 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-6859
+    HTTP/1 server crash due to MaxBytesReader header race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6859
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.11
+    Example traces found:
+      #1: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #3: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #4: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #5: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.Header.Del
+      #6: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.Header.Get
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #9: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #10: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #11: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #12: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #13: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #14: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #15: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #16: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #17: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #18: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #19: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #20: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #21: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #22: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #23: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.persistConnWriter.Write
+      #24: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #25: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #28: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #2: GO-2026-6809
+    Distrust compromised intermediate certificates in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-6809
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.26.10
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+
+Vulnerability #3: GO-2026-6617
+    HTTP/2 server crash due to HPACK encoder race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6617
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.58.0
+    Fixed in: golang.org/x/net@v0.60.0
+    Example traces found:
+      #1: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.ConnectionError.Error
+      #2: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.ErrCode.String
+      #3: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameHeader.String
+      #4: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameType.String
+      #5: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrame
+      #6: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameForHeader
+      #7: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameHeader
+      #8: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteContinuation
+      #9: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteGoAway
+      #10: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteHeaders
+      #11: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WritePing
+      #12: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteRSTStream
+      #13: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettings
+      #14: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettingsAck
+      #15: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteWindowUpdate
+      #16: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.GoAwayError.Error
+      #17: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.Setting.String
+      #18: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.SettingID.String
+      #19: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.SettingsFrame.ForeachSetting
+      #20: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.StreamError.Error
+      #21: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #22: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.chunkWriter.Write
+      #23: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.connError.Error
+      #24: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.duplicatePseudoHeaderError.Error
+      #25: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.gzipReader.Close
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.gzipReader.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldNameError.Error
+      #28: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldValueError.Error
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.pseudoHeaderError.Error
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.stickyErrWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.transportResponseBody.Close
+      #32: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.transportResponseBody.Read
+      #33: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.writeData.String
+
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #3: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #5: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #6: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #9: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #10: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #11: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #12: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #13: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #14: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #15: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #16: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #17: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #18: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #19: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #20: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #21: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #22: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #23: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #24: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #25: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #27: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #28: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #32: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #33: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #34: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #35: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #36: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #37: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #38: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #39: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #40: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #41: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #42: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #43: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #44: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #45: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #46: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #47: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #48: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #49: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #50: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #51: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #52: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #53: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #54: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #55: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #56: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #57: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #58: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #59: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #60: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #61: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #62: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #63: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #64: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #65: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #66: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #67: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #68: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #69: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #70: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #71: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #72: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #73: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #74: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #75: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #76: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #77: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #78: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #79: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #80: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #81: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #82: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #83: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #84: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #85: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #86: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #87: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #88: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #89: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #90: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #91: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #92: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #93: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #94: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #95: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #96: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #97: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #98: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #99: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #100: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #101: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #102: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #103: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #104: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #105: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #106: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #107: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+      #108: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #4: GO-2026-6613
+    HTTP/1 server connection desynchronization after 2xx CONNECT response in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6613
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #3: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #4: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #5: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.Header.Del
+      #6: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.Header.Get
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #9: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #10: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #11: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #12: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #13: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #14: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #15: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #16: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #17: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #18: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #19: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #20: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #21: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #22: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #23: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.persistConnWriter.Write
+      #24: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #25: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #28: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #5: GO-2026-6612
+    Double flow control refund on HTTP/2 server streams in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6612
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.58.0
+    Fixed in: golang.org/x/net@v0.60.0
+    Example traces found:
+      #1: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.ConnectionError.Error
+      #2: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.ErrCode.String
+      #3: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameHeader.String
+      #4: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameType.String
+      #5: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrame
+      #6: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameForHeader
+      #7: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameHeader
+      #8: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteContinuation
+      #9: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteGoAway
+      #10: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteHeaders
+      #11: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WritePing
+      #12: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteRSTStream
+      #13: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettings
+      #14: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettingsAck
+      #15: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteWindowUpdate
+      #16: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.GoAwayError.Error
+      #17: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.Setting.String
+      #18: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.SettingID.String
+      #19: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.SettingsFrame.ForeachSetting
+      #20: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.StreamError.Error
+      #21: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #22: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.chunkWriter.Write
+      #23: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.connError.Error
+      #24: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.duplicatePseudoHeaderError.Error
+      #25: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.gzipReader.Close
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.gzipReader.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldNameError.Error
+      #28: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldValueError.Error
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.pseudoHeaderError.Error
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.stickyErrWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.transportResponseBody.Close
+      #32: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.transportResponseBody.Read
+      #33: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.writeData.String
+
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #3: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #5: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #6: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #9: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #10: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #11: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #12: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #13: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #14: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #15: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #16: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #17: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #18: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #19: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #20: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #21: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #22: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #23: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #24: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #25: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #27: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #28: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #32: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #33: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #34: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #35: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #36: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #37: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #38: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #39: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #40: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #41: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #42: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #43: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #44: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #45: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #46: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #47: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #48: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #49: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #50: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #51: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #52: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #53: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #54: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #55: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #56: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #57: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #58: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #59: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #60: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #61: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #62: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #63: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #64: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #65: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #66: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #67: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #68: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #69: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #70: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #71: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #72: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #73: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #74: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #75: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #76: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #77: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #78: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #79: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #80: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #81: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #82: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #83: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #84: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #85: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #86: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #87: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #88: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #89: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #90: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #91: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #92: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #93: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #94: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #95: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #96: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #97: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #98: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #99: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #100: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #101: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #102: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #103: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #104: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #105: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #106: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #107: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+      #108: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #6: GO-2026-6611
+    Excessive CPU consumption from repeated initial window changes in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6611
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.58.0
+    Fixed in: golang.org/x/net@v0.60.0
+    Example traces found:
+      #1: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.ConnectionError.Error
+      #2: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.ErrCode.String
+      #3: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameHeader.String
+      #4: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameType.String
+      #5: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrame
+      #6: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameForHeader
+      #7: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameHeader
+      #8: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteContinuation
+      #9: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteGoAway
+      #10: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteHeaders
+      #11: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WritePing
+      #12: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteRSTStream
+      #13: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettings
+      #14: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettingsAck
+      #15: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteWindowUpdate
+      #16: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.GoAwayError.Error
+      #17: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.Setting.String
+      #18: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.SettingID.String
+      #19: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.SettingsFrame.ForeachSetting
+      #20: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.StreamError.Error
+      #21: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #22: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.chunkWriter.Write
+      #23: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.connError.Error
+      #24: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.duplicatePseudoHeaderError.Error
+      #25: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.gzipReader.Close
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.gzipReader.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldNameError.Error
+      #28: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldValueError.Error
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.pseudoHeaderError.Error
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.stickyErrWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.transportResponseBody.Close
+      #32: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.transportResponseBody.Read
+      #33: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.writeData.String
+
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #3: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #5: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #6: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #9: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #10: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #11: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #12: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #13: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #14: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #15: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #16: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #17: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #18: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #19: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #20: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #21: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #22: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #23: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #24: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #25: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #27: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #28: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #32: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #33: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #34: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #35: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #36: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #37: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #38: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #39: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #40: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #41: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #42: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #43: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #44: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #45: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #46: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #47: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #48: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #49: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #50: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #51: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #52: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #53: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #54: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #55: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #56: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #57: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #58: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #59: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #60: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #61: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #62: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #63: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #64: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #65: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #66: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #67: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #68: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #69: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #70: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #71: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #72: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #73: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #74: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #75: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #76: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #77: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #78: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #79: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #80: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #81: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #82: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #83: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #84: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #85: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #86: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #87: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #88: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #89: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #90: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #91: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #92: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #93: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #94: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #95: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #96: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #97: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #98: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #99: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #100: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #101: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #102: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #103: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #104: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #105: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #106: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #107: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+      #108: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #7: GO-2026-6610
+    HTTP/2 transport accepts malformed framing-related headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6610
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.58.0
+    Fixed in: golang.org/x/net@v0.60.0
+
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #2: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+
+Vulnerability #8: GO-2026-6608
+    Memory limit bypass when parsing MIME headers in net/textproto,
+    mime/multipart
+  More info: https://pkg.go.dev/vuln/GO-2026-6608
+  Standard library
+    Found in: net/textproto@go1.25
+    Fixed in: net/textproto@go1.26.9
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls textproto.Reader.ReadMIMEHeader
+
+Vulnerability #9: GO-2026-6607
+    Reject malformed ECH outer extension references in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-6607
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #10: GO-2026-6605
+    HTTP/1 client connection desynchronization after CONNECT rejection in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6605
+  Standard library
+    Found in: net/http/httputil@go1.25
+    Fixed in: net/http/httputil@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+
+Vulnerability #11: GO-2026-6603
+    HTTP/2 server memory exhaustion due to Trailer headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6603
+  Module: golang.org/x/net
+    Found in: golang.org/x/net@v0.58.0
+    Fixed in: golang.org/x/net@v0.60.0
+    Example traces found:
+      #1: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.ConnectionError.Error
+      #2: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.ErrCode.String
+      #3: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameHeader.String
+      #4: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.FrameType.String
+      #5: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrame
+      #6: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameForHeader
+      #7: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.ReadFrameHeader
+      #8: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteContinuation
+      #9: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteGoAway
+      #10: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteHeaders
+      #11: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WritePing
+      #12: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteRSTStream
+      #13: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettings
+      #14: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteSettingsAck
+      #15: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.Framer.WriteWindowUpdate
+      #16: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.GoAwayError.Error
+      #17: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.Setting.String
+      #18: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.SettingID.String
+      #19: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls http2.SettingsFrame.ForeachSetting
+      #20: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.StreamError.Error
+      #21: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #22: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.chunkWriter.Write
+      #23: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http2.connError.Error
+      #24: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.duplicatePseudoHeaderError.Error
+      #25: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.gzipReader.Close
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.gzipReader.Read
+      #27: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldNameError.Error
+      #28: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.headerFieldValueError.Error
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.pseudoHeaderError.Error
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.stickyErrWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http2.transportResponseBody.Close
+      #32: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http2.transportResponseBody.Read
+      #33: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http2.writeData.String
+
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.26.9
+    Example traces found:
+      #1: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #2: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.CanonicalHeaderKey
+      #3: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+      #5: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #6: internal/home/home.go:14:2: home.init calls p2p.init, which eventually calls http.HandleFunc
+      #7: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #8: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Header.Add
+      #9: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #10: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Del
+      #11: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #12: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.Header.Get
+      #13: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #14: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.ReadResponse
+      #15: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #16: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Request.Write
+      #17: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #18: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls http.Response.Write
+      #19: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #20: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.body.Close
+      #21: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #22: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.body.Read
+      #23: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #24: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.bodyEOFSignal.Close
+      #25: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #26: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.bodyEOFSignal.Read
+      #27: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #28: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.bodyLocked.Read
+      #29: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #30: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.bufioFlushWriter.Write
+      #31: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #32: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.cancelTimerBody.Close
+      #33: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #34: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.cancelTimerBody.Read
+      #35: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #36: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.gzipReader.Close
+      #37: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #38: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.gzipReader.Read
+      #39: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #40: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2ConnectionError.Error
+      #41: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #42: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2ErrCode.String
+      #43: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #44: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameHeader.String
+      #45: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #46: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameType.String
+      #47: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #48: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2FrameWriteRequest.String
+      #49: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #50: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2GoAwayError.Error
+      #51: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #52: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2Setting.String
+      #53: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #54: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2SettingID.String
+      #55: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #56: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2StreamError.Error
+      #57: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #58: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2bufferedWriterTimeoutWriter.Write
+      #59: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #60: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2chunkWriter.Write
+      #61: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #62: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2connError.Error
+      #63: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #64: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2duplicatePseudoHeaderError.Error
+      #65: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #66: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2gzipReader.Close
+      #67: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #68: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2gzipReader.Read
+      #69: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #70: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldNameError.Error
+      #71: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #72: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2headerFieldValueError.Error
+      #73: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #74: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.http2pseudoHeaderError.Error
+      #75: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #76: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2requestBody.Close
+      #77: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #78: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.http2requestBody.Read
+      #79: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #80: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which calls http.http2responseWriter.Write
+      #81: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #82: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2responseWriter.WriteString
+      #83: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #84: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.http2stickyErrWriter.Write
+      #85: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #86: cmd/svc-node/rpc.go:43:2: svc.rpcClient.call calls http.http2transportResponseBody.Close
+      #87: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #88: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.http2transportResponseBody.Read
+      #89: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #90: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.http2writeData.String
+      #91: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #92: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.maxBytesReader.Read
+      #93: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #94: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.persistConn.Read
+      #95: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #96: cmd/svc-node/start_cmd.go:89:21: svc.cmdStart calls exec.Cmd.Start, which eventually calls http.persistConnWriter.ReadFrom
+      #97: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #98: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which eventually calls http.persistConnWriter.Write
+      #99: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #100: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readTrackingBody.Close
+      #101: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #102: internal/app/app.go:20:2: app.init calls types.init, which eventually calls http.readTrackingBody.Read
+      #103: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #104: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls http.readWriteCloserBody.Read
+      #105: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #106: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls http.response.Write
+      #107: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+      #108: internal/wallet/status.go:60:56: wallet.Unlock calls os.SyscallError.Error, which eventually calls http.transportReadFromServerError.Error
+
+Vulnerability #12: GO-2026-6218
+    Avoid quadratic complexity in resolvePath in net/url
+  More info: https://pkg.go.dev/vuln/GO-2026-6218
+  Standard library
+    Found in: net/url@go1.25
+    Fixed in: net/url@go1.25.13
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls url.URL.Parse
+
+Vulnerability #13: GO-2026-6090
+    Limit handshake messages we are willing to accept post-handshake in
+    crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-6090
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.13
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #14: GO-2026-5972
+    Enforce maximum recursion depth in encoding/asn1
+  More info: https://pkg.go.dev/vuln/GO-2026-5972
+  Standard library
+    Found in: encoding/asn1@go1.25
+    Fixed in: encoding/asn1@go1.25.13
+    Example traces found:
+      #1: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls asn1.Unmarshal
+
+Vulnerability #15: GO-2026-5856
+    Invoking Encrypted Client Hello privacy leak in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-5856
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.12
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #16: GO-2026-5039
+    Arbitrary inputs are included in errors without any escaping in
+    net/textproto
+  More info: https://pkg.go.dev/vuln/GO-2026-5039
+  Standard library
+    Found in: net/textproto@go1.25
+    Fixed in: net/textproto@go1.25.11
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls textproto.Reader.ReadMIMEHeader
+
+Vulnerability #17: GO-2026-5037
+    Inefficient candidate hostname parsing in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-5037
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.11
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.VerifyHostname
+      #3: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls x509.HostnameError.Error
+
+Vulnerability #18: GO-2026-5026
+    Invoking failure to reject ASCII-only Punycode-encoded labels in
+    golang.org/x/net/idna
+  More info: https://pkg.go.dev/vuln/GO-2026-5026
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.25.13
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+
+Vulnerability #19: GO-2026-4971
+    Panic in Dial and LookupPort when handling NUL byte on Windows in net
+  More info: https://pkg.go.dev/vuln/GO-2026-4971
+  Standard library
+    Found in: net@go1.25
+    Fixed in: net@go1.25.10
+    Example traces found:
+      #1: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls net.Dialer.DialContext
+      #2: cmd/svc-node/start_cmd.go:66:21: svc.cmdStart calls service.BaseService.Start, which eventually calls net.Listen
+
+Vulnerability #20: GO-2026-4947
+    Unexpected work during chain building in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-4947
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.9
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+
+Vulnerability #21: GO-2026-4946
+    Inefficient policy validation in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-4946
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.9
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+
+Vulnerability #22: GO-2026-4918
+    Infinite loop in HTTP/2 transport when given bad SETTINGS_MAX_FRAME_SIZE in
+    net/http/internal/http2 in golang.org/x/net
+  More info: https://pkg.go.dev/vuln/GO-2026-4918
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.25.10
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+
+Vulnerability #23: GO-2026-4870
+    Unauthenticated TLS 1.3 KeyUpdate record can cause persistent connection
+    retention and DoS in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4870
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.9
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #24: GO-2026-4865
+    JsBraceDepth Context Tracking Bugs (XSS) in html/template
+  More info: https://pkg.go.dev/vuln/GO-2026-4865
+  Standard library
+    Found in: html/template@go1.25
+    Fixed in: html/template@go1.25.9
+    Example traces found:
+      #1: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls template.Error.Error
+      #2: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls template.Template.Funcs
+      #3: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls template.Template.Parse
+      #4: cmd/svc-node/main.go:46:15: svc.main calls fmt.Fprintln, which eventually calls template.context.String
+
+Vulnerability #25: GO-2026-4601
+    Incorrect parsing of IPv6 host literals in net/url
+  More info: https://pkg.go.dev/vuln/GO-2026-4601
+  Standard library
+    Found in: net/url@go1.25
+    Fixed in: net/url@go1.25.8
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls url.Parse
+      #2: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls url.URL.Parse
+
+Vulnerability #26: GO-2026-4340
+    Handshake messages may be processed at the incorrect encryption level in
+    crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4340
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.6
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #27: GO-2026-4337
+    Unexpected session resumption in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-4337
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.7
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #28: GO-2025-4175
+    Improper application of excluded DNS name constraints when verifying
+    wildcard names in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2025-4175
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.5
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+
+Vulnerability #29: GO-2025-4155
+    Excessive resource consumption when printing error string for host
+    certificate validation in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2025-4155
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.5
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.VerifyHostname
+
+Vulnerability #30: GO-2025-4013
+    Panic when validating certificates with DSA public keys in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2025-4013
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.2
+    Example traces found:
+      #1: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+
+Vulnerability #31: GO-2025-4012
+    Lack of limit when parsing cookies can cause memory exhaustion in net/http
+  More info: https://pkg.go.dev/vuln/GO-2025-4012
+  Standard library
+    Found in: net/http@go1.25
+    Fixed in: net/http@go1.25.2
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post
+
+Vulnerability #32: GO-2025-4011
+    Parsing DER payload can cause memory exhaustion in encoding/asn1
+  More info: https://pkg.go.dev/vuln/GO-2025-4011
+  Standard library
+    Found in: encoding/asn1@go1.25
+    Fixed in: encoding/asn1@go1.25.2
+    Example traces found:
+      #1: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls asn1.Unmarshal
+
+Vulnerability #33: GO-2025-4010
+    Insufficient validation of bracketed IPv6 hostnames in net/url
+  More info: https://pkg.go.dev/vuln/GO-2025-4010
+  Standard library
+    Found in: net/url@go1.25
+    Fixed in: net/url@go1.25.2
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls url.Parse
+      #2: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls url.URL.Parse
+
+Vulnerability #34: GO-2025-4009
+    Quadratic complexity when parsing some invalid inputs in encoding/pem
+  More info: https://pkg.go.dev/vuln/GO-2025-4009
+  Standard library
+    Found in: encoding/pem@go1.25
+    Fixed in: encoding/pem@go1.25.2
+    Example traces found:
+      #1: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls pem.Decode
+
+Vulnerability #35: GO-2025-4008
+    ALPN negotiation error contains attacker controlled information in
+    crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2025-4008
+  Standard library
+    Found in: crypto/tls@go1.25
+    Fixed in: crypto/tls@go1.25.2
+    Example traces found:
+      #1: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls tls.Conn.Read
+      #3: cmd/svc-node/start_cmd.go:75:13: svc.cmdStart calls fmt.Fprintf, which calls tls.Conn.Write
+      #4: cmd/svc-node/rpc.go:39:24: svc.rpcClient.call calls http.Client.Post, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #36: GO-2025-4007
+    Quadratic complexity when checking name constraints in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2025-4007
+  Standard library
+    Found in: crypto/x509@go1.25
+    Fixed in: crypto/x509@go1.25.3
+    Example traces found:
+      #1: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls x509.CertPool.AppendCertsFromPEM
+      #2: internal/wallet/keystore.go:205:26: wallet.fromPrivateKey calls io.ReadFull, which eventually calls x509.Certificate.Verify
+      #3: internal/wallet/keystore.go:16:2: wallet.init calls rand.init, which eventually calls x509.ParseCertificate
+
+Your code is affected by 36 vulnerabilities from the Go standard library.
+This scan also found 18 vulnerabilities in packages you import and 13
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
