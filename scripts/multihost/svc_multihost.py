@@ -408,6 +408,7 @@ class Orchestrator:
         self.status = "failed"
         self.error = ""
         self.allocations_evidence: dict = {}
+        self.keys_created = False
 
     # ---- setup -----------------------------------------------------------
     def build_hosts(self) -> None:
@@ -1002,6 +1003,7 @@ class Orchestrator:
                 return self.evidence()
             self.upload_binaries()
             self.init_homes()
+            self.keys_created = True
             self.collect_identities()
             self.build_genesis()
             self.distribute()
@@ -1014,10 +1016,11 @@ class Orchestrator:
         except Exception as exc:  # noqa: BLE001
             self.error = str(exc)
             self.status = "failed"
-            try:
-                self.key_isolation_check()
-            except Exception:  # noqa: BLE001
-                pass
+            if self.keys_created:
+                try:
+                    self.key_isolation_check()
+                except Exception:  # noqa: BLE001
+                    pass
         finally:
             if not self.args.preflight_only:
                 try:
