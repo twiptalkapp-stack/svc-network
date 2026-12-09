@@ -37,6 +37,15 @@ PASS public_testnet_refused: chain_id "svc-testnet-1" is not a private/disposabl
 | `svc-node` binary | `fbe8e4bbb1aebf1beffbce1cfc399b51f7cff09801e334059576982ad5356c78` |
 | `cometbft` binary | `8a7b1c2d236cadb17f909c6650dc2a6c87834e828d457a3c59a1a615ca78015a` |
 | checkpoint file (run-local) | `d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e` |
+| `govulncheck.txt` | `cd603802373c0ab24cb1e859ec21635183b92cc81aeb083b21f3061103e3822f` |
+
+## Dependency note
+
+The HTTP light provider pulls `github.com/gorilla/websocket` into the build
+graph. `govulncheck` v1.10.0 flagged GO-2026-6278 at v1.5.3, reachable through
+the CometBFT RPC client. It is bumped to
+`v1.5.4-0.20240701034025-d67f41855da4`; the post-bump scan reports 0 called
+vulnerabilities (`govulncheck.txt`).
 
 The checkpoint file itself is disposable test data and is not committed.
 
