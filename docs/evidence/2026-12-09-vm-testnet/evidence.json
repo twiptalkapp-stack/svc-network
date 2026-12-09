@@ -1,0 +1,132 @@
+{
+  "chain_id": "svc-local-vm-testnet-2",
+  "checkpoint_create": {
+    "checkpoint": {
+      "app_hash": "0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D",
+      "block_hash": "43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9",
+      "chain_id": "svc-local-vm-testnet-2",
+      "created_at": "2026-12-09T07:29:17Z",
+      "genesis_sha256": "a4ba98485199a28be10194cd997f5edc228826cadd1c23e71ed930d8c3720692",
+      "height": 9,
+      "schema_version": 1,
+      "source_rpc": "tcp://127.0.0.1:28657",
+      "timestamp": "2026-12-09T07:29:12.79999003Z",
+      "validator_set_hash": "FECC3DD37FFA5BD64776D453F8732A79110C23F7810465966888DD166BAFFB95"
+    },
+    "checkpoint_hash": "888bb1945a4d0d4c6f421d1ceccb2c20a9e1597845b4dce1a4a57013e1ff29a7",
+    "ok": true
+  },
+  "checkpoint_verify": {
+    "block_hash": "43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9",
+    "checkpoint_hash": "888bb1945a4d0d4c6f421d1ceccb2c20a9e1597845b4dce1a4a57013e1ff29a7",
+    "genesis_verified": true,
+    "height": 9,
+    "observed": {
+      "AppHash": "0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D",
+      "BlockHash": "43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9",
+      "ChainID": "svc-local-vm-testnet-2",
+      "GenesisSHA256": "a4ba98485199a28be10194cd997f5edc228826cadd1c23e71ed930d8c3720692",
+      "Height": 9,
+      "Timestamp": "2026-12-09T07:29:12.79999003Z",
+      "ValidatorSetHash": "FECC3DD37FFA5BD64776D453F8732A79110C23F7810465966888DD166BAFFB95"
+    },
+    "ok": true
+  },
+  "date_utc": "2026-12-09T07:29:17Z",
+  "genesis_sha256": "a4ba98485199a28be10194cd997f5edc228826cadd1c23e71ed930d8c3720692",
+  "guest": {
+    "alpine": "3.22.1",
+    "kernel": "6.12.115-0-virt",
+    "memory_mb": 1024,
+    "vcpus": 1
+  },
+  "heights": {
+    "after_recovery": {
+      "1": 9,
+      "2": 9,
+      "3": 9,
+      "4": 9
+    },
+    "before_pause": {
+      "1": 5,
+      "2": 5,
+      "3": 5,
+      "4": 5
+    },
+    "with_vm4_frozen": {
+      "1": 8,
+      "2": 8,
+      "3": 8
+    }
+  },
+  "host": {
+    "kernel": "6.8.0-1055-gke",
+    "machine": "x86_64",
+    "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+  },
+  "identities": {
+    "1": {
+      "ip": "10.10.0.11",
+      "node_id": "db5050961f1b452728a10d27d3b12ebb546fb815",
+      "rpc_host_port": 28657,
+      "validator_pubkey": "PbLGP7DQCx5axQX7g0ssjTWSTEgnjPyNTljBIm2KjTk="
+    },
+    "2": {
+      "ip": "10.10.0.12",
+      "node_id": "2d48268a00c6278ccb24c6240fed36682f95c452",
+      "rpc_host_port": 28757,
+      "validator_pubkey": "DRQyb5myrjV0+f4ZDYRH6xV8+Z5sD1DJ4lhzmY4kNMk="
+    },
+    "3": {
+      "ip": "10.10.0.13",
+      "node_id": "a12ba348dc0994d870c827f24a041403a6173123",
+      "rpc_host_port": 28857,
+      "validator_pubkey": "w82SAa6j4fPCMlqRGUjQ57b64T0j+dT4vmFPmxaRUcQ="
+    },
+    "4": {
+      "ip": "10.10.0.14",
+      "node_id": "0bcbf5cd17c9de703fc9cb779f34c86f82afc92e",
+      "rpc_host_port": 28957,
+      "validator_pubkey": "EOZkj6stL8aD2sTshe/9pghj1Ck0RtHnJzlEdcFMhac="
+    }
+  },
+  "initramfs_sha256": "573384919b57209b059790353c1147b44fe0ed174027ec280d7d6c4cf9025094",
+  "limitations": [
+    "Four VMs on one physical host, not four physical laptops or separate networks.",
+    "QEMU TCG emulation, not KVM or bare metal performance.",
+    "VM4 failure was a process freeze/resume, not a host power loss or disk failure.",
+    "No public testnet, mainnet, token, staking or economic parameter is activated."
+  ],
+  "logs": {
+    "vm1": "/tmp/vmtestnet2/vm1.log",
+    "vm2": "/tmp/vmtestnet2/vm2.log",
+    "vm3": "/tmp/vmtestnet2/vm3.log",
+    "vm4": "/tmp/vmtestnet2/vm4.log"
+  },
+  "network_query": {
+    "app_hash": "b3f209d3c5b5e0f9652a04cfce271ddff10093f671de61d1ee62f5fe5d6e48de",
+    "chain_id": "svc-local-vm-testnet-2",
+    "height": 9,
+    "last_block_time": 1796801352,
+    "network_id": "svc-local-vm-testnet-2",
+    "profile": "devnet",
+    "tx_count": 0
+  },
+  "not_multi_host": "This is not four physical laptops and not four independently hosted machines; it is four separate VMs on one host.",
+  "status": "ok",
+  "supply_query": {
+    "bonded": "0",
+    "burned": "0",
+    "circulating": "50000000000000000",
+    "denom": "asvc",
+    "locked": "650000000000000000",
+    "max_supply": "1000000000000000000",
+    "reward_pool": "0",
+    "total_claimed": "0",
+    "total_supply": "1000000000000000000",
+    "unbonding": "0",
+    "vesting_unclaimed": "300000000000000000"
+  },
+  "tampered_checkpoint": "rejected",
+  "topology": "4 separate QEMU x86_64 VMs on one physical host, TCG, multicast L2 10.10.0.0/24"
+}

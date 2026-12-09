@@ -1,0 +1,327 @@
+// Command svc-wallet manages a local SVC account address and encrypted
+// keystore. It never contacts a network and never prints private key material.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+
+	"golang.org/x/term"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
+)
+
+const version = "0.1.0"
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "svc-wallet:", err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("need a subcommand: create, inspect, status, address, import, backup, restore, verify")
+	}
+	switch args[0] {
+	case "create":
+		return cmdCreate(args[1:])
+	case "inspect":
+		return cmdInspect(args[1:])
+	case "status":
+		return cmdStatus(args[1:])
+	case "address":
+		return cmdAddress(args[1:])
+	case "import":
+		return cmdImport(args[1:])
+	case "backup", "restore":
+		return cmdBackup(args[0], args[1:])
+	case "verify":
+		return cmdVerify(args[1:])
+	case "version", "--version", "-version":
+		fmt.Println(version)
+		return nil
+	case "help", "--help", "-h":
+		printHelp()
+		return nil
+	default:
+		return fmt.Errorf("unknown subcommand %q", args[0])
+	}
+}
+
+func printHelp() {
+	fmt.Print(`svc-wallet - local SVC wallet address and encrypted keystore
+
+  create   --out FILE --chain-id ID [--network testnet]
+  inspect  --key FILE
+  status   --key FILE [--network testnet] [--chain-id ID]
+  address  --key FILE [--network testnet] [--chain-id ID]
+  import   --key LEGACY_FILE --out FILE --chain-id ID [--network testnet]
+  backup   --key FILE --out FILE
+  restore  --key FILE --out FILE
+  verify   --key FILE [--network testnet] [--chain-id ID]
+
+The canonical address is "svc" + lowercase hex of
+SHA-256(ed25519 public key)[:20]. Addresses are protocol-level and
+network-independent; the encrypted keystore is bound to a network and chain ID.
+Mainnet is fail-closed and cannot be created by this build. The passphrase is
+read from SVC_WALLET_PASSPHRASE when set, otherwise prompted on a terminal.
+Never pass a passphrase on the command line.
+`)
+}
+
+func newFlagSet(name string) *flag.FlagSet {
+	fs := flag.NewFlagSet("svc-wallet "+name, flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	return fs
+}
+
+func cmdCreate(args []string) error {
+	fs := newFlagSet("create")
+	out := fs.String("out", "", "output keystore file (required)")
+	network := fs.String("network", wallet.NetworkTestnet, "network (testnet)")
+	chainID := fs.String("chain-id", "", "chain ID to bind the keystore to (required)")
+	passEnv := fs.String("passphrase-env", "SVC_WALLET_PASSPHRASE", "environment variable holding the passphrase")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *out == "" || *chainID == "" {
+		return fmt.Errorf("--out and --chain-id are required")
+	}
+	n, err := wallet.ParseNetwork(*network)
+	if err != nil {
+		return err
+	}
+	pass, err := readPassphrase(*passEnv, true)
+	if err != nil {
+		return err
+	}
+	k, err := wallet.Create(n, *chainID, pass)
+	if err != nil {
+		return err
+	}
+	if err := wallet.SaveNew(*out, k); err != nil {
+		return err
+	}
+	return printJSON(k.PublicInfo())
+}
+
+func cmdInspect(args []string) error {
+	fs := newFlagSet("inspect")
+	key := fs.String("key", "", "keystore file (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" {
+		return fmt.Errorf("--key is required")
+	}
+	k, err := wallet.Load(*key)
+	if err != nil {
+		return err
+	}
+	return printJSON(k.PublicInfo())
+}
+
+func cmdStatus(args []string) error {
+	fs := newFlagSet("status")
+	key := fs.String("key", "", "keystore file (required)")
+	network := fs.String("network", "", "expected network (optional)")
+	chainID := fs.String("chain-id", "", "expected chain ID (optional)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" {
+		return fmt.Errorf("--key is required")
+	}
+	var n wallet.Network
+	var err error
+	if *network != "" {
+		n, err = wallet.ParseNetwork(*network)
+		if err != nil {
+			return err
+		}
+	}
+	return printJSON(wallet.Inspect(*key, n, *chainID))
+}
+
+func cmdAddress(args []string) error {
+	fs := newFlagSet("address")
+	key := fs.String("key", "", "keystore file (required)")
+	network := fs.String("network", "", "expected network (optional)")
+	chainID := fs.String("chain-id", "", "expected chain ID (optional)")
+	passEnv := fs.String("passphrase-env", "SVC_WALLET_PASSPHRASE", "environment variable holding the passphrase")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" {
+		return fmt.Errorf("--key is required")
+	}
+	k, err := wallet.Load(*key)
+	if err != nil {
+		return err
+	}
+	var n wallet.Network
+	if *network != "" {
+		n, err = wallet.ParseNetwork(*network)
+		if err != nil {
+			return err
+		}
+	}
+	pass, err := readPassphrase(*passEnv, false)
+	if err != nil {
+		return err
+	}
+	if _, err := k.Decrypt(pass, n, *chainID); err != nil {
+		return err
+	}
+	return printJSON(map[string]string{
+		"address": k.Address, "public_key": k.PublicKey,
+		"network": k.Network, "chain_id": k.ChainID,
+	})
+}
+
+func cmdImport(args []string) error {
+	fs := newFlagSet("import")
+	key := fs.String("key", "", "legacy SVC key file (required)")
+	out := fs.String("out", "", "output encrypted keystore (required)")
+	network := fs.String("network", wallet.NetworkTestnet, "network (testnet)")
+	chainID := fs.String("chain-id", "", "chain ID to bind the keystore to (required)")
+	passEnv := fs.String("passphrase-env", "SVC_WALLET_PASSPHRASE", "environment variable holding the passphrase")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" || *out == "" || *chainID == "" {
+		return fmt.Errorf("--key, --out and --chain-id are required")
+	}
+	n, err := wallet.ParseNetwork(*network)
+	if err != nil {
+		return err
+	}
+	legacy, err := keys.Load(*key)
+	if err != nil {
+		return err
+	}
+	priv, err := legacy.Private()
+	if err != nil {
+		return err
+	}
+	pass, err := readPassphrase(*passEnv, true)
+	if err != nil {
+		return err
+	}
+	k, err := wallet.FromPrivateKey(priv, n, *chainID, pass)
+	if err != nil {
+		return err
+	}
+	if err := wallet.SaveNew(*out, k); err != nil {
+		return err
+	}
+	return printJSON(k.PublicInfo())
+}
+
+func cmdBackup(name string, args []string) error {
+	fs := newFlagSet(name)
+	key := fs.String("key", "", "source keystore (required)")
+	out := fs.String("out", "", "destination file (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" || *out == "" {
+		return fmt.Errorf("--key and --out are required")
+	}
+	if err := wallet.CopyEncrypted(*key, *out); err != nil {
+		return err
+	}
+	k, err := wallet.Load(*out)
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]any{
+		"status": "ok", "operation": name, "destination": *out,
+		"public": k.PublicInfo(),
+	})
+}
+
+func cmdVerify(args []string) error {
+	fs := newFlagSet("verify")
+	key := fs.String("key", "", "keystore file (required)")
+	network := fs.String("network", "", "expected network (optional)")
+	chainID := fs.String("chain-id", "", "expected chain ID (optional)")
+	passEnv := fs.String("passphrase-env", "SVC_WALLET_PASSPHRASE", "environment variable holding the passphrase")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *key == "" {
+		return fmt.Errorf("--key is required")
+	}
+	k, err := wallet.Load(*key)
+	if err != nil {
+		return err
+	}
+	var n wallet.Network
+	if *network != "" {
+		n, err = wallet.ParseNetwork(*network)
+		if err != nil {
+			return err
+		}
+	}
+	decrypted := false
+	if pass := os.Getenv(*passEnv); pass != "" {
+		if _, err := k.Decrypt([]byte(pass), n, *chainID); err != nil {
+			return err
+		}
+		decrypted = true
+	} else if *chainID != "" && k.ChainID != *chainID {
+		return fmt.Errorf("keystore chain_id %q does not match requested %q", k.ChainID, *chainID)
+	} else if n != "" && k.Network != string(n) {
+		return fmt.Errorf("keystore network %q does not match requested %q", k.Network, n)
+	}
+	return printJSON(map[string]any{
+		"status": "ok", "public": k.PublicInfo(), "decrypted": decrypted,
+	})
+}
+
+func readPassphrase(envName string, confirm bool) ([]byte, error) {
+	if envName != "" {
+		if v := os.Getenv(envName); v != "" {
+			return []byte(v), nil
+		}
+	}
+	fd := int(os.Stdin.Fd())
+	if !term.IsTerminal(fd) {
+		return nil, fmt.Errorf("no passphrase available: set %s or run on a terminal", envName)
+	}
+	fmt.Fprint(os.Stderr, "Passphrase: ")
+	first, err := term.ReadPassword(fd)
+	fmt.Fprintln(os.Stderr)
+	if err != nil {
+		return nil, err
+	}
+	if !confirm {
+		return first, nil
+	}
+	fmt.Fprint(os.Stderr, "Confirm passphrase: ")
+	second, err := term.ReadPassword(fd)
+	fmt.Fprintln(os.Stderr)
+	if err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(first, second) {
+		return nil, fmt.Errorf("passphrases do not match")
+	}
+	return first, nil
+}
+
+func printJSON(v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Println(string(b))
+	return err
+}

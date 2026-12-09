@@ -1,5 +1,8 @@
 # SVC End-to-End Validator Readiness Audit
 
+Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this audit and the
+register disagree, the register wins.
+
 Date: 2026-12-09
 Branch: `readiness/end-to-end-validator-20261209-r1`
 Base: `build/windows-validator` at `6902830` (PR #1), tag `validator-v0.1.0`
@@ -17,7 +20,7 @@ Verified with `git ls-remote`, the GitHub API and a local clone:
 | Tags | `validator-v0.1.0` |
 | PR #1 | open, draft, `build/windows-validator` -> `main`, head `6902830`, "Add native Windows x64 validator supervisor and CI packaging" |
 | PR #2 | open, draft, `docs/whitepaper-v1.0.0-candidate.1` -> `main`, head `4e5630e`, "docs: add SVC technical whitepaper v1.0.0-candidate.1" |
-| Node/protocol implementation on `main` | none |
+| Node/protocol implementation on `main` | implemented | `node/` Go module at `8855084`; ledger, ABCI app, genesis, devnet harness and disabled PoS module |
 | Windows supervisor on `main` | none (only on PR #1 branch) |
 | Chain ID, network ID, genesis, seeds on `main` | none; templates contain `REQUIRED_` placeholders |
 | Whitepaper | candidate only (PR #2), not final v1.0.0 |
@@ -44,16 +47,16 @@ Status values: implemented, partial, docs-only, absent, unverified.
 | Block sync | implemented | harness C3: block hash and app hash identical across 5 nodes at a common height, heights keep advancing; C8 catch-up after restart |
 | Transaction execution and validation | implemented | transfers and vesting claims; harness C5, C6, C7, C14; 30 Go tests including deterministic state hash |
 | Mempool | implemented | CometBFT mempool with ABCI `CheckTx`; harness C6 rejects 8 invalid transaction classes |
-| Wallet and key management | partial | ed25519 keys, 0600 files, 0700 homes, never overwritten; no passphrase encryption, HD wallet, keystore or HSM (decision D9) |
+| Wallet and key management | partial | `svc-wallet` encrypted keystore, address lifecycle, backup/restore and status implemented and tested; validator key is still plaintext at rest, no HSM/remote signer (D9) |
 | Genesis, chain ID, network ID | partial | shared genesis builder, public-key genesis assembly, devnet identity `svc-local-devnet-1`; tamper rejection (C15); public IDs absent (D7) |
-| Staking and validator selection | absent | validator set is static from genesis; no delegation, epochs or active-set rotation (D2) |
-| Slashing, unbonding, rewards | absent | no evidence handling, jailing, unbonding queue or reward distribution (D3, D4, D5) |
-| Governance | absent | no proposal, vote, timelock or treasury execution module (D10) |
+| Staking and validator selection | implemented, disabled | PR #5 `8855084`; validator registration, self bond, delegation, epoch selection and rotation; activation blocked on D2-D5 |
+| Slashing, unbonding, rewards | implemented, disabled | PR #5; double-sign evidence, downtime jailing, unbonding and reward-pool distribution; activation blocked on D3-D5 |
+| Governance | partial | `node/internal/governance` params, tally and lifecycle library plus disabled template; no proposal/vote transaction, deposit escrow or execution (D10/D12) |
 | Token issuance, vesting, treasury | partial | approved economics encoded at genesis: 10,000,000,000 SVC cap, 8 decimals, treasury 5% liquid, founder 25% over 48 monthly tranches, other founders 5% over 24 months, participation 65% locked; claim and supply invariants tested; no ongoing issuance and no treasury spending authority (D8, D12) |
 | RPC and API | implemented | CometBFT RPC plus ABCI queries `/balance`, `/account`, `/allocation`, `/supply`, `/network`; used by the harness |
-| Windows supervisor | implemented | Rust `svc-validator`; 36 tests pass; new `devnet` profile with local-only guards |
-| Linux build and packaging | implemented | `scripts/package-devnet.sh`; reproducible tar.gz, per-file manifest, SHA-256SUMS, verified extraction |
-| Android light client | absent | no client, no light-client verification, no bootstrap trust model (D13) |
+| Windows supervisor | open draft | PR #1 `6902830`; Rust `svc-validator` supervisor only; 3/3 checks success; not merged |
+| Linux/Windows consensus-node packaging | implemented, Windows runtime unverified | `scripts/package-laptop.sh`; Linux tar.gz and Windows zip contain `svc-node`, `svc-wallet`, `cometbft`; 18/18 manifest entries OK; Linux install smoke pass; Windows PE x64 verified but not executed |
+| Light client | partial | checkpoint create/verify/inspect/hash implemented and tested on local and 4-VM chains; full header-chain verifier and weak-subjectivity policy absent (D13) |
 | Whitepaper | docs-only, candidate | PR #2 untouched; implementation status recorded here instead of editing the candidate to avoid conflicting changes |
 
 ## 3. What this branch implements
@@ -150,7 +153,7 @@ version is the pinned dependency.
 - **Can a user participate in consensus?** Yes on a local devnet they run
   themselves; the harness proves four independent validators reach BFT finality
   and survive restart and partition. No on any public network, because none
-  exists and staking, slashing and governance are not implemented.
+  exists and staking, slashing and governance are disabled and not activated.
 - **Is SVC a public blockchain?** No. This is a verified local devnet and a
   Windows supervisor, not a public network.
 
@@ -203,7 +206,8 @@ VERSION=0.1.0 OUT=dist ./scripts/package-devnet.sh
 - Validator set is static and defined at genesis; there is no on-chain staking.
 - Transactions are transfers and vesting claims only; no smart contracts.
 - Fee policy is fixed at zero for deterministic tests.
-- Keys are unencrypted at rest by design for a valueless local network.
+- Wallet keys are encrypted at rest; the CometBFT validator key is plaintext at
+  rest by design for a valueless local network and remains a production gap.
 - The Windows supervisor launches `svc-node.exe`; it does not add consensus.
 - The Android light client does not exist.
 - Multi-host execution was not performed in this environment. The verified run

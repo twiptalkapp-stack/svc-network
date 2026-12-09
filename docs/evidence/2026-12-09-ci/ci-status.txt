@@ -1,0 +1,11 @@
+CI status captured 2026-12-09
+
+main push after PR #5 merge:
+  48247472662  devnet                 success
+  48247472759  build-windows-validator success
+PR #5 head:
+  48246742285  devnet                 success
+  https://github.com/twiptalkapp-stack/svc-network/actions/runs/48246742285
+Open drafts:
+  PR #1 build/windows-validator  3/3 checks success (supervisor only)
+  PR #2 docs/whitepaper-v1.0.0-candidate.1  no checks
