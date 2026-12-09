@@ -59,8 +59,9 @@ Out of scope for the current build:
    reports public identity plus key-file type, symlink status, permissions,
    directory permissions and signer mode. It never reads the private field.
 8. **Backup default excludes secrets.** `bootstrap.sh backup` omits
-   `node_key.json`, `priv_validator_key.json` and
-   `priv_validator_state.json` unless `--include-secrets` is explicit.
+   `node_key.json`, `priv_validator_key.json`,
+   `priv_validator_key.json.enc` and `priv_validator_state.json` unless
+   `--include-secrets` is explicit.
 9. **No keys in the repository.** `.gitignore` excludes key files, and the
    packaging script copies only binaries, docs and the staking/governance
    templates.
@@ -170,7 +171,8 @@ The passphrase is read only from `SVC_VALIDATOR_KEY_PASSPHRASE`. It is never
 accepted as a command-line flag and never printed. `decrypt` refuses to
 overwrite an existing key. If a vault exists and the plaintext key is absent,
 `svc-node start` refuses to run instead of letting CometBFT generate a new
-validator key.
+validator key. `svc-node doctor` reports a vault-only home as a warning, not an
+error, and checks vault permissions.
 
 Limits, stated plainly:
 

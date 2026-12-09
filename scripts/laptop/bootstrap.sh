@@ -147,7 +147,7 @@ case "$cmd" in
     home=""; out=""; secrets=0
     while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --out) out="$2"; shift 2 ;; --include-secrets) secrets=1; shift ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
     [ -n "$home" ] && [ -n "$out" ] || { echo "--home and --out are required" >&2; exit 2; }
-    exclude=(--exclude=config/node_key.json --exclude=config/priv_validator_key.json --exclude=data/priv_validator_state.json)
+    exclude=(--exclude=config/node_key.json --exclude=config/priv_validator_key.json --exclude=config/priv_validator_key.json.enc --exclude=data/priv_validator_state.json)
     [ "$secrets" -eq 1 ] && exclude=()
     ( umask 077; tar -czf "$out" -C "$home" "${exclude[@]}" . )
     chmod 600 "$out"

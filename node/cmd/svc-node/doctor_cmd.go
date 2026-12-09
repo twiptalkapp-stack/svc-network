@@ -82,19 +82,23 @@ func cmdDoctor(args []string) error {
 	// directory ACLs.
 	for _, f := range []struct{ name, path string }{
 		{"node_key", paths.NodeKeyFile()},
-		{"validator_key", paths.ValidatorKeyFile()},
 		{"validator_state", paths.ValidatorStateFile()},
 	} {
-		info, err := os.Stat(f.path)
-		if err != nil {
-			add(f.name, "error", err.Error())
-			continue
-		}
-		if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
-			add(f.name, "error", fmt.Sprintf("mode %04o is readable by group/others", info.Mode().Perm()))
-			continue
-		}
-		add(f.name, "ok", fmt.Sprintf("mode %04o", info.Mode().Perm()))
+		checkKeyMode(add, f.name, f.path, "error")
+	}
+	switch keyAtRest(paths) {
+	case "missing":
+		add("validator_key", "error", "plaintext key and encrypted vault are both missing")
+	case "encrypted-vault":
+		add("validator_key", "warn", "encrypted at rest; run validator-key decrypt before start")
+	case "plaintext-and-vault":
+		add("validator_key", "warn", "plaintext key and encrypted vault both present")
+		checkKeyMode(add, "validator_key", paths.ValidatorKeyFile(), "error")
+	default:
+		checkKeyMode(add, "validator_key", paths.ValidatorKeyFile(), "error")
+	}
+	if _, err := os.Stat(paths.ValidatorKeyVaultFile()); err == nil {
+		checkKeyMode(add, "validator_key_vault", paths.ValidatorKeyVaultFile(), "error")
 	}
 	if info, err := os.Stat(*homeDir); err == nil && runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
 		add("home_permissions", "warn", fmt.Sprintf("home mode %04o is readable by group/others", info.Mode().Perm()))
@@ -191,4 +195,17 @@ func cmdDoctor(args []string) error {
 		return fmt.Errorf("doctor found %d error(s)", errors)
 	}
 	return nil
+}
+
+func checkKeyMode(add func(string, string, string), name, path, badStatus string) {
+	info, err := os.Stat(path)
+	if err != nil {
+		add(name, badStatus, err.Error())
+		return
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
+		add(name, badStatus, fmt.Sprintf("mode %04o is readable by group/others", info.Mode().Perm()))
+		return
+	}
+	add(name, "ok", fmt.Sprintf("mode %04o", info.Mode().Perm()))
 }
