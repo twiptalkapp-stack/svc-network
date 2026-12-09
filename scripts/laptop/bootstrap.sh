@@ -192,9 +192,12 @@ with tf:
             print(f"unsafe archive member type: {name!r}", file=sys.stderr)
             raise SystemExit(2)
 PY
-    mkdir -p "$home"
+    (umask 077; mkdir -p "$home")
     tar -xzf "$archive" -C "$home"
-    chmod 700 "$home"
+    find "$home" -type d -exec chmod 700 {} +
+    for f in config/node_key.json config/priv_validator_key.json config/priv_validator_key.json.enc data/priv_validator_state.json; do
+      if [ -e "$home/$f" ]; then chmod 600 "$home/$f"; fi
+    done
     "$SVC_NODE" doctor --home "$home" || true
     ;;
   reset)
