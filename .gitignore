@@ -7,6 +7,7 @@ Build outputs
 
 target/
 dist/
+dist*/
 build/
 out/
 coverage/
