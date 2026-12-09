@@ -12,12 +12,12 @@ economics, real-value transfers or Siviio control.
 
 | Workstream | Status | Evidence / notes |
 |---|---|---|
-| 1. Repository and PR audit | done | `main` is `1b0897d` (PR #8 register reconciliation merged; PR #7 `032fd47`, PR #6 `50c1f80` and PR #5 `8855084` merged before it); PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
+| 1. Repository and PR audit | done | `main` includes PR #8 register reconciliation, PR #9 SSH harness, PR #10 monitor, PR #11 soak and PR #12 dependency audit; `docs/DELIVERABLES-REGISTER.md` records the exact SHA. PR #7 `032fd47`, PR #6 `50c1f80`, PR #5 `8855084`, PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
 | 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). A new SSH orchestration harness (`scripts/multihost/svc_multihost.py`) passes H1-H12 over real SSH on one host, including restart/rejoin and key isolation; that run is orchestration-only (`docs/evidence/2026-12-09-multihost-orchestration/`). A true physical multi-host run is still pending founder-operated rehearsal (`docs/MULTI-HOST-HARNESS.md`). |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
 | 4. Decentralized governance | implemented, disabled, not ledger-integrated | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template. No proposal/vote transaction, deposit escrow or ledger state yet. D10/D12 values are unresolved. |
 | 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity and custody controls. Wallet keys use encrypted scrypt/AES-GCM keystores. The CometBFT validator key is still plaintext at rest; HSM/remote signer and rotation are pending (D9). |
-| 6. Light-client support | partial | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. A full header-chain/weak-subjectivity light client is not implemented (D13). |
+| 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period; it refuses mainnet and public-testnet chain IDs. Weak-subjectivity policy and checkpoint distribution remain unresolved founder decisions (D13). |
 | 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 10-minute run with 9 validator restarts and 4 partition/rejoin cycles. Multi-node alert delivery, Windows runtime, true multi-host, a multi-hour soak and a live incident exercise remain incomplete. No public activation. |
 
 ## Implemented and tested
@@ -37,6 +37,10 @@ economics, real-value transfers or Siviio control.
 - CLI: `tx stake-create|delegate|undelegate|unjail|fund-rewards`,
   `query validators|validator|delegations|unbonding|staking-params`,
   `genesis build --staking-config`.
+- Light-client header verification: `svc-node light verify` with checkpoint pin,
+  adjacent, non-adjacent and full-chain modes, expiry check and
+  `svc-local-*`-only chain guard; 9 live checks on a 4-validator loopback devnet
+  (`docs/evidence/2026-12-09-light-client/`).
 - Repository safety scan passes; no key material or build outputs are tracked.
 
 ## Test evidence

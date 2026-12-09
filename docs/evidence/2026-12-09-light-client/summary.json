@@ -1,0 +1,62 @@
+{
+  "schema": "svc-light-smoke/1",
+  "scope": "local-single-host",
+  "multi_host": false,
+  "public_network": false,
+  "chain_id": "svc-local-devnet-1",
+  "result": "PASS",
+  "error": "",
+  "checks": [
+    {
+      "name": "checkpoint_create",
+      "pass": true,
+      "detail": "height=5 sha256=d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e"
+    },
+    {
+      "name": "non_adjacent",
+      "pass": true,
+      "detail": "mode=non-adjacent headers=1"
+    },
+    {
+      "name": "full_chain",
+      "pass": true,
+      "detail": "mode=full-chain headers=5"
+    },
+    {
+      "name": "adjacent",
+      "pass": true,
+      "detail": "mode=adjacent headers=1"
+    },
+    {
+      "name": "wrong_pin_rejected",
+      "pass": true,
+      "detail": "error: checkpoint file sha256 d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e does not match pinned 0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "tampered_block_rejected",
+      "pass": true,
+      "detail": "error: checkpoint block_hash does not match the trusted header"
+    },
+    {
+      "name": "expired_trust_rejected",
+      "pass": true,
+      "detail": "error: checkpoint at height 5 expired at 2026-12-09T08:52:02Z (trusting period 1ns)"
+    },
+    {
+      "name": "mainnet_refused",
+      "pass": true,
+      "detail": "error: refusing a mainnet chain_id \"svc-mainnet-1\""
+    },
+    {
+      "name": "public_testnet_refused",
+      "pass": true,
+      "detail": "error: chain_id \"svc-testnet-1\" is not a private/disposable svc-local-* chain"
+    }
+  ],
+  "started_at": "2026-12-09T08:51:58Z",
+  "elapsed_seconds": 11.2,
+  "artifacts": {
+    "svc_node_sha256": "fbe8e4bbb1aebf1beffbce1cfc399b51f7cff09801e334059576982ad5356c78",
+    "cometbft_sha256": "8a7b1c2d236cadb17f909c6650dc2a6c87834e828d457a3c59a1a615ca78015a"
+  }
+}
