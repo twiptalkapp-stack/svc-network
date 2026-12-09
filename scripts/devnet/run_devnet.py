@@ -328,7 +328,7 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     svc = build_dir / "svc-node"
     comet = build_dir / "cometbft"
     log("building svc-node")
-    run(["go", "build", "-trimpath", "-o", str(svc), "./cmd/svc-node"], cwd=NODE_DIR)
+    run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(svc), "./cmd/svc-node"], cwd=NODE_DIR)
     log(f"installing cometbft {COMETBFT_VERSION}")
     env = os.environ.copy()
     env["GOBIN"] = str(build_dir)
@@ -783,7 +783,7 @@ def c11_repo_scan(ctx) -> dict:
 
 def c12_reproducible(ctx) -> dict:
     again = ctx["workdir"] / "build" / "svc-node-rebuild"
-    run(["go", "build", "-trimpath", "-o", str(again), "./cmd/svc-node"], cwd=NODE_DIR)
+    run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(again), "./cmd/svc-node"], cwd=NODE_DIR)
     a = sha256_file(ctx["svc"])
     b = sha256_file(again)
     if a != b:

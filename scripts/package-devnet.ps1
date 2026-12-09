@@ -29,7 +29,7 @@ $env:GOARCH = "amd64"
 Write-Host "== build svc-node.exe =="
 Push-Location (Join-Path $Repo "node")
 try {
-    go build -trimpath -o (Join-Path $Stage "bin\svc-node.exe") ./cmd/svc-node
+    go build -trimpath -buildvcs=false -o (Join-Path $Stage "bin\svc-node.exe") ./cmd/svc-node
     if ($LASTEXITCODE -ne 0) { throw "svc-node build failed" }
 } finally { Pop-Location }
 

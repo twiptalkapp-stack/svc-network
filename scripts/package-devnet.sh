@@ -19,7 +19,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/bin" "$STAGE/config" "$STAGE/scripts/devnet" "$STAGE/docs" "$OUT/tools"
 
 echo "== build svc-node =="
-(cd "$REPO/node" && "$GO" build -trimpath -o "$STAGE/bin/svc-node" ./cmd/svc-node)
+(cd "$REPO/node" && "$GO" build -trimpath -buildvcs=false -o "$STAGE/bin/svc-node" ./cmd/svc-node)
 
 echo "== build cometbft $COMETBFT_VERSION =="
 GOBIN="$OUT/tools" "$GO" install "github.com/cometbft/cometbft/cmd/cometbft@${COMETBFT_VERSION}"
@@ -43,7 +43,9 @@ cometbft_binary_version=$("$STAGE/bin/cometbft" version)
 svc_node_sha256=$(sha256sum "$STAGE/bin/svc-node" | cut -d' ' -f1)
 cometbft_sha256=$(sha256sum "$STAGE/bin/cometbft" | cut -d' ' -f1)
 platform=linux-x64
-built_utc=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)
+build_epoch_utc=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y-%m-%dT%H:%M:%SZ)
+source_date_epoch=$SOURCE_DATE_EPOCH
+reproducible=true
 scope=local-devnet-only
 tokens_have_value=false
 INFO
