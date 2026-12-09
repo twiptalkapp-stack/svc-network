@@ -9,12 +9,14 @@ Checks:
 1. checkpoint creation and SHA-256 pinning;
 2. non-adjacent verification from height 5 to 10;
 3. full-chain verification of headers 6-10;
-4. adjacent verification from height 9 to 10;
-5. wrong pin rejected;
-6. tampered checkpoint block hash rejected;
-7. expired trusting period rejected;
-8. `svc-mainnet-*` chain ID refused;
-9. `svc-testnet-*` chain ID refused.
+4. `--max-headers` cap enforced;
+5. target height at or below the checkpoint rejected;
+6. adjacent verification from height 9 to 10;
+7. wrong pin rejected;
+8. tampered checkpoint block hash rejected;
+9. expired trusting period rejected;
+10. `svc-mainnet-*` chain ID refused;
+11. `svc-testnet-*` chain ID refused.
 
 Run:
 

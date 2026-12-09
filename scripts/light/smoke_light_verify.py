@@ -4,7 +4,8 @@
 Starts a real 4-validator CometBFT devnet on loopback, creates a pinned
 checkpoint with svc-node, and runs svc-node light verify in adjacent,
 non-adjacent and full-chain modes. Negative checks cover a tampered checkpoint,
-a wrong pin, an expired trusting period and mainnet/public chain refusal.
+a wrong pin, an expired trusting period, a max-headers cap, a target that does
+not advance past the checkpoint and mainnet/public chain refusal.
 
 This is a LOCAL SINGLE-HOST test. It does not prove multi-host behaviour and
 does not activate a public testnet or mainnet.
@@ -111,6 +112,15 @@ def main() -> int:
         full = parsed(verify(10, ["--full-chain"]))
         record("full_chain", full["mode"] == "full-chain" and full["headers_verified"] == 5,
                f"mode={full['mode']} headers={full['headers_verified']}")
+
+        capped = verify(10, ["--full-chain", "--max-headers", "3"])
+        record("max_headers_enforced", capped.returncode != 0 and "max_headers" in capped.stderr,
+               capped.stderr.strip().splitlines()[-1] if capped.stderr.strip() else "no stderr")
+
+        behind = verify(5, [])
+        record("target_not_above_checkpoint_rejected",
+               behind.returncode != 0 and "must be greater" in behind.stderr,
+               behind.stderr.strip().splitlines()[-1] if behind.stderr.strip() else "no stderr")
 
         cp9_path = workdir / "checkpoint-9.json"
         cp9 = run([str(svc), "checkpoint", "create", "--rpc", rpc,
