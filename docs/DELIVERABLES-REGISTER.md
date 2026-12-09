@@ -48,6 +48,11 @@ custody, this register is the current evidence-based record.
 | Strict multi-host gate | merged | `c9143de` (PR #35); `--require-distinct-machines`; one-host rehearsal asserts rejection before key creation |
 | 60-minute local soak | recorded | 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash; evidence `docs/evidence/2026-12-09-soak-60min/`; single-host |
 
+Naming note: the decision register uses **D13** for the light-client trust
+model. The readiness dimensions below use **D13** for CI, build reproducibility
+and dependency/security audit. D4's blocker refers to the decision-register D13,
+not to the readiness D13 row.
+
 Reconciliation note: this register was last canonical at baseline 12
 (`3404e56`, PR #31) and pointed at `b5503ca`. PRs #32-#35 add restore
 permissions, reproducible-package CI, light-client negative guards and a strict
