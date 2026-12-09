@@ -21,6 +21,7 @@ if (Test-Path $Stage) { Remove-Item -Recurse -Force $Stage }
 New-Item -ItemType Directory -Force -Path (Join-Path $Stage "bin"), `
     (Join-Path $Stage "config"), (Join-Path $Stage "scripts\devnet"), `
     (Join-Path $Stage "docs"), (Join-Path $OutDir "tools") | Out-Null
+$Stage = (Resolve-Path $Stage).Path
 
 $env:CGO_ENABLED = "0"
 $env:GOOS = "windows"
