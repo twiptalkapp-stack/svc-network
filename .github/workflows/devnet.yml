@@ -31,6 +31,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Scan tracked files
         run: bash scripts/check-repo-safety.sh
+      - name: Verify evidence checksums
+        run: python3 scripts/check-evidence.py
 
   unit:
     name: Unit tests (Go and Rust)
