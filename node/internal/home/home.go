@@ -44,6 +44,9 @@ func (p Paths) NodeKeyFile() string { return filepath.Join(p.ConfigDir(), "node_
 func (p Paths) ValidatorKeyFile() string {
 	return filepath.Join(p.ConfigDir(), "priv_validator_key.json")
 }
+func (p Paths) ValidatorKeyVaultFile() string {
+	return p.ValidatorKeyFile() + ".enc"
+}
 func (p Paths) ValidatorStateFile() string {
 	return filepath.Join(p.DataDir(), "priv_validator_state.json")
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/twiptalkapp-stack/svc-network/node/internal/app"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
 
@@ -29,6 +30,9 @@ func cmdStart(args []string) error {
 		return fmt.Errorf("--home is required")
 	}
 	paths := home.New(*homeDir)
+	if err := keys.RequirePlaintextIfVault(paths.ValidatorKeyVaultFile(), paths.ValidatorKeyFile()); err != nil {
+		return fmt.Errorf("refuse to start: %w", err)
+	}
 	meta, err := home.LoadMeta(*homeDir)
 	if err != nil {
 		return err

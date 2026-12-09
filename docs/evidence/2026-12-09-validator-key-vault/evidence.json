@@ -1,0 +1,52 @@
+{
+  "date_utc": "2026-12-09T09:37:22Z",
+  "commit": "dfe8b6a25f41c9b8fb78c77d9e7c8611032b5ed4",
+  "scope": "private/local validator key custody; synthetic test key only",
+  "implementation": "opt-in scrypt + AES-256-GCM validator key vault",
+  "results": {
+    "unit_tests": {
+      "command": "go test ./internal/keys ./cmd/svc-node -run Vault|KeyAtRest|ValidatorKeyVault|LoadValidatorKeyPublic",
+      "passed": 11,
+      "failed": 0
+    },
+    "encrypt": {
+      "exit_code": 0,
+      "key_at_rest": "encrypted-vault",
+      "plaintext_removed": true
+    },
+    "start_with_vault_and_no_plaintext": {
+      "exit_code": 1,
+      "guard": "refuse to start: validator key is encrypted at rest"
+    },
+    "decrypt": {
+      "exit_code": 0,
+      "round_trip_match": true,
+      "mode": "0600"
+    }
+  },
+  "limitations": [
+    "CometBFT still reads a plaintext key while the node runs.",
+    "No remote signer, HSM or TPM was tested.",
+    "The passphrase and vault on the same host do not defend a compromised host.",
+    "D9 production signer model remains a founder decision."
+  ],
+  "no_key_material": true,
+  "files": {
+    "tests.log": {
+      "sha256": "8927da82849482d05261949eab88655f0a9ca0fdce361f9f29b8cbec14ee6447",
+      "bytes": 1185
+    },
+    "encrypt.json": {
+      "sha256": "532c5fe1bd2a0ff277733bbb0f301b3f50741bedbb2637528aa270e2b8cd7f79",
+      "bytes": 151
+    },
+    "decrypt.json": {
+      "sha256": "366c9ad3e794241a62a2cd747d9e693a53ab2c312d347dac12872167f5c11d53",
+      "bytes": 98
+    },
+    "start-guard.err": {
+      "sha256": "5e8c27f9af51870816da7b56b6482b61ea4fd4f3219531468ff15ecf1a657af9",
+      "bytes": 99
+    }
+  }
+}

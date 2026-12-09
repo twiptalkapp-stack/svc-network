@@ -1,0 +1,1 @@
+error: refuse to start: validator key is encrypted at rest; run validator-key decrypt before start
