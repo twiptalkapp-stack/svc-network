@@ -25,6 +25,33 @@ for f in config/priv_validator_key.json config/priv_validator_key.json.enc confi
   tar -tzf "$WORK/full.tar.gz" | grep -q "./$f" || { echo "FAIL: --include-secrets omitted $f" >&2; exit 1; }
 done
 
+python3 - "$WORK/traversal.tar.gz" <<'PY'
+import io, sys, tarfile
+with tarfile.open(sys.argv[1], "w:gz") as tf:
+    data = b"escape"
+    info = tarfile.TarInfo("../escaped")
+    info.size = len(data)
+    tf.addfile(info, io.BytesIO(data))
+PY
+if "$BOOTSTRAP" restore --home "$WORK/restored-traversal" --archive "$WORK/traversal.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: path-traversal archive accepted" >&2
+  exit 1
+fi
+[ ! -e "$WORK/escaped" ] || { echo "FAIL: traversal wrote outside the restore home" >&2; exit 1; }
+
+python3 - "$WORK/symlink.tar.gz" <<'PY'
+import sys, tarfile
+with tarfile.open(sys.argv[1], "w:gz") as tf:
+    info = tarfile.TarInfo("config/evil-link")
+    info.type = tarfile.SYMTYPE
+    info.linkname = "/etc/passwd"
+    tf.addfile(info)
+PY
+if "$BOOTSTRAP" restore --home "$WORK/restored-symlink" --archive "$WORK/symlink.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: symlink archive accepted" >&2
+  exit 1
+fi
+
 "$BOOTSTRAP" restore --home "$WORK/restored" --archive "$WORK/full.tar.gz" >/dev/null
 [ -f "$WORK/restored/config/priv_validator_key.json.enc" ] || { echo "FAIL: restore lost vault" >&2; exit 1; }
-echo "ok: default backup excludes keys and vault; --include-secrets and restore preserve them"
+echo "ok: default backup excludes keys and vault; --include-secrets and restore preserve them; unsafe archives rejected"

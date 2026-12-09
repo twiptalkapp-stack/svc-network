@@ -65,6 +65,10 @@ Out of scope for the current build:
 9. **No keys in the repository.** `.gitignore` excludes key files, and the
    packaging script copies only binaries, docs and the staking/governance
    templates.
+10. **Safe restore.** `bootstrap.sh restore` validates every archive member
+    before extraction and rejects absolute paths, parent traversal, symlinks,
+    hardlinks, device nodes and FIFOs. This prevents a crafted backup from
+    writing outside the restore home.
 
 ## Operational controls for a laptop validator
 
