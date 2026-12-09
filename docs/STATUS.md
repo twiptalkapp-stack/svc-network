@@ -10,7 +10,7 @@ economics, real-value transfers or Siviio control.
 | Workstream | Status | Evidence / notes |
 |---|---|---|
 | 1. Repository and PR audit | done | `main` is a squashed snapshot containing the PR #1, #3 and #4 tree content. PR #4 was already merged at 2026-12-09T05:35:49Z before this work; its branch was not touched. PR #1 and PR #2 are open drafts; PR #1 modifies `README.md`, PR #2 modifies `README.md` and adds `WHITEPAPER.md`. This milestone does not touch either branch. |
-| 2. Multi-host private devnet exercise | partial | The existing harness verifies 4 validators + 1 full node on one host with real network namespaces. A separate-host SSH harness and runbook are not yet executed; no real multi-host claim is made. |
+| 2. Multi-host private devnet exercise | partial | The existing harness passed C1-C15 with 4 validators + 1 full node at commit `6c20633`; evidence: `docs/evidence/devnet-evidence-20261209-pos-m1.json`. This run used loopback multi-process isolation, not separate hosts or network namespaces. A separate-host SSH harness and runbook are not yet executed; no real multi-host claim is made. |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
 | 4. Decentralized governance | not started | No proposal/vote/timelock module yet. D10 and D12 values are unresolved. No mint/admin path will be added. |
 | 5. Production key security | not started | Existing keys are 0600/0700 and never overwritten, but are unencrypted at rest. Encrypted keystore, unlock flow, backup/recovery and rotation are pending (D9). |
