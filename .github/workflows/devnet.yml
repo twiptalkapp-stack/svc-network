@@ -61,6 +61,8 @@ jobs:
         run: bash scripts/laptop/test-backup-vault.sh
       - name: Multi-host inventory validation tests
         run: python3 scripts/multihost/test_inventory.py
+      - name: Backup secret-exclusion tests
+        run: bash scripts/laptop/test-backup-vault.sh
 
   ops-monitor:
     name: Ops monitor tests and live smoke
