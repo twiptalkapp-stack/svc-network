@@ -1,0 +1,39 @@
+nohup: ignoring input
+[soak] start 120.0 min, 5 nodes
+[soak] restart v0 -> height 368
+[soak] restart v1 -> height 734
+[soak] partition v0 rejoined at 742
+[soak] restart v2 -> height 1095
+[soak] restart v3 -> height 1462
+[soak] partition v1 rejoined at 1467
+[soak] restart v0 -> height 1823
+[soak] restart v1 -> height 2190
+[soak] partition v2 rejoined at 2198
+[soak] restart v2 -> height 2553
+[soak] restart v3 -> height 2921
+[soak] partition v3 rejoined at 2925
+[soak] restart v0 -> height 3294
+[soak] restart v1 -> height 3661
+[soak] partition v0 rejoined at 3667
+[soak] restart v2 -> height 4025
+[soak] restart v3 -> height 4384
+[soak] partition v1 rejoined at 4392
+[soak] restart v0 -> height 4748
+[soak] restart v1 -> height 5115
+[soak] partition v2 rejoined at 5122
+[soak] restart v2 -> height 5477
+[soak] restart v3 -> height 5845
+[soak] partition v3 rejoined at 5849
+[soak] restart v0 -> height 6217
+[soak] restart v1 -> height 6585
+[soak] partition v0 rejoined at 6591
+[soak] restart v2 -> height 6945
+[soak] restart v3 -> height 7312
+[soak] partition v1 rejoined at 7320
+[soak] restart v0 -> height 7675
+[soak] restart v1 -> height 8042
+[soak] partition v2 rejoined at 8050
+[soak] restart v2 -> height 8405
+[soak] PASS samples=703 max_height=8660 restarts=23 partitions=11
+[soak] evidence /tmp/soak-120min.json
+[soak] workdir /tmp/svc-soak-120min
