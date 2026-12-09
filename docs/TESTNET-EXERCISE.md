@@ -182,8 +182,10 @@ and the partition/restart timeline. Keep logs free of key material.
 ## Limitations
 
 - No public seeds, DNS names or public chain ID exist.
-- The validator set is fixed at genesis. Adding or removing a validator means a
-  new genesis and a new network; there is no on-chain staking or validator
-  rotation yet.
+- The validator set is fixed at genesis for this exercise. A parameter-gated
+  PoS module exists but is disabled by default and has no approved economic
+  parameters; enabling it requires the founder decisions D2-D5. Adding or
+  removing a validator in this exercise still means a new genesis and a new
+  network.
 - Multi-host execution remains to be performed. Until then, the verified
   evidence is the single-host, multi-process run.

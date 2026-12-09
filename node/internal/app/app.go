@@ -6,12 +6,20 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
+	"sort"
+	"strings"
 	"sync"
 
 	abcitypes "github.com/cometbft/cometbft/abci/types"
+	cmtprotocrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
@@ -81,6 +89,10 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
 	if err := dec.Decode(&gs); err != nil {
 		return nil, fmt.Errorf("decode app_state: %w", err)
 	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return nil, fmt.Errorf("decode app_state: unexpected trailing data")
+	}
 	if gs.ChainID != req.ChainId {
 		return nil, fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, req.ChainId)
 	}
@@ -130,6 +142,12 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 	a.state.Height = req.Height
 	a.state.LastBlockTime = blockTime
 
+	blockEvents := make([]abcitypes.Event, 0)
+	if a.state.StakingEnabled() {
+		blockEvents = append(blockEvents, toEvents(a.state.ProcessDowntime(req.Height, signedValidators(req.DecidedLastCommit), blockTime))...)
+		blockEvents = append(blockEvents, toEvents(a.state.ProcessMisbehavior(evidenceFrom(req.Misbehavior), blockTime))...)
+	}
+
 	results := make([]*abcitypes.ExecTxResult, len(req.Txs))
 	for i, raw := range req.Txs {
 		tx, err := ledger.DecodeSignedTx(raw)
@@ -143,12 +161,83 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 		}
 		results[i] = toExecResult(res)
 	}
+
+	var updates []abcitypes.ValidatorUpdate
+	if a.state.StakingEnabled() {
+		stakingUpdates, endEvents := a.state.EndBlockStaking(req.Height, blockTime)
+		u, err := validatorUpdates(stakingUpdates)
+		if err != nil {
+			return nil, err
+		}
+		updates = u
+		blockEvents = append(blockEvents, toEvents(endEvents)...)
+		if err := a.state.CheckInvariants(); err != nil {
+			return nil, fmt.Errorf("staking invariant violation: %w", err)
+		}
+	}
 	h, err := a.state.Hash()
 	if err != nil {
 		return nil, err
 	}
 	a.appHash = h
-	return &abcitypes.ResponseFinalizeBlock{TxResults: results, AppHash: h}, nil
+	return &abcitypes.ResponseFinalizeBlock{TxResults: results, AppHash: h, ValidatorUpdates: updates, Events: blockEvents}, nil
+}
+
+func signedValidators(commit abcitypes.CommitInfo) map[string]bool {
+	signed := make(map[string]bool, len(commit.Votes))
+	for _, v := range commit.Votes {
+		addr := strings.ToUpper(hex.EncodeToString(v.Validator.Address))
+		signed[addr] = v.BlockIdFlag == cmtproto.BlockIDFlagCommit
+	}
+	return signed
+}
+
+func evidenceFrom(items []abcitypes.Misbehavior) []ledger.Evidence {
+	out := make([]ledger.Evidence, 0, len(items))
+	for _, m := range items {
+		var kind string
+		switch m.Type {
+		case abcitypes.MisbehaviorType_DUPLICATE_VOTE:
+			kind = ledger.EvidenceDuplicateVote
+		default:
+			continue
+		}
+		out = append(out, ledger.Evidence{
+			Type:             kind,
+			Height:           m.Height,
+			ConsensusAddress: strings.ToUpper(hex.EncodeToString(m.Validator.Address)),
+		})
+	}
+	return out
+}
+
+func validatorUpdates(updates []ledger.StakingValidatorUpdate) ([]abcitypes.ValidatorUpdate, error) {
+	out := make([]abcitypes.ValidatorUpdate, 0, len(updates))
+	for _, u := range updates {
+		raw, err := decodeBase64(u.ConsensusPubKey)
+		if err != nil || len(raw) != ed25519.PublicKeySize {
+			return nil, fmt.Errorf("validator update has invalid consensus pubkey")
+		}
+		out = append(out, abcitypes.ValidatorUpdate{
+			PubKey: cmtprotocrypto.PublicKey{
+				Sum: &cmtprotocrypto.PublicKey_Ed25519{Ed25519: raw},
+			},
+			Power: u.Power,
+		})
+	}
+	return out, nil
+}
+
+func toEvents(events []ledger.Event) []abcitypes.Event {
+	out := make([]abcitypes.Event, 0, len(events))
+	for _, ev := range events {
+		e := abcitypes.Event{Type: ev.Type}
+		for _, kv := range ev.Attributes {
+			e.Attributes = append(e.Attributes, abcitypes.EventAttribute{Key: kv[0], Value: kv[1], Index: true})
+		}
+		out = append(out, e)
+	}
+	return out
 }
 
 func (a *App) Commit(context.Context, *abcitypes.RequestCommit) (*abcitypes.ResponseCommit, error) {
@@ -210,6 +299,46 @@ func (a *App) Query(_ context.Context, req *abcitypes.RequestQuery) (*abcitypes.
 		})
 	case "/txcount":
 		return respond(map[string]any{"tx_count": st.TxCount})
+	case "/staking":
+		return respond(st.StakingView())
+	case "/staking/params":
+		if st.Staking == nil {
+			return respond(map[string]any{"enabled": false})
+		}
+		return respond(st.Staking.Params)
+	case "/staking/validator":
+		if st.Staking == nil {
+			return &abcitypes.ResponseQuery{Code: 1, Log: "staking is not enabled", Height: st.Height}, nil
+		}
+		id := strings.ToUpper(string(req.Data))
+		v, ok := st.Staking.ValidatorView(id)
+		if !ok {
+			return &abcitypes.ResponseQuery{Code: 1, Log: fmt.Sprintf("unknown validator %q", id), Height: st.Height}, nil
+		}
+		return respond(v)
+	case "/staking/delegations":
+		if st.Staking == nil {
+			return respond([]any{})
+		}
+		delegator := string(req.Data)
+		out := make([]map[string]any, 0)
+		for _, d := range st.Staking.Delegations {
+			if delegator == "" || d.Delegator == delegator {
+				out = append(out, map[string]any{"delegator": d.Delegator, "validator": d.Validator, "amount": d.Amount})
+			}
+		}
+		sort.Slice(out, func(i, j int) bool {
+			if out[i]["validator"] == out[j]["validator"] {
+				return out[i]["delegator"].(string) < out[j]["delegator"].(string)
+			}
+			return out[i]["validator"].(string) < out[j]["validator"].(string)
+		})
+		return respond(out)
+	case "/staking/unbonding":
+		if st.Staking == nil {
+			return respond([]any{})
+		}
+		return respond(st.Staking.Unbonding)
 	default:
 		return &abcitypes.ResponseQuery{Code: 1, Log: fmt.Sprintf("unknown query path %q", req.Path), Height: st.Height}, nil
 	}
@@ -225,4 +354,8 @@ func toExecResult(res *ledger.Result) *abcitypes.ExecTxResult {
 		out.Events = append(out.Events, e)
 	}
 	return out
+}
+
+func decodeBase64(s string) ([]byte, error) {
+	return base64.StdEncoding.DecodeString(s)
 }

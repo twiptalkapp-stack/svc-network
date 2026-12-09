@@ -1,5 +1,9 @@
 SVC Network
 
+Current workstream status, test evidence and the founder decision register are
+tracked in [`docs/STATUS.md`](docs/STATUS.md). The PoS module is implemented but
+disabled by default; see [`docs/POS-STAKING.md`](docs/POS-STAKING.md).
+
 Powering a More Open, Decentralized Financial Future.
 
 SVC Network is an independent, permissionless Proof-of-Stake blockchain designed to enable secure, transparent and borderless value transfer. Built for global participation, SVC aims to put network security, governance and participation in the hands of its community.

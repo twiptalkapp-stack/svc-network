@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"strings"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
@@ -11,13 +12,23 @@ import (
 
 func cmdTx(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("tx needs a subcommand: transfer or claim")
+		return fmt.Errorf("tx needs a subcommand: transfer, claim, stake-create, delegate, undelegate, unjail or fund-rewards")
 	}
 	switch args[0] {
 	case "transfer":
 		return cmdTxSubmit(ledger.TxTransfer, args[1:])
 	case "claim":
 		return cmdTxSubmit(ledger.TxClaim, args[1:])
+	case "stake-create":
+		return cmdTxSubmit(ledger.TxCreateValidator, args[1:])
+	case "delegate":
+		return cmdTxSubmit(ledger.TxDelegate, args[1:])
+	case "undelegate":
+		return cmdTxSubmit(ledger.TxUndelegate, args[1:])
+	case "unjail":
+		return cmdTxSubmit(ledger.TxUnjail, args[1:])
+	case "fund-rewards":
+		return cmdTxSubmit(ledger.TxFundRewards, args[1:])
 	default:
 		return fmt.Errorf("unknown tx subcommand %q", args[0])
 	}
@@ -27,18 +38,49 @@ func cmdTxSubmit(kind string, args []string) error {
 	fs := newFlagSet("tx " + kind)
 	keyPath := fs.String("key", "", "signing key file (required)")
 	chainID := fs.String("chain-id", "svc-local-devnet-1", "chain ID")
-	to := fs.String("to", "", "recipient SVC address (required)")
-	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000) (required)")
+	to := fs.String("to", "", "recipient SVC address (transfer/claim only)")
+	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000)")
 	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
 	memo := fs.String("memo", "", "optional memo (max 256 bytes)")
 	fee := fs.String("fee", "0", "fee in base units (devnet policy: must be 0)")
 	nonce := fs.Uint64("nonce", 0, "account nonce (default: query the node)")
 	dryRun := fs.Bool("dry-run", false, "print the signed transaction without broadcasting")
+	validatorPubKey := fs.String("validator-pubkey", "", "consensus ed25519 public key, base64 (stake-create only)")
+	consensusKeyPath := fs.String("consensus-key", "", "consensus ed25519 key file used to prove possession (stake-create only)")
+	validator := fs.String("validator", "", "validator consensus address, uppercase hex (delegate/undelegate/unjail)")
+	moniker := fs.String("moniker", "", "validator moniker (stake-create only)")
+	commissionBps := fs.Uint("commission-bps", 0, "validator commission in basis points (stake-create only)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *keyPath == "" || *to == "" || *amount == "" {
-		return fmt.Errorf("--key, --to and --amount are required")
+	if *keyPath == "" {
+		return fmt.Errorf("--key is required")
+	}
+	switch kind {
+	case ledger.TxTransfer, ledger.TxClaim:
+		if *to == "" || *amount == "" {
+			return fmt.Errorf("--to and --amount are required")
+		}
+	case ledger.TxCreateValidator:
+		if *validatorPubKey == "" || *consensusKeyPath == "" || *moniker == "" || *amount == "" {
+			return fmt.Errorf("--validator-pubkey, --consensus-key, --moniker and --amount are required")
+		}
+	case ledger.TxDelegate, ledger.TxUndelegate:
+		if *validator == "" || *amount == "" {
+			return fmt.Errorf("--validator and --amount are required")
+		}
+	case ledger.TxUnjail:
+		if *validator == "" {
+			return fmt.Errorf("--validator is required")
+		}
+		*amount = "0"
+	case ledger.TxFundRewards:
+		if *amount == "" {
+			return fmt.Errorf("--amount is required")
+		}
+	}
+	if *commissionBps > 10000 {
+		return fmt.Errorf("--commission-bps must be at most 10000")
 	}
 	nonceSet := false
 	fs.Visit(func(f *flag.Flag) {
@@ -62,15 +104,28 @@ func cmdTxSubmit(kind string, args []string) error {
 		}
 	}
 	tx := &ledger.Tx{
-		Type:    kind,
-		ChainID: *chainID,
-		Sender:  kf.Address,
-		PubKey:  kf.PublicKey,
-		Nonce:   n,
-		To:      *to,
-		Amount:  *amount,
-		Fee:     *fee,
-		Memo:    *memo,
+		Type:            kind,
+		ChainID:         *chainID,
+		Sender:          kf.Address,
+		PubKey:          kf.PublicKey,
+		Nonce:           n,
+		To:              *to,
+		Amount:          *amount,
+		Fee:             *fee,
+		Memo:            *memo,
+		ValidatorPubKey: *validatorPubKey,
+		Validator:       strings.ToUpper(*validator),
+		Moniker:         *moniker,
+		CommissionBps:   uint32(*commissionBps),
+	}
+	if kind == ledger.TxCreateValidator {
+		cpriv, err := keys.LoadConsensus(*consensusKeyPath)
+		if err != nil {
+			return fmt.Errorf("load consensus key: %w", err)
+		}
+		if err := ledger.SignConsensusRegistration(tx, cpriv); err != nil {
+			return err
+		}
 	}
 	priv, err := kf.Private()
 	if err != nil {

@@ -32,6 +32,7 @@ type Options struct {
 	GenesisTime time.Time
 	Validators  []Validator
 	Allocations []ledger.GenesisAllocation
+	Staking     *ledger.StakingGenesis
 }
 
 func Build(opts Options) (*cmttypes.GenesisDoc, error) {
@@ -44,12 +45,57 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 	if opts.GenesisTime.IsZero() {
 		return nil, fmt.Errorf("genesis time is required")
 	}
-	if len(opts.Validators) == 0 || len(opts.Validators) > 100 {
+	stakingEnabled := opts.Staking != nil && opts.Staking.Params.Enabled
+	if stakingEnabled && len(opts.Validators) != 0 {
+		return nil, fmt.Errorf("staking genesis derives the validator set; do not also pass --validator or --validator-home")
+	}
+	if !stakingEnabled && (len(opts.Validators) == 0 || len(opts.Validators) > 100) {
 		return nil, fmt.Errorf("need between 1 and 100 validators, got %d", len(opts.Validators))
 	}
-	vals := make([]cmttypes.GenesisValidator, 0, len(opts.Validators))
+	gs := ledger.GenesisState{
+		SchemaVersion: ledger.SchemaVersion,
+		Profile:       ledger.ProfileDevnet,
+		ChainID:       opts.ChainID,
+		NetworkID:     opts.NetworkID,
+		Denom:         ledger.Denom,
+		Decimals:      ledger.Decimals,
+		MaxSupply:     ledger.MaxSupply,
+		GenesisTime:   opts.GenesisTime.Unix(),
+		Allocations:   opts.Allocations,
+		Staking:       opts.Staking,
+	}
+	for i := range gs.Allocations {
+		if gs.Allocations[i].Kind == ledger.KindVesting {
+			gs.Allocations[i].StartTime = gs.GenesisTime
+			gs.Allocations[i].IntervalSeconds = ledger.MonthSeconds
+		}
+	}
+	if err := ledger.ValidateGenesis(&gs); err != nil {
+		return nil, fmt.Errorf("invalid genesis: %w", err)
+	}
+
+	var validators []Validator
+	if stakingEnabled {
+		for _, sv := range gs.Staking.Validators {
+			bonded := ledger.GenesisValidatorBonded(&sv)
+			power, err := ledger.PowerForBonded(gs.Staking.Params, bonded)
+			if err != nil {
+				return nil, err
+			}
+			if power <= 0 {
+				return nil, fmt.Errorf("staking validator %s has zero consensus power", sv.Moniker)
+			}
+			validators = append(validators, Validator{Name: sv.Moniker, PubKeyB64: sv.ConsensusPubKey, Power: power})
+		}
+	} else {
+		validators = opts.Validators
+	}
+	if len(validators) == 0 || len(validators) > 100 {
+		return nil, fmt.Errorf("need between 1 and 100 validators, got %d", len(validators))
+	}
+	vals := make([]cmttypes.GenesisValidator, 0, len(validators))
 	seenKeys := map[string]bool{}
-	for _, v := range opts.Validators {
+	for _, v := range validators {
 		if seenKeys[v.PubKeyB64] {
 			return nil, fmt.Errorf("validator %s reuses a public key", v.Name)
 		}
@@ -68,26 +114,6 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 			Power:   v.Power,
 			Name:    v.Name,
 		})
-	}
-	gs := ledger.GenesisState{
-		SchemaVersion: ledger.SchemaVersion,
-		Profile:       ledger.ProfileDevnet,
-		ChainID:       opts.ChainID,
-		NetworkID:     opts.NetworkID,
-		Denom:         ledger.Denom,
-		Decimals:      ledger.Decimals,
-		MaxSupply:     ledger.MaxSupply,
-		GenesisTime:   opts.GenesisTime.Unix(),
-		Allocations:   opts.Allocations,
-	}
-	for i := range gs.Allocations {
-		if gs.Allocations[i].Kind == ledger.KindVesting {
-			gs.Allocations[i].StartTime = gs.GenesisTime
-			gs.Allocations[i].IntervalSeconds = ledger.MonthSeconds
-		}
-	}
-	if err := ledger.ValidateGenesis(&gs); err != nil {
-		return nil, fmt.Errorf("invalid allocations: %w", err)
 	}
 	appState, err := json.Marshal(gs)
 	if err != nil {
@@ -137,6 +163,33 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 	}
 	if err := ledger.ValidateGenesis(gs); err != nil {
 		return err
+	}
+	if gs.Staking != nil && gs.Staking.Params.Enabled {
+		expected := map[string]int64{}
+		for _, sv := range gs.Staking.Validators {
+			power, err := ledger.PowerForBonded(gs.Staking.Params, ledger.GenesisValidatorBonded(&sv))
+			if err != nil {
+				return err
+			}
+			cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
+			if err != nil {
+				return err
+			}
+			expected[cons] = power
+		}
+		if len(doc.Validators) != len(expected) {
+			return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
+		}
+		for _, v := range doc.Validators {
+			cons := fmt.Sprintf("%X", v.Address)
+			want, ok := expected[cons]
+			if !ok {
+				return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
+			}
+			if v.Power != want {
+				return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
+			}
+		}
 	}
 	return nil
 }

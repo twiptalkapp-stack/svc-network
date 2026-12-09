@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -25,8 +26,17 @@ const (
 	TxTransfer = "transfer"
 	TxClaim    = "claim"
 
+	TxCreateValidator = "stake_create_validator"
+	TxDelegate        = "stake_delegate"
+	TxUndelegate      = "stake_undelegate"
+	TxUnjail          = "stake_unjail"
+	TxFundRewards     = "stake_fund_rewards"
+
 	maxMemoLen      = 256
 	SignatureDomain = "SVC-TX/1"
+	// Staking transactions use a versioned signing domain so that the original
+	// transfer/claim signatures remain valid after the new fields were added.
+	SignatureDomainStaking = "SVC-TX/2"
 )
 
 type Tx struct {
@@ -39,6 +49,20 @@ type Tx struct {
 	Amount  string `json:"amount"`
 	Fee     string `json:"fee"`
 	Memo    string `json:"memo,omitempty"`
+
+	ValidatorPubKey    string `json:"validator_pubkey,omitempty"`
+	ConsensusSignature string `json:"consensus_signature,omitempty"`
+	Validator          string `json:"validator,omitempty"`
+	Moniker            string `json:"moniker,omitempty"`
+	CommissionBps      uint32 `json:"commission_bps,omitempty"`
+}
+
+func IsStakingTx(t string) bool {
+	switch t {
+	case TxCreateValidator, TxDelegate, TxUndelegate, TxUnjail, TxFundRewards:
+		return true
+	}
+	return false
 }
 
 type SignedTx struct {
@@ -85,23 +109,14 @@ func AddressFromPublicKey(pub ed25519.PublicKey) string {
 // SigningBytes is the canonical byte string signed by an SVC devnet key.
 // Values may not contain newlines; the encoder rejects them, so the layout is
 // unambiguous without length prefixes.
-func SigningBytes(tx *Tx) ([]byte, error) {
-	fields := []struct {
-		key   string
-		value string
-	}{
-		{"type", tx.Type},
-		{"chain_id", tx.ChainID},
-		{"sender", tx.Sender},
-		{"pubkey", tx.PubKey},
-		{"nonce", fmt.Sprintf("%d", tx.Nonce)},
-		{"to", tx.To},
-		{"amount", tx.Amount},
-		{"fee", tx.Fee},
-		{"memo", tx.Memo},
-	}
+type signingField struct {
+	key   string
+	value string
+}
+
+func encodeSigningFields(domain string, fields []signingField) ([]byte, error) {
 	var b strings.Builder
-	b.WriteString(SignatureDomain)
+	b.WriteString(domain)
 	b.WriteString("\n")
 	for _, f := range fields {
 		if strings.ContainsAny(f.value, "\r\n") {
@@ -113,6 +128,87 @@ func SigningBytes(tx *Tx) ([]byte, error) {
 		b.WriteString("\n")
 	}
 	return []byte(b.String()), nil
+}
+
+// SigningBytes is the canonical byte string signed by an SVC devnet key.
+// Values may not contain newlines; the encoder rejects them, so the layout is
+// unambiguous without length prefixes.
+func SigningBytes(tx *Tx) ([]byte, error) {
+	fields := []signingField{
+		{"type", tx.Type},
+		{"chain_id", tx.ChainID},
+		{"sender", tx.Sender},
+		{"pubkey", tx.PubKey},
+		{"nonce", fmt.Sprintf("%d", tx.Nonce)},
+		{"to", tx.To},
+		{"amount", tx.Amount},
+		{"fee", tx.Fee},
+		{"memo", tx.Memo},
+	}
+	domain := SignatureDomain
+	if IsStakingTx(tx.Type) {
+		domain = SignatureDomainStaking
+		fields = append(fields,
+			signingField{"validator_pubkey", tx.ValidatorPubKey},
+			signingField{"consensus_signature", tx.ConsensusSignature},
+			signingField{"validator", tx.Validator},
+			signingField{"moniker", tx.Moniker},
+			signingField{"commission_bps", fmt.Sprintf("%d", tx.CommissionBps)},
+		)
+	}
+	return encodeSigningFields(domain, fields)
+}
+
+// ConsensusRegistrationBytes binds a validator registration to the consensus
+// key that will sign blocks. The operator signs the transaction, and the
+// consensus key signs this message, so a third party cannot register someone
+// else's consensus key and redirect its rewards.
+func ConsensusRegistrationBytes(tx *Tx) ([]byte, error) {
+	return encodeSigningFields("SVC-CONSENSUS-REG/1", []signingField{
+		{"chain_id", tx.ChainID},
+		{"operator", tx.Sender},
+		{"validator_pubkey", tx.ValidatorPubKey},
+		{"moniker", strings.TrimSpace(tx.Moniker)},
+		{"commission_bps", fmt.Sprintf("%d", tx.CommissionBps)},
+		{"amount", tx.Amount},
+		{"nonce", fmt.Sprintf("%d", tx.Nonce)},
+	})
+}
+
+func SignConsensusRegistration(tx *Tx, priv ed25519.PrivateKey) error {
+	pub, ok := priv.Public().(ed25519.PublicKey)
+	if !ok {
+		return fmt.Errorf("consensus key is not ed25519")
+	}
+	raw, err := base64.StdEncoding.DecodeString(tx.ValidatorPubKey)
+	if err != nil || !bytes.Equal(raw, pub) {
+		return fmt.Errorf("consensus key does not match validator_pubkey")
+	}
+	msg, err := ConsensusRegistrationBytes(tx)
+	if err != nil {
+		return err
+	}
+	tx.ConsensusSignature = base64.StdEncoding.EncodeToString(ed25519.Sign(priv, msg))
+	return nil
+}
+
+func verifyConsensusRegistration(tx *Tx) error {
+	raw, err := base64.StdEncoding.DecodeString(tx.ValidatorPubKey)
+	if err != nil || len(raw) != ed25519.PublicKeySize {
+		return fmt.Errorf("validator_pubkey is not a base64 ed25519 public key")
+	}
+	sig, err := base64.StdEncoding.DecodeString(tx.ConsensusSignature)
+	if err != nil || len(sig) != ed25519.SignatureSize {
+		return fmt.Errorf("consensus_signature is not a base64 ed25519 signature")
+	}
+	msg, err := ConsensusRegistrationBytes(tx)
+	if err != nil {
+		return err
+	}
+	if !ed25519.Verify(ed25519.PublicKey(raw), msg, sig) {
+		return fmt.Errorf("consensus signature verification failed")
+	}
+	return nil
 }
 
 func SignTx(tx *Tx, priv ed25519.PrivateKey) (*SignedTx, error) {
@@ -163,8 +259,22 @@ func verifySignature(tx *SignedTx) (ed25519.PublicKey, *Result) {
 	return pub, nil
 }
 
+func ValidConsensusAddress(s string) bool {
+	if len(s) != 40 {
+		return false
+	}
+	for _, c := range s {
+		if !(c >= '0' && c <= '9') && !(c >= 'A' && c <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result {
-	if tx.Type != TxTransfer && tx.Type != TxClaim {
+	switch tx.Type {
+	case TxTransfer, TxClaim, TxCreateValidator, TxDelegate, TxUndelegate, TxUnjail, TxFundRewards:
+	default:
 		return fail(CodeUnknownType, "unsupported transaction type %q", tx.Type)
 	}
 	if tx.ChainID != s.ChainID {
@@ -179,14 +289,24 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	if tx.Fee != "0" {
 		return fail(CodeFee, "this devnet has a zero fee policy; fee must be \"0\" (fee schedule requires founder approval)")
 	}
+	if IsStakingTx(tx.Type) && !s.StakingEnabled() {
+		return fail(CodeNotAllowed, "staking is not enabled on this network")
+	}
 	if _, err := parseAmount(tx.Amount); err != nil {
 		return fail(CodeInvalidFormat, "%v", err)
 	}
-	if isZeroAmount(tx.Amount) {
+	if tx.Type == TxUnjail {
+		if tx.Amount != "0" {
+			return fail(CodeInvalidFormat, "unjail must use amount \"0\"")
+		}
+	} else if isZeroAmount(tx.Amount) {
 		return fail(CodeInvalidFormat, "amount must be greater than zero")
 	}
-	if !ValidAddress(tx.To) {
-		return fail(CodeInvalidFormat, "recipient is not a valid SVC address")
+	switch tx.Type {
+	case TxTransfer, TxClaim:
+		if !ValidAddress(tx.To) {
+			return fail(CodeInvalidFormat, "recipient is not a valid SVC address")
+		}
 	}
 	if _, res := verifySignature(tx); res != nil {
 		return res
@@ -212,6 +332,115 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 		if cmpAmount(claimable, tx.Amount) < 0 {
 			return fail(CodeNotAllowed, "claim of %s exceeds claimable amount %s", tx.Amount, claimable)
 		}
+	default:
+		return s.validateStaking(tx, blockTime)
+	}
+	return OK()
+}
+
+func (s *State) validateStaking(tx *SignedTx, blockTime int64) *Result {
+	st := s.Staking
+	p := st.Params
+	switch tx.Type {
+	case TxCreateValidator:
+		cons, err := ConsensusAddressFromB64(tx.ValidatorPubKey)
+		if err != nil {
+			return fail(CodeInvalidFormat, "%v", err)
+		}
+		if err := verifyConsensusRegistration(&tx.Tx); err != nil {
+			return fail(CodeSignature, "consensus key proof: %v", err)
+		}
+		if st.Validators[cons] != nil {
+			return fail(CodeNotAllowed, "validator %s is already registered", cons)
+		}
+		if m := strings.TrimSpace(tx.Moniker); m == "" || len(tx.Moniker) > 64 {
+			return fail(CodeInvalidFormat, "moniker must be 1-64 characters")
+		}
+		if tx.CommissionBps < p.MinCommissionBps || tx.CommissionBps > p.MaxCommissionBps {
+			return fail(CodeNotAllowed, "commission %d bps is outside the approved bounds [%d,%d]", tx.CommissionBps, p.MinCommissionBps, p.MaxCommissionBps)
+		}
+		if cmpAmount(tx.Amount, p.MinSelfBond) < 0 {
+			return fail(CodeNotAllowed, "self bond %s is below min_self_bond %s", tx.Amount, p.MinSelfBond)
+		}
+		if cmpAmount(s.Liquid(tx.Sender), tx.Amount) < 0 {
+			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
+		}
+	case TxDelegate:
+		if !ValidConsensusAddress(tx.Validator) {
+			return fail(CodeInvalidFormat, "validator must be a 40-character uppercase consensus address")
+		}
+		v := st.Validators[tx.Validator]
+		if v == nil {
+			return fail(CodeNotAllowed, "validator %s is not registered", tx.Validator)
+		}
+		if v.Status == StatusTombstoned {
+			return fail(CodeNotAllowed, "validator %s is tombstoned", tx.Validator)
+		}
+		if v.Status == StatusInactive {
+			return fail(CodeNotAllowed, "validator %s is inactive and has no self bond", tx.Validator)
+		}
+		if cmpAmount(tx.Amount, p.MinDelegation) < 0 {
+			return fail(CodeNotAllowed, "delegation %s is below min_delegation %s", tx.Amount, p.MinDelegation)
+		}
+		if cmpAmount(s.Liquid(tx.Sender), tx.Amount) < 0 {
+			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
+		}
+	case TxUndelegate:
+		if !ValidConsensusAddress(tx.Validator) {
+			return fail(CodeInvalidFormat, "validator must be a 40-character uppercase consensus address")
+		}
+		v := st.Validators[tx.Validator]
+		if v == nil {
+			return fail(CodeNotAllowed, "validator %s is not registered", tx.Validator)
+		}
+		if tx.Sender == v.Operator {
+			if cmpAmount(tx.Amount, v.SelfBond) > 0 {
+				return fail(CodeFunds, "undelegation %s exceeds self bond %s", tx.Amount, v.SelfBond)
+			}
+			remaining, _ := subAmount(v.SelfBond, tx.Amount)
+			if !isZeroAmount(remaining) && cmpAmount(remaining, p.MinSelfBond) < 0 {
+				return fail(CodeNotAllowed, "self bond would fall below min_self_bond %s", p.MinSelfBond)
+			}
+			if isZeroAmount(remaining) && !isZeroAmount(v.Delegated) {
+				return fail(CodeNotAllowed, "cannot remove the self bond while delegations remain")
+			}
+		} else {
+			d := st.Delegations[delegationKey(tx.Sender, tx.Validator)]
+			if d == nil {
+				return fail(CodeNotAllowed, "sender has no delegation to validator %s", tx.Validator)
+			}
+			if cmpAmount(tx.Amount, d.Amount) > 0 {
+				return fail(CodeFunds, "undelegation %s exceeds delegation %s", tx.Amount, d.Amount)
+			}
+			remaining, _ := subAmount(d.Amount, tx.Amount)
+			if !isZeroAmount(remaining) && cmpAmount(remaining, p.MinDelegation) < 0 {
+				return fail(CodeNotAllowed, "delegation would fall below min_delegation %s", p.MinDelegation)
+			}
+		}
+	case TxUnjail:
+		if !ValidConsensusAddress(tx.Validator) {
+			return fail(CodeInvalidFormat, "validator must be a 40-character uppercase consensus address")
+		}
+		v := st.Validators[tx.Validator]
+		if v == nil {
+			return fail(CodeNotAllowed, "validator %s is not registered", tx.Validator)
+		}
+		if v.Status != StatusJailed {
+			return fail(CodeNotAllowed, "validator %s is not jailed", tx.Validator)
+		}
+		if tx.Sender != v.Operator {
+			return fail(CodeNotAllowed, "only the validator operator can unjail %s", tx.Validator)
+		}
+		if blockTime < v.JailUntil {
+			return fail(CodeNotAllowed, "validator %s is jailed until %d", tx.Validator, v.JailUntil)
+		}
+		if cmpAmount(v.SelfBond, p.MinSelfBond) < 0 {
+			return fail(CodeNotAllowed, "validator %s is below min_self_bond and cannot unjail", tx.Validator)
+		}
+	case TxFundRewards:
+		if cmpAmount(s.Liquid(tx.Sender), tx.Amount) < 0 {
+			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
+		}
 	}
 	return OK()
 }
@@ -236,6 +465,17 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		return res, nil
 	}
 	from := s.ensureAccount(tx.Sender)
+	if IsStakingTx(tx.Type) {
+		res, err := s.executeStaking(tx, from, blockTime)
+		if err != nil {
+			return fail(CodeState, "%v", err), nil
+		}
+		if res.Code == CodeOK {
+			from.Nonce++
+			s.TxCount++
+		}
+		return res, nil
+	}
 	to := s.ensureAccount(tx.To)
 	switch tx.Type {
 	case TxTransfer:
@@ -278,4 +518,112 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		}}}, nil
 	}
 	return fail(CodeUnknownType, "unsupported transaction type"), nil
+}
+
+func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*Result, error) {
+	st := s.Staking
+	switch tx.Type {
+	case TxCreateValidator:
+		cons, err := ConsensusAddressFromB64(tx.ValidatorPubKey)
+		if err != nil {
+			return nil, err
+		}
+		next, err := subAmount(from.Liquid, tx.Amount)
+		if err != nil {
+			return nil, err
+		}
+		from.Liquid = next
+		v := &Validator{
+			ConsensusPubKey:  tx.ValidatorPubKey,
+			ConsensusAddress: cons,
+			Operator:         tx.Sender,
+			Moniker:          strings.TrimSpace(tx.Moniker),
+			CommissionBps:    tx.CommissionBps,
+			SelfBond:         tx.Amount,
+			Delegated:        "0",
+			Status:           StatusBonded,
+			WindowStart:      s.Height + 1,
+		}
+		st.Validators[cons] = v
+		st.addBonded(tx.Amount)
+		return &Result{Code: CodeOK, Events: []Event{{Type: "validator_created", Attributes: [][2]string{
+			{"validator", cons}, {"operator", tx.Sender}, {"self_bond", tx.Amount}, {"commission_bps", fmt.Sprintf("%d", tx.CommissionBps)},
+		}}}}, nil
+	case TxDelegate:
+		next, err := subAmount(from.Liquid, tx.Amount)
+		if err != nil {
+			return nil, err
+		}
+		from.Liquid = next
+		v := st.Validators[tx.Validator]
+		if tx.Sender == v.Operator {
+			v.SelfBond = addAmount(v.SelfBond, tx.Amount)
+		} else {
+			key := delegationKey(tx.Sender, tx.Validator)
+			if d := st.Delegations[key]; d != nil {
+				d.Amount = addAmount(d.Amount, tx.Amount)
+			} else {
+				st.Delegations[key] = &Delegation{Delegator: tx.Sender, Validator: tx.Validator, Amount: tx.Amount}
+			}
+			v.Delegated = addAmount(v.Delegated, tx.Amount)
+		}
+		st.addBonded(tx.Amount)
+		return &Result{Code: CodeOK, Events: []Event{{Type: "delegate", Attributes: [][2]string{
+			{"delegator", tx.Sender}, {"validator", tx.Validator}, {"amount", tx.Amount},
+		}}}}, nil
+	case TxUndelegate:
+		v := st.Validators[tx.Validator]
+		if tx.Sender == v.Operator {
+			v.SelfBond, _ = subAmount(v.SelfBond, tx.Amount)
+			if isZeroAmount(v.SelfBond) {
+				v.Status = StatusInactive
+			}
+		} else {
+			key := delegationKey(tx.Sender, tx.Validator)
+			d := st.Delegations[key]
+			d.Amount, _ = subAmount(d.Amount, tx.Amount)
+			if isZeroAmount(d.Amount) {
+				delete(st.Delegations, key)
+			}
+			v.Delegated, _ = subAmount(v.Delegated, tx.Amount)
+		}
+		if err := st.subBonded(tx.Amount); err != nil {
+			return nil, err
+		}
+		entry := &UnbondingEntry{
+			ID:             st.NextUnbondingID,
+			Delegator:      tx.Sender,
+			Validator:      tx.Validator,
+			Amount:         tx.Amount,
+			CompletionTime: blockTime + st.Params.UnbondingSeconds,
+		}
+		st.NextUnbondingID++
+		st.Unbonding = append(st.Unbonding, entry)
+		st.PendingUpdate = true
+		return &Result{Code: CodeOK, Events: []Event{{Type: "undelegate", Attributes: [][2]string{
+			{"delegator", tx.Sender}, {"validator", tx.Validator}, {"amount", tx.Amount},
+			{"unbonding_id", fmt.Sprintf("%d", entry.ID)}, {"completion_time", fmt.Sprintf("%d", entry.CompletionTime)},
+		}}}}, nil
+	case TxUnjail:
+		v := st.Validators[tx.Validator]
+		v.Status = StatusBonded
+		v.MissedBlocks = 0
+		v.WindowStart = s.Height + 1
+		v.JailUntil = 0
+		st.PendingUpdate = true
+		return &Result{Code: CodeOK, Events: []Event{{Type: "unjail", Attributes: [][2]string{
+			{"validator", tx.Validator},
+		}}}}, nil
+	case TxFundRewards:
+		next, err := subAmount(from.Liquid, tx.Amount)
+		if err != nil {
+			return nil, err
+		}
+		from.Liquid = next
+		st.RewardPool = addAmount(st.RewardPool, tx.Amount)
+		return &Result{Code: CodeOK, Events: []Event{{Type: "fund_rewards", Attributes: [][2]string{
+			{"sender", tx.Sender}, {"amount", tx.Amount},
+		}}}}, nil
+	}
+	return fail(CodeUnknownType, "unsupported staking transaction type"), nil
 }

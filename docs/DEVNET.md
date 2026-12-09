@@ -21,9 +21,12 @@ plus one full node are used in the automated verification.
 
 ## What does not exist yet
 
-Staking, delegation, slashing, unbonding, rewards, governance, fee market,
-public chain IDs, public seed nodes and an Android light client. Those require
-the founder decisions in `docs/DECISION-REGISTER.md` and are not simulated.
+Governance, fee market, public chain IDs, public seed nodes and an Android
+light client. A parameter-gated PoS module (validator registration, delegation,
+stake-based selection, unbonding, rewards and slashing) exists but is disabled
+by default and has no approved economic parameters; see `docs/POS-STAKING.md`.
+Those remaining items require the founder decisions in
+`docs/DECISION-REGISTER.md` and are not simulated.
 
 ## Prerequisites
 

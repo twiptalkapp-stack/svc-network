@@ -3,7 +3,10 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -260,6 +263,7 @@ func cmdGenesisBuild(args []string) error {
 	founderAddr := fs.String("founder-address", "", "founder vesting address (public)")
 	foundersAddr := fs.String("founders-address", "", "other-founders vesting address (public)")
 	participationAddr := fs.String("participation-address", "", "participation pool address (public)")
+	stakingConfig := fs.String("staking-config", "", "JSON file with explicit staking params and genesis validators (optional)")
 	var validatorHomes stringList
 	fs.Var(&validatorHomes, "validator-home", "validator node home (repeatable; reads only its public key)")
 	var validatorSpecs stringList
@@ -267,8 +271,28 @@ func cmdGenesisBuild(args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if len(validatorHomes)+len(validatorSpecs) == 0 {
-		return fmt.Errorf("at least one --validator-home or --validator is required")
+	var staking *ledger.StakingGenesis
+	if *stakingConfig != "" {
+		if len(validatorHomes)+len(validatorSpecs) != 0 {
+			return fmt.Errorf("--staking-config derives the validator set; do not also pass --validator or --validator-home")
+		}
+		b, err := os.ReadFile(*stakingConfig)
+		if err != nil {
+			return fmt.Errorf("--staking-config: %w", err)
+		}
+		var sg ledger.StakingGenesis
+		dec := json.NewDecoder(strings.NewReader(string(b)))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&sg); err != nil {
+			return fmt.Errorf("--staking-config: %w", err)
+		}
+		var extra any
+		if err := dec.Decode(&extra); err != io.EOF {
+			return fmt.Errorf("--staking-config: unexpected trailing data")
+		}
+		staking = &sg
+	} else if len(validatorHomes)+len(validatorSpecs) == 0 {
+		return fmt.Errorf("at least one --validator-home, --validator or --staking-config is required")
 	}
 
 	gt, err := parseTime(*genesisTime)
@@ -351,6 +375,7 @@ func cmdGenesisBuild(args []string) error {
 		GenesisTime: gt,
 		Validators:  validators,
 		Allocations: allocations,
+		Staking:     staking,
 	})
 	if err != nil {
 		return err
