@@ -19,7 +19,8 @@ custody, this register is the current evidence-based record.
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| Current work | committed `4e0a495` | branch `feature/wallet-laptop-testnet`; this register update is a follow-up docs commit; PR pending |
+| PR #6 | merged `50c1f80` | wallet/checkpoint/governance/custody/package milestone; CI run `48253537844` all checks pass |
+| Current work | branch `readiness/post-merge-deploy-50c1f80` | post-merge deployment evidence and baseline 2 update |
 
 Overlap decisions:
 
@@ -41,7 +42,7 @@ as verified just because CI built it.
 | ID | Deliverable | Weight | Status | Impl % | Verify % | Evidence | Owner | Blocker |
 |---|---|---:|---|---:|---:|---|---|---|
 | D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
-| D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 55 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
+| D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 60 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
 | D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IN PROGRESS | 55 | 70 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; create/verify/tamper on local 4-process and 4-VM chain; full header-chain light client not implemented | OpenHands | D13 trust/weak-subjectivity policy; light-client verifier |
 | D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 35 | 15 | `scripts/laptop/run-vm-testnet.py` proves 4 separate VMs on one host, freeze/resume and catch-up; no physical multi-host run; no SSH multi-host harness yet | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync |
@@ -52,7 +53,7 @@ as verified just because CI built it.
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 35 | 20 | `svc-node doctor`, logs, `bootstrap.sh` backup/restore, `docs/LAPTOP-VALIDATOR.md`, `docs/PRIVATE-TESTNET.md`; no alerting/metrics/incident automation | OpenHands | Operational soak and incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (short runs only) | 20 | 10 | 4-process and 4-VM runs reach height 9; no multi-hour/72h soak with restart/partition cycles | OpenHands | Local soak can start now; multi-host soak needs hosts |
-| D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 60 | CI runs `48247472662`, `48247472759`, `48246742285` success; `go vet`, `go test`, `go test -race`; package manifests; no `govulncheck`/dependency audit; one package build, not two-build byte comparison | OpenHands | CI workflow for new packages; dependency audit |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 70 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; package manifests; two independent builds from `50c1f80` produced identical Linux/Windows hashes; no `govulncheck`/dependency audit | OpenHands | CI workflow for new packages; dependency audit |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
 
@@ -69,12 +70,18 @@ Implementation:
 Verification/readiness:
 
 ```
-15*0.95 + 8*0.55 + 7*0.85 + 7*0.70 + 12*0.15 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.35 + 7*0.20 + 4*0.00 + 6*0.10 + 5*0.60 + 3*0.35 + 2*0.00
-= 49.10 / 100
+15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.15 + 6*0.50 + 7*0.95
++ 5*0.00 + 6*0.35 + 7*0.20 + 4*0.00 + 6*0.10 + 5*0.70 + 3*0.35 + 2*0.00
+= 50.00 / 100
 ```
 
-Baseline 1: **60% implementation, 49% verification/readiness**.
+Baseline 2: **60.05% implementation, 50.00% verification/readiness**.
+
+Change from baseline 1: verification +0.90 points (package verification 55% ->
+60%, build/deploy verification 60% -> 70%); implementation unchanged. The
+increase is from a post-merge Linux install and four-process smoke test, plus
+two byte-identical package builds from `50c1f80`. Windows runtime and true
+multi-host are still unverified, so the gain is deliberately small.
 
 This is the first canonical weighted baseline. Older documents used narrative
 labels and no stable weights, so no honest prior percentage exists to compare.
@@ -151,7 +158,21 @@ with independent audit as the long pole. This is not a launch date and does not
 include audit procurement time. Without D2-D5, D7, D9, D10-D13 and audit, public
 testnet remains **blocked**, regardless of engineering progress.
 
-## 5. Immediate next tasks
+## 5. Merges and deployments performed
+
+| Change | Merge | Deployment |
+|---|---|---|
+| PR #3 core ledger/devnet | `ffdb4d9` | local devnet/netns only; not deployed to a public network |
+| PR #5 parameter-gated PoS | `8855084` | not activated; no deployment |
+| PR #6 wallet/checkpoint/governance/custody/packages | `50c1f80` | installed into local disposable prefix `/tmp/deploy-50c1f80/prefix`; four-process local smoke pass; rollback by deleting prefix; **not deployed to production or public testnet** |
+
+Post-merge artifact: `svc-laptop-0.1.0-linux-amd64.tar.gz`, SHA-256
+`46566e87eb9037118146daacc3b225ca056756700641820be5083392107a8dfb`.
+Windows zip SHA-256 `2bf45a2987a06eeb759e2256c09009907b2fe4cddf4cbea645fde90129a2d98c`.
+Two independent builds from `50c1f80` produced identical hashes. Evidence:
+`docs/evidence/2026-12-09-deploy-50c1f80/`.
+
+## 6. Immediate next tasks
 
 1. Commit and open a focused PR for this milestone; run CI, review, merge if
    clean, then verify the merged result.
@@ -162,7 +183,7 @@ testnet remains **blocked**, regardless of engineering progress.
 5. Add CI for the Linux/Windows laptop package and a dependency audit.
 6. Prepare the founder-assisted physical-laptop rehearsal package.
 
-## 6. Evidence index
+## 7. Evidence index
 
 - `docs/evidence/devnet-evidence-20261209.json` - 15/15, netns.
 - `docs/evidence/devnet-evidence-20261209-pos-m1.json` - 15/15, loopback.
@@ -170,4 +191,5 @@ testnet remains **blocked**, regardless of engineering progress.
 - `docs/evidence/2026-12-09-vm-testnet/` - 4 VMs, one host, freeze/resume.
 - `docs/evidence/2026-12-09-packages/` - package manifests, PE, install smoke.
 - `docs/evidence/2026-12-09-ci/ci-status.txt` - CI run IDs and status.
+- `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

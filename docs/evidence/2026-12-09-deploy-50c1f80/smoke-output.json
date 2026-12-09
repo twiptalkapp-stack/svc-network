@@ -1,0 +1,63 @@
+{
+  "checkpoint_create": {
+    "checkpoint": {
+      "app_hash": "142A217FB5B7D3F5D671D9F6841F4476119D21F1ED0E837E77047E8E0A997F98",
+      "block_hash": "66558BEB0B3993C77D9B1E0F4FFEE0FEBD1C24BF911B67D98F6FF294EDD1D90E",
+      "chain_id": "svc-local-bootstrap-test-1",
+      "created_at": "2026-12-09T07:41:49Z",
+      "genesis_sha256": "58efff7f7be2756e3c18a5e4113a1e309f9ea4417a78326b14293317a292a8e4",
+      "height": 3,
+      "schema_version": 1,
+      "source_rpc": "tcp://127.0.0.1:27657",
+      "timestamp": "2026-12-09T07:41:48.587520115Z",
+      "validator_set_hash": "419D920D6CE56E36D02FA2EC1EC59937F5EE29BDE71D7AE5DECCF13E0081876B"
+    },
+    "checkpoint_hash": "68f931010012f373a2edf31fdcdd456095b0c1f3035fed0dac7e5a624e08961c",
+    "ok": true
+  },
+  "checkpoint_hash": {
+    "checkpoint_hash": "68f931010012f373a2edf31fdcdd456095b0c1f3035fed0dac7e5a624e08961c"
+  },
+  "checkpoint_verify": {
+    "block_hash": "66558BEB0B3993C77D9B1E0F4FFEE0FEBD1C24BF911B67D98F6FF294EDD1D90E",
+    "checkpoint_hash": "68f931010012f373a2edf31fdcdd456095b0c1f3035fed0dac7e5a624e08961c",
+    "genesis_verified": true,
+    "height": 3,
+    "observed": {
+      "AppHash": "142A217FB5B7D3F5D671D9F6841F4476119D21F1ED0E837E77047E8E0A997F98",
+      "BlockHash": "66558BEB0B3993C77D9B1E0F4FFEE0FEBD1C24BF911B67D98F6FF294EDD1D90E",
+      "ChainID": "svc-local-bootstrap-test-1",
+      "GenesisSHA256": "58efff7f7be2756e3c18a5e4113a1e309f9ea4417a78326b14293317a292a8e4",
+      "Height": 3,
+      "Timestamp": "2026-12-09T07:41:48.587520115Z",
+      "ValidatorSetHash": "419D920D6CE56E36D02FA2EC1EC59937F5EE29BDE71D7AE5DECCF13E0081876B"
+    },
+    "ok": true
+  },
+  "evidence": "single-host four-process bootstrap flow",
+  "genesis_sha256": "58efff7f7be2756e3c18a5e4113a1e309f9ea4417a78326b14293317a292a8e4",
+  "network": {
+    "app_hash": "feb4a05c571f55abf76144c14a4f0a0a6573b64651e9e8776baa58a1a39bd64a",
+    "chain_id": "svc-local-bootstrap-test-1",
+    "height": 3,
+    "last_block_time": 1796802108,
+    "network_id": "svc-local-bootstrap-test-1",
+    "profile": "devnet",
+    "tx_count": 0
+  },
+  "status": "ok",
+  "supply": {
+    "bonded": "0",
+    "burned": "0",
+    "circulating": "50000000000000000",
+    "denom": "asvc",
+    "locked": "650000000000000000",
+    "max_supply": "1000000000000000000",
+    "reward_pool": "0",
+    "total_claimed": "0",
+    "total_supply": "1000000000000000000",
+    "unbonding": "0",
+    "vesting_unclaimed": "300000000000000000"
+  },
+  "tampered_checkpoint": "tampered_checkpoint=rejected"
+}
