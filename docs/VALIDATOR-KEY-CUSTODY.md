@@ -114,7 +114,7 @@ Checked against the pinned CometBFT source, not vendor claims:
 | Remote signer via `priv_validator_laddr` | `config/config.go` reads the address; `node/node.go` dials a socket signer when set | Keeps the CometBFT consensus protocol; signer must speak the socket protocol | Depends on the signer host | Detected by `validator-key status`; not tested here |
 | External signer such as tmkms | Speaks the CometBFT socket protocol | Should remain compatible; not verified in this repo | Depends on the signer and its key store | Not installed or tested |
 | HSM / TPM | No native support in v0.38.27 | Only through a remote signer that uses the HSM | Depends on the device | No evidence; do not claim HSM security |
-| Encrypted validator key file | Not built in; `FilePV` writes JSON | A custom signer or wrapper would be required | Would need a reviewed design | Not implemented |
+| Encrypted validator key file | Not built in; `FilePV` writes JSON | `svc-node validator-key encrypt/decrypt` provides an operator-assisted vault around the same JSON file | Protects the key while the node is stopped; plaintext exists while running | Implemented as an opt-in operator workflow; not transparent to CometBFT |
 
 Source references:
 
@@ -138,8 +138,50 @@ in transit. It is **not** encryption at rest.
 }
 ```
 
-`remote_signer_configured` only means the config names a socket address. It does
-not prove the signer is running, correctly isolated or backed by an HSM.
+`key_at_rest` is one of `plaintext-json`, `encrypted-vault`,
+`plaintext-and-vault` or `missing`. `remote_signer_configured` only means the
+config names a socket address. It does not prove the signer is running,
+correctly isolated or backed by an HSM.
+
+## Encrypted-at-rest operator vault
+
+`svc-node validator-key encrypt` writes an AES-256-GCM vault with a scrypt
+KDF. The vault is a separate file next to the key and is created with mode
+0600. It never overwrites an existing vault. The command decrypts its own
+output in memory and compares it with the source before reporting success.
+
+```bash
+export SVC_VALIDATOR_KEY_PASSPHRASE='use-a-password-manager-not-shell-history'
+svc-node validator-key encrypt --home "$SVC_HOME" --remove-plaintext
+svc-node validator-key status --home "$SVC_HOME"
+```
+
+To start the node, decrypt to the original path, then start:
+
+```bash
+export SVC_VALIDATOR_KEY_PASSPHRASE='...'
+svc-node validator-key decrypt \
+  --in "$SVC_HOME/config/priv_validator_key.json.enc" \
+  --out "$SVC_HOME/config/priv_validator_key.json"
+svc-node start --home "$SVC_HOME"
+```
+
+The passphrase is read only from `SVC_VALIDATOR_KEY_PASSPHRASE`. It is never
+accepted as a command-line flag and never printed. `decrypt` refuses to
+overwrite an existing key. If a vault exists and the plaintext key is absent,
+`svc-node start` refuses to run instead of letting CometBFT generate a new
+validator key.
+
+Limits, stated plainly:
+
+- This is not a remote signer or HSM. The decrypted key exists in memory and on
+  disk while the node runs.
+- The passphrase and vault on the same host do not protect against a
+  compromised host or root attacker.
+- A crash after decrypt leaves a plaintext key. Check `validator-key status`
+  after an unclean shutdown and re-encrypt when the node is stopped.
+- The vault is not part of the CometBFT key format and does not change the
+  consensus protocol. D9 still decides the production signer model.
 
 ## Remaining gaps and required decisions
 
@@ -147,9 +189,10 @@ not prove the signer is running, correctly isolated or backed by an HSM.
   file protected by OS permissions and disk encryption. A remote socket signer
   is supported by CometBFT and detected by status, but it has not been deployed
   or tested here. D9 must choose the production signer model.
-- **No encrypted validator key at rest.** Unlike the wallet keystore, the
-  CometBFT validator key has no passphrase-based encryption. This is a material
-  gap for production.
+- **Encrypted at rest is operator-assisted, not native.** The opt-in vault
+  protects a stopped node, but CometBFT still reads a plaintext JSON key while
+  running. There is no tested remote signer, HSM or transparent encrypted
+  `FilePV`. D9 must choose the production model.
 - **No key ceremony or multi-party approval.** A single operator can generate,
   copy and start a validator.
 - **No threshold or multisig signing.**
