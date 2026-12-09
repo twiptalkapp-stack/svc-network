@@ -95,24 +95,24 @@ cargo test --locked --all-targets                      # 22 unit + 14 CLI tests 
 ### Multi-node integration run
 
 `docs/evidence/devnet-evidence-20261209.json` records a run at commit
-`8975a69` with a clean working tree, 4 validators and 1 full node:
+`d23cdcb` with a clean working tree, 4 validators and 1 full node:
 
 | Check | Result |
 |---|---|
-| C1 shared genesis identity | pass; byte-identical genesis SHA-256 `2617a67628a4107fd245473e48186f11c799cb2034587ee4dc1ec70871970fbb`; 5 nodes, 4 validators with distinct node IDs, addresses, validator keys and processes |
+| C1 shared genesis identity | pass; byte-identical genesis SHA-256 `0447ee97e42b380561fc79080874527f495222554604cea8d317d4d479150d2b`; 5 nodes, 4 validators with distinct node IDs, addresses, validator keys and processes |
 | C2 peer discovery | pass; 4 peers per validator; the full node found 3 peers beyond its single seed |
-| C3 block sync and state | pass; block `CBA8ACA24409…` and app hash `43599381C0D7…` identical on all 5 nodes at height 7, all at height 10 |
+| C3 block sync and state | pass; block `BD29365B6E75…` and app hash `CD4535A24AAF…` identical on all 5 nodes at height 7, all at height 10 |
 | C4 BFT commit finality | pass; height 9, 4/4 signatures, 40/40 voting power, commit linked by the next block |
 | C5 transaction | pass; transfer committed at height 12; alice 1,000,000,000 asvc; balances and supply identical on every node |
 | C6 invalid transactions | pass; codes 1, 2, 3, 4, 6, 7 and 9 enforced, plus malformed JSON |
 | C7 monthly vesting claim | pass; exactly one 48-tranche tranche of 5,208,333,333,333,333 asvc; circulating 55,208,333,333,333,333 asvc; supply invariant holds |
-| C8 restart and recovery | pass; validator stopped at height 13, restarted, caught up to 18, app hash `B94AE87F…` |
-| C9 partition and rejoin | pass; real netns isolation froze the node at 18, majority finalised with 3 signatures, node rejoined at 28 with app hash `1176B5C9…` |
+| C8 restart and recovery | pass; validator stopped at height 13, restarted, caught up to 18, app hash `05EE6487…` |
+| C9 partition and rejoin | pass; real netns isolation froze the node at 19, majority finalised with 3 signatures, node rejoined at 23 with app hash `239F65FE…` |
 | C10 key safety | pass; 16 key files at 0600, homes 0700, genesis has no keys, 5 logs scanned clean |
 | C11 repository secret scan | pass; safety script passes, 0 tracked key files |
 | C12 reproducible build | pass; second `-trimpath -buildvcs=false` build is byte-identical (`24de508f…`) |
-| C13 liveness threshold | pass; stopping v2 and v3 stalled all survivors at committed height 30; production resumed to 31 when they returned |
-| C14 cross-node replay and execution | pass; stale nonce rejected on v2 with code 3; a fresh transfer through v2 committed at height 33 and bob reached 300,000,000 asvc on every node |
+| C13 liveness threshold | pass; stopping v2 and v3 stalled all survivors at committed height 26; production resumed to 27 when they returned |
+| C14 cross-node replay and execution | pass; stale nonce rejected on v2 with code 3; a fresh transfer through v2 committed at height 29 and bob reached 300,000,000 asvc on every node |
 | C15 genesis tamper rejection | pass; altered treasury total, max supply and chain ID rejected; a node with a mismatched genesis refused to start |
 
 C9 uses real network namespaces by default. If the host cannot create them, the

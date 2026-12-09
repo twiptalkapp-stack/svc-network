@@ -1,9 +1,9 @@
 {
   "harness": "svc-local-devnet",
-  "generated_at": "2026-12-09T05:17:43Z",
-  "duration_seconds": 56.2,
+  "generated_at": "2026-12-09T05:24:35Z",
+  "duration_seconds": 54.6,
   "workdir": "/tmp/svc-devnet",
-  "repo_commit": "8975a694c66096a8789d42d20dbf8a365c69375e",
+  "repo_commit": "d23cdcbe4445687efba17ead5d0381ac9feaa716",
   "git_dirty": false,
   "platform": {
     "system": "Linux",
@@ -17,36 +17,36 @@
       "description": "All nodes serve byte-identical genesis with the same chain/network ID and validator set",
       "passed": true,
       "details": {
-        "genesis_sha256": "2617a67628a4107fd245473e48186f11c799cb2034587ee4dc1ec70871970fbb",
+        "genesis_sha256": "0447ee97e42b380561fc79080874527f495222554604cea8d317d4d479150d2b",
         "chain_id": "svc-local-devnet-1",
         "network_id": "svc-local-devnet-1",
         "validators": 4,
         "node_ids": [
-          "612e3e79001e434181a95aa86e5c8161c72176ab",
-          "8562ea0e2348ddcd4a8dfccd55c785bbaa801c0a",
-          "d8e04ff5db3fe90108a337ed776806233720fb04",
-          "da2373f5bd5051ce812cc544a6d8b4d98006c332",
-          "f287b1dba852bb07dc42c114343af8b48cdb282b"
+          "4570f1c982d870381731dbef705cc075bc16629c",
+          "6eca6d30f6b14bb5c15df4e4ead7a43c6d5ad1f5",
+          "9fdc564f32491522f0300e7f41a074761a0b8a14",
+          "b0dcc60a68fc0ce273fb257a7bec42af0dfb4056",
+          "c63387271f48246a61598a49e9a262a504709906"
         ],
         "validator_addresses": [
-          "147483F2085D5594DF5440257AFA6A39DC1AA9A5",
-          "404DE22E1EBDEB51C995725E51AB12C1293FD552",
-          "5A13E78D30B61335112D6DA1B4FF0DD96A909982",
-          "89A9C0276B5CDA859C42B6D219EAC83A9714F8AA"
+          "41B4FE2FF732ED734D9BB0C81479A065C0DA737B",
+          "7A8B0BABC74B8565710F23FC00DE30B6BEF60C5E",
+          "A0CA33765851152EB8B36AAB964F31001AA86629",
+          "D0F956498A969855F289B4027388406F4FD0E7F9"
         ],
         "processes": {
-          "v0": 57228,
-          "v1": 57266,
-          "v2": 57306,
-          "v3": 57344,
-          "full0": 57382
+          "v0": 62573,
+          "v1": 62611,
+          "v2": 62651,
+          "v3": 62691,
+          "full0": 62729
         },
         "consensus_processes": {
-          "v0": 57228,
-          "v1": 57266,
-          "v2": 57306,
-          "v3": 57344,
-          "full0": 57382
+          "v0": 62573,
+          "v1": 62611,
+          "v2": 62651,
+          "v3": 62691,
+          "full0": 62729
         },
         "distinct_node_keys": 5,
         "distinct_validator_keys": 4
@@ -60,8 +60,8 @@
       "details": {
         "v0": 4,
         "v1": 4,
-        "v2": 4,
-        "v3": 4,
+        "v2": 3,
+        "v3": 3,
         "full0": {
           "peers": 4,
           "discovered_beyond_seed": 3
@@ -75,8 +75,8 @@
       "passed": true,
       "details": {
         "height": 7,
-        "block_hash": "CBA8ACA24409A9EC2AB3F9193CBEAFF1DE5D55773C40646DBC7B814B306666DB",
-        "app_hash": "43599381C0D7EB651BE7CFD1AE801710AB749CCC6E2BB1CDE641BCFDBC3B957D",
+        "block_hash": "BD29365B6E75131D5D96FFEBE91812BE2B03E57DBE11ADE9F85986E494C25F0B",
+        "app_hash": "CD4535A24AAF28887668B5D1450A9F6E5A995D8238C58C88FE74F4F4ECEE4425",
         "heights": {
           "v0": 10,
           "v1": 10,
@@ -85,7 +85,7 @@
           "full0": 10
         }
       },
-      "seconds": 7.54
+      "seconds": 7.79
     },
     {
       "id": "C4_bft_commit_finality",
@@ -105,7 +105,7 @@
       "description": "A signed transfer commits and balances and supply agree on every node",
       "passed": true,
       "details": {
-        "tx_hash": "FB635BAF54F77A525C400BA7FACA5138D29C7317ED3E0FF38CCFAF4193301AD8",
+        "tx_hash": "37D9A58E0BE3E7C7B53079BEEEB708A491805A20F55428F757C6F5366D2C1B5C",
         "height": "12",
         "alice": "1000000000",
         "treasury": "49999999000000000",
@@ -119,7 +119,7 @@
           "vesting_unclaimed": "300000000000000000"
         }
       },
-      "seconds": 1.23
+      "seconds": 1.07
     },
     {
       "id": "C6_invalid_transaction_rejection",
@@ -159,7 +159,7 @@
           "code": 1
         }
       },
-      "seconds": 0.15
+      "seconds": 0.14
     },
     {
       "id": "C7_monthly_vesting_claim",
@@ -167,7 +167,7 @@
       "passed": true,
       "details": {
         "tranche_base_units": 5208333333333333,
-        "tx_hash": "45BEF36BD75ACA1B1728D3263E54038144F78F66B6BF657B94DD68EE0B11DF6E",
+        "tx_hash": "B210F0C6A9D0A22A333C03271BF102B21AA96CD2887237072AD50760DDBE41F4",
         "claimed": "5208333333333333",
         "supply": {
           "circulating": "55208333333333333",
@@ -186,7 +186,7 @@
           "full0": "5208333333333333"
         }
       },
-      "seconds": 0.91
+      "seconds": 0.67
     },
     {
       "id": "C8_restart_and_recovery",
@@ -195,9 +195,9 @@
       "details": {
         "stopped_height": 13,
         "caught_up_height": 18,
-        "app_hash": "B94AE87FC833AA1528F11BC1733A2CAF669EDFBC07D2A570DBEAFD274850D6DD"
+        "app_hash": "05EE6487AC2EB4EB366C7AAD51B7F58286A90A882DBD8500CE9C16B1EA58C22B"
       },
-      "seconds": 9.81
+      "seconds": 9.56
     },
     {
       "id": "C9_partition_and_rejoin",
@@ -205,13 +205,13 @@
       "passed": true,
       "details": {
         "isolation": "netns",
-        "height_before": 18,
-        "height_while_isolated": 18,
-        "rejoined_height": 28,
+        "height_before": 19,
+        "height_while_isolated": 19,
+        "rejoined_height": 23,
         "majority_commit_signatures": 3,
-        "app_hash": "1176B5C91DDCD88D48DEB36FD1C9B3FDAA607647D0BDF63B064D864A72787E75"
+        "app_hash": "239F65FE7B7098C7080CA7A9060A4A256045A32C437462466BCC591BFA8019E0"
       },
-      "seconds": 15.23
+      "seconds": 14.19
     },
     {
       "id": "C10_key_safety",
@@ -232,7 +232,7 @@
         "repo_safety_script": "scripts/check-repo-safety.sh",
         "tracked_key_files": 0
       },
-      "seconds": 0.04
+      "seconds": 0.06
     },
     {
       "id": "C12_reproducible_build",
@@ -242,7 +242,7 @@
         "sha256": "24de508f51b198a6d347d011bf2325a6927e4a19893b1e858157fa800003b383",
         "reproducible_with_trimpath": true
       },
-      "seconds": 0.97
+      "seconds": 0.96
     },
     {
       "id": "C13_liveness_threshold",
@@ -254,15 +254,15 @@
           "v3"
         ],
         "stalled_committed_heights": {
-          "v0": 30,
-          "v1": 30,
-          "full0": 30
+          "v0": 26,
+          "v1": 26,
+          "full0": 26
         },
-        "resumed_height": 31,
-        "app_hash": "FFBE64DC8EDDADE0B04D172F3B3CD224758FFBEF4409CB52528D3F2A6B96F808",
+        "resumed_height": 27,
+        "app_hash": "A189A6224EB8FCAED275CF8CF5F74127C0F1F0B5603F337A3AFB806277028364",
         "rule": "4 validators with equal power need 3 signatures (>2/3); 2 cannot finalise"
       },
-      "seconds": 13.22
+      "seconds": 12.97
     },
     {
       "id": "C14_cross_node_replay_and_execution",
@@ -271,11 +271,11 @@
       "details": {
         "stale_nonce_code": 3,
         "submitted_via": "v2",
-        "tx_hash": "7DA75C94C92335BBA394220572A21D0177F333D0B3EBFB44EADB2B41A6C2F349",
-        "height": "33",
+        "tx_hash": "514DBCFFC67107679D7947CBF269F364EFA14D360FB92C9D4E0E0014398061A8",
+        "height": "29",
         "bob": "300000000"
       },
-      "seconds": 0.48
+      "seconds": 0.65
     },
     {
       "id": "C15_genesis_tamper_rejection",
@@ -300,41 +300,41 @@
     "cometbft_module": "v0.38.27",
     "chain_id": "svc-local-devnet-1",
     "network_id": "svc-local-devnet-1",
-    "genesis_sha256": "2617a67628a4107fd245473e48186f11c799cb2034587ee4dc1ec70871970fbb",
-    "genesis_time": "2026-11-08T05:16:51Z",
+    "genesis_sha256": "0447ee97e42b380561fc79080874527f495222554604cea8d317d4d479150d2b",
+    "genesis_time": "2026-11-08T05:23:45Z",
     "validators": [
       {
         "name": "v0",
-        "node_id": "f287b1dba852bb07dc42c114343af8b48cdb282b",
-        "validator_address": "147483F2085D5594DF5440257AFA6A39DC1AA9A5",
+        "node_id": "b0dcc60a68fc0ce273fb257a7bec42af0dfb4056",
+        "validator_address": "7A8B0BABC74B8565710F23FC00DE30B6BEF60C5E",
         "p2p_port": 27606,
         "rpc_port": 27607
       },
       {
         "name": "v1",
-        "node_id": "d8e04ff5db3fe90108a337ed776806233720fb04",
-        "validator_address": "404DE22E1EBDEB51C995725E51AB12C1293FD552",
+        "node_id": "9fdc564f32491522f0300e7f41a074761a0b8a14",
+        "validator_address": "41B4FE2FF732ED734D9BB0C81479A065C0DA737B",
         "p2p_port": 27616,
         "rpc_port": 27617
       },
       {
         "name": "v2",
-        "node_id": "612e3e79001e434181a95aa86e5c8161c72176ab",
-        "validator_address": "89A9C0276B5CDA859C42B6D219EAC83A9714F8AA",
+        "node_id": "c63387271f48246a61598a49e9a262a504709906",
+        "validator_address": "A0CA33765851152EB8B36AAB964F31001AA86629",
         "p2p_port": 27626,
         "rpc_port": 27627
       },
       {
         "name": "v3",
-        "node_id": "8562ea0e2348ddcd4a8dfccd55c785bbaa801c0a",
-        "validator_address": "5A13E78D30B61335112D6DA1B4FF0DD96A909982",
+        "node_id": "6eca6d30f6b14bb5c15df4e4ead7a43c6d5ad1f5",
+        "validator_address": "D0F956498A969855F289B4027388406F4FD0E7F9",
         "p2p_port": 27636,
         "rpc_port": 27637
       },
       {
         "name": "full0",
-        "node_id": "da2373f5bd5051ce812cc544a6d8b4d98006c332",
-        "validator_address": "FDB437FCE3FA474EFF38E43EAA4FEA24F4CFA107",
+        "node_id": "4570f1c982d870381731dbef705cc075bc16629c",
+        "validator_address": "8F35914319956C5DC048C8DAD6B3FE2417A7A019",
         "p2p_port": 27646,
         "rpc_port": 27647
       }

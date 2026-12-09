@@ -1,4 +1,4 @@
-b85dca2565dba22c91f5b7439593fb70905f4e04e2d5de28a218f2e9d7981ba0  ./BUILD-INFO.txt
+83eb1a0ab638e86c368707383ca7a76e6f501b9e4f03e3a1cec93a779ef2c8f1  ./BUILD-INFO.txt
 c7aea832e981a84ba6edbdfb415cbc0b2b629297accb0f790546e95d7bec059e  ./README-DEVNET.md
 f2242a73287a10ece96b15fe3155d04a5bd42dada0fc8c5dfcbc29b3f4f8e876  ./bin/cometbft
 24de508f51b198a6d347d011bf2325a6927e4a19893b1e858157fa800003b383  ./bin/svc-node
@@ -8,4 +8,4 @@ e6e4a2a3499dfa364f5b27fbbb37a06c79a529d0ab4b0009ce1429e062ac389e  ./docs/DEVNET.
 3b5de8512a788cd08b2eb16af7797ab7d66a2eee4c001c56ad166c8b2fabd6ae  ./docs/READINESS-AUDIT.md
 dd3c6c91dd51edd3dadc759db3aa2473e77bec64186b71dbd9150bcbc5320d0a  ./docs/SECURITY-REVIEW.md
 c9bce1d421f9bd418d1189a1603fdcbb77ab40a6b6670432add71c4db2172231  ./docs/TESTNET-EXERCISE.md
-6b4fcc6b973ea0fab84f6cca2ca63f2f29b61f6ddb940f771ed897ec5d8b2c2b  ./scripts/devnet/run_devnet.py
+b845a3abd61e3a0be7b9e243949f621d17e5f58838e3000f406ff6e623d2955d  ./scripts/devnet/run_devnet.py
