@@ -1,0 +1,175 @@
+# Multi-Host Validator Harness and Founder Rehearsal
+
+Status: harness implemented and exercised over real SSH on **one** machine
+(loopback). Physical multi-host execution has **not** been performed. The
+loopback run is orchestration-only evidence, not multi-host evidence.
+
+Scope: disposable private testnet only. No public chain ID, genesis, seed,
+checkpoint, token, staking activation or production deployment.
+
+## 1. What the harness does
+
+`scripts/multihost/svc_multihost.py` drives a set of already-reachable
+machines through a complete validator lifecycle:
+
+1. **Preflight (H1).** SSH reachability; Linux/x86_64; operator binaries
+   present (or uploaded); disk and memory floors; free P2P/RPC/ABCI ports;
+   node home absent or empty; node not already running.
+2. **Binary upload (H2).** Optional `--upload-binaries`; each file is
+   SHA-256 verified on the remote host.
+3. **Init (H3).** `svc-node init` runs **on each host**. Validator, node and
+   signer keys are generated locally and never leave the host.
+4. **Identity exchange (H4).** Only public identity JSON is read. The harness
+   rejects duplicates, chain/network mismatch and anything that looks like
+   secret key material.
+5. **Genesis (H5).** The coordinator builds one genesis from public keys and
+   public allocation addresses, then verifies and hash-pins it.
+6. **Distribution (H6).** `genesis.json` and `peers.txt` are uploaded and the
+   remote SHA-256 is compared with the coordinator's.
+7. **Pre-start doctor (H7).** `svc-node doctor` must report no errors.
+8. **Start (H8).** Nodes start detached; a pid file is written per host.
+9. **Health (H9).** Every node must reach `--min-height`, report at least one
+   peer, report `catching_up=false`, report the expected network and be within
+   `--height-tolerance` blocks of the others.
+10. **Restart/rejoin (H10, optional).** With four hosts, stop one, confirm the
+    other three keep finalising, restart it and confirm it catches up.
+11. **Key isolation (H11).** No private key transferred; remote home `0700`
+    and key files `0600`.
+12. **Cleanup (H12).** Stop nodes cleanly unless `--keep`.
+
+Evidence is JSON: status, scope, per-host facts and identities, every check,
+every transfer (direction, basename, size, SHA-256), and key-isolation counters.
+
+## 2. Scope labelling
+
+The harness records `scope.orchestration_only` and `scope.multi_host`.
+
+- `orchestration_only: true` when every host shares one machine identity
+  (`/etc/machine-id`) or all advertised P2P addresses are loopback. This is the
+  case for the SSH loopback rehearsal.
+- `multi_host: true` only when distinct machine identities are observed over
+  SSH and P2P addresses are not all loopback.
+
+Even a `multi_host: true` run is a **disposable private testnet**, not a public
+network. It does not by itself prove firewall/NAT behaviour, cross-site
+latency or independent operator action.
+
+## 3. Current evidence (orchestration-only)
+
+Run: 2026-12-09, one Linux x64 host, four inventory "hosts" reached through a
+throwaway user-level `sshd` on loopback.
+
+- `docs/evidence/2026-12-09-multihost-orchestration/evidence.json`
+  - SHA-256 `90a4f71365332605f07588ceea8c91270e044f7b5c46d40a62c14edd049eedf1`
+  - `status: ok`; `scope.orchestration_only: true`; `scope.multi_host: false`
+  - H1-H12 all passed, including H10 restart/rejoin and H11 key isolation
+  - `private_keys_uploaded: 0`, `private_keys_downloaded: 0`
+- Reproduce with `scripts/multihost/test-localhost-orchestration.sh`.
+
+This proves the orchestration pipeline and key-isolation controls over real
+SSH. It does **not** prove multi-host networking.
+
+## 4. Founder-operated laptop rehearsal procedure
+
+This is the procedure to run on real laptops. It is written for the founder to
+operate; the engineering agent has no access to physical hosts and cannot run
+it. Do not record the rehearsal as complete until the evidence shows
+`scope.multi_host: true`.
+
+### 4.1 Prepare (one-time, per laptop)
+
+On each laptop:
+
+1. Install the laptop package from `docs/LAPTOP-VALIDATOR.md`. Confirm:
+   ```bash
+   svc-node version && svc-wallet version && cometbft version
+   ```
+2. Create a dedicated SSH account or key for rehearsal. Do **not** reuse a
+   personal key.
+3. Put all laptops on one private path: same LAN, WireGuard or Tailscale.
+   Record each laptop's stable address (`192.0.2.x` or VPN address).
+4. Confirm the P2P port (default `26656`) is reachable laptop-to-laptop and
+   RPC (`26657`) is **not** exposed beyond the host.
+
+### 4.2 Coordinator setup
+
+On the founder's laptop:
+
+1. Generate a rehearsal SSH key:
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/svc-rehearsal -C svc-rehearsal -N ''
+   ```
+   Distribute the **public** key to each laptop's rehearsal account.
+2. Copy `scripts/multihost/inventory.example.json` to `inventory.json` and set
+   each host's `ssh`, `home`, `bin_dir` and reachable `p2p_advertise` address.
+3. Use a disposable chain ID beginning with `svc-local-`, for example
+   `svc-local-founder-rehearsal-1`. Do not use an official-looking chain ID.
+4. Decide allocation addresses: put four public addresses in `allocations`, or
+   use `--create-allocations` with a strong `SVC_WALLET_PASSPHRASE`.
+
+### 4.3 Preflight first
+
+```bash
+python3 scripts/multihost/svc_multihost.py \
+  --inventory inventory.json --workdir /tmp/svc-rehearsal \
+  --transport ssh --ssh-key ~/.ssh/svc-rehearsal \
+  --known-hosts ~/.ssh/known_hosts \
+  --min-height 3
+```
+
+The harness stops before creating any key if preflight fails. Fix SSH, ports,
+disk or an existing node home, then rerun. Do not edit genesis to work around a
+network problem.
+
+### 4.4 Full run
+
+```bash
+SVC_WALLET_PASSPHRASE='<strong passphrase>' \
+python3 scripts/multihost/svc_multihost.py \
+  --inventory inventory.json --workdir /tmp/svc-rehearsal \
+  --transport ssh --ssh-key ~/.ssh/svc-rehearsal \
+  --known-hosts ~/.ssh/known_hosts \
+  --create-allocations --restart-check \
+  --min-height 5 --health-timeout 600
+```
+
+### 4.5 Acceptance criteria
+
+Read `/tmp/svc-rehearsal/evidence/multihost.json`. All must hold:
+
+- `status: ok`
+- `scope.multi_host: true` and `scope.distinct_machines` equals the laptop count
+- `scope.orchestration_only: false`
+- H1-H12 passed, including H10 restart/rejoin
+- `key_isolation.private_keys_uploaded == 0` and
+  `private_keys_downloaded == 0`
+- every host `facts.machine_id` differs from the others
+- `network.genesis_sha256` is identical on every host (H6 enforces it)
+
+If `scope.multi_host` is false, the run collapsed onto one machine. Record it
+as orchestration-only and investigate before claiming multi-host.
+
+### 4.6 What to record
+
+Commit a dated directory under `docs/evidence/` containing:
+
+- `evidence.json` (the harness output, paths redacted if desired)
+- the inventory with SSH targets and any secrets removed
+- the harness and script SHA-256 values
+- the operator binary SHA-256 values and `go version`
+- a short README stating whether the run was multi-host or orchestration-only
+
+### 4.7 Rollback
+
+The harness creates only per-host node homes and optional uploaded binaries.
+To roll back, stop nodes (`--keep` was not set) and delete the node homes and
+uploaded binary directory on each laptop. No system service or root install is
+created.
+
+## 5. Honest limits
+
+- Only Linux/x86_64 hosts are accepted by preflight in this build.
+- The harness does not install packages, configure firewalls, or manage VPNs.
+- It does not test disk loss, kernel panic, clock skew or Byzantine validators.
+- Restart/rejoin is a clean process restart, not a host power loss.
+- No public testnet or mainnet activation is performed or authorized.

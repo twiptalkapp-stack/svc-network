@@ -87,6 +87,41 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  orchestration-smoke:
+    name: SSH harness orchestration smoke (single host)
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Install OpenSSH server for loopback
+        run: sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server
+      - name: Build operator binaries
+        run: |
+          mkdir -p "$RUNNER_TEMP/orch-bin"
+          cd node
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/orch-bin/svc-node" ./cmd/svc-node
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/orch-bin/svc-wallet" ./cmd/svc-wallet
+          GOBIN="$RUNNER_TEMP/orch-bin" go install github.com/cometbft/cometbft/cmd/cometbft@${{ env.COMETBFT_VERSION }}
+      - name: Run orchestration-only smoke
+        env:
+          SVC_ORCH_BIN: ${{ runner.temp }}/orch-bin
+          SVC_ORCH_WORK: ${{ runner.temp }}/svc-orch
+          SVC_ORCH_KEEP: "1"
+        run: bash scripts/multihost/test-localhost-orchestration.sh
+      - name: Upload orchestration evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-multihost-orchestration-evidence
+          path: ${{ runner.temp }}/svc-orch/multihost-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
   package-linux:
     name: Linux x64 operator package
     needs: devnet
