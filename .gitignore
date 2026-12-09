@@ -57,6 +57,7 @@ networks/local/
 Logs and temporary files
 
 *.log
+!docs/evidence/**/*.log
 logs/
 tmp/
 temp/

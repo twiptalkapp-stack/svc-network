@@ -1,0 +1,23 @@
+Package verification, 2026-12-09
+
+Linux archive: svc-laptop-0.1.0-linux-amd64.tar.gz
+Windows archive: svc-laptop-0.1.0-windows-amd64.zip
+
+sha256sum -c MANIFEST.sha256:
+  Linux: 18/18 entries OK
+  Windows: 18/18 entries OK
+
+Linux install smoke test:
+  scripts/install.sh --prefix <temp> -> exit 0
+  svc-node version -> svc-node 0.1.0 (local devnet prototype)
+  svc-wallet version -> 0.1.0
+  cometbft version -> 0.38.26
+
+Windows PE verification:
+  bin/svc-node.exe: PE32+, machine 0x8664
+  bin/svc-wallet.exe: PE32+, machine 0x8664
+  bin/cometbft.exe: PE32+, machine 0x8664
+  Windows runtime execution was NOT performed in this environment.
+
+Contents include real consensus binaries (svc-node + cometbft), not only a supervisor.
+No keys, genesis, chain ID, seed or network parameters are packaged.

@@ -33,6 +33,11 @@ Commands:
   start           Start the ABCI app and the CometBFT consensus node.
   abci            Run only the ABCI app server (debugging).
   status          Print node status from the RPC endpoint.
+  identity        Print only public node/validator identity for genesis assembly.
+  governance      Validate a disabled-by-default governance config (no activation).
+  checkpoint      Create, verify, inspect or hash a local trusted checkpoint.
+  validator-key   Report public validator identity and key custody controls.
+  doctor          Check node home, genesis, keys, config and live health.
   version         Print version.
 `
 
@@ -73,6 +78,16 @@ func run(args []string) error {
 		return cmdABCI(args[1:])
 	case "status":
 		return cmdStatus(args[1:])
+	case "identity":
+		return cmdIdentity(args[1:])
+	case "governance":
+		return cmdGovernance(args[1:])
+	case "checkpoint":
+		return cmdCheckpoint(args[1:])
+	case "validator-key":
+		return cmdValidatorKey(args[1:])
+	case "doctor":
+		return cmdDoctor(args[1:])
 	default:
 		fmt.Print(usageText)
 		return fmt.Errorf("unknown command %q", args[0])

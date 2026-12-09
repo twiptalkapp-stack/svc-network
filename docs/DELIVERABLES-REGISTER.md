@@ -1,0 +1,173 @@
+# SVC Deliverables Register and Readiness Baseline
+
+Date: 2026-12-09
+Status: canonical register for the SVC Maintenance & Readiness Program.
+Scope: private/disposable testnet engineering. No public testnet, mainnet,
+token, production deployment or Siviio UI work is authorized or included.
+
+This register supersedes conflicting status claims in older documents. Where an
+older document says "not started" for wallet, governance, checkpoint or key
+custody, this register is the current evidence-based record.
+
+## 1. Repository and PR reconciliation
+
+| Item | State | Evidence |
+|---|---|---|
+| `main` | `8855084` | PR #5 merged; `origin/main` points here |
+| PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
+| PR #4 build artifact removal | merged | `ac85adb` |
+| PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
+| PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
+| PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
+| Current work | committed `4e0a495` | branch `feature/wallet-laptop-testnet`; this register update is a follow-up docs commit; PR pending |
+
+Overlap decisions:
+
+- Do **not** rebuild PR #3 ledger, genesis, devnet harness or PR #5 staking.
+  They are merged and covered by existing tests/evidence.
+- Do **not** merge PR #1 as the consensus-node deliverable. It supervises an
+  external node. The laptop package in this branch contains `svc-node` and
+  `cometbft` themselves.
+- Do **not** merge PR #2 until its "no consensus node" statements are updated.
+- Windows packaging overlaps PR #1's CI pattern; reuse the idea, not the branch.
+
+## 2. Baseline deliverables and weighted progress
+
+Weights are fixed once here and sum to 100. Implementation progress measures
+code/config/docs present. Verification progress measures evidence from tests,
+CI, artifacts, live runs and independent review. A merged feature is not counted
+as verified just because CI built it.
+
+| ID | Deliverable | Weight | Status | Impl % | Verify % | Evidence | Owner | Blocker |
+|---|---|---:|---|---:|---:|---|---|---|
+| D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
+| D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 55 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
+| D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
+| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IN PROGRESS | 55 | 70 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; create/verify/tamper on local 4-process and 4-VM chain; full header-chain light client not implemented | OpenHands | D13 trust/weak-subjectivity policy; light-client verifier |
+| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 35 | 15 | `scripts/laptop/run-vm-testnet.py` proves 4 separate VMs on one host, freeze/resume and catch-up; no physical multi-host run; no SSH multi-host harness yet | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync |
+| D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`; disabled-by-default params, tally, lifecycle, tests; no proposal/vote tx, deposit escrow or ledger state | OpenHands | D10/D12 values; integration design |
+| D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
+| D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
+| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 55 | 35 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT validator key plaintext at rest | OpenHands | D9 signer model; HSM/remote signer; independent review |
+| D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 35 | 20 | `svc-node doctor`, logs, `bootstrap.sh` backup/restore, `docs/LAPTOP-VALIDATOR.md`, `docs/PRIVATE-TESTNET.md`; no alerting/metrics/incident automation | OpenHands | Operational soak and incident exercise |
+| D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
+| D12 | Sustained testnet soak | 6 | IN PROGRESS (short runs only) | 20 | 10 | 4-process and 4-VM runs reach height 9; no multi-hour/72h soak with restart/partition cycles | OpenHands | Local soak can start now; multi-host soak needs hosts |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 60 | CI runs `48247472662`, `48247472759`, `48246742285` success; `go vet`, `go test`, `go test -race`; package manifests; no `govulncheck`/dependency audit; one package build, not two-build byte comparison | OpenHands | CI workflow for new packages; dependency audit |
+| D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
+| D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
+
+### Weighted calculation
+
+Implementation:
+
+```
+15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.35 + 6*0.45 + 7*1.00
++ 5*0.00 + 6*0.55 + 7*0.35 + 4*0.30 + 6*0.20 + 5*0.70 + 3*0.60 + 2*0.00
+= 60.05 / 100
+```
+
+Verification/readiness:
+
+```
+15*0.95 + 8*0.55 + 7*0.85 + 7*0.70 + 12*0.15 + 6*0.50 + 7*0.95
++ 5*0.00 + 6*0.35 + 7*0.20 + 4*0.00 + 6*0.10 + 5*0.60 + 3*0.35 + 2*0.00
+= 49.10 / 100
+```
+
+Baseline 1: **60% implementation, 49% verification/readiness**.
+
+This is the first canonical weighted baseline. Older documents used narrative
+labels and no stable weights, so no honest prior percentage exists to compare.
+The change from the last narrative status is concrete:
+
+- Governance moved from "not started" to a tested disabled library.
+- Key security moved from "not started" to implemented file controls, wallet
+  encryption and a custody status command.
+- Light client moved from "not started" to checkpoint create/verify with live
+  evidence; full header verification is still missing.
+- Wallet moved from "partial/absent" to a tested address/key lifecycle.
+- Packages now contain real Linux and Windows consensus binaries, not only a
+  supervisor; Windows runtime is still unverified.
+- Multi-host remains unproven; 4 VMs on one host is not multi-host.
+
+## 3. What is complete versus unverified
+
+Complete and evidenced:
+
+- Fixed-supply ledger, allocations, vesting, transfers, claims, nonces,
+  signatures, deterministic state hash, supply invariants.
+- Parameter-gated PoS module, disabled by default.
+- CometBFT devnet with 4 validators + 1 full node, 15/15 criteria, restart,
+  partition/rejoin, liveness threshold, tamper rejection.
+- Wallet address/key lifecycle with encrypted keystore and CLI E2E.
+- Checkpoint create/verify/tamper rejection on local 4-process and 4-VM chains.
+- Linux and Windows package build, manifest verification, Linux install smoke,
+  Windows PE x64 verification.
+- Governance parameter validation, tally, lifecycle, disabled template.
+
+Implemented but not verified:
+
+- Windows runtime installation and node start.
+- True separate-host networking, firewall/NAT, time sync, independent operator
+  bootstrap.
+- Full light-client header-chain verification and weak-subjectivity policy.
+- Governance ledger integration (proposal/vote tx, deposit escrow, execution).
+- Monitoring/alerting and incident automation.
+- HSM/remote signer or encrypted CometBFT validator key.
+- Sustained soak and independent audit.
+
+Blocked on founder decisions:
+
+- D2-D5 PoS values and activation.
+- D7 public chain ID/network ID/genesis.
+- D9 signer model.
+- D10/D12 governance and treasury authority.
+- D11 public seeds/operators.
+- D13 light-client trust model.
+- Explicit public-testnet activation.
+
+## 4. Remaining estimate
+
+Engineering remaining to a reviewable public-testnet candidate, excluding
+founder decisions, physical-host validation and external audit:
+
+| Workstream | Engineer-days | Parallelizable |
+|---|---:|---|
+| Multi-host SSH harness + orchestration smoke test | 2-3 | yes |
+| Monitoring/alerting + incident runbook | 2-3 | yes |
+| Sustained local soak with restart/partition cycles | 1-2 engineering + 3-7 days elapsed | yes |
+| Light-client header-chain verifier | 5-10 | yes |
+| Governance ledger integration (disabled) | 4-7 | yes |
+| CI package workflow + dependency audit | 1-2 | yes |
+| Windows runtime validation | 1-2 | founder-assisted |
+| Documentation/operator rehearsal | 1-2 | founder-assisted |
+| **Total engineering** | **17-31 engineer-days** | |
+
+With one engineer: roughly 4-7 weeks. With two parallel workstreams: roughly
+3-5 weeks. These are engineering estimates only.
+
+Public-testnet calendar estimate after all founder decisions: **6-12 weeks**,
+with independent audit as the long pole. This is not a launch date and does not
+include audit procurement time. Without D2-D5, D7, D9, D10-D13 and audit, public
+testnet remains **blocked**, regardless of engineering progress.
+
+## 5. Immediate next tasks
+
+1. Commit and open a focused PR for this milestone; run CI, review, merge if
+   clean, then verify the merged result.
+2. Add an SSH multi-host harness and a localhost orchestration smoke test.
+   Clearly label the localhost run as orchestration-only, not multi-host.
+3. Add a monitoring/alerting script and an incident/recovery runbook.
+4. Run a sustained local soak with restart and partition cycles; record evidence.
+5. Add CI for the Linux/Windows laptop package and a dependency audit.
+6. Prepare the founder-assisted physical-laptop rehearsal package.
+
+## 6. Evidence index
+
+- `docs/evidence/devnet-evidence-20261209.json` - 15/15, netns.
+- `docs/evidence/devnet-evidence-20261209-pos-m1.json` - 15/15, loopback.
+- `docs/evidence/2026-12-09-local-checkpoint/bootstrap-output.json` - checkpoint.
+- `docs/evidence/2026-12-09-vm-testnet/` - 4 VMs, one host, freeze/resume.
+- `docs/evidence/2026-12-09-packages/` - package manifests, PE, install smoke.
+- `docs/evidence/2026-12-09-ci/ci-status.txt` - CI run IDs and status.
+- `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

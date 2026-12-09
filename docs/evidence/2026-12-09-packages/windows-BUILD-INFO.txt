@@ -1,0 +1,12 @@
+package: svc-laptop
+version: 0.1.0
+target: windows/amd64
+go_version: go version go1.25.0 linux/amd64
+cometbft_version: v0.38.27
+source_date_epoch: 0
+reproducible_flags: -trimpath -buildvcs=false CGO_ENABLED=0
+svc_node_sha256: 9ea2cb476e5c7564e907e48dab6d09b48d40ff2ea209bd49987413d513e5d68a
+svc_wallet_sha256: 430eaea40c5ff96884e0f24e9a9296f34479d709072982b3ce4e0581590a17d6
+cometbft_sha256: ed94e29005e3ed44dae83ceb01b7e990c08e14d8a915f8c9bd1dc745a60a5ea3
+contains_keys: false
+contains_network_parameters: false

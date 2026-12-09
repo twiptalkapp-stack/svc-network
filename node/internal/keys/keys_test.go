@@ -66,3 +66,24 @@ func TestLoadRejectsAddressMismatch(t *testing.T) {
 		t.Fatal("key file with a mismatched address was accepted")
 	}
 }
+
+func TestLoadRejectsTrailingData(t *testing.T) {
+	kf, err := Generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "key.json")
+	if err := SaveNew(path, kf); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(raw, []byte(" trailing")...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(path); err == nil {
+		t.Fatal("trailing data was accepted")
+	}
+}

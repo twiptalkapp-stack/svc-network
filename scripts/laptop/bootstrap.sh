@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Multi-laptop SVC private-testnet bootstrap helper.
+#
+# Private keys never leave their laptop. Only public identity JSON, one genesis
+# file and peer addresses are exchanged. No official chain ID, genesis, seed or
+# network parameter is embedded here.
+set -euo pipefail
+
+SVC_NODE="${SVC_NODE:-svc-node}"
+usage() {
+  cat <<'EOF'
+usage: bootstrap.sh <command> [flags]
+
+  identity  --home HOME [--public-host HOST:PORT]
+  genesis   --chain-id ID --network-id ID --out FILE --identities DIR
+            --treasury-address ADDR --founder-address ADDR
+            --founders-address ADDR --participation-address ADDR
+            [--validator-power N] [--genesis-time RFC3339]
+  join      --home HOME --genesis FILE [--peers "id@host:port,..."]
+  start     --home HOME
+  stop      --home HOME
+  status    --home HOME
+  doctor    --home HOME [--rpc URL]
+  backup    --home HOME --out FILE [--include-secrets]
+  restore   --home HOME --archive FILE
+  reset     --home HOME --yes
+EOF
+}
+
+cmd="${1:-}"
+if [ $# -gt 0 ]; then shift; fi
+case "$cmd" in
+  identity)
+    home=""; public_host=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --home) home="$2"; shift 2 ;;
+        --public-host) public_host="$2"; shift 2 ;;
+        *) echo "unknown flag: $1" >&2; exit 2 ;;
+      esac
+    done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    if [ -n "$public_host" ]; then
+      "$SVC_NODE" identity --home "$home" --public-host "$public_host"
+    else
+      "$SVC_NODE" identity --home "$home"
+    fi
+    ;;
+  genesis)
+    chain=""; network=""; out=""; identities=""; power=10; gtime=""
+    treasury=""; founder=""; founders=""; participation=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --chain-id) chain="$2"; shift 2 ;;
+        --network-id) network="$2"; shift 2 ;;
+        --out) out="$2"; shift 2 ;;
+        --identities) identities="$2"; shift 2 ;;
+        --treasury-address) treasury="$2"; shift 2 ;;
+        --founder-address) founder="$2"; shift 2 ;;
+        --founders-address) founders="$2"; shift 2 ;;
+        --participation-address) participation="$2"; shift 2 ;;
+        --validator-power) power="$2"; shift 2 ;;
+        --genesis-time) gtime="$2"; shift 2 ;;
+        *) echo "unknown flag: $1" >&2; exit 2 ;;
+      esac
+    done
+    for v in chain network out identities treasury founder founders participation; do
+      [ -n "${!v}" ] || { echo "--$v is required" >&2; exit 2; }
+    done
+    [ -d "$identities" ] || { echo "identities directory not found: $identities" >&2; exit 1; }
+    args=(genesis build --chain-id "$chain" --network-id "$network" --out "$out"
+      --treasury-address "$treasury" --founder-address "$founder"
+      --founders-address "$founders" --participation-address "$participation")
+    [ -n "$gtime" ] && args+=(--genesis-time "$gtime")
+    count=0
+    shopt -s nullglob
+    for f in "$identities"/*.json; do
+      moniker="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["moniker"])' "$f")"
+      pub="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["validator_pubkey"])' "$f")"
+      cid="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["chain_id"])' "$f")"
+      nid="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["network_id"])' "$f")"
+      [ "$cid" = "$chain" ] || { echo "$f: chain_id $cid != $chain" >&2; exit 1; }
+      [ "$nid" = "$network" ] || { echo "$f: network_id $nid != $network" >&2; exit 1; }
+      args+=(--validator "${moniker}:${pub}:${power}")
+      count=$((count + 1))
+    done
+    [ "$count" -gt 0 ] || { echo "no identity JSON files in $identities" >&2; exit 1; }
+    echo "assembling genesis from $count public identities"
+    "$SVC_NODE" "${args[@]}"
+    ;;
+  join)
+    home=""; genesis_file=""; peers=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --home) home="$2"; shift 2 ;;
+        --genesis) genesis_file="$2"; shift 2 ;;
+        --peers) peers="$2"; shift 2 ;;
+        *) echo "unknown flag: $1" >&2; exit 2 ;;
+      esac
+    done
+    [ -n "$home" ] && [ -n "$genesis_file" ] || { echo "--home and --genesis are required" >&2; exit 2; }
+    "$SVC_NODE" genesis verify --file "$genesis_file"
+    cp "$genesis_file" "$home/config/genesis.json"
+    chmod 600 "$home/config/genesis.json"
+    if [ -n "$peers" ]; then
+      "$SVC_NODE" config peers --home "$home" --persistent-peers "$peers"
+    fi
+    "$SVC_NODE" doctor --home "$home" || true
+    ;;
+  start)
+    home=""; while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    [ -f "$home/svc-node.pid" ] && kill -0 "$(cat "$home/svc-node.pid")" 2>/dev/null && { echo "already running (pid $(cat "$home/svc-node.pid"))" >&2; exit 1; }
+    nohup "$SVC_NODE" start --home "$home" >> "$home/svc-node.log" 2>&1 &
+    echo $! > "$home/svc-node.pid"
+    echo "started pid $(cat "$home/svc-node.pid"); log: $home/svc-node.log"
+    ;;
+  stop)
+    home=""; while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    if [ -f "$home/svc-node.pid" ]; then
+      pid="$(cat "$home/svc-node.pid")"
+      if kill -0 "$pid" 2>/dev/null; then
+        kill -TERM "$pid"
+        for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+        kill -0 "$pid" 2>/dev/null && { echo "pid $pid did not stop; not forcing" >&2; exit 1; }
+      fi
+      rm -f "$home/svc-node.pid"
+      echo "stopped"
+    else
+      echo "no pid file; node may not be running" >&2
+    fi
+    ;;
+  status)
+    home=""; while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    port="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["rpc_port"])' "$home/config/svc-node.json")"
+    "$SVC_NODE" status --rpc "tcp://127.0.0.1:$port"
+    ;;
+  doctor)
+    home=""; rpc=""
+    while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --rpc) rpc="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    if [ -n "$rpc" ]; then "$SVC_NODE" doctor --home "$home" --rpc "$rpc"; else "$SVC_NODE" doctor --home "$home"; fi
+    ;;
+  backup)
+    home=""; out=""; secrets=0
+    while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --out) out="$2"; shift 2 ;; --include-secrets) secrets=1; shift ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] && [ -n "$out" ] || { echo "--home and --out are required" >&2; exit 2; }
+    exclude=(--exclude=config/node_key.json --exclude=config/priv_validator_key.json --exclude=data/priv_validator_state.json)
+    [ "$secrets" -eq 1 ] && exclude=()
+    ( umask 077; tar -czf "$out" -C "$home" "${exclude[@]}" . )
+    chmod 600 "$out"
+    echo "backup written: $out (secrets included: $secrets)"
+    ;;
+  restore)
+    home=""; archive=""
+    while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --archive) archive="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] && [ -n "$archive" ] || { echo "--home and --archive are required" >&2; exit 2; }
+    [ -e "$home" ] && { echo "$home already exists; restore into a new path" >&2; exit 1; }
+    mkdir -p "$home"
+    tar -xzf "$archive" -C "$home"
+    chmod 700 "$home"
+    "$SVC_NODE" doctor --home "$home" || true
+    ;;
+  reset)
+    home=""; yes=0
+    while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --yes) yes=1; shift ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
+    [ "$yes" -eq 1 ] || { echo "reset requires --yes; it moves the home to a timestamped backup" >&2; exit 1; }
+    backup="$home.reset.$(date +%s)"
+    mv "$home" "$backup"
+    echo "moved $home to $backup"
+    ;;
+  help|-h|--help|"") usage ;;
+  *) usage; echo "unknown command: $cmd" >&2; exit 2 ;;
+esac

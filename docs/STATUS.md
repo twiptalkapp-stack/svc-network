@@ -1,5 +1,8 @@
 # SVC Engineering Status
 
+Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this narrative and the
+register disagree, the register wins.
+
 Last updated: 2026-12-09
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token
@@ -9,13 +12,13 @@ economics, real-value transfers or Siviio control.
 
 | Workstream | Status | Evidence / notes |
 |---|---|---|
-| 1. Repository and PR audit | done | `main` is a squashed snapshot containing the PR #1, #3 and #4 tree content. PR #4 was already merged at 2026-12-09T05:35:49Z before this work; its branch was not touched. PR #1 and PR #2 are open drafts; PR #1 modifies `README.md`, PR #2 modifies `README.md` and adds `WHITEPAPER.md`. This milestone does not touch either branch. |
-| 2. Multi-host private devnet exercise | partial | The existing harness passed C1-C15 with 4 validators + 1 full node at commit `6c20633`; evidence: `docs/evidence/devnet-evidence-20261209-pos-m1.json`. This run used loopback multi-process isolation, not separate hosts or network namespaces. A separate-host SSH harness and runbook are not yet executed; no real multi-host claim is made. |
+| 1. Repository and PR audit | done | `main` is `8855084` (PR #5 merged); PR #3 `ffdb4d9` and PR #4 `ac85adb` are merged. PR #1 (Windows supervisor) and PR #2 (whitepaper) remain open drafts and are stale about the node's existence. This milestone does not modify either branch. |
+| 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). This is not four physical laptops or independently hosted machines; a true multi-host SSH run is still pending. |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
-| 4. Decentralized governance | not started | No proposal/vote/timelock module yet. D10 and D12 values are unresolved. No mint/admin path will be added. |
-| 5. Production key security | not started | Existing keys are 0600/0700 and never overwritten, but are unencrypted at rest. Encrypted keystore, unlock flow, backup/recovery and rotation are pending (D9). |
-| 6. Light-client support | not started | No verifiable header/commit or state-proof client yet. D13 bootstrap trust model unresolved. |
-| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and packaging exist. Monitoring/health, public operator runbooks, genesis reproducibility and incident runbooks are incomplete. No public activation. |
+| 4. Decentralized governance | implemented, disabled, not ledger-integrated | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template. No proposal/vote transaction, deposit escrow or ledger state yet. D10/D12 values are unresolved. |
+| 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity and custody controls. Wallet keys use encrypted scrypt/AES-GCM keystores. The CometBFT validator key is still plaintext at rest; HSM/remote signer and rotation are pending (D9). |
+| 6. Light-client support | partial | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. A full header-chain/weak-subjectivity light client is not implemented (D13). |
+| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Windows runtime, true multi-host, monitoring/alerting, sustained soak and incident automation remain incomplete. No public activation. |
 
 ## Implemented and tested
 

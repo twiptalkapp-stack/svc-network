@@ -1,0 +1,473 @@
+[    0.000000] Linux version 6.12.115-0-virt (buildozer@build-3-22-x86_64) (cc (Alpine 14.2.0) 14.2.0, GNU ld (GNU Binutils) 2.44) #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 10:34:06
+[    0.000000] Command line: console=ttyS0 svc.vm=2 svc.ip=10.10.0.12 svc.chain=svc-local-vm-testnet-2 svc.coord=http://10.0.2.2:18080 svc.http=18080
+[    0.000000] BIOS-provided physical RAM map:
+[    0.000000] BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+[    0.000000] BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+[    0.000000] BIOS-e820: [mem 0x0000000000100000-0x000000003ffdffff] usable
+[    0.000000] BIOS-e820: [mem 0x000000003ffe0000-0x000000003fffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+[    0.000000] BIOS-e820: [mem 0x000000fd00000000-0x000000ffffffffff] reserved
+[    0.000000] NX (Execute Disable) protection: active
+[    0.000000] APIC: Static calls initialized
+[    0.000000] SMBIOS 2.8 present.
+[    0.000000] DMI: QEMU Standard PC (i440FX + PIIX, 1996), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
+[    0.000000] DMI: Memory slots populated: 1/1
+[    0.000000] tsc: Fast TSC calibration using PIT
+[    0.000000] tsc: Detected 2600.004 MHz processor
+[    0.009935] last_pfn = 0x3ffe0 max_arch_pfn = 0x400000000
+[    0.010931] MTRR map: 4 entries (3 fixed + 1 variable; max 19), built from 8 variable MTRRs
+[    0.011180] x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+[    0.028282] found SMP MP-table at [mem 0x000f5470-0x000f547f]
+[    0.034039] RAMDISK: [mem 0x3c05a000-0x3ffdffff]
+[    0.034383] ACPI: Early table checksum verification disabled
+[    0.034780] ACPI: RSDP 0x00000000000F52A0 000014 (v00 BOCHS )
+[    0.035115] ACPI: RSDT 0x000000003FFE233B 000034 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.035768] ACPI: FACP 0x000000003FFE21EF 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.036425] ACPI: DSDT 0x000000003FFE0040 0021AF (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.036492] ACPI: FACS 0x000000003FFE0000 000040
+[    0.036552] ACPI: APIC 0x000000003FFE2263 000078 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.036587] ACPI: HPET 0x000000003FFE22DB 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.036604] ACPI: WAET 0x000000003FFE2313 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+[    0.036710] ACPI: Reserving FACP table memory at [mem 0x3ffe21ef-0x3ffe2262]
+[    0.036738] ACPI: Reserving DSDT table memory at [mem 0x3ffe0040-0x3ffe21ee]
+[    0.036744] ACPI: Reserving FACS table memory at [mem 0x3ffe0000-0x3ffe003f]
+[    0.036749] ACPI: Reserving APIC table memory at [mem 0x3ffe2263-0x3ffe22da]
+[    0.036755] ACPI: Reserving HPET table memory at [mem 0x3ffe22db-0x3ffe2312]
+[    0.036760] ACPI: Reserving WAET table memory at [mem 0x3ffe2313-0x3ffe233a]
+[    0.040037] No NUMA configuration found
+[    0.040060] Faking a node at [mem 0x0000000000000000-0x000000003ffdffff]
+[    0.040992] NODE_DATA(0) allocated [mem 0x3c055d80-0x3c059fff]
+[    0.043849] Zone ranges:
+[    0.043875]   DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+[    0.043955]   DMA32    [mem 0x0000000001000000-0x000000003ffdffff]
+[    0.043964]   Normal   empty
+[    0.043990] Movable zone start for each node
+[    0.044030] Early memory node ranges
+[    0.044059]   node   0: [mem 0x0000000000001000-0x000000000009efff]
+[    0.044265]   node   0: [mem 0x0000000000100000-0x000000003ffdffff]
+[    0.044423] Initmem setup node 0 [mem 0x0000000000001000-0x000000003ffdffff]
+[    0.045911] On node 0, zone DMA: 1 pages in unavailable ranges
+[    0.046161] On node 0, zone DMA: 97 pages in unavailable ranges
+[    0.051985] On node 0, zone DMA32: 32 pages in unavailable ranges
+[    0.052695] ACPI: PM-Timer IO Port: 0x608
+[    0.053274] ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+[    0.053720] IOAPIC[0]: apic_id 0, version 32, address 0xfec00000, GSI 0-23
+[    0.053861] ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+[    0.054225] ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+[    0.054279] ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+[    0.054404] ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+[    0.054412] ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+[    0.054675] ACPI: Using ACPI (MADT) for SMP configuration information
+[    0.054734] ACPI: HPET id: 0x8086a201 base: 0xfed00000
+[    0.055234] CPU topo: Max. logical packages:   1
+[    0.055247] CPU topo: Max. logical dies:       1
+[    0.055256] CPU topo: Max. dies per package:   1
+[    0.055304] CPU topo: Max. threads per core:   1
+[    0.055460] CPU topo: Num. cores per package:     1
+[    0.055474] CPU topo: Num. threads per package:   1
+[    0.055482] CPU topo: Allowing 1 present CPUs plus 0 hotplug CPUs
+[    0.056705] [mem 0x40000000-0xfffbffff] available for PCI devices
+[    0.056769] Booting paravirtualized kernel on bare hardware
+[    0.057014] clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1910969940391419 ns
+[    0.067698] setup_percpu: NR_CPUS:256 nr_cpumask_bits:1 nr_cpu_ids:1 nr_node_ids:1
+[    0.069760] percpu: Embedded 60 pages/cpu s205784 r8192 d31784 u2097152
+[    0.071918] Kernel command line: console=ttyS0 svc.vm=2 svc.ip=10.10.0.12 svc.chain=svc-local-vm-testnet-2 svc.coord=http://10.0.2.2:18080 svc.http=18080
+[    0.073818] Dentry cache hash table entries: 131072 (order: 8, 1048576 bytes, linear)
+[    0.074067] Inode-cache hash table entries: 65536 (order: 7, 524288 bytes, linear)
+[    0.077163] Fallback order for Node 0: 0 
+[    0.077469] Built 1 zonelists, mobility grouping on.  Total pages: 262014
+[    0.077485] Policy zone: DMA32
+[    0.078537] mem auto-init: stack:all(zero), heap alloc:on, heap free:off
+[    0.126750] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.140095] Dynamic Preempt: none
+[    0.144658] rcu: Preemptible hierarchical RCU implementation.
+[    0.144699] rcu: 	RCU restricting CPUs from NR_CPUS=256 to nr_cpu_ids=1.
+[    0.144954] 	Trampoline variant of Tasks RCU enabled.
+[    0.144968] 	Tracing variant of Tasks RCU enabled.
+[    0.145073] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    0.145107] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.146495] RCU Tasks: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.146522] RCU Tasks Trace: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+[    0.186888] NR_IRQS: 16640, nr_irqs: 256, preallocated irqs: 16
+[    0.199026] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.200201] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.208407] kfence: initialized - using 2097152 bytes for 255 objects at 0x(____ptrval____)-0x(____ptrval____)
+[    0.216639] Console: colour VGA+ 80x25
+[    0.219544] printk: legacy console [ttyS0] enabled
+[    0.256558] ACPI: Core revision 20240827
+[    0.264181] clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+[    0.271838] APIC: Switch to symmetric I/O mode setup
+[    0.278026] ..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+[    0.284691] clocksource: tsc-early: mask: 0xffffffffffffffff max_cycles: 0x257a3ff7d60, max_idle_ns: 440795222870 ns
+[    0.285682] Calibrating delay loop (skipped), value calculated using timer frequency.. 5200.00 BogoMIPS (lpj=2600004)
+[    0.288353] Last level iTLB entries: 4KB 512, 2MB 255, 4MB 127
+[    0.288506] Last level dTLB entries: 4KB 512, 2MB 255, 4MB 127, 1GB 0
+[    0.289521] Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+[    0.290107] Spectre V2 : Mitigation: Retpolines
+[    0.290301] Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+[    0.292162] x86/fpu: x87 FPU will use FXSAVE
+[    0.780759] Freeing SMP alternatives memory: 36K
+[    0.782658] pid_max: default: 32768 minimum: 301
+[    0.798112] LSM: initializing lsm=lockdown,capability,landlock
+[    0.803819] landlock: Up and running.
+[    0.812759] Mount-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.813325] Mountpoint-cache hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.963449] smpboot: CPU0: AMD QEMU Virtual CPU version 2.5+ (family: 0xf, model: 0x6b, stepping: 0x1)
+[    0.983835] Performance Events: PMU not available due to virtualization, using software events only.
+[    0.986188] signal: max sigframe size: 1440
+[    0.988560] rcu: Hierarchical SRCU implementation.
+[    0.988917] rcu: 	Max phase no-delay instances is 400.
+[    1.000277] NMI watchdog: Perf NMI watchdog permanently disabled
+[    1.003282] smp: Bringing up secondary CPUs ...
+[    1.006258] smp: Brought up 1 node, 1 CPU
+[    1.006758] smpboot: Total of 1 processors activated (5200.00 BogoMIPS)
+[    1.017359] Memory: 923328K/1048056K available (14336K kernel code, 2002K rwdata, 9280K rodata, 2884K init, 1248K bss, 121076K reserved, 0K cma-reserved)
+[    1.030410] devtmpfs: initialized
+[    1.035500] x86/mm: Memory block size: 128MB
+[    1.047004] futex hash table entries: 256 (order: 2, 16384 bytes, linear)
+[    1.069013] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    1.072983] audit: initializing netlink subsys (disabled)
+[    1.079237] thermal_sys: Registered thermal governor 'step_wise'
+[    1.080666] audit: type=2000 audit(1796801315.803:1): state=initialized audit_enabled=0 res=1
+[    1.082170] cpuidle: using governor ladder
+[    1.082596] cpuidle: using governor menu
+[    1.085564] acpiphp: ACPI Hot Plug PCI Controller Driver version: 0.5
+[    1.091657] PCI: Using configuration type 1 for base access
+[    1.096084] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    1.109371] HugeTLB: registered 2.00 MiB page size, pre-allocated 0 pages
+[    1.109508] HugeTLB: 28 KiB vmemmap can be freed for a 2.00 MiB page
+[    1.136111] ACPI: Added _OSI(Module Device)
+[    1.136401] ACPI: Added _OSI(Processor Device)
+[    1.136467] ACPI: Added _OSI(Processor Aggregator Device)
+[    1.156614] ACPI: 1 ACPI AML tables successfully acquired and loaded
+[    1.234108] ACPI: Interpreter enabled
+[    1.236205] ACPI: PM: (supports S0 S3 S5)
+[    1.236554] ACPI: Using IOAPIC for interrupt routing
+[    1.237759] PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+[    1.238300] PCI: Using E820 reservations for host bridge windows
+[    1.240788] ACPI: Enabled 2 GPEs in block 00 to 0F
+[    1.286125] ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+[    1.288486] acpi PNP0A03:00: _OSC: OS supports [ASPM ClockPM Segments MSI HPX-Type3]
+[    1.289175] acpi PNP0A03:00: _OSC: not requesting OS control; OS requires [ExtendedConfig ASPM ClockPM MSI]
+[    1.290795] acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+[    1.300506] acpiphp: Slot [3] registered
+[    1.300859] acpiphp: Slot [4] registered
+[    1.301150] acpiphp: Slot [5] registered
+[    1.301493] acpiphp: Slot [6] registered
+[    1.301751] acpiphp: Slot [7] registered
+[    1.302093] acpiphp: Slot [8] registered
+[    1.302338] acpiphp: Slot [9] registered
+[    1.302541] acpiphp: Slot [10] registered
+[    1.302843] acpiphp: Slot [11] registered
+[    1.303086] acpiphp: Slot [12] registered
+[    1.303612] acpiphp: Slot [13] registered
+[    1.303953] acpiphp: Slot [14] registered
+[    1.304229] acpiphp: Slot [15] registered
+[    1.304529] acpiphp: Slot [16] registered
+[    1.304775] acpiphp: Slot [17] registered
+[    1.305082] acpiphp: Slot [18] registered
+[    1.305321] acpiphp: Slot [19] registered
+[    1.305537] acpiphp: Slot [20] registered
+[    1.305836] acpiphp: Slot [21] registered
+[    1.306085] acpiphp: Slot [22] registered
+[    1.306360] acpiphp: Slot [23] registered
+[    1.306449] acpiphp: Slot [24] registered
+[    1.306449] acpiphp: Slot [25] registered
+[    1.306449] acpiphp: Slot [26] registered
+[    1.306449] acpiphp: Slot [27] registered
+[    1.306449] acpiphp: Slot [28] registered
+[    1.306449] acpiphp: Slot [29] registered
+[    1.306449] acpiphp: Slot [30] registered
+[    1.306449] acpiphp: Slot [31] registered
+[    1.306684] PCI host bridge to bus 0000:00
+[    1.307793] pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+[    1.308323] pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+[    1.308469] pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+[    1.308925] pci_bus 0000:00: root bus resource [mem 0x40000000-0xfebfffff window]
+[    1.309471] pci_bus 0000:00: root bus resource [mem 0x100000000-0x17fffffff window]
+[    1.310101] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.312342] pci 0000:00:00.0: [8086:1237] type 00 class 0x060000 conventional PCI endpoint
+[    1.319227] pci 0000:00:01.0: [8086:7000] type 00 class 0x060100 conventional PCI endpoint
+[    1.320670] pci 0000:00:01.1: [8086:7010] type 00 class 0x010180 conventional PCI endpoint
+[    1.324565] pci 0000:00:01.1: BAR 4 [io  0xc080-0xc08f]
+[    1.326175] pci 0000:00:01.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+[    1.326930] pci 0000:00:01.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+[    1.327297] pci 0000:00:01.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+[    1.327504] pci 0000:00:01.1: BAR 3 [io  0x0376]: legacy IDE quirk
+[    1.329239] pci 0000:00:01.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+[    1.330042] pci 0000:00:01.3: quirk: [io  0x0600-0x063f] claimed by PIIX4 ACPI
+[    1.330531] pci 0000:00:01.3: quirk: [io  0x0700-0x070f] claimed by PIIX4 SMB
+[    1.332053] pci 0000:00:02.0: [1234:1111] type 00 class 0x030000 conventional PCI endpoint
+[    1.333060] pci 0000:00:02.0: BAR 0 [mem 0xfd000000-0xfdffffff pref]
+[    1.335054] pci 0000:00:02.0: BAR 2 [mem 0xfebd0000-0xfebd0fff]
+[    1.338978] pci 0000:00:02.0: ROM [mem 0xfebc0000-0xfebcffff pref]
+[    1.340157] pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+[    1.341508] pci 0000:00:03.0: [8086:100e] type 00 class 0x020000 conventional PCI endpoint
+[    1.343055] pci 0000:00:03.0: BAR 0 [mem 0xfeb80000-0xfeb9ffff]
+[    1.343449] pci 0000:00:03.0: BAR 1 [io  0xc000-0xc03f]
+[    1.344509] pci 0000:00:03.0: ROM [mem 0xfeb00000-0xfeb3ffff pref]
+[    1.351046] pci 0000:00:04.0: [8086:100e] type 00 class 0x020000 conventional PCI endpoint
+[    1.351990] pci 0000:00:04.0: BAR 0 [mem 0xfeba0000-0xfebbffff]
+[    1.353812] pci 0000:00:04.0: BAR 1 [io  0xc040-0xc07f]
+[    1.357491] pci 0000:00:04.0: ROM [mem 0xfeb40000-0xfeb7ffff pref]
+[    1.369106] ACPI: PCI: Interrupt link LNKA configured for IRQ 10
+[    1.369449] ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+[    1.369649] ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+[    1.370997] ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+[    1.371686] ACPI: PCI: Interrupt link LNKS configured for IRQ 9
+[    1.380562] iommu: Default domain type: Translated
+[    1.381646] iommu: DMA domain TLB invalidation policy: lazy mode
+[    1.388193] SCSI subsystem initialized
+[    1.442790] pps_core: LinuxPPS API ver. 1 registered
+[    1.443228] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    1.443602] PTP clock support registered
+[    1.462270] PCI: Using ACPI for IRQ routing
+[    1.467611] hpet: 3 channels of 0 reserved for per-cpu timers
+[    1.470449] clocksource: Switched to clocksource tsc-early
+[    1.479625] VFS: Disk quotas dquot_6.6.0
+[    1.480196] VFS: Dquot-cache hash table entries: 512 (order 0, 4096 bytes)
+[    1.493729] pnp: PnP ACPI init
+[    1.500859] pnp: PnP ACPI: found 6 devices
+[    1.545782] clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+[    1.548856] NET: Registered PF_INET protocol family
+[    1.551310] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.636907] tcp_listen_portaddr_hash hash table entries: 512 (order: 1, 8192 bytes, linear)
+[    1.637781] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.638398] TCP established hash table entries: 8192 (order: 4, 65536 bytes, linear)
+[    1.639347] TCP bind hash table entries: 8192 (order: 6, 262144 bytes, linear)
+[    1.639842] TCP: Hash tables configured (established 8192 bind 8192)
+[    1.639842] MPTCP token hash table entries: 1024 (order: 3, 24576 bytes, linear)
+[    1.644146] UDP hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    1.644547] UDP-Lite hash table entries: 512 (order: 2, 16384 bytes, linear)
+[    1.648102] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.649176] NET: Registered PF_XDP protocol family
+[    1.650755] pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+[    1.651083] pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+[    1.651434] pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+[    1.651817] pci_bus 0000:00: resource 7 [mem 0x40000000-0xfebfffff window]
+[    1.652135] pci_bus 0000:00: resource 8 [mem 0x100000000-0x17fffffff window]
+[    1.653354] pci 0000:00:01.0: PIIX3: Enabling Passive Release
+[    1.653818] pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+[    1.654380] PCI: CLS 0 bytes, default 64
+[    1.662437] Initialise system trusted keyrings
+[    1.677375] Unpacking initramfs...
+[    1.704246] workingset: timestamp_bits=40 max_order=18 bucket_order=0
+[    1.709092] Key type asymmetric registered
+[    1.709585] Asymmetric key parser 'x509' registered
+[    1.710612] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 247)
+[    1.721696] io scheduler mq-deadline registered
+[    1.722060] io scheduler kyber registered
+[    1.722875] io scheduler bfq registered
+[    1.745033] ERST DBG: ERST support is disabled.
+[    1.750034] Serial: 8250/16550 driver, 4 ports, IRQ sharing enabled
+[    1.757676] 00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+[    1.794156] VMware PVSCSI driver - version 1.0.7.0-k
+[    1.827053] scsi host0: ata_piix
+[    1.837140] scsi host1: ata_piix
+[    1.838365] ata1: PATA max MWDMA2 cmd 0x1f0 ctl 0x3f6 bmdma 0xc080 irq 14 lpm-pol 0
+[    1.838953] ata2: PATA max MWDMA2 cmd 0x170 ctl 0x376 bmdma 0xc088 irq 15 lpm-pol 0
+[    1.841099] hv_vmbus: registering driver hv_netvsc
+[    1.843249] i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+[    1.848996] serio: i8042 KBD port at 0x60,0x64 irq 1
+[    1.849629] serio: i8042 AUX port at 0x60,0x64 irq 12
+[    1.850087] hv_vmbus: registering driver hyperv_keyboard
+[    1.851077] rtc_cmos 00:05: RTC can wake from S4
+[    1.861532] input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input0
+[    1.895128] rtc_cmos 00:05: registered as rtc0
+[    1.896470] rtc_cmos 00:05: setting system clock to 2026-12-09T07:28:37 UTC (1796801317)
+[    1.898640] rtc_cmos 00:05: alarms up to one day, y3k, 242 bytes nvram, hpet irqs
+[    1.899627] amd_pstate: the _CPC object is not present in SBIOS or ACPI disabled
+[    1.913575] gre: GRE over IPv4 demultiplexor driver
+[    1.915720] NET: Registered PF_INET6 protocol family
+[    1.943737] Segment Routing with IPv6
+[    1.944309] In-situ OAM (IOAM) with IPv6
+[    1.952786] Key type dns_resolver registered
+[    1.954957] IPI shorthand broadcast: enabled
+[    1.974527] sched_clock: Marking stable (1902046460, 71481508)->(2036447855, -62919887)
+[    2.040796] ata2: found unknown device (class 0)
+[    2.058926] ata2.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+[    2.069764] registered taskstats version 1
+[    2.074361] Loading compiled-in X.509 certificates
+[    2.123758] scsi 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+[    2.672001] tsc: Refined TSC clocksource calibration: 2600.002 MHz
+[    2.673112] clocksource: tsc: mask: 0xffffffffffffffff max_cycles: 0x257a3e40e8d, max_idle_ns: 440795298933 ns
+[    2.675633] clocksource: Switched to clocksource tsc
+[    5.828928] Freeing initrd memory: 65048K
+[    6.033966] Loaded X.509 cert 'alpinelinux.org: Alpine Linux kernel key: d76a695f66ad9cd28f5c22a8508f36e91f521f7a'
+[    6.054423] Demotion targets for Node 0: null
+[    6.056648] Key type .fscrypt registered
+[    6.056934] Key type fscrypt-provisioning registered
+[    6.213617] Freeing unused kernel image (initmem) memory: 2884K
+[    6.214613] Write protecting the kernel read-only data: 24576k
+[    6.217684] Freeing unused kernel image (rodata/data gap) memory: 960K
+[    6.218973] rodata_test: all tests were successful
+[    6.219658] Run /init as init process
+SVC_VM_START vm=2 ip=10.10.0.12 chain=svc-local-vm-testnet-2
+[    6.365417] e1000: Intel(R) PRO/1000 Network Driver
+[    6.365894] e1000: Copyright (c) 1999-2006 Intel Corporation.
+[    6.376355] ACPI: \_SB_.LNKC: Enabled at IRQ 11
+[    6.680649] e1000 0000:00:03.0 eth0: (PCI:33MHz:32-bit) 52:54:00:00:00:02
+[    6.681787] e1000 0000:00:03.0 eth0: Intel(R) PRO/1000 Network Connection
+[    6.691786] ACPI: \_SB_.LNKD: Enabled at IRQ 10
+[    6.993901] e1000 0000:00:04.0 eth1: (PCI:33MHz:32-bit) 52:54:00:00:01:02
+[    6.994425] e1000 0000:00:04.0 eth1: Intel(R) PRO/1000 Network Connection
+[    8.169987] e1000: eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+[    8.214078] e1000: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+SVC_VM_NET lan=eth0 ip=10.10.0.12 mgmt=eth1
+[    8.754024] random: crng init done
+IDENTITY_POSTED
+wget: server returned error: HTTP/1.0 404 Not Found
+wget: server returned error: HTTP/1.0 404 Not Found
+wget: server returned error: HTTP/1.0 404 Not Found
+GENESIS_RECEIVED
+SVC_VM_STARTING_NODE
+svc-node 0.1.0 local devnet
+  chain_id     : svc-local-vm-testnet-2
+  network_id   : svc-local-vm-testnet-2
+  genesis_sha  : a4ba98485199a28be10194cd997f5edc228826cadd1c23e71ed930d8c3720692
+  home         : /root/.svc/node
+  abci         : tcp://127.0.0.1:26658
+  rpc port     : 26657
+  p2p port     : 26656
+  cometbft     : /usr/local/bin/cometbft
+I[2026-12-09|07:28:49.410] service start                                module=proxy msg="Starting multiAppConn service" impl=multiAppConn
+I[2026-12-09|07:28:49.416] service start                                module=abci-client connection=query msg="Starting socketClient service" impl=socketClient
+I[2026-12-09|07:28:49.469] service start                                module=abci-client connection=snapshot msg="Starting socketClient service" impl=socketClient
+I[2026-12-09|07:28:49.474] service start                                module=abci-client connection=mempool msg="Starting socketClient service" impl=socketClient
+I[2026-12-09|07:28:49.478] service start                                module=abci-client connection=consensus msg="Starting socketClient service" impl=socketClient
+I[2026-12-09|07:28:49.482] service start                                module=events msg="Starting EventBus service" impl=EventBus
+I[2026-12-09|07:28:49.482] service start                                module=pubsub msg="Starting PubSub service" impl=PubSub
+I[2026-12-09|07:28:49.495] service start                                module=txindex msg="Starting IndexerService service" impl=IndexerService
+I[2026-12-09|07:28:49.543] ABCI Handshake App Info                      module=consensus height=0 hash= software-version=0.1.0 protocol-version=1
+I[2026-12-09|07:28:49.544] ABCI Replay Blocks                           module=consensus appHeight=0 storeHeight=0 stateHeight=0
+I[2026-12-09|07:28:49.606] Completed ABCI Handshake - CometBFT and App are synced module=consensus appHeight=0 appHash=C4BF12D507F045655624E0EBA0E002D22C576815EF44E4E48E5F09825FF030B2
+I[2026-12-09|07:28:49.617] Version info                                 module=main tendermint_version=0.38.26 abci=2.0.0 block=11 p2p=8 commit_hash=
+I[2026-12-09|07:28:49.617] This node is a validator                     module=consensus addr=4EE5E527942A0CA61CA606DBCDD48B47A8DB3D33 pubKey=PubKeyEd25519{0D14326F99B2AE3574F9FE190D8447EB157CF99E6C0F50C9E25873998E2434C9}
+I[2026-12-09|07:28:49.649] P2P Node ID                                  module=p2p ID=2d48268a00c6278ccb24c6240fed36682f95c452 file=/root/.svc/node/config/node_key.json
+I[2026-12-09|07:28:49.650] Adding persistent peers                      module=p2p addrs="[db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:26656 2d48268a00c6278ccb24c6240fed36682f95c452@10.10.0.12:26656 a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656 0bcbf5cd17c9de703fc9cb779f34c86f82afc92e@10.10.0.14:26656]"
+I[2026-12-09|07:28:49.651] Adding unconditional peer ids                module=p2p ids=[]
+I[2026-12-09|07:28:49.653] Add our address to book                      module=p2p book=/root/.svc/node/config/addrbook.json addr=2d48268a00c6278ccb24c6240fed36682f95c452@0.0.0.0:26656
+I[2026-12-09|07:28:49.656] service start                                module=main msg="Starting Node service" impl=Node
+I[2026-12-09|07:28:49.686] service start                                module=p2p msg="Starting P2P Switch service" impl="P2P Switch"
+I[2026-12-09|07:28:49.688] service start                                module=pex msg="Starting PEX service" impl=PEX
+I[2026-12-09|07:28:49.688] service start                                module=p2p book=/root/.svc/node/config/addrbook.json msg="Starting AddrBook service" impl=AddrBook
+I[2026-12-09|07:28:49.689] service start                                module=mempool msg="Starting Mempool service" impl=Mempool
+I[2026-12-09|07:28:49.689] service start                                module=blocksync msg="Starting Reactor service" impl=Reactor
+I[2026-12-09|07:28:49.689] service start                                module=blocksync msg="Starting BlockPool service" impl=BlockPool
+I[2026-12-09|07:28:49.699] service start                                module=consensus msg="Starting Consensus service" impl=ConsensusReactor
+I[2026-12-09|07:28:49.701] Reactor                                      module=consensus waitSync=true
+I[2026-12-09|07:28:49.704] service start                                module=evidence msg="Starting Evidence service" impl=Evidence
+I[2026-12-09|07:28:49.704] service start                                module=statesync msg="Starting StateSync service" impl=StateSync
+I[2026-12-09|07:28:49.709] Saving AddrBook to file                      module=p2p book=/root/.svc/node/config/addrbook.json size=3
+I[2026-12-09|07:28:49.713] Ensure peers                                 module=pex numOutPeers=0 numInPeers=0 numDialing=0 numToDial=10
+I[2026-12-09|07:28:49.695] serve                                        module=rpc-server msg="Starting RPC HTTP server on [::]:26657"
+I[2026-12-09|07:28:49.725] Started node                                 module=main nodeInfo="{ProtocolVersion:{P2P:8 Block:11 App:1} DefaultNodeID:2d48268a00c6278ccb24c6240fed36682f95c452 ListenAddr:tcp://0.0.0.0:26656 Network:svc-local-vm-testnet-2 Version:0.38.26 Channels:40202122233038606100 Moniker:vm2 Other:{TxIndex:on RPCAddress:tcp://0.0.0.0:26657}}"
+I[2026-12-09|07:28:49.803] Reconnecting to peer                         module=p2p addr=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:26656
+I[2026-12-09|07:28:49.812] Reconnecting to peer                         module=p2p addr=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656
+I[2026-12-09|07:28:49.840] Error reconnecting to peer. Trying again     module=p2p tries=0 err="dial tcp 10.10.0.11:26656: connect: connection refused" addr=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:26656
+I[2026-12-09|07:28:49.842] Error reconnecting to peer. Trying again     module=p2p tries=0 err="dial tcp 10.10.0.13:26656: connect: connection refused" addr=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656
+E[2026-12-09|07:28:49.955] Error dialing peer                           module=p2p err="dial tcp 10.10.0.11:26656: connect: connection refused"
+I[2026-12-09|07:28:49.988] service start                                module=p2p peer=0bcbf5cd17c9de703fc9cb779f34c86f82afc92e@10.10.0.14:26656 msg="Starting Peer service" impl="Peer{MConn{10.10.0.14:26656} 0bcbf5cd17c9de703fc9cb779f34c86f82afc92e out}"
+I[2026-12-09|07:28:49.989] service start                                module=p2p peer=0bcbf5cd17c9de703fc9cb779f34c86f82afc92e@10.10.0.14:26656 msg="Starting MConnection service" impl=MConn{10.10.0.14:26656}
+I[2026-12-09|07:28:49.713] Ensure peers                                 module=pex numOutPeers=0 numInPeers=0 numDialing=0 numToDial=10
+I[2026-12-09|07:28:49.695] serve                                        module=rpc-server msg="Starting RPC HTTP server on [::]:26657"
+I[2026-12-09|07:28:49.725] Started node                                 module=main nodeInfo="{ProtocolVersion:{P2P:8 Block:11 App:1} DefaultNodeID:2d48268a00c6278ccb24c6240fed36682f95c452 ListenAddr:tcp://0.0.0.0:26656 Network:svc-local-vm-testnet-2 Version:0.38.26 Channels:40202122233038606100 Moniker:vm2 Other:{TxIndex:on RPCAddress:tcp://0.0.0.0:26657}}"
+I[2026-12-09|07:28:49.803] Reconnecting to peer                         module=p2p addr=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:26656
+I[2026-12-09|07:28:49.812] Reconnecting to peer                         module=p2p addr=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656
+I[2026-12-09|07:28:49.840] Error reconnecting to peer. Trying again     module=p2p tries=0 err="dial tcp 10.10.0.11:26656: connect: connection refused" addr=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:26656
+I[2026-12-09|07:28:49.842] Error reconnecting to peer. Trying again     module=p2p tries=0 err="dial tcp 10.10.0.13:26656: connect: connection refused" addr=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656
+E[2026-12-09|07:28:49.955] Error dialing peer                           module=p2p err="dial tcp 10.10.0.11:26656: connect: connection refused"
+I[2026-12-09|07:28:49.988] service start                                module=p2p peer=0bcbf5cd17c9de703fc9cb779f34c86f82afc92e@10.10.0.14:26656 msg="Starting Peer service" impl="Peer{MConn{10.10.0.14:26656} 0bcbf5cd17c9de703fc9cb779f34c86f82afc92e out}"
+I[2026-12-09|07:28:49.989] service start                                module=p2p peer=0bcbf5cd17c9de703fc9cb779f34c86f82afc92e@10.10.0.14:26656 msg="Starting MConnection service" impl=MConn{10.10.0.14:26656}
+I[2026-12-09|07:28:50.718] Time to switch to consensus reactor!         module=blocksync height=1
+I[2026-12-09|07:28:50.719] service stop                                 module=blocksync msg="Stopping BlockPool service" impl=BlockPool
+I[2026-12-09|07:28:50.719] SwitchToConsensus                            module=consensus 
+I[2026-12-09|07:28:50.720] service start                                module=consensus msg="Starting State service" impl=ConsensusState
+I[2026-12-09|07:28:50.725] service start                                module=consensus wal=/root/.svc/node/data/cs.wal/wal msg="Starting baseWAL service" impl=baseWAL
+I[2026-12-09|07:28:50.727] service start                                module=consensus wal=/root/.svc/node/data/cs.wal/wal msg="Starting Group service" impl=Group
+I[2026-12-09|07:28:50.728] service start                                module=consensus msg="Starting TimeoutTicker service" impl=TimeoutTicker
+I[2026-12-09|07:28:50.730] Searching for height                         module=consensus wal=/root/.svc/node/data/cs.wal/wal height=1 min=0 max=0
+I[2026-12-09|07:28:50.732] Searching for height                         module=consensus wal=/root/.svc/node/data/cs.wal/wal height=0 min=0 max=0
+I[2026-12-09|07:28:50.733] Found                                        module=consensus wal=/root/.svc/node/data/cs.wal/wal height=0 index=0
+I[2026-12-09|07:28:50.733] Catchup by replaying consensus messages      module=consensus height=1
+I[2026-12-09|07:28:50.733] Replay: Done                                 module=consensus 
+I[2026-12-09|07:28:51.644] Timed out                                    module=consensus dur=906.003303ms height=1 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:28:51.685] received proposal                            module=consensus proposal="Proposal{1/0 (0BE673027D77AE34A8EC4E311AF0C49A003BC5DE7F6633C7057C5B08EC27B751:1:FE5CD0D6B00C, -1) B44CB9665A7F @ 2026-12-09T07:28:51.674989258Z}" proposer=4EE5E527942A0CA61CA606DBCDD48B47A8DB3D33
+I[2026-12-09|07:28:51.694] received complete proposal block             module=consensus height=1 hash=0BE673027D77AE34A8EC4E311AF0C49A003BC5DE7F6633C7057C5B08EC27B751
+I[2026-12-09|07:28:52.220] service start                                module=p2p peer=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656 msg="Starting Peer service" impl="Peer{MConn{10.10.0.13:26656} a12ba348dc0994d870c827f24a041403a6173123 out}"
+I[2026-12-09|07:28:52.220] service start                                module=p2p peer=a12ba348dc0994d870c827f24a041403a6173123@10.10.0.13:26656 msg="Starting MConnection service" impl=MConn{10.10.0.13:26656}
+I[2026-12-09|07:28:52.748] finalizing commit of block                   module=consensus height=1 hash=0BE673027D77AE34A8EC4E311AF0C49A003BC5DE7F6633C7057C5B08EC27B751 root=C4BF12D507F045655624E0EBA0E002D22C576815EF44E4E48E5F09825FF030B2 num_txs=0
+I[2026-12-09|07:28:52.785] finalized block                              module=state height=1 num_txs_res=0 num_val_updates=0 block_app_hash=2F01DE0F3185D3912C3A669BFAB6F92BE937025E3B3453A9C2D2E271C084D2F8
+I[2026-12-09|07:28:52.788] executed block                               module=state height=1 app_hash=2F01DE0F3185D3912C3A669BFAB6F92BE937025E3B3453A9C2D2E271C084D2F8
+I[2026-12-09|07:28:52.819] committed state                              module=state height=1 block_app_hash=C4BF12D507F045655624E0EBA0E002D22C576815EF44E4E48E5F09825FF030B2
+I[2026-12-09|07:28:52.839] indexed block events                         module=txindex height=1
+I[2026-12-09|07:28:53.117] service start                                module=p2p peer=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:57712 msg="Starting Peer service" impl="Peer{MConn{10.10.0.11:57712} db5050961f1b452728a10d27d3b12ebb546fb815 in}"
+I[2026-12-09|07:28:53.117] service start                                module=p2p peer=db5050961f1b452728a10d27d3b12ebb546fb815@10.10.0.11:57712 msg="Starting MConnection service" impl=MConn{10.10.0.11:57712}
+I[2026-12-09|07:28:54.752] Timed out                                    module=consensus dur=1.911052094s height=2 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:28:54.880] received proposal                            module=consensus proposal="Proposal{2/0 (A59BD285BA16AF77D7AE05B769916096E0567921C6A114285019CAEE9F9CD23A:1:D3F7F5CA7A08, -1) 7BBB917BC27C @ 2026-12-09T07:28:55.306449559Z}" proposer=5457B14F55EE2FC5B4367B72A738FC76C257BA2C
+I[2026-12-09|07:28:54.883] received complete proposal block             module=consensus height=2 hash=A59BD285BA16AF77D7AE05B769916096E0567921C6A114285019CAEE9F9CD23A
+I[2026-12-09|07:28:55.115] finalizing commit of block                   module=consensus height=2 hash=A59BD285BA16AF77D7AE05B769916096E0567921C6A114285019CAEE9F9CD23A root=2F01DE0F3185D3912C3A669BFAB6F92BE937025E3B3453A9C2D2E271C084D2F8 num_txs=0
+I[2026-12-09|07:28:55.136] finalized block                              module=state height=2 num_txs_res=0 num_val_updates=0 block_app_hash=2E18ACD5A8CB3B1775ED078EA9618AB0F6B0FC7518890F03176F28D168F71A66
+I[2026-12-09|07:28:55.137] executed block                               module=state height=2 app_hash=2E18ACD5A8CB3B1775ED078EA9618AB0F6B0FC7518890F03176F28D168F71A66
+I[2026-12-09|07:28:55.144] committed state                              module=state height=2 block_app_hash=2F01DE0F3185D3912C3A669BFAB6F92BE937025E3B3453A9C2D2E271C084D2F8
+I[2026-12-09|07:28:55.147] indexed block events                         module=txindex height=2
+I[2026-12-09|07:28:57.113] Timed out                                    module=consensus dur=1.96460001s height=3 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:28:57.279] received proposal                            module=consensus proposal="Proposal{3/0 (FA7FAB74A697C8D672EA6FAE3A1685104F3B77F6CB8664D3D8F8C979DA0F9281:1:149DEEC9826D, -1) FF15F37EF107 @ 2026-12-09T07:28:57.295282988Z}" proposer=8B5C339EB6F357FEEF5700E982C4EAC48AB6477C
+I[2026-12-09|07:28:57.280] received complete proposal block             module=consensus height=3 hash=FA7FAB74A697C8D672EA6FAE3A1685104F3B77F6CB8664D3D8F8C979DA0F9281
+I[2026-12-09|07:28:57.510] finalizing commit of block                   module=consensus height=3 hash=FA7FAB74A697C8D672EA6FAE3A1685104F3B77F6CB8664D3D8F8C979DA0F9281 root=2E18ACD5A8CB3B1775ED078EA9618AB0F6B0FC7518890F03176F28D168F71A66 num_txs=0
+I[2026-12-09|07:28:57.519] finalized block                              module=state height=3 num_txs_res=0 num_val_updates=0 block_app_hash=9699A81BBC420E4D580275D435FEA7829A14DB5D41AA744F18EB7FFD870B42D2
+I[2026-12-09|07:28:57.519] executed block                               module=state height=3 app_hash=9699A81BBC420E4D580275D435FEA7829A14DB5D41AA744F18EB7FFD870B42D2
+I[2026-12-09|07:28:57.528] committed state                              module=state height=3 block_app_hash=2E18ACD5A8CB3B1775ED078EA9618AB0F6B0FC7518890F03176F28D168F71A66
+I[2026-12-09|07:28:57.531] indexed block events                         module=txindex height=3
+I[2026-12-09|07:28:59.509] Timed out                                    module=consensus dur=1.976551929s height=4 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:28:59.651] received proposal                            module=consensus proposal="Proposal{4/0 (0E9ECCF8BE878F842735CE349E3CF9B8039D7BAE1B01CB2C1AE393DED1B6D4BD:1:351C1D899695, -1) 15E454B4C014 @ 2026-12-09T07:28:59.706738306Z}" proposer=8D499B1F15DFD68B99F3D9DF1ECDA50C351C3C21
+I[2026-12-09|07:28:59.654] received complete proposal block             module=consensus height=4 hash=0E9ECCF8BE878F842735CE349E3CF9B8039D7BAE1B01CB2C1AE393DED1B6D4BD
+I[2026-12-09|07:28:59.884] finalizing commit of block                   module=consensus height=4 hash=0E9ECCF8BE878F842735CE349E3CF9B8039D7BAE1B01CB2C1AE393DED1B6D4BD root=9699A81BBC420E4D580275D435FEA7829A14DB5D41AA744F18EB7FFD870B42D2 num_txs=0
+I[2026-12-09|07:28:59.890] finalized block                              module=state height=4 num_txs_res=0 num_val_updates=0 block_app_hash=241F0C7FE98BAAE036557D7429B6ABCECBC27BFB6F56700D4E49C19CD6EC733A
+I[2026-12-09|07:28:59.890] executed block                               module=state height=4 app_hash=241F0C7FE98BAAE036557D7429B6ABCECBC27BFB6F56700D4E49C19CD6EC733A
+I[2026-12-09|07:28:59.899] committed state                              module=state height=4 block_app_hash=9699A81BBC420E4D580275D435FEA7829A14DB5D41AA744F18EB7FFD870B42D2
+I[2026-12-09|07:28:59.903] indexed block events                         module=txindex height=4
+I[2026-12-09|07:29:01.883] Timed out                                    module=consensus dur=1.977945258s height=5 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:29:01.896] received proposal                            module=consensus proposal="Proposal{5/0 (1931A1A73C061B115E192E5A71AED0CC69C4DF22B81C234A96D83B3B50477F27:1:2BFE7F4DCF86, -1) BD59EEA030B6 @ 2026-12-09T07:29:01.892938341Z}" proposer=4EE5E527942A0CA61CA606DBCDD48B47A8DB3D33
+I[2026-12-09|07:29:01.897] received complete proposal block             module=consensus height=5 hash=1931A1A73C061B115E192E5A71AED0CC69C4DF22B81C234A96D83B3B50477F27
+I[2026-12-09|07:29:02.245] finalizing commit of block                   module=consensus height=5 hash=1931A1A73C061B115E192E5A71AED0CC69C4DF22B81C234A96D83B3B50477F27 root=241F0C7FE98BAAE036557D7429B6ABCECBC27BFB6F56700D4E49C19CD6EC733A num_txs=0
+I[2026-12-09|07:29:02.252] finalized block                              module=state height=5 num_txs_res=0 num_val_updates=0 block_app_hash=F150FA5BB26CBAB5ED2A884B130CF6E4039523D6DB309F32212DAECB0DECD5EA
+I[2026-12-09|07:29:02.252] executed block                               module=state height=5 app_hash=F150FA5BB26CBAB5ED2A884B130CF6E4039523D6DB309F32212DAECB0DECD5EA
+I[2026-12-09|07:29:02.260] committed state                              module=state height=5 block_app_hash=241F0C7FE98BAAE036557D7429B6ABCECBC27BFB6F56700D4E49C19CD6EC733A
+I[2026-12-09|07:29:02.268] indexed block events                         module=txindex height=5
+I[2026-12-09|07:29:04.244] Timed out                                    module=consensus dur=1.973133653s height=6 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:29:04.354] received proposal                            module=consensus proposal="Proposal{6/0 (A191B921240B45BF2D0892B02D00F1181A9EC70F5AD14D6C1DB0619FC3A69B8D:1:B94DD15284F6, -1) 86E44D0B020F @ 2026-12-09T07:29:04.789436556Z}" proposer=5457B14F55EE2FC5B4367B72A738FC76C257BA2C
+I[2026-12-09|07:29:04.355] received complete proposal block             module=consensus height=6 hash=A191B921240B45BF2D0892B02D00F1181A9EC70F5AD14D6C1DB0619FC3A69B8D
+I[2026-12-09|07:29:04.584] finalizing commit of block                   module=consensus height=6 hash=A191B921240B45BF2D0892B02D00F1181A9EC70F5AD14D6C1DB0619FC3A69B8D root=F150FA5BB26CBAB5ED2A884B130CF6E4039523D6DB309F32212DAECB0DECD5EA num_txs=0
+I[2026-12-09|07:29:04.591] finalized block                              module=state height=6 num_txs_res=0 num_val_updates=0 block_app_hash=E741556B9363ECF2E6C7D47C9CE0CE3679EC65E3F53ED70E52C637AEA7F20F13
+I[2026-12-09|07:29:04.591] executed block                               module=state height=6 app_hash=E741556B9363ECF2E6C7D47C9CE0CE3679EC65E3F53ED70E52C637AEA7F20F13
+I[2026-12-09|07:29:04.596] committed state                              module=state height=6 block_app_hash=F150FA5BB26CBAB5ED2A884B130CF6E4039523D6DB309F32212DAECB0DECD5EA
+I[2026-12-09|07:29:04.598] indexed block events                         module=txindex height=6
+I[2026-12-09|07:29:06.584] Timed out                                    module=consensus dur=1.984630783s height=7 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:29:08.586] Timed out                                    module=consensus dur=2s height=7 round=0 step=RoundStepPropose
+I[2026-12-09|07:29:09.909] Timed out                                    module=consensus dur=1s height=7 round=0 step=RoundStepPrecommitWait
+I[2026-12-09|07:29:09.911] resetting proposal info                      module=consensus height=7 round=1 proposer=8D499B1F15DFD68B99F3D9DF1ECDA50C351C3C21
+I[2026-12-09|07:29:10.171] received proposal                            module=consensus proposal="Proposal{7/1 (E64CACF609ABF34ABF12370491A891DBB4519BE34D906FB6EC61151726BE26C0:1:7E68D1824697, -1) 512D505CB4CA @ 2026-12-09T07:29:10.07998701Z}" proposer=8D499B1F15DFD68B99F3D9DF1ECDA50C351C3C21
+I[2026-12-09|07:29:10.172] received complete proposal block             module=consensus height=7 hash=E64CACF609ABF34ABF12370491A891DBB4519BE34D906FB6EC61151726BE26C0
+I[2026-12-09|07:29:10.481] finalizing commit of block                   module=consensus height=7 hash=E64CACF609ABF34ABF12370491A891DBB4519BE34D906FB6EC61151726BE26C0 root=E741556B9363ECF2E6C7D47C9CE0CE3679EC65E3F53ED70E52C637AEA7F20F13 num_txs=0
+I[2026-12-09|07:29:10.490] finalized block                              module=state height=7 num_txs_res=0 num_val_updates=0 block_app_hash=3317992FDD6F177844CE6BC2E5EC3FCD2F2FC1B601816F5B20CBB2A229AE5091
+I[2026-12-09|07:29:10.491] executed block                               module=state height=7 app_hash=3317992FDD6F177844CE6BC2E5EC3FCD2F2FC1B601816F5B20CBB2A229AE5091
+I[2026-12-09|07:29:10.496] committed state                              module=state height=7 block_app_hash=E741556B9363ECF2E6C7D47C9CE0CE3679EC65E3F53ED70E52C637AEA7F20F13
+I[2026-12-09|07:29:10.499] indexed block events                         module=txindex height=7
+I[2026-12-09|07:29:12.480] Timed out                                    module=consensus dur=1.980215357s height=8 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:29:12.512] received proposal                            module=consensus proposal="Proposal{8/0 (621D81C1793C30B01EB87FEA9E2463A261F0E6BA7AA0BD2C5205167390B69C3C:1:7A2D544036E5, -1) C5340AAF80A1 @ 2026-12-09T07:29:12.569653752Z}" proposer=8D499B1F15DFD68B99F3D9DF1ECDA50C351C3C21
+I[2026-12-09|07:29:12.514] received complete proposal block             module=consensus height=8 hash=621D81C1793C30B01EB87FEA9E2463A261F0E6BA7AA0BD2C5205167390B69C3C
+I[2026-12-09|07:29:12.803] finalizing commit of block                   module=consensus height=8 hash=621D81C1793C30B01EB87FEA9E2463A261F0E6BA7AA0BD2C5205167390B69C3C root=3317992FDD6F177844CE6BC2E5EC3FCD2F2FC1B601816F5B20CBB2A229AE5091 num_txs=0
+I[2026-12-09|07:29:12.806] finalized block                              module=state height=8 num_txs_res=0 num_val_updates=0 block_app_hash=0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D
+I[2026-12-09|07:29:12.806] executed block                               module=state height=8 app_hash=0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D
+I[2026-12-09|07:29:12.812] committed state                              module=state height=8 block_app_hash=3317992FDD6F177844CE6BC2E5EC3FCD2F2FC1B601816F5B20CBB2A229AE5091
+I[2026-12-09|07:29:12.814] indexed block events                         module=txindex height=8
+I[2026-12-09|07:29:14.802] Timed out                                    module=consensus dur=1.98767418s height=9 round=0 step=RoundStepNewHeight
+I[2026-12-09|07:29:14.810] received proposal                            module=consensus proposal="Proposal{9/0 (43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9:1:9EA904A3724A, -1) 290BA4623A84 @ 2026-12-09T07:29:14.807372315Z}" proposer=4EE5E527942A0CA61CA606DBCDD48B47A8DB3D33
+I[2026-12-09|07:29:14.812] received complete proposal block             module=consensus height=9 hash=43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9
+I[2026-12-09|07:29:15.163] finalizing commit of block                   module=consensus height=9 hash=43312566E35E40C74C4E12803F38F502CE6485E6380395F7E93016D085598CA9 root=0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D num_txs=0
+I[2026-12-09|07:29:15.169] finalized block                              module=state height=9 num_txs_res=0 num_val_updates=0 block_app_hash=B3F209D3C5B5E0F9652A04CFCE271DDFF10093F671DE61D1EE62F5FE5D6E48DE
+I[2026-12-09|07:29:15.169] executed block                               module=state height=9 app_hash=B3F209D3C5B5E0F9652A04CFCE271DDFF10093F671DE61D1EE62F5FE5D6E48DE
+I[2026-12-09|07:29:15.174] committed state                              module=state height=9 block_app_hash=0D733305C8C6C3D2023F3DFAB7E0D2D3611D55F4D08E9941B89E78B4DC97E52D
+I[2026-12-09|07:29:15.177] indexed block events                         module=txindex height=9

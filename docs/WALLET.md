@@ -1,0 +1,185 @@
+# SVC Wallet Address Lifecycle
+
+Status: protocol-side wallet library and CLI implemented and tested. This does
+not modify the Siviio app, does not activate a network, and does not claim that
+send/receive works end-to-end.
+
+## Root cause of the missing address
+
+The SVC Network repository had no wallet implementation. It contained node
+account-key generation (`svc-node keys generate`) and the canonical address
+derivation used by the ledger, but no user wallet lifecycle: no encrypted
+keystore, no import/export, no backup/restore, no empty/locked/wrong-network
+states and no UI-facing public-information contract. The Siviio wallet is a
+separate product and is not in this workspace, so its UI cannot be inspected or
+changed here. The reported "no addresses" state is consistent with the app
+lacking an SVC address-derivation and keystore flow, not with a chain-side
+address being absent.
+
+This workstream adds the protocol-side implementation the wallet needs. It does
+not fabricate an address, display a balance, or claim that the Siviio screen is
+fixed. Integration must consume this canonical format and must not reimplement
+address derivation differently.
+
+## Canonical address format
+
+The current protocol derives an account address as:
+
+```
+address = "svc" + lowercase_hex( SHA-256(ed25519_public_key)[:20] )
+```
+
+It is 43 characters: `svc` plus 40 lowercase hex characters. The same
+derivation is used by `node/internal/keys`, `node/internal/ledger` and
+`node/internal/wallet`. Addresses are protocol-level and therefore
+network-independent: the same key produces the same address on a devnet,
+private testnet or mainnet.
+
+The protocol does not define a network prefix or a mnemonic standard today.
+Changing either is a protocol decision (see D7/D9) and must not be invented by a
+wallet implementation. The wallet therefore binds the *keystore* to a network
+and chain ID, while leaving the address format canonical.
+
+## Network separation and mainnet fail-closed
+
+- `svc-wallet create` and `import` accept `--network testnet` only.
+- The chain ID must be a private/disposable `svc-local-*` chain. Public
+  `svc-testnet-*` IDs are rejected until founder approval.
+- A chain ID containing `mainnet` is rejected even on the testnet profile.
+- `--network mainnet` returns `mainnet wallets are disabled`. Mainnet remains
+  fail-closed; this build creates no mainnet address or keystore.
+- A keystore records `network` and `chain_id`. Unlock and status checks reject
+  a keystore bound to a different network or chain.
+- Never reuse a key across networks unless the protocol explicitly allows it.
+  The current address format is network-independent, so the keystore binding is
+  the guard against accidental cross-network use.
+
+## Keystore format
+
+The encrypted keystore is JSON with no private-key field:
+
+```json
+{
+  "type": "svc-wallet-keystore",
+  "version": 1,
+  "network": "testnet",
+  "chain_id": "svc-local-example-1",
+  "address": "svc...",
+  "public_key": "<base64 ed25519 public key>",
+  "created_at": "2026-12-09T00:00:00Z",
+  "crypto": {
+    "cipher": "aes-256-gcm",
+    "kdf": "scrypt",
+    "kdf_params": {"n": 32768, "r": 8, "p": 1, "salt": "<base64>"},
+    "nonce": "<base64>",
+    "ciphertext": "<base64>"
+  }
+}
+```
+
+- Keys are generated locally with `crypto/rand` ed25519.
+- The 64-byte private key is encrypted with AES-256-GCM.
+- The passphrase key is derived with scrypt (N=32768, r=8, p=1, 32-byte key).
+- The public fields are authenticated as AAD, so changing the address, network,
+  chain ID or public key breaks decryption.
+- Files are written with mode 0600 and `O_EXCL`; existing keystores are never
+  overwritten. On Unix, group/other-readable files are rejected.
+- The passphrase is read from `SVC_WALLET_PASSPHRASE` or prompted on a terminal.
+  It is never accepted on the command line and never printed.
+
+## CLI
+
+Build:
+
+```bash
+cd node
+go build -trimpath -o ../bin/svc-wallet ./cmd/svc-wallet
+```
+
+Create a private-testnet wallet:
+
+```bash
+export SVC_WALLET_PASSPHRASE='use-a-long-unique-passphrase'
+svc-wallet create --out ~/.svc/wallet-testnet.json \
+  --network testnet --chain-id svc-local-example-1
+```
+
+Inspect public data (no passphrase):
+
+```bash
+svc-wallet inspect --key ~/.svc/wallet-testnet.json
+svc-wallet status  --key ~/.svc/wallet-testnet.json \
+  --network testnet --chain-id svc-local-example-1
+```
+
+Unlock and print the receive address:
+
+```bash
+svc-wallet address --key ~/.svc/wallet-testnet.json \
+  --network testnet --chain-id svc-local-example-1
+```
+
+Import a legacy `svc-node keys generate` key:
+
+```bash
+svc-wallet import --key legacy-key.json --out ~/.svc/wallet-testnet.json \
+  --network testnet --chain-id svc-local-example-1
+```
+
+Backup and restore the encrypted keystore (no decryption):
+
+```bash
+svc-wallet backup  --key ~/.svc/wallet-testnet.json --out /media/offline/wallet-backup.json
+svc-wallet restore --key /media/offline/wallet-backup.json --out ~/.svc/wallet-testnet.json
+```
+
+Verify structure, and decrypt when a passphrase is available:
+
+```bash
+svc-wallet verify --key ~/.svc/wallet-testnet.json \
+  --network testnet --chain-id svc-local-example-1
+```
+
+## UI state contract
+
+`wallet.Inspect` and `wallet.Unlock` expose these states for an empty/loading
+and error UI:
+
+| State | Meaning | UI action |
+|---|---|---|
+| `empty` | No keystore at the path. | Show create/import. Never show a fabricated address. |
+| `locked` | Valid public keystore, passphrase not entered. | Show unlock. Public address may be displayed only after an explicit reveal. |
+| `ready` | Passphrase verified and key decrypted. | Show receive address and copy action. |
+| `wrong_network` | Keystore network or chain ID does not match the selected profile. | Refuse to show/use it; offer the correct profile or import. |
+| `corrupt` | File unreadable, malformed, tampered or permission-unsafe. | Show an error and backup/restore guidance. Never fall back to another key. |
+
+There is no loading state in the local library because reading a small local
+file is synchronous. A UI should render its own loading indicator while reading
+or prompting, then render exactly one of the states above.
+
+## Security rules
+
+- Private keys, passphrases and decrypted key bytes never leave the device.
+- The CLI never prints private key material; tests assert that serialized
+  keystores and public info contain no private key.
+- Never put a keystore in git, logs, crash reports, analytics, a server, a
+  genesis file or a repository.
+- Back up the encrypted keystore and keep the passphrase separately. Losing
+  either makes the key unrecoverable; there is no seed phrase in the current
+  protocol.
+- Do not display a balance or enable send/receive until an end-to-end
+  transaction path is tested against a real node and account state.
+
+## Tests
+
+```bash
+cd node
+go test ./internal/wallet/... -count=1
+go test ./internal/wallet/... -race -count=1
+```
+
+Covered: canonical address agreement with the ledger/node, create/decrypt,
+wrong passphrase, wrong network, wrong chain ID, mainnet refusal, public
+testnet chain-ID refusal, AAD and ciphertext tamper detection, 0600 permissions,
+no-overwrite, legacy import, encrypted backup/restore, UI state transitions, and
+absence of private-key material in serialized output.

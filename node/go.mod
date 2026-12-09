@@ -2,7 +2,11 @@ module github.com/twiptalkapp-stack/svc-network/node
 
 go 1.25.0
 
-require github.com/cometbft/cometbft v0.38.27
+require (
+	github.com/cometbft/cometbft v0.38.27
+	golang.org/x/crypto v0.55.0
+	golang.org/x/term v0.45.0
+)
 
 require (
 	github.com/DataDog/zstd v1.4.5 // indirect
@@ -54,7 +58,6 @@ require (
 	github.com/syndtr/goleveldb v1.0.1-0.20210819022825-2ae1ddf74ef7 // indirect
 	go.etcd.io/bbolt v1.4.0-alpha.0.0.20240404170359-43604f3112c5 // indirect
 	go.opencensus.io v0.24.0 // indirect
-	golang.org/x/crypto v0.55.0 // indirect
 	golang.org/x/exp v0.0.0-20240719175910-8a7402abbf56 // indirect
 	golang.org/x/net v0.58.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect

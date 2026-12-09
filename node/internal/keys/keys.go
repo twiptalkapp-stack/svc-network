@@ -5,6 +5,7 @@
 package keys
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -12,10 +13,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 )
 
 const KeyType = "svc-ed25519-v1"
@@ -65,6 +66,7 @@ func SaveNew(path string, kf *KeyFile) error {
 	}
 	if err := f.Sync(); err != nil {
 		f.Close()
+		os.Remove(path)
 		return err
 	}
 	return f.Close()
@@ -85,10 +87,14 @@ func Load(path string) (*KeyFile, error) {
 		return nil, err
 	}
 	var kf KeyFile
-	dec := json.NewDecoder(strings.NewReader(string(b)))
+	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&kf); err != nil {
 		return nil, fmt.Errorf("decode key file: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return nil, fmt.Errorf("decode key file: unexpected trailing data")
 	}
 	if kf.Type != KeyType {
 		return nil, fmt.Errorf("unsupported key type %q", kf.Type)
