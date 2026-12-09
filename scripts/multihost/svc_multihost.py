@@ -914,6 +914,7 @@ class Orchestrator:
             "status": self.status,
             "error": self.error,
             "preflight_only": bool(getattr(self.args, "preflight_only", False)),
+            "require_distinct_machines": bool(getattr(self.args, "require_distinct_machines", False)),
             "date_utc": now_utc(),
             "scope": self.scope(),
             "network": {
@@ -946,6 +947,10 @@ class Orchestrator:
             self.preflight()
             if not all(c["passed"] for c in self.criteria):
                 raise HarnessError("preflight failed; no node was initialised")
+            if self.args.require_distinct_machines:
+                scope = self.scope()
+                if not scope["multi_host"]:
+                    raise HarnessError("require-distinct-machines: " + scope["claim"])
             if self.args.preflight_only:
                 self.status = "ok"
                 return self.evidence()
@@ -1058,6 +1063,8 @@ def main() -> int:
                     help="validate the inventory offline and exit; no SSH connection")
     ap.add_argument("--allow-shared-ssh-target", action="store_true",
                     help="allow several host entries to use one SSH target (one-host orchestration only)")
+    ap.add_argument("--require-distinct-machines", action="store_true",
+                    help="fail unless preflight observes at least two distinct machine IDs and non-loopback P2P")
     args = ap.parse_args()
 
     if args.validate_inventory:

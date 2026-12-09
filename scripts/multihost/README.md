@@ -63,6 +63,7 @@ Genesis needs four public allocation addresses (`treasury`, `founder`,
 | `--height-tolerance N` | allowed height spread across nodes |
 | `--restart-check` | stop one of four, verify 3-of-4 finality, restart and catch up |
 | `--keep` | leave nodes running for inspection |
+| `--require-distinct-machines` | fail preflight unless at least two machine IDs differ and P2P is not loopback; use for any run cited as multi-host |
 | `--strict-host-key` | `StrictHostKeyChecking` value (default `accept-new`) |
 
 ## Orchestration-only rehearsal

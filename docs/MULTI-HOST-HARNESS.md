@@ -159,7 +159,10 @@ Read `/tmp/svc-rehearsal/evidence/multihost.json`. All must hold:
 - `network.genesis_sha256` is identical on every host (H6 enforces it)
 
 If `scope.multi_host` is false, the run collapsed onto one machine. Record it
-as orchestration-only and investigate before claiming multi-host.
+as orchestration-only and investigate before claiming multi-host. For any run
+that will be cited as multi-host, add `--require-distinct-machines`; preflight
+then fails before key creation when machine IDs collapse or P2P is loopback.
+The local rehearsal asserts that this gate rejects its one-machine inventory.
 
 ### 4.6 What to record
 
