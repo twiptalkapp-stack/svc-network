@@ -129,7 +129,7 @@ PY
     outfile="$OUT/$pkgname.tar.gz"
     ( cd "$stage" && tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner -cf - . | gzip -n > "$outfile" )
   fi
-  sha256sum "$outfile" | awk '{print $1"  "$2}' >> "$OUT/SHA256SUMS"
+  ( cd "$OUT" && sha256sum "$(basename "$outfile")" ) >> "$OUT/SHA256SUMS"
   echo "wrote $outfile"
 }
 

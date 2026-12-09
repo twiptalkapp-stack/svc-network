@@ -55,6 +55,8 @@ jobs:
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o /tmp/svc-node.exe ./cmd/svc-node
       - name: Rust tests
         run: cargo test --locked --all-targets
+      - name: Package verifier tests
+        run: bash scripts/test-verify-package.sh
 
   ops-monitor:
     name: Ops monitor tests and live smoke
@@ -172,6 +174,9 @@ jobs:
         env:
           COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
         run: VERSION=0.1.0 OUT=dist ./scripts/package-devnet.sh
+      - name: Independently verify downloaded package layout
+        run: |
+          scripts/verify-package.sh dist/*.tar.gz --sums dist/SHA256SUMS.txt
       - name: Upload package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
