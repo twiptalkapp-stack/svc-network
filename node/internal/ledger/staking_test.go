@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -664,6 +665,9 @@ func TestStakingGenesisJSONRoundTrip(t *testing.T) {
 }
 
 func TestStakingStateFileIsPrivate(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not enforce POSIX file modes; use an ACL")
+	}
 	f := newStakingFixture(t, 1, testParams())
 	path := filepath.Join(t.TempDir(), "state.json")
 	if err := f.state.Save(path); err != nil {

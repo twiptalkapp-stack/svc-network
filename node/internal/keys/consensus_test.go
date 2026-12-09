@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -60,6 +61,9 @@ func TestLoadConsensusKey(t *testing.T) {
 }
 
 func TestLoadConsensusRejectsLoosePermissions(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not enforce POSIX file modes; use an ACL")
+	}
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
 	path := writeConsensusKey(t, t.TempDir(), priv, 0o644)
 	if _, err := LoadConsensus(path); err == nil {
