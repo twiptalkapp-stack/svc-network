@@ -111,7 +111,9 @@ On the founder's laptop:
    ```
    It rejects public chain IDs, duplicate host names or SSH targets, empty
    allocation addresses and secret-like fields such as `private_key` or
-   `passphrase`. Identical home paths on different hosts are allowed.
+   `passphrase`. Identical home paths on different hosts are allowed. A
+   one-host orchestration rehearsal that reuses one SSH target for four node
+   homes must pass `--allow-shared-ssh-target`; physical hosts should not.
 5. Decide allocation addresses: put four public addresses in `allocations`, or
    use `--create-allocations` with a strong `SVC_WALLET_PASSPHRASE`.
 
