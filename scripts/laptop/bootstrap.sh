@@ -169,6 +169,29 @@ case "$cmd" in
     while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --archive) archive="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
     [ -n "$home" ] && [ -n "$archive" ] || { echo "--home and --archive are required" >&2; exit 2; }
     [ -e "$home" ] && { echo "$home already exists; restore into a new path" >&2; exit 1; }
+    python3 - "$archive" <<'PY'
+import sys, tarfile
+path = sys.argv[1]
+try:
+    tf = tarfile.open(path, "r:gz")
+except (tarfile.TarError, OSError) as exc:
+    print(f"invalid backup archive: {exc}", file=sys.stderr)
+    raise SystemExit(2)
+with tf:
+    for member in tf.getmembers():
+        name = member.name
+        if name in ("", ".", "./"):
+            continue
+        if "\x00" in name or "\\" in name or name.startswith("/") or (len(name) > 1 and name[1] == ":"):
+            print(f"unsafe archive path: {name!r}", file=sys.stderr)
+            raise SystemExit(2)
+        if any(part == ".." for part in name.split("/")):
+            print(f"unsafe archive path: {name!r}", file=sys.stderr)
+            raise SystemExit(2)
+        if member.issym() or member.islnk() or member.isdev() or member.isfifo():
+            print(f"unsafe archive member type: {name!r}", file=sys.stderr)
+            raise SystemExit(2)
+PY
     mkdir -p "$home"
     tar -xzf "$archive" -C "$home"
     chmod 700 "$home"
