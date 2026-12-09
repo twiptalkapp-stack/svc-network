@@ -94,7 +94,7 @@ Rust
 
 **/target/
 
-Local package archives
+Local package archives and build outputs
 
 *.zip
 *.tar
@@ -103,6 +103,11 @@ Local package archives
 *.rpm
 *.apk
 *.aab
+*.exe
+*.dll
+*.pdb
+*.msi
+*.nupkg
 
 Local backups
 
@@ -114,3 +119,8 @@ Signing and release credentials
 
 signing/
 release-secrets/
+*.ppk
+id_rsa*
+id_ed25519*
+*.gpg
+*.asc

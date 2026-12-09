@@ -1,0 +1,52 @@
+package home
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestInitCreatesSecureHome(t *testing.T) {
+	dir := t.TempDir() + "/node1"
+	info, err := Init(InitOptions{
+		Home: dir, Moniker: "node1", ChainID: "svc-local-home-test-1",
+		NetworkID: "svc-local-home-test-1", RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+		TimeoutCommit: 500 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(info.NodeID) != 40 {
+		t.Fatalf("node id %q", info.NodeID)
+	}
+	cfg, err := os.ReadFile(New(dir).ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"allow_duplicate_ip = true", "proxy_app = \"tcp://127.0.0.1:27658\"", "pex = true"} {
+		if !strings.Contains(string(cfg), want) {
+			t.Fatalf("config.toml missing %q", want)
+		}
+	}
+	if _, err := Init(InitOptions{Home: dir, Moniker: "again", ChainID: "svc-local-home-test-1", NetworkID: "x", RPCPort: 1, P2PPort: 2, ABCIPort: 3}); err == nil {
+		t.Fatal("second init must be refused")
+	}
+	if runtime.GOOS != "windows" {
+		for _, f := range []string{New(dir).NodeKeyFile(), New(dir).ValidatorKeyFile()} {
+			st, err := os.Stat(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if st.Mode().Perm() != 0o600 {
+				t.Fatalf("%s mode %04o", filepath.Base(f), st.Mode().Perm())
+			}
+		}
+		st, _ := os.Stat(dir)
+		if st.Mode().Perm() != 0o700 {
+			t.Fatalf("home mode %04o", st.Mode().Perm())
+		}
+	}
+}

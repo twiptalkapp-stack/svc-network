@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Repository safety gate: fails if secrets, key material, build outputs or
+# unsafe mainnet defaults are committed. Runs in CI and locally.
+set -uo pipefail
+
+status=0
+fail() { echo "FAIL: $*" >&2; status=1; }
+ok() { echo "ok: $*"; }
+# $1=label $2=exit code $3=matches
+judge() {
+  if [ "$2" -eq 0 ]; then
+    fail "$1"; printf '%s\n' "$3" >&2
+  elif [ "$2" -eq 1 ]; then
+    ok "$1"
+  else
+    fail "$1: search command errored (exit $2)"
+  fi
+}
+
+echo "== 1. secret-bearing file names must not be tracked =="
+m=$(git ls-files | grep -E '(^|/)(priv_validator_key\.json|node_key\.json|priv_validator_state\.json|keyring[^/]*|\.env(\..*)?|id_rsa[^/]*|id_ed25519[^/]*|[^/]+\.(pem|key|p12|pfx|jks|keystore|ppk))$')
+judge "no secret-bearing file names tracked" $? "$m"
+
+echo "== 2. secret-like content must not be present =="
+pattern='-----BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY-----|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{60,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}'
+m=$(git grep -I -n -E -e "$pattern" -- . ':(exclude)scripts/check-repo-safety.sh')
+judge "no secret-like content found" $? "$m"
+
+echo "== 3. build outputs must not be tracked =="
+m=$(git ls-files | grep -E '(^|/)(target|dist|build|out|coverage)/|\.(exe|dll|pdb|zip|msi|nupkg|tar|gz)$')
+judge "no build outputs tracked" $? "$m"
+
+echo "== 4. mainnet must remain fail-closed by default =="
+if ! grep -qE '^allow_mainnet = false$' config/mainnet.toml; then
+  fail "config/mainnet.toml must default allow_mainnet = false"
+fi
+if ! grep -qE '^mainnet_acknowledged = false$' config/mainnet.toml; then
+  fail "config/mainnet.toml must default mainnet_acknowledged = false"
+fi
+if grep -qE '^allow_mainnet = true$' config/testnet.toml; then
+  fail "config/testnet.toml must not enable mainnet"
+fi
+if grep -qE '^allow_mainnet = true$' config/devnet.toml; then
+  fail "config/devnet.toml must not enable mainnet"
+fi
+if grep -qE '^mainnet_acknowledged = true$' config/devnet.toml; then
+  fail "config/devnet.toml must not acknowledge mainnet"
+fi
+ok "mainnet fail-closed defaults present"
+
+echo "== 5. network templates must keep REQUIRED placeholders =="
+for f in config/testnet.toml config/mainnet.toml config/devnet.toml; do
+  if ! grep -q 'REQUIRED_' "$f"; then
+    fail "$f lost its REQUIRED placeholders (possible fabricated parameters)"
+  fi
+done
+ok "REQUIRED placeholders present"
+
+echo "== 6. devnet profile must stay local-only =="
+if ! grep -qE '^chain_id = "svc-local-' config/devnet.toml; then
+  fail "config/devnet.toml must use an svc-local- chain_id"
+fi
+if ! grep -qE '^network_id = "svc-local-' config/devnet.toml; then
+  fail "config/devnet.toml must use an svc-local- network_id"
+fi
+if grep -qiE 'mainnet|testnet' config/devnet.toml | grep -vqE '^#'; then
+  # Comments may mention the words; only flag value lines.
+  if grep -E '^(chain_id|network_id|listen|seeds)' config/devnet.toml | grep -qiE 'mainnet|testnet'; then
+    fail "config/devnet.toml must not reference public networks in values"
+  fi
+fi
+ok "devnet profile is local-only"
+
+if [ "$status" -ne 0 ]; then
+  echo "REPO SAFETY CHECK FAILED" >&2
+  exit 1
+fi
+echo "REPO SAFETY CHECK PASSED"

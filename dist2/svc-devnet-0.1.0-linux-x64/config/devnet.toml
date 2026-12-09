@@ -1,0 +1,51 @@
+# SVC Network - LOCAL DEVNET validator profile
+#
+# STATUS: LOCAL-ONLY DEVELOPMENT PROFILE. This profile is for a private,
+# loopback-only development network created with `svc-node genesis build`.
+# It is not a public testnet and must never be used for mainnet.
+#
+# The chain ID is fixed to a local namespace (`svc-local-*`). The supervisor
+# refuses a devnet profile whose chain or network ID mentions testnet or
+# mainnet, whose RPC listener is not loopback, or whose seeds are not loopback
+# or private addresses.
+#
+# Fill the REQUIRED fields, then verify with:
+#
+#   svc-validator validate --profile devnet
+#
+# Devnet tokens have no value. No public network parameters are shipped here.
+
+schema_version = 1
+network = "devnet"
+
+[chain]
+chain_id = "svc-local-devnet-1"
+network_id = "svc-local-devnet-1"
+# REQUIRED: path to the devnet genesis.json produced by `svc-node genesis build`.
+genesis_file = "REQUIRED_PATH_TO_DEVNET_GENESIS_JSON"
+# REQUIRED: SHA-256 of that exact genesis.json (64 lowercase hex characters).
+genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
+
+[node]
+# REQUIRED: path to svc-node.exe from the devnet package.
+binary = "REQUIRED_PATH_TO_SVC_NODE_EXE"
+# REQUIRED: node home directory. Must live inside the devnet profile root.
+home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
+command = ["{binary}", "start", "--home", "{home}"]
+moniker = "svc-devnet-validator"
+startup_timeout_secs = 30
+
+[rpc]
+# Must be within the devnet isolation range 27000-27999 and bind loopback.
+listen = "tcp://127.0.0.1:27657"
+
+[p2p]
+# Must be within the devnet isolation range 27000-27999.
+listen = "tcp://127.0.0.1:27656"
+# Loopback or private seeds only, as nodeid@host:port.
+seeds = ""
+
+[security]
+# Devnet profiles must keep both mainnet flags false.
+allow_mainnet = false
+mainnet_acknowledged = false

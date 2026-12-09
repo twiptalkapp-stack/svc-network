@@ -1,0 +1,51 @@
+# SVC Network - MAINNET validator profile
+#
+# STATUS: FAIL-CLOSED TEMPLATE. Mainnet parameters are not verified in the SVC
+# repository. This profile is intentionally not launchable by default and must
+# not be activated until:
+#   1. official mainnet genesis, chain ID, network ID and seeds are published
+#      and verified out-of-band,
+#   2. the security review is complete, and
+#   3. the founder explicitly approves mainnet activation.
+#
+# To leave fail-closed you must, after the above, set both security flags true
+# AND set the environment variable SVC_MAINNET_ACK=I_ACKNOWLEDGE_MAINNET_RISK
+# for the start command. Even then, validation refuses placeholder values.
+
+schema_version = 1
+network = "mainnet"
+
+[chain]
+# REQUIRED: official mainnet chain ID, exactly as published by SVC.
+chain_id = "REQUIRED_MAINNET_CHAIN_ID"
+# REQUIRED: official mainnet network identifier.
+network_id = "REQUIRED_MAINNET_NETWORK_ID"
+# REQUIRED: path to the official mainnet genesis.json.
+genesis_file = "REQUIRED_PATH_TO_OFFICIAL_MAINNET_GENESIS_JSON"
+# REQUIRED: SHA-256 of that exact genesis.json (64 lowercase hex characters).
+genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
+
+[node]
+# REQUIRED: path to the official SVC validator node executable (Windows x64).
+binary = "REQUIRED_PATH_TO_SVC_VALIDATOR_NODE_EXE"
+# REQUIRED: node home directory. Must live inside the mainnet profile root.
+home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
+command = ["{binary}", "start", "--home", "{home}", "--chain-id", "{chain_id}"]
+moniker = "svc-mainnet-validator"
+startup_timeout_secs = 30
+
+[rpc]
+# Must be within the mainnet isolation range 36000-36999.
+listen = "tcp://127.0.0.1:36657"
+
+[p2p]
+# Must be within the mainnet isolation range 36000-36999.
+listen = "tcp://0.0.0.0:36656"
+# REQUIRED before syncing: verified official mainnet seeds, comma separated
+# as nodeid@host:port.
+seeds = ""
+
+[security]
+# MAINNET IS FAIL-CLOSED. Leave both false until activation is approved.
+allow_mainnet = false
+mainnet_acknowledged = false

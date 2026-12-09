@@ -1,0 +1,57 @@
+package main
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
+	"strings"
+	"testing"
+)
+
+func TestParseValidatorSpec(t *testing.T) {
+	pub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b64 := base64.StdEncoding.EncodeToString(pub)
+
+	v, err := parseValidatorSpec("v0:" + b64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Name != "v0" || v.Power != 10 || v.PubKeyB64 != b64 {
+		t.Fatalf("parsed %+v", v)
+	}
+	v, err = parseValidatorSpec("v1:" + b64 + ":25")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Power != 25 {
+		t.Fatalf("power %d", v.Power)
+	}
+	for _, bad := range []string{
+		"", "v0", "v0:notbase64", "v0:" + b64 + ":0",
+		"v0:" + b64 + ":-1", "v0:" + b64 + ":x", ": " + b64,
+	} {
+		if _, err := parseValidatorSpec(bad); err == nil {
+			t.Fatalf("accepted invalid spec %q", bad)
+		}
+	}
+}
+
+func TestAllocationAddress(t *testing.T) {
+	addr := "svc" + strings.Repeat("a", 40)
+	got, err := allocationAddress("treasury", "", addr)
+	if err != nil || got != addr {
+		t.Fatalf("got %q %v", got, err)
+	}
+	if _, err := allocationAddress("treasury", "", "not-an-address"); err == nil {
+		t.Fatal("invalid address accepted")
+	}
+	if _, err := allocationAddress("treasury", "key.json", addr); err == nil {
+		t.Fatal("key file and address were both accepted")
+	}
+	if _, err := allocationAddress("treasury", "", ""); err == nil {
+		t.Fatal("missing key and address were accepted")
+	}
+}

@@ -1,0 +1,118 @@
+package main
+
+import (
+	"encoding/hex"
+	"flag"
+	"fmt"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
+)
+
+func cmdTx(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("tx needs a subcommand: transfer or claim")
+	}
+	switch args[0] {
+	case "transfer":
+		return cmdTxSubmit(ledger.TxTransfer, args[1:])
+	case "claim":
+		return cmdTxSubmit(ledger.TxClaim, args[1:])
+	default:
+		return fmt.Errorf("unknown tx subcommand %q", args[0])
+	}
+}
+
+func cmdTxSubmit(kind string, args []string) error {
+	fs := newFlagSet("tx " + kind)
+	keyPath := fs.String("key", "", "signing key file (required)")
+	chainID := fs.String("chain-id", "svc-local-devnet-1", "chain ID")
+	to := fs.String("to", "", "recipient SVC address (required)")
+	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000) (required)")
+	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
+	memo := fs.String("memo", "", "optional memo (max 256 bytes)")
+	fee := fs.String("fee", "0", "fee in base units (devnet policy: must be 0)")
+	nonce := fs.Uint64("nonce", 0, "account nonce (default: query the node)")
+	dryRun := fs.Bool("dry-run", false, "print the signed transaction without broadcasting")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *keyPath == "" || *to == "" || *amount == "" {
+		return fmt.Errorf("--key, --to and --amount are required")
+	}
+	nonceSet := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "nonce" {
+			nonceSet = true
+		}
+	})
+	kf, err := keys.Load(*keyPath)
+	if err != nil {
+		return err
+	}
+	client := newRPC(*rpcURL)
+	n := *nonce
+	if !nonceSet {
+		acc, err := client.queryJSON("/account", []byte(kf.Address))
+		if err != nil {
+			return fmt.Errorf("query nonce: %w", err)
+		}
+		if v, ok := acc["nonce"].(float64); ok {
+			n = uint64(v)
+		}
+	}
+	tx := &ledger.Tx{
+		Type:    kind,
+		ChainID: *chainID,
+		Sender:  kf.Address,
+		PubKey:  kf.PublicKey,
+		Nonce:   n,
+		To:      *to,
+		Amount:  *amount,
+		Fee:     *fee,
+		Memo:    *memo,
+	}
+	priv, err := kf.Private()
+	if err != nil {
+		return err
+	}
+	signed, err := ledger.SignTx(tx, priv)
+	if err != nil {
+		return err
+	}
+	raw, err := ledger.EncodeSignedTx(signed)
+	if err != nil {
+		return err
+	}
+	if *dryRun {
+		return printJSON(map[string]any{
+			"tx":      signed,
+			"tx_hex":  "0x" + hex.EncodeToString(raw),
+			"address": kf.Address,
+			"nonce":   n,
+		})
+	}
+	res, err := client.broadcastCommit(raw)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{
+		"hash":       res.Hash,
+		"height":     res.Height,
+		"check_code": res.CheckTx.Code,
+		"code":       res.TxResult.Code,
+		"log":        res.TxResult.Log,
+		"sender":     kf.Address,
+		"nonce":      n,
+	}
+	if err := printJSON(out); err != nil {
+		return err
+	}
+	if res.CheckTx.Code != 0 {
+		return fmt.Errorf("transaction rejected by CheckTx: code %d: %s", res.CheckTx.Code, res.CheckTx.Log)
+	}
+	if res.TxResult.Code != 0 {
+		return fmt.Errorf("transaction rejected during execution: code %d: %s", res.TxResult.Code, res.TxResult.Log)
+	}
+	return nil
+}

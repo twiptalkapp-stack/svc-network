@@ -1,0 +1,14 @@
+product=svc-devnet
+version=0.1.0
+git_sha=d23cdcbe4445687efba17ead5d0381ac9feaa716
+go_version=go version go1.27.5 linux/amd64
+cometbft_module=v0.38.27
+cometbft_binary_version=0.38.26
+svc_node_sha256=24de508f51b198a6d347d011bf2325a6927e4a19893b1e858157fa800003b383
+cometbft_sha256=f2242a73287a10ece96b15fe3155d04a5bd42dada0fc8c5dfcbc29b3f4f8e876
+platform=linux-x64
+build_epoch_utc=2023-11-14T22:13:20Z
+source_date_epoch=1700000000
+reproducible=true
+scope=local-devnet-only
+tokens_have_value=false
