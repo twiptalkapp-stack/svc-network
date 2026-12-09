@@ -63,8 +63,6 @@ jobs:
         run: bash scripts/laptop/test-backup-vault.sh
       - name: Multi-host inventory validation tests
         run: python3 scripts/multihost/test_inventory.py
-      - name: Backup secret-exclusion tests
-        run: bash scripts/laptop/test-backup-vault.sh
 
   ops-monitor:
     name: Ops monitor tests and live smoke
@@ -357,7 +355,9 @@ jobs:
         env:
           SOURCE_DATE_EPOCH: "0"
           COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
-        run: ./scripts/test-reproducible-package.sh linux/amd64
+        run: |
+          ./scripts/test-reproducible-package.sh linux/amd64
+          ./scripts/test-reproducible-package.sh windows/amd64
 
   security-audit:
     name: Dependency and vulnerability audit
