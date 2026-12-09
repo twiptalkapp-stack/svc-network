@@ -64,6 +64,32 @@ local engineering targets, not service commitments.
 | `height_spread` | 5.4 or 5.7 |
 | `min_height` | 5.4 |
 
+### 4.1 Multi-node alert exercise
+
+`scripts/ops/exercise_multinode_alerts.py` starts four validators and one full
+node on loopback and exercises the real monitor CLI. It checks A1 healthy
+cluster, A2 critical reachability alert after a validator stops, A3 alert
+command delivery, A4 restart and catch-up, A5 alert clear, and A6 height-spread
+alert plus rejoin.
+
+```bash
+python3 scripts/ops/exercise_multinode_alerts.py \
+  --json-out /tmp/svc-alert-evidence.json
+```
+
+CI runs this in the dedicated `ops-alerts` workflow. Evidence is
+local-single-host with `multi_host: false`. It does not replace a physical
+multi-host incident drill.
+
+### 4.2 Prometheus textfile rules
+
+`scripts/ops/svc-monitor.py --metrics-file` writes node reachability, height,
+catching-up, peer count, cluster height spread and active-alert gauges.
+`scripts/ops/prometheus-svc-rules.yml` is an example rule set for a private
+testnet. Thresholds are operator choices, not chain parameters. Validate the
+file with `promtool check rules` before loading it. These rules are not
+deployed by this repository and are not a production monitoring claim.
+
 ## 5. Runbooks
 
 ### 5.1 Node process down
