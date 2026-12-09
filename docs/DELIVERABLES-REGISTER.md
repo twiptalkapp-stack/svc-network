@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `fccea49` | latest verified `origin/main`; PR #11 local soak merged |
+| `main` | `15e5de0` | latest verified `origin/main`; PR #12 dependency audit merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -25,7 +25,8 @@ custody, this register is the current evidence-based record.
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
 | Operational monitor + runbook | merged | `1094fa0` (PR #10); `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
 | Local soak harness | merged | `fccea49` (PR #11); `scripts/soak/`, `docs/SOAK.md`; 10-minute run with 9 restarts/4 partitions; single-host only |
-| Dependency audit + Go 1.26.12 | this change | `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
+| Dependency audit + Go 1.26.12 | merged | `15e5de0` (PR #12); `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
+| Light-client header verification | this change | `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -56,7 +57,7 @@ as verified just because CI built it.
 | D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
 | D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 60 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
-| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IN PROGRESS | 55 | 70 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; create/verify/tamper on local 4-process and 4-VM chain; full header-chain light client not implemented | OpenHands | D13 trust/weak-subjectivity policy; light-client verifier |
+| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 75 | 75 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 9 live checks incl. tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
 | D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 55 | 25 | `scripts/multihost/svc_multihost.py` (SSH preflight, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test-localhost-orchestration.sh` passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; `docs/evidence/2026-12-09-multihost-orchestration/` is orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`; disabled-by-default params, tally, lifecycle, tests; no proposal/vote tx, deposit escrow or ledger state | OpenHands | D10/D12 values; integration design |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
@@ -74,20 +75,26 @@ as verified just because CI built it.
 Implementation:
 
 ```
-15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.55 + 6*0.45 + 7*1.00
+15*1.00 + 8*0.90 + 7*0.95 + 7*0.75 + 12*0.55 + 6*0.45 + 7*1.00
 + 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
-= 66.40 / 100
+= 67.80 / 100
 ```
 
 Verification/readiness:
 
 ```
-15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.25 + 6*0.50 + 7*0.95
+15*0.95 + 8*0.60 + 7*0.85 + 7*0.75 + 12*0.25 + 6*0.50 + 7*0.95
 + 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
-= 54.60 / 100
+= 54.95 / 100
 ```
 
-Baseline 6: **66.40% implementation, 54.60% verification/readiness**.
+Baseline 7: **67.80% implementation, 54.95% verification/readiness**.
+
+Change from baseline 6: D4 implementation 55% -> 75% and verification
+70% -> 75% (+1.40 impl, +0.35 verify). The header-chain verifier now covers
+adjacent, non-adjacent and full-chain modes with pin, tamper, expiry and
+chain-ID guards. It is local-only; the trust policy remains D13, so the gain is
+bounded.
 
 Change from baseline 5: D13 implementation 70% -> 85% and verification
 70% -> 80% (+0.75 impl, +0.50 verify). govulncheck found 36 reachable standard
@@ -232,7 +239,11 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    Done: Linux/Windows package jobs exist; `security-audit` runs `go mod
    verify` + `govulncheck`; 0 called vulnerabilities on Go 1.26.12. Evidence
    `docs/evidence/2026-12-09-dependency-audit/`.
-6. Prepare the founder-assisted physical-laptop rehearsal package.
+6. ~~Implement header-chain light-client verification with a safe trust guard.~~
+   Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 9 live checks in
+   `docs/evidence/2026-12-09-light-client/`. Weak-subjectivity policy is still
+   a founder decision; no default is invented.
+7. Prepare the founder-assisted physical-laptop rehearsal package.
 
 ## 7. Evidence index
 
@@ -247,4 +258,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
+- `docs/evidence/2026-12-09-light-client/` - 9/9 live header-chain checks on a 4-validator loopback devnet.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

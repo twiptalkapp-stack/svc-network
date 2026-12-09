@@ -36,6 +36,7 @@ Commands:
   identity        Print only public node/validator identity for genesis assembly.
   governance      Validate a disabled-by-default governance config (no activation).
   checkpoint      Create, verify, inspect or hash a local trusted checkpoint.
+  light           Verify a header chain from a pinned local checkpoint.
   validator-key   Report public validator identity and key custody controls.
   doctor          Check node home, genesis, keys, config and live health.
   version         Print version.
@@ -84,6 +85,8 @@ func run(args []string) error {
 		return cmdGovernance(args[1:])
 	case "checkpoint":
 		return cmdCheckpoint(args[1:])
+	case "light":
+		return cmdLight(args[1:])
 	case "validator-key":
 		return cmdValidatorKey(args[1:])
 	case "doctor":
