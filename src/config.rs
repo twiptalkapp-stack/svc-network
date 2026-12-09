@@ -961,11 +961,16 @@ mainnet_acknowledged = false
     }
 
     fn fixture_genesis() -> String {
-        let dir = std::env::temp_dir().join("svc-validator-fixtures");
-        std::fs::create_dir_all(&dir).unwrap();
-        let p = dir.join("genesis.json");
-        std::fs::write(&p, br#"{"chain_id":"svc-testnet-1"}"#).unwrap();
-        p.display().to_string()
+        static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            let dir = std::env::temp_dir().join("svc-validator-fixtures");
+            std::fs::create_dir_all(&dir).unwrap();
+            let p = dir.join("genesis.json");
+            std::fs::write(&p, br#"{"chain_id":"svc-testnet-1"}"#).unwrap();
+            p
+        })
+        .display()
+        .to_string()
     }
 
     fn fixture_hash() -> String {
@@ -973,18 +978,23 @@ mainnet_acknowledged = false
     }
 
     fn fixture_binary() -> String {
-        let dir = std::env::temp_dir().join("svc-validator-fixtures");
-        std::fs::create_dir_all(&dir).unwrap();
-        let p = dir.join("node.exe");
-        let mut b = vec![0u8; 0x200];
-        b[0] = b'M';
-        b[1] = b'Z';
-        let e: u32 = 0x80;
-        b[0x3c..0x40].copy_from_slice(&e.to_le_bytes());
-        b[0x80..0x84].copy_from_slice(b"PE\0\0");
-        b[0x84..0x86].copy_from_slice(&pe::MACHINE_AMD64.to_le_bytes());
-        std::fs::write(&p, b).unwrap();
-        p.display().to_string()
+        static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            let dir = std::env::temp_dir().join("svc-validator-fixtures");
+            std::fs::create_dir_all(&dir).unwrap();
+            let p = dir.join("node.exe");
+            let mut b = vec![0u8; 0x200];
+            b[0] = b'M';
+            b[1] = b'Z';
+            let e: u32 = 0x80;
+            b[0x3c..0x40].copy_from_slice(&e.to_le_bytes());
+            b[0x80..0x84].copy_from_slice(b"PE\0\0");
+            b[0x84..0x86].copy_from_slice(&pe::MACHINE_AMD64.to_le_bytes());
+            std::fs::write(&p, b).unwrap();
+            p
+        })
+        .display()
+        .to_string()
     }
 
     fn fixture_home() -> PathBuf {
