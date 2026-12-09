@@ -1,0 +1,33 @@
+{
+  "date_utc": "2026-12-09",
+  "scope": "windows-latest CI runtime, private/disposable package only",
+  "workflow_run": 48272701669,
+  "job_id": 148194431399,
+  "job_name": "Windows x64 build, tests and package",
+  "runner": "windows-latest",
+  "head_commit": "c1594a8",
+  "merged_commit": "eaeeb89",
+  "commands": [
+    "go vet ./...",
+    "go test ./... -count=1",
+    "cargo test --locked --all-targets",
+    "cargo build --release --locked --bin svc-validator",
+    "scripts/package-devnet.ps1 -OutDir dist",
+    "Get-FileHash dist/*.zip -Algorithm SHA256"
+  ],
+  "results": {
+    "go_tests": "pass",
+    "rust_tests": "22 unit + 14 integration pass",
+    "packaged_binaries_executed": ["svc-node.exe version", "cometbft.exe version"],
+    "svc_node_version": "0.1.0 (local devnet prototype)",
+    "cometbft_version": "v0.38.27",
+    "package": "svc-devnet-0.1.0-windows-x64.zip",
+    "package_sha256": "9f9948ff85a1399f8f826c27ecf91c0e53d3d0e9c6715122f37d47c4b37cd437",
+    "zip_checksum_verified": true
+  },
+  "not_verified": [
+    "Windows laptop package install and node start on a physical Windows machine",
+    "Windows service lifecycle, firewall and reboot behavior",
+    "Signed binaries"
+  ]
+}
