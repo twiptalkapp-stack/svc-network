@@ -127,19 +127,11 @@ func cmdValidatorKey(args []string) error {
 		add("validator_key_json", "error", err.Error())
 	}
 
+	signerMode := "unknown"
+	remoteSigner := false
 	if b, err := os.ReadFile(paths.ConfigFile()); err == nil {
-		cfg := string(b)
-		remote := false
-		for _, line := range strings.Split(cfg, "\n") {
-			t := strings.TrimSpace(line)
-			if strings.HasPrefix(t, "priv_validator_laddr") {
-				parts := strings.SplitN(t, "=", 2)
-				if len(parts) == 2 && strings.Trim(strings.TrimSpace(parts[1]), `"`) != "" {
-					remote = true
-				}
-			}
-		}
-		if remote {
+		signerMode, remoteSigner = signerModeFromConfig(b)
+		if remoteSigner {
 			add("validator_mode", "warn", "priv_validator_laddr is set; a remote signer is configured and this local key may be a fallback")
 		} else {
 			add("validator_mode", "warn", "local file signer; no HSM or remote signer is configured")
@@ -163,6 +155,8 @@ func cmdValidatorKey(args []string) error {
 	if err := printJSON(map[string]any{
 		"ok": ok, "home": *homeDir, "chain_id": meta.ChainID,
 		"node_id": nodeID, "validator_address": addr, "validator_pubkey": pub,
+		"signer_mode": signerMode, "remote_signer_configured": remoteSigner,
+		"key_at_rest": "plaintext-json", "hsm": false,
 		"errors": errors, "warnings": warnings, "checks": checks,
 	}); err != nil {
 		return err
@@ -171,4 +165,21 @@ func cmdValidatorKey(args []string) error {
 		return fmt.Errorf("validator key custody found %d error(s)", errors)
 	}
 	return nil
+}
+
+// signerModeFromConfig reports whether CometBFT is configured to dial a remote
+// signer through priv_validator_laddr. The local key remains plaintext JSON in
+// both modes; a remote signer does not imply HSM backing.
+func signerModeFromConfig(cfg []byte) (string, bool) {
+	for _, line := range strings.Split(string(cfg), "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "#") || !strings.HasPrefix(t, "priv_validator_laddr") {
+			continue
+		}
+		parts := strings.SplitN(t, "=", 2)
+		if len(parts) == 2 && strings.Trim(strings.TrimSpace(parts[1]), `"`) != "" {
+			return "remote-socket", true
+		}
+	}
+	return "local-file", false
 }

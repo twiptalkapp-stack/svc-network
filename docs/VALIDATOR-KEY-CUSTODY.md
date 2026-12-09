@@ -103,11 +103,50 @@ stat -c '%a %n' "$SVC_HOME" "$SVC_HOME/config" "$SVC_HOME/data" \
 
 Expected on Unix: directories `700`, key files `600`, and no symlinks.
 
+## Evaluated signer options (CometBFT v0.38.27)
+
+Checked against the pinned CometBFT source, not vendor claims:
+
+| Option | Support in v0.38.27 | Compatibility | At-rest protection | Status in SVC |
+|---|---|---|---|---|
+| Local `priv_validator_key.json` (`FilePV`) | Default when `priv_validator_laddr` is empty | Native | None beyond file mode and OS disk encryption | Current devnet path |
+| OS full-disk encryption (LUKS, FileVault, BitLocker) | Outside CometBFT | No code change | Protects a powered-off disk; not a running host | Recommended for laptops; operator-controlled |
+| Remote signer via `priv_validator_laddr` | `config/config.go` reads the address; `node/node.go` dials a socket signer when set | Keeps the CometBFT consensus protocol; signer must speak the socket protocol | Depends on the signer host | Detected by `validator-key status`; not tested here |
+| External signer such as tmkms | Speaks the CometBFT socket protocol | Should remain compatible; not verified in this repo | Depends on the signer and its key store | Not installed or tested |
+| HSM / TPM | No native support in v0.38.27 | Only through a remote signer that uses the HSM | Depends on the device | No evidence; do not claim HSM security |
+| Encrypted validator key file | Not built in; `FilePV` writes JSON | A custom signer or wrapper would be required | Would need a reviewed design | Not implemented |
+
+Source references:
+
+- `config/config.go` (`PrivValidatorListenAddr`, mapstructure
+  `priv_validator_laddr`).
+- `node/node.go` (`createAndStartPrivValidatorSocketClient` when the address is
+  non-empty).
+- `privval/file.go` (`FilePV` JSON key and state files).
+
+The socket transport uses CometBFT's secret connection, which protects traffic
+in transit. It is **not** encryption at rest.
+
+`validator-key status` now reports:
+
+```json
+{
+  "signer_mode": "local-file",
+  "remote_signer_configured": false,
+  "key_at_rest": "plaintext-json",
+  "hsm": false
+}
+```
+
+`remote_signer_configured` only means the config names a socket address. It does
+not prove the signer is running, correctly isolated or backed by an HSM.
+
 ## Remaining gaps and required decisions
 
-- **No HSM, TPM or remote signer.** The validator key is a plaintext JSON file
-  protected by OS permissions and disk encryption. D9 must choose the production
-  signer model.
+- **No tested HSM, TPM or remote signer.** The validator key is a plaintext JSON
+  file protected by OS permissions and disk encryption. A remote socket signer
+  is supported by CometBFT and detected by status, but it has not been deployed
+  or tested here. D9 must choose the production signer model.
 - **No encrypted validator key at rest.** Unlike the wallet keystore, the
   CometBFT validator key has no passphrase-based encryption. This is a material
   gap for production.

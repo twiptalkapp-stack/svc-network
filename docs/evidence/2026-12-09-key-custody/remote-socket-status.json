@@ -1,0 +1,66 @@
+{
+  "chain_id": "svc-local-keyev-1",
+  "checks": [
+    {
+      "name": "validator_key",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "validator_state",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "node_key",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "home",
+      "status": "ok",
+      "detail": "mode 0700"
+    },
+    {
+      "name": "config_dir",
+      "status": "ok",
+      "detail": "mode 0700"
+    },
+    {
+      "name": "data_dir",
+      "status": "ok",
+      "detail": "mode 0700"
+    },
+    {
+      "name": "validator_key_type",
+      "status": "ok",
+      "detail": "tendermint/PubKeyEd25519"
+    },
+    {
+      "name": "validator_key_pubkey",
+      "status": "ok",
+      "detail": "matches node identity"
+    },
+    {
+      "name": "validator_key_address",
+      "status": "ok",
+      "detail": "FDE70869E133F260DA29E7B56A6D6A28F59BD310"
+    },
+    {
+      "name": "validator_mode",
+      "status": "warn",
+      "detail": "priv_validator_laddr is set; a remote signer is configured and this local key may be a fallback"
+    }
+  ],
+  "errors": 0,
+  "home": "/tmp/tmp.ra6cdfcMTb",
+  "hsm": false,
+  "key_at_rest": "plaintext-json",
+  "node_id": "95415007b40fd5f678dcf5673c10fa92bc1bc4e2",
+  "ok": true,
+  "remote_signer_configured": true,
+  "signer_mode": "remote-socket",
+  "validator_address": "FDE70869E133F260DA29E7B56A6D6A28F59BD310",
+  "validator_pubkey": "NLKP+/iuMi7A9D8qSECXdvw53ZqrlvwkdKgxhENa7Cg=",
+  "warnings": 1
+}
