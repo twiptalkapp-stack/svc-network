@@ -84,9 +84,10 @@ fn install_creates_layout_and_template() {
     let cfg = std::fs::read_to_string(profile.join("config/validator.toml")).unwrap();
     assert!(cfg.contains("network = \"testnet\""));
     assert!(cfg.contains("REQUIRED_TESTNET_CHAIN_ID"));
-    // install substitutes the concrete home dir.
+    // install substitutes the concrete home dir, TOML-escaped.
     assert!(!cfg.contains("REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"));
-    assert!(cfg.contains(&profile.join("data").to_string_lossy().to_string()));
+    let expected_home = profile.join("data").to_string_lossy().replace('\\', "\\\\");
+    assert!(cfg.contains(&expected_home), "config missing escaped home {expected_home}");
 }
 
 #[test]

@@ -7,6 +7,7 @@ on:
       - build/windows-validator
       - main
 
+# Least privilege: every job only reads the repository.
 permissions:
   contents: read
 
@@ -15,14 +16,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  secret-scan:
+    name: Secret and safety scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Scan tracked files for secrets and unsafe defaults
+        run: bash scripts/check-repo-safety.sh
+
   build:
     name: Build native Windows x64 package
+    needs: secret-scan
     runs-on: windows-latest
+    permissions:
+      contents: read
     env:
       SVC_GIT_SHA: ${{ github.sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Show environment
         shell: pwsh
@@ -41,7 +56,7 @@ jobs:
         run: ./scripts/build-windows.ps1 -OutDir dist
 
       - name: Upload package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: svc-validator-windows-x64
           path: |
@@ -55,12 +70,14 @@ jobs:
     name: Verify downloaded artifact
     needs: build
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Download artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: svc-validator-windows-x64
           path: dist

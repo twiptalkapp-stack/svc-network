@@ -147,10 +147,9 @@ pub fn cmd_install(layout: &Layout, config_path: &Path, force: bool) -> CmdResul
     let created_config = if config_path.exists() && !force {
         false
     } else {
-        let rendered = template_for(layout.network).replace(
-            "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT",
-            &layout.data_dir().to_string_lossy(),
-        );
+        let home = layout.data_dir().to_string_lossy().replace('\\', "\\\\");
+        let rendered = template_for(layout.network)
+            .replace("REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT", &home);
         fs::write(config_path, rendered)
             .map_err(|e| Failure::runtime(format!("cannot write config: {e}")))?;
         true

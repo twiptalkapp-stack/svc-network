@@ -52,6 +52,8 @@ current artifact status.
 - [Network profiles and separation](docs/NETWORKS.md)
 - [Key management](docs/KEY-MANAGEMENT.md)
 - [Validation report](docs/VALIDATION-REPORT.md)
+- [Threat and readiness assessment](docs/THREAT-READINESS.md)
+- [Security policy](SECURITY.md)
 
 ```powershell
 pwsh .\scripts\build-windows.ps1 -OutDir dist

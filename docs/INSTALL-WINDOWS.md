@@ -129,6 +129,11 @@ allow_mainnet = false
 mainnet_acknowledged = false
 ```
 
+Windows paths in a quoted TOML string must escape backslashes
+(`"C:\\ProgramData\\..."`). Alternatively use a TOML literal string with single
+quotes, where no escaping is needed (`'C:\ProgramData\...'`). `install` writes
+the home directory already escaped.
+
 Then validate:
 
 ```powershell

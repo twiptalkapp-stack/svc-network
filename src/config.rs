@@ -166,6 +166,16 @@ fn parse_value(raw: &str, line: usize) -> Result<Value, ParseError> {
         }
         return Ok(Value::Str(unescape(&raw[1..raw.len() - 1], line)?));
     }
+    // TOML literal string: no escapes, convenient for Windows paths.
+    if raw.starts_with('\'') {
+        if !raw.ends_with('\'') || raw.len() < 2 {
+            return Err(ParseError {
+                line,
+                message: "unterminated literal string".into(),
+            });
+        }
+        return Ok(Value::Str(raw[1..raw.len() - 1].to_string()));
+    }
     if raw == "true" {
         return Ok(Value::Bool(true));
     }
@@ -930,10 +940,10 @@ seeds = "abc123@seed.example.net:26656"
 allow_mainnet = false
 mainnet_acknowledged = false
 "#,
-            genesis = fixture_genesis(),
+            genesis = toml_escape(&fixture_genesis()),
             hash = fixture_hash(),
-            binary = fixture_binary(),
-            home = fixture_home().display(),
+            binary = toml_escape(&fixture_binary()),
+            home = toml_escape(&fixture_home().display().to_string()),
         )
     }
 
@@ -979,6 +989,10 @@ mainnet_acknowledged = false
 
     fn fixture_home() -> PathBuf {
         std::env::temp_dir().join("svc-validator-fixtures").join("data")
+    }
+
+    fn toml_escape(value: &str) -> String {
+        value.replace('\\', "\\\\").replace('"', "\\\"")
     }
 
     #[test]
@@ -1031,7 +1045,10 @@ mainnet_acknowledged = false
     #[test]
     fn rejects_home_outside_root() {
         let outside = tmpdir("outside");
-        let text = valid_testnet_doc().replace(&fixture_home().display().to_string(), &outside.display().to_string());
+        let text = valid_testnet_doc().replace(
+            &toml_escape(&fixture_home().display().to_string()),
+            &toml_escape(&outside.display().to_string()),
+        );
         let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
         let issues = cfg.validate(
             Network::Testnet,
@@ -1054,6 +1071,14 @@ mainnet_acknowledged = false
         let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
         let issues = cfg.validate(Network::Testnet, &std::env::temp_dir().join("svc-validator-fixtures"));
         assert!(issues.iter().any(|i| i.code == "node.command.placeholder"));
+    }
+
+    #[test]
+    fn accepts_literal_and_escaped_windows_paths() {
+        let text = "a = 'C:\\ProgramData\\SVC'\nb = \"C:\\\\ProgramData\\\\SVC\"\n";
+        let doc = parse(text).unwrap();
+        assert_eq!(doc.get("a"), Some(&Value::Str(r"C:\ProgramData\SVC".into())));
+        assert_eq!(doc.get("b"), Some(&Value::Str(r"C:\ProgramData\SVC".into())));
     }
 
     #[test]
