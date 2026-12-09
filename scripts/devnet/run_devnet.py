@@ -768,9 +768,13 @@ def c11_repo_scan(ctx) -> dict:
     if script.exists():
         run(["bash", str(script)], cwd=REPO)
     tracked = run(["git", "ls-files"], cwd=REPO).stdout.splitlines()
+    # Flag key material, not source files that happen to live in a `keys`
+    # package. The authoritative gate is scripts/check-repo-safety.sh.
     bad = [f for f in tracked
-           if f.endswith(("node_key.json", "priv_validator_key.json"))
-           or "/keys/" in f or f.endswith(".pem") or f.endswith(".key")]
+           if os.path.basename(f) in {"node_key.json", "priv_validator_key.json",
+                                      "priv_validator_state.json"}
+           or f.endswith((".pem", ".key", ".p12", ".pfx", ".jks"))
+           or ("/keys/" in f and f.endswith(".json"))]
     if bad:
         raise CheckFailed(f"key-like files are tracked: {bad}")
     return {"repo_safety_script": str(script.relative_to(REPO)) if script.exists() else "absent",
