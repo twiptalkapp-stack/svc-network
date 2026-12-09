@@ -114,11 +114,13 @@ python3 scripts/multihost/svc_multihost.py \
   --inventory inventory.json --workdir /tmp/svc-rehearsal \
   --transport ssh --ssh-key ~/.ssh/svc-rehearsal \
   --known-hosts ~/.ssh/known_hosts \
-  --min-height 3
+  --preflight-only
 ```
 
-The harness stops before creating any key if preflight fails. Fix SSH, ports,
-disk or an existing node home, then rerun. Do not edit genesis to work around a
+`--preflight-only` runs H1 and exits. It creates no node home, generates no key
+and uploads no binary. The evidence records `preflight_only: true`. The harness
+also stops before creating any key if a full run fails H1. Fix SSH, ports, disk
+or an existing node home, then rerun. Do not edit genesis to work around a
 network problem.
 
 ### 4.4 Full run

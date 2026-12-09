@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `ea071d0` | latest verified `origin/main`; PR #14 key custody merged |
+| `main` | `99cdae2` | latest verified `origin/main`; PR #15 governance design merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -28,7 +28,8 @@ custody, this register is the current evidence-based record.
 | Dependency audit + Go 1.26.12 | merged | `15e5de0` (PR #12); `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
 | Light-client header verification | merged | `a84939b` (PR #13); `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
 | Validator signer evaluation | merged | `ea071d0` (PR #14); CometBFT v0.38.27 signer/remote-signer/at-rest options evaluated; status reports structured fields; no HSM claim; evidence `docs/evidence/2026-12-09-key-custody/` |
-| Governance ledger design | this change | `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default status helper; no tx, escrow, ledger state or parameter values |
+| Governance ledger design | merged | `99cdae2` (PR #15); `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default status helper; no tx, escrow, ledger state or parameter values |
+| Preflight-only harness gate | this change | `--preflight-only` runs H1 and exits without keys or uploads; orchestration test asserts no home is created; evidence `docs/evidence/2026-12-09-multihost-preflight/` |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -60,7 +61,7 @@ as verified just because CI built it.
 | D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 60 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
 | D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 75 | 75 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 9 live checks incl. tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
-| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 55 | 25 | `scripts/multihost/svc_multihost.py` (SSH preflight, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test-localhost-orchestration.sh` passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; `docs/evidence/2026-12-09-multihost-orchestration/` is orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
+| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 55 | 25 | `scripts/multihost/svc_multihost.py` (SSH preflight, `--preflight-only` no-key gate, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test-localhost-orchestration.sh` asserts the preflight gate then passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; `docs/evidence/2026-12-09-multihost-orchestration/` and `...-preflight/` are orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated; design documented) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`, `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default params, tally, lifecycle, tests, `governance status`; no proposal/vote tx, deposit escrow or ledger state; no parameter values | OpenHands | D10/D12 values; ledger integration implementation; founder approval |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
@@ -107,6 +108,9 @@ bounded.
 The governance ledger design adds no score. It is documentation plus a
 disabled-by-default status helper, not an enabled governance path. D6 stays at
 45% implementation and 50% verification.
+
+The preflight-only gate adds no score. It hardens the existing harness and
+prevents key creation on a bad host; it is not multi-host evidence.
 
 Change from baseline 5: D13 implementation 70% -> 85% and verification
 70% -> 80% (+0.75 impl, +0.50 verify). govulncheck found 36 reachable standard
@@ -273,6 +277,7 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-ci/ci-status.txt` - CI run IDs and status.
 - `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
 - `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
+- `docs/evidence/2026-12-09-multihost-preflight/` - `--preflight-only` H1 gate with no key/home creation, plus the same-inventory full run; orchestration-only.
 - `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.

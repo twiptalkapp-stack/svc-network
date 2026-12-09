@@ -913,6 +913,7 @@ class Orchestrator:
             "harness": {"name": HARNESS_NAME, "version": HARNESS_VERSION},
             "status": self.status,
             "error": self.error,
+            "preflight_only": bool(getattr(self.args, "preflight_only", False)),
             "date_utc": now_utc(),
             "scope": self.scope(),
             "network": {
@@ -945,6 +946,9 @@ class Orchestrator:
             self.preflight()
             if not all(c["passed"] for c in self.criteria):
                 raise HarnessError("preflight failed; no node was initialised")
+            if self.args.preflight_only:
+                self.status = "ok"
+                return self.evidence()
             self.upload_binaries()
             self.init_homes()
             self.collect_identities()
@@ -964,10 +968,11 @@ class Orchestrator:
             except Exception:  # noqa: BLE001
                 pass
         finally:
-            try:
-                self.cleanup()
-            except Exception as exc:  # noqa: BLE001
-                self.error = (self.error + "; " if self.error else "") + f"cleanup: {exc}"
+            if not self.args.preflight_only:
+                try:
+                    self.cleanup()
+                except Exception as exc:  # noqa: BLE001
+                    self.error = (self.error + "; " if self.error else "") + f"cleanup: {exc}"
         return self.evidence()
 
 
@@ -1011,6 +1016,8 @@ def main() -> int:
     ap.add_argument("--min-disk-mb", type=int, default=512)
     ap.add_argument("--min-mem-mb", type=int, default=256)
     ap.add_argument("--keep", action="store_true", help="leave nodes running for inspection")
+    ap.add_argument("--preflight-only", action="store_true",
+                    help="run H1 and exit; no key is generated, no binary is uploaded")
     args = ap.parse_args()
 
     if args.transport == "ssh" and not args.ssh_key:

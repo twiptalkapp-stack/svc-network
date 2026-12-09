@@ -130,6 +130,46 @@ inv = {
 json.dump(inv, open(out, "w"), indent=2)
 PY
 
+# ---- preflight-only gate ----------------------------------------------------
+PRE_EVIDENCE="$WORK/preflight-evidence.json"
+log "running preflight-only (must create no keys)"
+python3 "$HARNESS" \
+  --inventory "$INVENTORY" \
+  --workdir "$WORK/coordinator-preflight" \
+  --evidence "$PRE_EVIDENCE" \
+  --transport ssh \
+  --ssh-key "$SSH_DIR/client_key" \
+  --known-hosts "$SSH_DIR/known_hosts" \
+  --upload-binaries "$BIN_DIR" \
+  --preflight-only
+python3 - "$PRE_EVIDENCE" "$INVENTORY" <<'PY'
+import json, os, sys
+path, inv_path = sys.argv[1], sys.argv[2]
+ev = json.load(open(path))
+inv = json.load(open(inv_path))
+checks = {c["id"]: c for c in ev.get("checks", [])}
+problems = []
+if ev.get("status") != "ok":
+    problems.append("status != ok")
+if ev.get("preflight_only") is not True:
+    problems.append("preflight_only not set")
+if not checks.get("H1_preflight", {}).get("passed"):
+    problems.append("H1_preflight did not pass")
+for cid in ("H2_binaries", "H4_identity", "H5_genesis", "H11_key_isolation"):
+    if cid in checks:
+        problems.append(f"{cid} unexpectedly ran")
+for h in inv["hosts"]:
+    if os.path.exists(h["home"]):
+        problems.append(f"home created during preflight: {h['home']}")
+ki = ev.get("key_isolation", {})
+if ki.get("private_keys_uploaded") or ki.get("private_keys_downloaded"):
+    problems.append("key transfer during preflight")
+if problems:
+    print("PREFLIGHT FAIL:", "; ".join(problems))
+    sys.exit(1)
+print("PREFLIGHT-ONLY PASSED: no key created")
+PY
+
 # ---- run harness ------------------------------------------------------------
 EVIDENCE="$WORK/multihost-evidence.json"
 log "running harness (orchestration-only, ssh transport over loopback)"
