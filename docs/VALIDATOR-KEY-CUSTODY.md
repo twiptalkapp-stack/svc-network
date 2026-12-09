@@ -185,6 +185,21 @@ Limits, stated plainly:
 - The vault is not part of the CometBFT key format and does not change the
   consensus protocol. D9 still decides the production signer model.
 
+## Custody drill
+
+`scripts/ops/test-key-custody-drill.sh` runs the operator path end to end on a
+disposable local node:
+
+1. start the node and reach height 3;
+2. stop it, encrypt the key with `--remove-plaintext`;
+3. verify `validator-key status` reports `encrypted-vault`;
+4. verify `svc-node start` refuses a vault-only start;
+5. decrypt, compare the key SHA-256 with the original, restore it;
+6. restart and reach a higher height.
+
+Evidence: `docs/evidence/2026-12-09-custody-drill/`. This proves the current
+Linux operator path, not an HSM, remote signer or Windows ACL policy.
+
 ## Remaining gaps and required decisions
 
 - **No tested HSM, TPM or remote signer.** The validator key is a plaintext JSON

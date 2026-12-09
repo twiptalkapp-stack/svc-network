@@ -1,0 +1,53 @@
+{
+  "cycles": [
+    {
+      "alerts": [
+        {
+          "message": "RPC unreachable: <urlopen error [Errno 111] Connection refused>",
+          "node": "n4",
+          "rule": "reachable",
+          "severity": "critical"
+        }
+      ],
+      "nodes": {
+        "n1": {
+          "catching_up": false,
+          "height": 10,
+          "moniker": "incident-1",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 2,
+          "reachable": true,
+          "validator_address": "2B418B4A6267DCB2C1BB65DE9FB984FB9AD33503"
+        },
+        "n2": {
+          "catching_up": false,
+          "height": 10,
+          "moniker": "incident-2",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 2,
+          "reachable": true,
+          "validator_address": "598CDA5520CE9A4B36F6DFC72CA9B6DD2C390BA5"
+        },
+        "n3": {
+          "catching_up": false,
+          "height": 10,
+          "moniker": "incident-3",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 2,
+          "reachable": true,
+          "validator_address": "5EA59F46D8CDCCDD7A2CDE7A5A020671522DAC14"
+        },
+        "n4": {
+          "error": "<urlopen error [Errno 111] Connection refused>",
+          "reachable": false
+        }
+      },
+      "status": "alert",
+      "ts_utc": "2026-12-09T10:18:26Z"
+    }
+  ],
+  "final_status": "alert",
+  "finished_utc": "2026-12-09T10:18:26Z",
+  "schema_version": 1,
+  "started_utc": "2026-12-09T10:18:26Z"
+}

@@ -1,0 +1,51 @@
+{
+  "cycles": [
+    {
+      "alerts": [],
+      "nodes": {
+        "n1": {
+          "catching_up": false,
+          "height": 3,
+          "moniker": "incident-1",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 3,
+          "reachable": true,
+          "validator_address": "2B418B4A6267DCB2C1BB65DE9FB984FB9AD33503"
+        },
+        "n2": {
+          "catching_up": false,
+          "height": 3,
+          "moniker": "incident-2",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 3,
+          "reachable": true,
+          "validator_address": "598CDA5520CE9A4B36F6DFC72CA9B6DD2C390BA5"
+        },
+        "n3": {
+          "catching_up": false,
+          "height": 3,
+          "moniker": "incident-3",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 3,
+          "reachable": true,
+          "validator_address": "5EA59F46D8CDCCDD7A2CDE7A5A020671522DAC14"
+        },
+        "n4": {
+          "catching_up": false,
+          "height": 3,
+          "moniker": "incident-4",
+          "network": "svc-local-incident-1796811490-1",
+          "peers": 3,
+          "reachable": true,
+          "validator_address": "75A02F9C9F213214942CDB794CAF2044911073DA"
+        }
+      },
+      "status": "ok",
+      "ts_utc": "2026-12-09T10:18:15Z"
+    }
+  ],
+  "final_status": "ok",
+  "finished_utc": "2026-12-09T10:18:15Z",
+  "schema_version": 1,
+  "started_utc": "2026-12-09T10:18:15Z"
+}
