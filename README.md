@@ -4,6 +4,12 @@ Powering a More Open, Decentralized Financial Future.
 
 SVC Network is an independent, permissionless Proof-of-Stake blockchain designed to enable secure, transparent and borderless value transfer. Built for global participation, SVC aims to put network security, governance and participation in the hands of its community.
 
+## 📘 Technical Whitepaper
+
+The authoritative technical reference for SVC Network is [WHITEPAPER.md](WHITEPAPER.md) — **version 1.0.0-candidate.1, 9 December 2026**. It records the verified implementation status, separates designed from implemented components, and lists the blockers that prevent final v1.0.0 publication.
+
+> **Status:** Mainnet is not active. The repository does not contain a consensus node, genesis file, chain ID, network ID, seed list, checkpoint, or verified network parameters. See the whitepaper for the evidence baseline and traceability appendix.
+
 🌐 Our Vision
 
 To build a resilient, globally accessible blockchain where participation is open, governance is decentralized, and value can move without dependence on a central authority.
@@ -20,14 +26,17 @@ To build a resilient, globally accessible blockchain where participation is open
 
 🪙 SVC Tokenomics
 
-Allocation| Amount| Share
-Treasury| 500 million| 5%
-Founder| 2.5 billion| 25%
-Other Founders| 500 million| 5%
-Participation| 6.5 billion| 65%
-Total| 10 billion| 100%
+| Allocation | Amount | Share |
+|---|---:|---:|
+| Treasury | 500 million | 5% |
+| Founder | 2.5 billion | 25% |
+| Other founders | 500 million | 5% |
+| Participation | 6.5 billion | 65% |
+| **Total** | **10 billion** | **100%** |
 
 SVC has a planned maximum supply of 10 billion tokens and 8 decimal places. The protocol is designed without inflation or unilateral administrative minting.
+
+See [WHITEPAPER.md §6](WHITEPAPER.md#6-supply-allocations-vesting-issuance-and-participation) for the distinction between maximum supply, genesis circulating amount, locked balances, and undistributed allocations.
 
 🏗️ Technology
 
