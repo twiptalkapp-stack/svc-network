@@ -976,7 +976,7 @@ class Orchestrator:
         return self.evidence()
 
 
-def load_inventory(path: str) -> dict:
+def load_inventory(path: str, allow_shared_ssh: bool = False) -> dict:
     with open(path) as f:
         inv = json.load(f)
     for key in ("network", "hosts"):
@@ -996,10 +996,14 @@ def load_inventory(path: str) -> dict:
         values = [str(h.get(field, "")).strip() for h in hosts]
         if any(not v for v in values):
             raise HarnessError(f"every host needs a non-empty {field}")
-    for field in ("name", "ssh"):
+    for field in ("name",):
         values = [str(h[field]).strip() for h in hosts]
         if len(set(values)) != len(values):
             raise HarnessError(f"duplicate host {field}")
+    if not allow_shared_ssh:
+        values = [str(h["ssh"]).strip() for h in hosts]
+        if len(set(values)) != len(values):
+            raise HarnessError("duplicate host ssh (use --allow-shared-ssh-target only for one-host orchestration)")
     for h in hosts:
         if not all(c.isalnum() or c in "-_." for c in str(h["name"])):
             raise HarnessError(f"unsafe host name {h['name']!r}")
@@ -1052,11 +1056,13 @@ def main() -> int:
                     help="run H1 and exit; no key is generated, no binary is uploaded")
     ap.add_argument("--validate-inventory", action="store_true",
                     help="validate the inventory offline and exit; no SSH connection")
+    ap.add_argument("--allow-shared-ssh-target", action="store_true",
+                    help="allow several host entries to use one SSH target (one-host orchestration only)")
     args = ap.parse_args()
 
     if args.validate_inventory:
         try:
-            inv = load_inventory(args.inventory)
+            inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
         except (HarnessError, OSError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -1078,7 +1084,7 @@ def main() -> int:
         return 2
 
     try:
-        inv = load_inventory(args.inventory)
+        inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
         orch = Orchestrator(args, inv)
         ev = orch.run()
     except HarnessError as exc:
