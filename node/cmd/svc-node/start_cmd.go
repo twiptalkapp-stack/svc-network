@@ -78,8 +78,8 @@ func cmdStart(args []string) error {
 	fmt.Fprintf(os.Stderr, "  genesis_sha  : %s\n", sum)
 	fmt.Fprintf(os.Stderr, "  home         : %s\n", *homeDir)
 	fmt.Fprintf(os.Stderr, "  abci         : %s\n", addr)
-	fmt.Fprintf(os.Stderr, "  rpc          : tcp://127.0.0.1:%d\n", meta.RPCPort)
-	fmt.Fprintf(os.Stderr, "  p2p          : tcp://127.0.0.1:%d\n", meta.P2PPort)
+	fmt.Fprintf(os.Stderr, "  rpc port     : %d\n", meta.RPCPort)
+	fmt.Fprintf(os.Stderr, "  p2p port     : %d\n", meta.P2PPort)
 	fmt.Fprintf(os.Stderr, "  cometbft     : %s\n", comet)
 
 	cmd := exec.Command(comet, "start", "--home", *homeDir, "--proxy_app", addr)

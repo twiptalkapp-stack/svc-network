@@ -130,3 +130,24 @@ func TestInitChainRejectsWrongChainID(t *testing.T) {
 		t.Fatal("expected chain id mismatch rejection")
 	}
 }
+
+func TestFinalizeBlockRejectsReplayedHeight(t *testing.T) {
+	a, err := New(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	appState, _ := genesisForTest(t)
+	ctx := context.Background()
+	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{Height: 1, Time: timeAt(1_700_000_005)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{Height: 1, Time: timeAt(1_700_000_006)}); err == nil {
+		t.Fatal("replayed block height was accepted")
+	}
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{Height: 0, Time: timeAt(1_700_000_007)}); err == nil {
+		t.Fatal("block height behind the committed height was accepted")
+	}
+}

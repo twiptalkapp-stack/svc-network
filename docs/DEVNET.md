@@ -122,6 +122,11 @@ for d in work/nodes/*; do ./bin/svc-node start --home "$d" & done
 `node_id` is printed by `svc-node init` and stored in
 `<home>/config/node_key.json` (public id only in logs).
 
+For nodes on different hosts, build genesis from public data only with
+`--validator name:base64_pubkey:power` and `--treasury-address` (and the other
+address flags) instead of `--validator-home` and key files. See
+`docs/TESTNET-EXERCISE.md`.
+
 ## Verify the network
 
 ```bash
@@ -177,13 +182,16 @@ and checks:
 | C10 | Keys are 0600, homes 0700, genesis has no keys, logs leak no key material |
 | C11 | The repository safety scan passes and no key files are tracked |
 | C12 | A second `-trimpath` build is byte-identical |
+| C13 | Two of four validators (50% power) cannot finalise; production resumes when they return |
+| C14 | A stale nonce is rejected on a different node and a fresh transfer executes there |
+| C15 | Altered allocations, max supply, chain ID or genesis are rejected by verification and startup |
 
 C9 uses real network namespaces by default. If the host cannot create them, the
 harness falls back to `--network-mode loopback`, which freezes the consensus
 process instead, and records the mode in the evidence JSON.
 
 The latest recorded run is in `docs/evidence/devnet-evidence-20261209.json`
-(12/12 checks passed, four validators plus one full node, real namespace
+(15/15 checks passed, four validators plus one full node, real namespace
 partition).
 
 ## Windows

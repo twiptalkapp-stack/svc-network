@@ -39,6 +39,9 @@ prevent a public testnet or mainnet launch.
   engine and confirm one-block BFT finality as the finality guarantee.
 - **Status:** engine choice exercised on devnet; production confirmation
   **blocking**.
+- **Devnet-only settings (not approved):** CometBFT default consensus params,
+  500 ms commit timeout, empty blocks enabled, equal power 10 per validator.
+  Public values need explicit approval.
 
 ## D2. Validator selection and staking model
 
@@ -130,6 +133,9 @@ prevent a public testnet or mainnet launch.
   documented key ceremonies and no keys in CI or source.
 - **Approval needed:** allocation addresses, custody model, and the published
   genesis SHA-256. **Blocking.**
+- **Devnet implementation detail:** the approved 5% for other founders is
+  currently one 24-month vesting pool, not per-person grants. Splitting it into
+  separate grants needs approval; the total and schedule are unchanged.
 
 ## D9. Cryptographic formats and key management
 
@@ -170,6 +176,9 @@ prevent a public testnet or mainnet launch.
   and sentry architecture.
 - **Approval needed:** seed operators, DNS names and node IDs. **Blocking** for
   public testnet.
+- **Devnet-only settings (not approved):** `addr_book_strict = false` and
+  `allow_duplicate_ip = true` so many nodes can share one host. A public network
+  needs strict address-book handling, sentries and eclipse protection.
 
 ## D12. Treasury and participation disbursement authority
 

@@ -120,6 +120,9 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 	if a.state == nil {
 		return nil, fmt.Errorf("application is not initialised")
 	}
+	if req.Height <= a.state.Height {
+		return nil, fmt.Errorf("block height %d is not after committed height %d", req.Height, a.state.Height)
+	}
 	blockTime := req.Time.Unix()
 	if blockTime < a.state.LastBlockTime {
 		return nil, fmt.Errorf("block time %d is before last block time %d", blockTime, a.state.LastBlockTime)
@@ -222,20 +225,4 @@ func toExecResult(res *ledger.Result) *abcitypes.ExecTxResult {
 		out.Events = append(out.Events, e)
 	}
 	return out
-}
-
-type byteReader struct {
-	b []byte
-	i int
-}
-
-func newBytesReader(b []byte) *byteReader { return &byteReader{b: b} }
-
-func (r *byteReader) Read(p []byte) (int, error) {
-	if r.i >= len(r.b) {
-		return 0, fmt.Errorf("EOF")
-	}
-	n := copy(p, r.b[r.i:])
-	r.i += n
-	return n, nil
 }

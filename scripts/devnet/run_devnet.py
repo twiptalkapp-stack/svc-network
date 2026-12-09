@@ -409,7 +409,10 @@ def build_genesis(workdir: Path, svc: Path, nodes: list[Node], keys: dict[str, P
            "--participation-key", str(keys["participation"])]
     for n in nodes:
         if n.validator:
-            cmd += ["--validator-home", str(n.home)]
+            # Public-key path only: the genesis builder never reads a private
+            # validator key, which is also how a multi-host genesis is built.
+            key = json.loads((n.home / "config" / "priv_validator_key.json").read_text())
+            cmd += ["--validator", f"{n.name}:{key['pub_key']['value']}:10"]
     info = json.loads(run(cmd).stdout)
     for n in nodes:
         shutil.copyfile(genesis, n.home / "config" / "genesis.json")
@@ -439,6 +442,12 @@ def key_address(svc: Path, path: Path) -> str:
     return json.loads(run([str(svc), "keys", "address", "--key", str(path)]).stdout)["address"]
 
 
+def comet_pid(n: Node) -> int:
+    if n.proc is None:
+        raise CheckFailed(f"{n.name} is not running")
+    return cometbft_child_pid(n.proc.pid)
+
+
 def c1_identity(ctx) -> dict:
     nodes = ctx["nodes"]
     docs = {n.name: n.rpc.genesis() for n in nodes}
@@ -459,10 +468,63 @@ def c1_identity(ctx) -> dict:
         raise CheckFailed("chain id mismatch")
     if doc["app_state"]["network_id"] != NETWORK_ID:
         raise CheckFailed("network id mismatch")
-    if len(doc["validators"]) != len(ctx["validators"]):
+    vals = ctx["validators"]
+    if len(doc["validators"]) != len(vals):
         raise CheckFailed("validator set size mismatch")
+
+    # The four validators must be four independent processes with four
+    # independent identities and data directories, not one process pretending.
+    if len({n.node_id for n in nodes}) != len(nodes):
+        raise CheckFailed("nodes share a node ID")
+    if len({n.validator_address for n in vals}) != len(vals):
+        raise CheckFailed("validators share an address")
+    if len({str(n.home) for n in nodes}) != len(nodes):
+        raise CheckFailed("nodes share a home directory")
+    if len({n.proc.pid for n in nodes}) != len(nodes):
+        raise CheckFailed("nodes share a process")
+    if len({comet_pid(n) for n in nodes}) != len(nodes):
+        raise CheckFailed("nodes share a consensus process")
+
+    genesis_vals = {v["address"].upper(): v for v in doc["validators"]}
+    if set(genesis_vals) != {n.validator_address.upper() for n in vals}:
+        raise CheckFailed("genesis validator set does not match the validator homes")
+    validator_keys = {}
+    for n in vals:
+        key = json.loads((n.home / "config" / "priv_validator_key.json").read_text())
+        if key["address"].upper() != n.validator_address.upper():
+            raise CheckFailed(f"{n.name} private validator key does not match its address")
+        if key["pub_key"]["value"] != genesis_vals[n.validator_address.upper()]["pub_key"]["value"]:
+            raise CheckFailed(f"{n.name} validator key is not the genesis key")
+        validator_keys[n.name] = key["pub_key"]["value"]
+    if len(set(validator_keys.values())) != len(validator_keys):
+        raise CheckFailed("validator public keys are not distinct")
+
+    node_keys = {}
+    for n in nodes:
+        nk = json.loads((n.home / "config" / "node_key.json").read_text())
+        node_keys[n.name] = nk["priv_key"]["value"]
+    if len(set(node_keys.values())) != len(nodes):
+        raise CheckFailed("node keys are not distinct")
+
+    allocs = {a["id"]: a for a in doc["app_state"]["allocations"]}
+    expected = {"treasury": ("50000000000000000", "liquid"),
+                "founder": ("250000000000000000", "vesting"),
+                "founders": ("50000000000000000", "vesting"),
+                "participation": ("650000000000000000", "locked")}
+    for aid, (total, kind) in expected.items():
+        if allocs.get(aid, {}).get("total") != total or allocs[aid].get("kind") != kind:
+            raise CheckFailed(f"allocation {aid} does not match the approved schedule")
+    if sum(int(a["total"]) for a in allocs.values()) != 10**18:
+        raise CheckFailed("genesis allocations do not sum to max supply")
+
     return {"genesis_sha256": ctx["genesis_sha"], "chain_id": CHAIN_ID,
-            "network_id": NETWORK_ID, "validators": len(doc["validators"])}
+            "network_id": NETWORK_ID, "validators": len(doc["validators"]),
+            "node_ids": sorted(n.node_id for n in nodes),
+            "validator_addresses": sorted(n.validator_address for n in vals),
+            "processes": {n.name: n.proc.pid for n in nodes},
+            "consensus_processes": {n.name: comet_pid(n) for n in nodes},
+            "distinct_node_keys": len(set(node_keys.values())),
+            "distinct_validator_keys": len(set(validator_keys.values()))}
 
 
 def c2_discovery(ctx) -> dict:
@@ -508,6 +570,10 @@ def c3_sync(ctx) -> dict:
         raise CheckFailed(f"block {h} hash differs across nodes: {hashes}")
     if len(set(app_hashes.values())) != 1:
         raise CheckFailed(f"app hash differs across nodes at height {h}: {app_hashes}")
+    prev = nodes[0].rpc.block(h - 1)
+    cur = nodes[0].rpc.block(h)
+    if cur["block"]["header"]["last_block_id"]["hash"] != prev["block_id"]["hash"]:
+        raise CheckFailed("block header does not link to the previous block hash")
     before = node_heights(nodes)
     time.sleep(2.0)
     after = node_heights(nodes)
@@ -656,15 +722,28 @@ def c7_vesting(ctx) -> dict:
                           "--to", founder_addr, "--amount", str(claimable), "--rpc", rpc0]).stdout)
     if res["code"] != 0:
         raise CheckFailed(f"claim rejected: {res}")
-    wait_until(lambda: int(validators[0].rpc.query_json("/balance", founder_addr.encode())["liquid"]) == claimable,
-               60, "claim to appear in the founder balance")
-    after = validators[0].rpc.query_json("/allocation", b"founder")
-    if int(after["claimable"]) != 0:
-        raise CheckFailed(f"claimable after claim: {after}")
-    if after["allocation"]["claimed"] != str(claimable):
-        raise CheckFailed(f"claimed accounting: {after}")
+    wait_until(lambda: all(
+        int(n.rpc.query_json("/balance", founder_addr.encode())["liquid"]) == claimable
+        for n in ctx["nodes"]), 60, "claim to appear on every node")
+    allocs = {n.name: n.rpc.query_json("/allocation", b"founder") for n in ctx["nodes"]}
+    for name, a in allocs.items():
+        if int(a["claimable"]) != 0:
+            raise CheckFailed(f"{name}: claimable after claim: {a}")
+        if a["allocation"]["claimed"] != str(claimable):
+            raise CheckFailed(f"{name}: claimed accounting: {a}")
+    after = allocs[ctx["nodes"][0].name]
+    supplies = {n.name: n.rpc.query_json("/supply") for n in ctx["nodes"]}
+    if len({json.dumps(v, sort_keys=True) for v in supplies.values()}) != 1:
+        raise CheckFailed("supply view differs across nodes after the claim")
+    supply = supplies[ctx["nodes"][0].name]
+    if int(supply["circulating"]) + int(supply["vesting_unclaimed"]) + int(supply["locked"]) != int(supply["max_supply"]):
+        raise CheckFailed(f"supply invariant broken after claim: {supply}")
+    balances = {n.name: n.rpc.query_json("/balance", founder_addr.encode())["liquid"] for n in ctx["nodes"]}
+    if len(set(balances.values())) != 1 or int(balances[ctx["nodes"][0].name]) != claimable:
+        raise CheckFailed(f"founder balance differs after claim: {balances}")
     return {"tranche_base_units": claimable, "tx_hash": res["hash"],
-            "claimed": after["allocation"]["claimed"]}
+            "claimed": after["allocation"]["claimed"], "supply": supply,
+            "balances": balances}
 
 
 def c8_restart(ctx) -> dict:
@@ -791,6 +870,123 @@ def c12_reproducible(ctx) -> dict:
     return {"sha256": a, "reproducible_with_trimpath": True}
 
 
+def c13_liveness_threshold(ctx) -> dict:
+    """Two of four validators (50% of power) must not be able to finalise."""
+    svc, comet = ctx["svc"], ctx["comet"]
+    validators = ctx["validators"]
+    if len(validators) < 4:
+        return {"skipped": "needs at least 4 validators"}
+    stopped = validators[2:4]
+    survivors = [n for n in ctx["nodes"] if n not in stopped]
+    for n in stopped:
+        n.stop()
+    wait_until(lambda: all(n.proc is None or n.proc.poll() is not None for n in stopped),
+               30, "validators to stop")
+    try:
+        last = None
+        stable_since = time.time()
+        while time.time() - stable_since < 4.0:
+            current = {n.name: n.committed_height() for n in survivors}
+            if current != last:
+                last = current
+                stable_since = time.time()
+            time.sleep(0.5)
+        stalled = last
+        time.sleep(4.0)
+        after = {n.name: n.committed_height() for n in survivors}
+        if after != stalled:
+            raise CheckFailed(f"2/4 validators kept finalising: {stalled} -> {after}")
+    finally:
+        for n in stopped:
+            n.start(svc, comet)
+            wait_port(n.rpc_port, 45, host=n.rpc_host)
+    base = max(stalled.values())
+    wait_until(lambda: all(n.height() >= base + 2 for n in survivors), 120,
+               "chain to resume after the stopped validators return")
+    wait_until(lambda: min(n.height() for n in ctx["nodes"]) >= base + 2, 120,
+               "restarted validators to catch up")
+    h = min(n.height() for n in ctx["nodes"]) - 1
+    hashes = {n.name: n.rpc.block(h)["block"]["header"]["app_hash"] for n in ctx["nodes"]}
+    if len(set(hashes.values())) != 1:
+        raise CheckFailed(f"app hash differs after liveness recovery: {hashes}")
+    return {"stopped_validators": [n.name for n in stopped],
+            "stalled_committed_heights": stalled,
+            "resumed_height": h,
+            "app_hash": hashes[ctx["nodes"][0].name],
+            "rule": "4 validators with equal power need 3 signatures (>2/3); 2 cannot finalise"}
+
+
+def c14_cross_node_replay(ctx) -> dict:
+    svc = ctx["svc"]
+    validators = ctx["validators"]
+    target = validators[2]
+    rpc_target = f"tcp://{target.rpc_host}:{target.rpc_port}"
+    dry = json.loads(run([str(svc), "tx", "transfer", "--key", str(ctx["keys"]["treasury"]),
+                          "--chain-id", CHAIN_ID, "--to", ctx["bob"], "--amount", "1",
+                          "--nonce", "0", "--dry-run", "--rpc", rpc_target]).stdout)
+    res = target.rpc.broadcast(json.dumps(dry["tx"]).encode())
+    if res["check_tx"]["code"] != 3:
+        raise CheckFailed(f"stale nonce accepted on a different node: {res}")
+    amount = 3 * ASVC
+    sent = json.loads(run([str(svc), "tx", "transfer", "--key", str(ctx["keys"]["alice"]),
+                           "--chain-id", CHAIN_ID, "--to", ctx["bob"], "--amount", str(amount),
+                           "--rpc", rpc_target]).stdout)
+    if sent["code"] != 0:
+        raise CheckFailed(f"transfer through {target.name} failed: {sent}")
+    wait_until(lambda: all(int(n.rpc.query_json("/balance", ctx["bob"].encode())["liquid"]) >= amount
+                           for n in ctx["nodes"]), 60,
+               "cross-node transfer to be visible on every node")
+    balances = {n.name: n.rpc.query_json("/balance", ctx["bob"].encode())["liquid"] for n in ctx["nodes"]}
+    if len(set(balances.values())) != 1:
+        raise CheckFailed(f"bob balance differs across nodes: {balances}")
+    return {"stale_nonce_code": res["check_tx"]["code"], "submitted_via": target.name,
+            "tx_hash": sent["hash"], "height": sent["height"],
+            "bob": balances[ctx["nodes"][0].name]}
+
+
+def c15_genesis_tamper(ctx) -> dict:
+    svc = ctx["svc"]
+    src = ctx["genesis_path"]
+    doc = json.loads(src.read_text())
+    work = ctx["workdir"] / "tamper"
+    work.mkdir(exist_ok=True)
+    results = {}
+
+    def check(label, mutate):
+        d = json.loads(json.dumps(doc))
+        mutate(d)
+        path = work / f"{label}.json"
+        path.write_text(json.dumps(d, indent=2))
+        proc = run([str(svc), "genesis", "verify", "--file", str(path)], check=False)
+        if proc.returncode == 0:
+            raise CheckFailed(f"tampered genesis accepted: {label}")
+        results[label] = "rejected"
+
+    def set_total(d):
+        for a in d["app_state"]["allocations"]:
+            if a["id"] == "treasury":
+                a["total"] = "50000000000000001"
+
+    check("treasury_total", set_total)
+    check("max_supply", lambda d: d["app_state"].__setitem__("max_supply", "2000000000000000000"))
+    check("chain_id", lambda d: d.__setitem__("chain_id", "svc-testnet-1"))
+
+    home = work / "home"
+    if home.exists():
+        shutil.rmtree(home)
+    shutil.copytree(ctx["validators"][0].home, home)
+    evil = dict(doc)
+    evil["chain_id"] = "svc-local-evil-1"
+    (home / "config" / "genesis.json").write_text(json.dumps(evil, indent=2))
+    proc = run([str(svc), "start", "--home", str(home), "--cometbft", "/nonexistent"],
+               check=False, timeout=30)
+    output = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode == 0 or "refuse to start" not in output:
+        raise CheckFailed(f"node started with a mismatched genesis: {proc.returncode} {output[-300:]}")
+    results["node_start"] = "refused"
+    return results
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="SVC local devnet integration harness")
     parser.add_argument("--workdir", default="", help="working directory (default: mktemp)")
@@ -896,6 +1092,15 @@ def main() -> int:
         report.run("C12_reproducible_build",
                    "A second -trimpath build of svc-node is byte-identical",
                    lambda: c12_reproducible(ctx))
+        report.run("C13_liveness_threshold",
+                   "Two of four validators cannot finalise; the chain resumes when they return",
+                   lambda: c13_liveness_threshold(ctx))
+        report.run("C14_cross_node_replay_and_execution",
+                   "A stale nonce is rejected on another node and a fresh transfer executes there",
+                   lambda: c14_cross_node_replay(ctx))
+        report.run("C15_genesis_tamper_rejection",
+                   "Altered allocations, max supply, chain ID or genesis refuse verification and startup",
+                   lambda: c15_genesis_tamper(ctx))
     except Exception as exc:  # noqa: BLE001 - top-level harness failure
         log(f"harness aborted: {exc}")
         report.criteria.append({"id": "harness", "description": "harness completed",

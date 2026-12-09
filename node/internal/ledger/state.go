@@ -105,6 +105,9 @@ func ValidateGenesis(g *GenesisState) error {
 	if g.NetworkID == "" {
 		return fmt.Errorf("network_id is required")
 	}
+	if !strings.HasPrefix(g.NetworkID, "svc-local-") {
+		return fmt.Errorf("devnet network_id %q must start with svc-local-", g.NetworkID)
+	}
 	if g.Denom != Denom || g.Decimals != Decimals {
 		return fmt.Errorf("denom must be %s with %d decimals", Denom, Decimals)
 	}
@@ -125,6 +128,7 @@ func ValidateGenesis(g *GenesisState) error {
 		"participation": {ParticipationTotal, KindLocked, 0},
 	}
 	seen := map[string]bool{}
+	seenAddr := map[string]bool{}
 	sum := "0"
 	for _, a := range g.Allocations {
 		w, ok := want[a.ID]
@@ -155,6 +159,10 @@ func ValidateGenesis(g *GenesisState) error {
 		if !ValidAddress(a.Address) {
 			return fmt.Errorf("allocation %s address %q is not a valid SVC address", a.ID, a.Address)
 		}
+		if seenAddr[a.Address] {
+			return fmt.Errorf("allocation %s reuses address %s", a.ID, a.Address)
+		}
+		seenAddr[a.Address] = true
 		if _, err := parseAmount(a.Total); err != nil {
 			return fmt.Errorf("allocation %s: %w", a.ID, err)
 		}

@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"strings"
 	"testing"
 )
 
@@ -297,5 +298,220 @@ func TestStatePersistence(t *testing.T) {
 	}
 	if loaded.HashHex() != st.HashHex() {
 		t.Fatal("round-trip changed the state hash")
+	}
+}
+
+func TestRejectsDuplicateAllocationAddress(t *testing.T) {
+	g, _ := testGenesis(t)
+	g.Allocations[1].Address = g.Allocations[0].Address
+	if err := ValidateGenesis(g); err == nil {
+		t.Fatal("expected duplicate allocation address rejection")
+	}
+}
+
+func TestRejectsNonLocalNetworkID(t *testing.T) {
+	g, _ := testGenesis(t)
+	g.NetworkID = "svc-testnet-1"
+	if err := ValidateGenesis(g); err == nil {
+		t.Fatal("expected non-local network_id rejection")
+	}
+}
+
+func TestClaimVestingBoundaries(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["founder"].Public().(ed25519.PublicKey)
+	addr := AddressFromPublicKey(pub)
+
+	one := VestedAmount(FounderTotal, FounderTranches, 1)
+	cases := []struct {
+		name   string
+		at     int64
+		amount string
+		want   uint32
+	}{
+		{"before first tranche", st.LastBlockTime + MonthSeconds - 1, "1", CodeNotAllowed},
+		{"exactly one tranche", st.LastBlockTime + MonthSeconds, one, CodeOK},
+		{"one unit over", st.LastBlockTime + MonthSeconds, addAmount(one, "1"), CodeNotAllowed},
+	}
+	for _, tc := range cases {
+		tx := sign(t, privs["founder"], newTx(st, pub, TxClaim, addr, tc.amount, 0))
+		if res := st.CheckTx(tx, tc.at); res.Code != tc.want {
+			t.Fatalf("%s: code %d, want %d (%s)", tc.name, res.Code, tc.want, res.Log)
+		}
+	}
+}
+
+func TestSelfTransferPreservesSupply(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	addr := AddressFromPublicKey(pub)
+	before := st.SupplyView()
+	tx := sign(t, privs["treasury"], newTx(st, pub, TxTransfer, addr, "12345", 0))
+	res, err := st.Execute(tx, st.LastBlockTime)
+	if err != nil || res.Code != CodeOK {
+		t.Fatalf("self transfer: %v %+v", err, res)
+	}
+	if st.Liquid(addr) != TreasuryTotal {
+		t.Fatalf("self transfer changed balance: %s", st.Liquid(addr))
+	}
+	if st.Nonce(addr) != 1 {
+		t.Fatalf("nonce %d", st.Nonce(addr))
+	}
+	after := st.SupplyView()
+	for _, k := range []string{"circulating", "vesting_unclaimed", "locked", "total_supply"} {
+		if after[k] != before[k] {
+			t.Fatalf("%s changed: %s -> %s", k, before[k], after[k])
+		}
+	}
+}
+
+func TestClaimToThirdPartyCreditsRecipient(t *testing.T) {
+	st, privs := mustState(t)
+	founderPub := privs["founder"].Public().(ed25519.PublicKey)
+	alicePub, _ := testKey(t)
+	alice := AddressFromPublicKey(alicePub)
+	amount := VestedAmount(FounderTotal, FounderTranches, 1)
+	tx := sign(t, privs["founder"], newTx(st, founderPub, TxClaim, alice, amount, 0))
+	res, err := st.Execute(tx, st.LastBlockTime+MonthSeconds)
+	if err != nil || res.Code != CodeOK {
+		t.Fatalf("claim to third party: %v %+v", err, res)
+	}
+	if st.Liquid(alice) != amount {
+		t.Fatalf("recipient balance %s, want %s", st.Liquid(alice), amount)
+	}
+	if st.Liquid(AddressFromPublicKey(founderPub)) != "0" {
+		t.Fatal("claim credited the sender instead of the named recipient")
+	}
+	if got := st.SupplyView(); addAmount(addAmount(got["circulating"], got["vesting_unclaimed"]), got["locked"]) != MaxSupply {
+		t.Fatalf("supply invariant broken after claim: %+v", got)
+	}
+}
+
+func TestDecodeRejectsTrailingData(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	addr := AddressFromPublicKey(pub)
+	tx := sign(t, privs["treasury"], newTx(st, pub, TxTransfer, addr, "1", 0))
+	raw, err := EncodeSignedTx(tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeSignedTx(append(raw, []byte("{}")...)); err == nil {
+		t.Fatal("trailing data was accepted")
+	}
+}
+
+func TestSigningBytesRejectsNewline(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxTransfer, AddressFromPublicKey(pub), "1", 0)
+	tx.Memo = "a\nb"
+	if _, err := SignTx(tx, privs["treasury"]); err == nil {
+		t.Fatal("newline in a signed field was accepted")
+	}
+}
+
+func TestMemoAndAmountFormatLimits(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	addr := AddressFromPublicKey(pub)
+
+	memoTx := newTx(st, pub, TxTransfer, addr, "1", 0)
+	memoTx.Memo = strings.Repeat("x", maxMemoLen+1)
+	if res := st.CheckTx(sign(t, privs["treasury"], memoTx), st.LastBlockTime); res.Code != CodeInvalidFormat {
+		t.Fatalf("long memo code %d", res.Code)
+	}
+	for _, amount := range []string{"1.5", "-1", "1e3", "", " 1"} {
+		tx := newTx(st, pub, TxTransfer, addr, amount, 0)
+		if res := st.CheckTx(sign(t, privs["treasury"], tx), st.LastBlockTime); res.Code != CodeInvalidFormat {
+			t.Fatalf("amount %q code %d", amount, res.Code)
+		}
+	}
+}
+
+func TestApprovedEconomicsConstants(t *testing.T) {
+	if MaxSupply != "1000000000000000000" {
+		t.Fatalf("max supply %s", MaxSupply)
+	}
+	if Decimals != 8 || Denom != "asvc" {
+		t.Fatalf("denom %s decimals %d", Denom, Decimals)
+	}
+	if TreasuryTotal != "50000000000000000" || FounderTotal != "250000000000000000" ||
+		FoundersTotal != "50000000000000000" || ParticipationTotal != "650000000000000000" {
+		t.Fatal("approved allocation totals changed")
+	}
+	if addAmount(addAmount(TreasuryTotal, FounderTotal), addAmount(FoundersTotal, ParticipationTotal)) != MaxSupply {
+		t.Fatal("approved allocations do not sum to the cap")
+	}
+	if FounderTranches != 48 || FoundersTranches != 24 {
+		t.Fatalf("tranche schedule %d/%d", FounderTranches, FoundersTranches)
+	}
+}
+
+func TestFoundersGrantVestsOver24Months(t *testing.T) {
+	st, _ := mustState(t)
+	alloc := st.Allocations["founders"]
+	if got := Claimable(alloc, st.LastBlockTime); got != "0" {
+		t.Fatalf("claimable at genesis %s", got)
+	}
+	one := VestedAmount(FoundersTotal, FoundersTranches, 1)
+	if got := Claimable(alloc, st.LastBlockTime+MonthSeconds); got != one {
+		t.Fatalf("one tranche %s, want %s", got, one)
+	}
+	if got := Claimable(alloc, st.LastBlockTime+24*MonthSeconds); got != FoundersTotal {
+		t.Fatalf("full vest %s, want %s", got, FoundersTotal)
+	}
+	if got := Claimable(alloc, st.LastBlockTime+100*MonthSeconds); got != FoundersTotal {
+		t.Fatalf("vesting exceeded total: %s", got)
+	}
+}
+
+func TestNoMintTransactionType(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, "mint", AddressFromPublicKey(pub), "1", 0)
+	if res := st.CheckTx(sign(t, privs["treasury"], tx), st.LastBlockTime); res.Code != CodeUnknownType {
+		t.Fatalf("mint type code %d", res.Code)
+	}
+}
+
+func TestTotalSupplyStaysAtCapAcrossOperations(t *testing.T) {
+	st, privs := mustState(t)
+	treasuryPub := privs["treasury"].Public().(ed25519.PublicKey)
+	founderPub := privs["founder"].Public().(ed25519.PublicKey)
+	founderAddr := AddressFromPublicKey(founderPub)
+	alicePub, _ := testKey(t)
+	alice := AddressFromPublicKey(alicePub)
+
+	check := func() {
+		s := st.SupplyView()
+		if s["total_supply"] != MaxSupply {
+			t.Fatalf("total supply %s", s["total_supply"])
+		}
+		if addAmount(addAmount(s["circulating"], s["vesting_unclaimed"]), s["locked"]) != MaxSupply {
+			t.Fatalf("supply categories drift: %+v", s)
+		}
+	}
+	check()
+	for i := 0; i < 20; i++ {
+		tx := sign(t, privs["treasury"], newTx(st, treasuryPub, TxTransfer, alice, "1000000", uint64(i)))
+		res, err := st.Execute(tx, st.LastBlockTime)
+		if err != nil || res.Code != CodeOK {
+			t.Fatalf("transfer %d: %v %+v", i, err, res)
+		}
+		check()
+	}
+	for m := uint64(1); m <= 5; m++ {
+		at := st.LastBlockTime + int64(m)*MonthSeconds
+		amount := Claimable(st.Allocations["founder"], at)
+		tx := sign(t, privs["founder"], newTx(st, founderPub, TxClaim, founderAddr, amount, m-1))
+		res, err := st.Execute(tx, at)
+		if err != nil || res.Code != CodeOK {
+			t.Fatalf("claim %d: %v %+v", m, err, res)
+		}
+		check()
+	}
+	if st.TotalClaimed != VestedAmount(FounderTotal, FounderTranches, 5) {
+		t.Fatalf("total claimed %s", st.TotalClaimed)
 	}
 }

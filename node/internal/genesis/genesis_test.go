@@ -97,3 +97,16 @@ func TestBuildRejectsNonLocalChainID(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildRejectsDuplicateValidatorKey(t *testing.T) {
+	v := validatorForTest(t, "v1")
+	_, err := Build(Options{
+		ChainID: "svc-local-dup-1", NetworkID: "svc-local-dup-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Validators:  []Validator{v, v},
+		Allocations: allocationsForTest(t),
+	})
+	if err == nil {
+		t.Fatal("duplicate validator public key was accepted")
+	}
+}

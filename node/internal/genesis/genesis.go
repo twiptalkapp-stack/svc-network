@@ -48,7 +48,12 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 		return nil, fmt.Errorf("need between 1 and 100 validators, got %d", len(opts.Validators))
 	}
 	vals := make([]cmttypes.GenesisValidator, 0, len(opts.Validators))
+	seenKeys := map[string]bool{}
 	for _, v := range opts.Validators {
+		if seenKeys[v.PubKeyB64] {
+			return nil, fmt.Errorf("validator %s reuses a public key", v.Name)
+		}
+		seenKeys[v.PubKeyB64] = true
 		raw, err := base64.StdEncoding.DecodeString(v.PubKeyB64)
 		if err != nil || len(raw) != cmted25519.PubKeySize {
 			return nil, fmt.Errorf("validator %s has an invalid ed25519 public key", v.Name)

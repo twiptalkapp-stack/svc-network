@@ -38,14 +38,14 @@ Status values: implemented, partial, docs-only, absent, unverified.
 
 | Component | Status | Evidence |
 |---|---|---|
-| Node implementation | implemented | `node/` Go module; `go build ./...`; 11 Go tests pass |
-| Consensus (BFT) | implemented | CometBFT v0.38.27; harness C4: commit at height 9 signed by 4/4 validators, 40/40 voting power, next block links to the commit |
+| Node implementation | implemented | `node/` Go module; `go build ./...`; 30 Go tests pass |
+| Consensus (BFT) | implemented | CometBFT v0.38.27; harness C4: 4/4 signatures, 40/40 voting power, commit linked by the next block; C13: 2 of 4 validators cannot finalise |
 | P2P and discovery | implemented | CometBFT PEX; harness C2: each validator has 4 peers; the full node found 3 peers beyond its single seed |
 | Block sync | implemented | harness C3: block hash and app hash identical across 5 nodes at a common height, heights keep advancing; C8 catch-up after restart |
-| Transaction execution and validation | implemented | transfers and vesting claims; harness C5, C6, C7; 11 Go tests including deterministic state hash |
+| Transaction execution and validation | implemented | transfers and vesting claims; harness C5, C6, C7, C14; 30 Go tests including deterministic state hash |
 | Mempool | implemented | CometBFT mempool with ABCI `CheckTx`; harness C6 rejects 8 invalid transaction classes |
 | Wallet and key management | partial | ed25519 keys, 0600 files, 0700 homes, never overwritten; no passphrase encryption, HD wallet, keystore or HSM (decision D9) |
-| Genesis, chain ID, network ID | partial | shared genesis builder and devnet identity `svc-local-devnet-1`; public IDs and published genesis hash absent (D7) |
+| Genesis, chain ID, network ID | partial | shared genesis builder, public-key genesis assembly, devnet identity `svc-local-devnet-1`; tamper rejection (C15); public IDs absent (D7) |
 | Staking and validator selection | absent | validator set is static from genesis; no delegation, epochs or active-set rotation (D2) |
 | Slashing, unbonding, rewards | absent | no evidence handling, jailing, unbonding queue or reward distribution (D3, D4, D5) |
 | Governance | absent | no proposal, vote, timelock or treasury execution module (D10) |
@@ -79,7 +79,7 @@ Status values: implemented, partial, docs-only, absent, unverified.
 - Supervisor changes: `Network::Devnet`, devnet port range 27000-27999,
   cross-network token guard for all three profiles, loopback RPC requirement,
   loopback/private seed requirement, `svc-local-` chain/network ID requirement.
-- Tests: 11 Go tests and 36 Rust tests.
+- Tests: 30 Go tests and 36 Rust tests.
 
 ## 4. Verification evidence
 
@@ -174,6 +174,8 @@ in `docs/DECISION-REGISTER.md`. None are activated.
 - No funds and no public endpoints are used.
 - The harness fails closed: a failed check aborts dependent phases and exits
   non-zero. No check was weakened to make CI pass.
+- The full control inventory, including residual risks, is in
+  `docs/SECURITY-REVIEW.md`.
 
 ## 8. Reproduce
 
@@ -198,3 +200,6 @@ VERSION=0.1.0 OUT=dist ./scripts/package-devnet.sh
 - Keys are unencrypted at rest by design for a valueless local network.
 - The Windows supervisor launches `svc-node.exe`; it does not add consensus.
 - The Android light client does not exist.
+- Multi-host execution was not performed in this environment. The verified run
+  is multi-process on one host with network namespaces; the three-host
+  procedure is in `docs/TESTNET-EXERCISE.md`.

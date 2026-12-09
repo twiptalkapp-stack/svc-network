@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -187,6 +190,54 @@ func cmdGenesis(args []string) error {
 	}
 }
 
+// allocationAddress resolves a public address from either an address flag or a
+// local key file, so a coordinator can build genesis without allocation keys.
+func allocationAddress(id, keyPath, address string) (string, error) {
+	if keyPath != "" && address != "" {
+		return "", fmt.Errorf("allocation %s has both a key file and an address; use one", id)
+	}
+	if keyPath != "" {
+		kf, err := keys.Load(keyPath)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", id, err)
+		}
+		return kf.Address, nil
+	}
+	if address == "" {
+		return "", fmt.Errorf("allocation %s needs a key file or an address", id)
+	}
+	if !ledger.ValidAddress(address) {
+		return "", fmt.Errorf("allocation %s address %q is not a valid SVC address", id, address)
+	}
+	return address, nil
+}
+
+// parseValidatorSpec parses name:base64_pubkey[:power]. Only public data is
+// needed, so genesis can be assembled without validator private keys.
+func parseValidatorSpec(spec string) (genesis.Validator, error) {
+	parts := strings.Split(spec, ":")
+	if len(parts) < 2 || len(parts) > 3 {
+		return genesis.Validator{}, fmt.Errorf("want name:base64_pubkey[:power]")
+	}
+	name := strings.TrimSpace(parts[0])
+	if name == "" {
+		return genesis.Validator{}, fmt.Errorf("validator name is empty")
+	}
+	raw, err := base64.StdEncoding.DecodeString(parts[1])
+	if err != nil || len(raw) != ed25519.PublicKeySize {
+		return genesis.Validator{}, fmt.Errorf("pubkey is not a base64 ed25519 public key")
+	}
+	power := int64(10)
+	if len(parts) == 3 {
+		p, err := strconv.ParseInt(parts[2], 10, 64)
+		if err != nil || p <= 0 {
+			return genesis.Validator{}, fmt.Errorf("power must be a positive integer")
+		}
+		power = p
+	}
+	return genesis.Validator{Name: name, PubKeyB64: parts[1], Power: power}, nil
+}
+
 type stringList []string
 
 func (s *stringList) String() string { return strings.Join(*s, ",") }
@@ -201,26 +252,25 @@ func cmdGenesisBuild(args []string) error {
 	networkID := fs.String("network-id", "svc-local-devnet-1", "network ID")
 	genesisTime := fs.String("genesis-time", "", "RFC3339 genesis time (default: now-5s)")
 	out := fs.String("out", "genesis.json", "output genesis file")
-	treasuryKey := fs.String("treasury-key", "", "treasury key file (required)")
-	founderKey := fs.String("founder-key", "", "founder vesting key file (required)")
-	foundersKey := fs.String("founders-key", "", "other-founders vesting key file (required)")
-	participationKey := fs.String("participation-key", "", "participation pool key file (required)")
+	treasuryKey := fs.String("treasury-key", "", "treasury key file (or use --treasury-address)")
+	founderKey := fs.String("founder-key", "", "founder vesting key file (or use --founder-address)")
+	foundersKey := fs.String("founders-key", "", "other-founders vesting key file (or use --founders-address)")
+	participationKey := fs.String("participation-key", "", "participation pool key file (or use --participation-address)")
+	treasuryAddr := fs.String("treasury-address", "", "treasury address (public; no key file needed)")
+	founderAddr := fs.String("founder-address", "", "founder vesting address (public)")
+	foundersAddr := fs.String("founders-address", "", "other-founders vesting address (public)")
+	participationAddr := fs.String("participation-address", "", "participation pool address (public)")
 	var validatorHomes stringList
-	fs.Var(&validatorHomes, "validator-home", "validator node home (repeatable, required)")
+	fs.Var(&validatorHomes, "validator-home", "validator node home (repeatable; reads only its public key)")
+	var validatorSpecs stringList
+	fs.Var(&validatorSpecs, "validator", "validator name:base64_pubkey[:power] (repeatable; public key only)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if len(validatorHomes) == 0 {
-		return fmt.Errorf("at least one --validator-home is required")
+	if len(validatorHomes)+len(validatorSpecs) == 0 {
+		return fmt.Errorf("at least one --validator-home or --validator is required")
 	}
-	for name, path := range map[string]string{
-		"treasury-key": *treasuryKey, "founder-key": *founderKey,
-		"founders-key": *foundersKey, "participation-key": *participationKey,
-	} {
-		if path == "" {
-			return fmt.Errorf("--%s is required", name)
-		}
-	}
+
 	gt, err := parseTime(*genesisTime)
 	if err != nil {
 		return fmt.Errorf("--genesis-time: %w", err)
@@ -228,36 +278,48 @@ func cmdGenesisBuild(args []string) error {
 	allocationKeys := []struct {
 		id       string
 		path     string
+		address  string
 		kind     string
 		total    string
 		tranches uint64
 	}{
-		{"treasury", *treasuryKey, ledger.KindLiquid, ledger.TreasuryTotal, 0},
-		{"founder", *founderKey, ledger.KindVesting, ledger.FounderTotal, ledger.FounderTranches},
-		{"founders", *foundersKey, ledger.KindVesting, ledger.FoundersTotal, ledger.FoundersTranches},
-		{"participation", *participationKey, ledger.KindLocked, ledger.ParticipationTotal, 0},
+		{"treasury", *treasuryKey, *treasuryAddr, ledger.KindLiquid, ledger.TreasuryTotal, 0},
+		{"founder", *founderKey, *founderAddr, ledger.KindVesting, ledger.FounderTotal, ledger.FounderTranches},
+		{"founders", *foundersKey, *foundersAddr, ledger.KindVesting, ledger.FoundersTotal, ledger.FoundersTranches},
+		{"participation", *participationKey, *participationAddr, ledger.KindLocked, ledger.ParticipationTotal, 0},
 	}
 	allocations := make([]ledger.GenesisAllocation, 0, len(allocationKeys))
 	seen := map[string]bool{}
 	for _, a := range allocationKeys {
-		kf, err := keys.Load(a.path)
+		address, err := allocationAddress(a.id, a.path, a.address)
 		if err != nil {
-			return fmt.Errorf("%s: %w", a.id, err)
+			return err
 		}
-		if seen[kf.Address] {
-			return fmt.Errorf("allocation addresses must be distinct; %s reuses %s", a.id, kf.Address)
+		if seen[address] {
+			return fmt.Errorf("allocation addresses must be distinct; %s reuses %s", a.id, address)
 		}
-		seen[kf.Address] = true
+		seen[address] = true
 		allocations = append(allocations, ledger.GenesisAllocation{
 			ID:       a.id,
-			Address:  kf.Address,
+			Address:  address,
 			Total:    a.total,
 			Kind:     a.kind,
 			Tranches: a.tranches,
 		})
 	}
-	validators := make([]genesis.Validator, 0, len(validatorHomes))
-	summaries := make([]map[string]any, 0, len(validatorHomes))
+
+	validators := make([]genesis.Validator, 0, len(validatorHomes)+len(validatorSpecs))
+	summaries := make([]map[string]any, 0, len(validatorHomes)+len(validatorSpecs))
+	for _, spec := range validatorSpecs {
+		v, err := parseValidatorSpec(spec)
+		if err != nil {
+			return fmt.Errorf("--validator %q: %w", spec, err)
+		}
+		validators = append(validators, v)
+		summaries = append(summaries, map[string]any{
+			"name": v.Name, "pubkey": v.PubKeyB64, "power": v.Power,
+		})
+	}
 	for i, h := range validatorHomes {
 		pub, err := home.ValidatorPubKeyB64(h)
 		if err != nil {

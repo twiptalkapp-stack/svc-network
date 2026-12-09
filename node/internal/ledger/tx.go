@@ -261,11 +261,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		if alloc == nil {
 			return fail(CodeState, "vesting allocation disappeared"), nil
 		}
-		claimed, err := addAmount(alloc.Claimed, tx.Amount), error(nil)
-		if err != nil {
-			return fail(CodeState, "%v", err), nil
-		}
-		alloc.Claimed = claimed
+		alloc.Claimed = addAmount(alloc.Claimed, tx.Amount)
 		s.TotalClaimed = addAmount(s.TotalClaimed, tx.Amount)
 		to.Liquid = addAmount(to.Liquid, tx.Amount)
 		from.Nonce++
