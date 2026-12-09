@@ -54,4 +54,21 @@ fi
 
 "$BOOTSTRAP" restore --home "$WORK/restored" --archive "$WORK/full.tar.gz" >/dev/null
 [ -f "$WORK/restored/config/priv_validator_key.json.enc" ] || { echo "FAIL: restore lost vault" >&2; exit 1; }
-echo "ok: default backup excludes keys and vault; --include-secrets and restore preserve them; unsafe archives rejected"
+python3 - "$WORK/restored" <<'PY'
+import os, stat, sys
+root = sys.argv[1]
+checks = {
+    ".": 0o700,
+    "config": 0o700,
+    "config/priv_validator_key.json": 0o600,
+    "config/priv_validator_key.json.enc": 0o600,
+    "config/node_key.json": 0o600,
+    "data/priv_validator_state.json": 0o600,
+}
+for rel, want in checks.items():
+    path = os.path.join(root, rel)
+    got = stat.S_IMODE(os.stat(path).st_mode)
+    if got != want:
+        raise SystemExit(f"FAIL: {rel} mode {got:04o}, want {want:04o}")
+PY
+echo "ok: default backup excludes keys and vault; --include-secrets and restore preserve them; unsafe archives rejected; restore permissions tightened"

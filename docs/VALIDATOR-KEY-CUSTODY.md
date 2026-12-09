@@ -67,8 +67,10 @@ Out of scope for the current build:
    templates.
 10. **Safe restore.** `bootstrap.sh restore` validates every archive member
     before extraction and rejects absolute paths, parent traversal, symlinks,
-    hardlinks, device nodes and FIFOs. This prevents a crafted backup from
-    writing outside the restore home.
+    hardlinks, device nodes and FIFOs. It then sets directories to `0700` and
+    known key/state files to `0600`, even if the archive carried looser modes.
+    This prevents a crafted backup from writing outside the restore home or
+    leaving keys group/world-readable.
 
 ## Operational controls for a laptop validator
 
