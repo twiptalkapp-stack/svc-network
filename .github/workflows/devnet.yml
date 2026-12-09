@@ -56,6 +56,40 @@ jobs:
       - name: Rust tests
         run: cargo test --locked --all-targets
 
+  ops-monitor:
+    name: Ops monitor tests and live smoke
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Monitor rule and CLI tests
+        run: python3 scripts/ops/test_svc_monitor.py
+      - name: Build operator binaries
+        run: |
+          mkdir -p "$RUNNER_TEMP/ops-bin"
+          cd node
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/ops-bin/svc-node" ./cmd/svc-node
+          go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/ops-bin/svc-wallet" ./cmd/svc-wallet
+          GOBIN="$RUNNER_TEMP/ops-bin" go install github.com/cometbft/cometbft/cmd/cometbft@${{ env.COMETBFT_VERSION }}
+      - name: Live single-node monitor smoke
+        env:
+          SVC_OPS_BIN: ${{ runner.temp }}/ops-bin
+          SVC_OPS_KEEP: "1"
+        run: bash scripts/ops/smoke-monitor-live.sh
+      - name: Upload monitor evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-ops-monitor-evidence
+          path: /tmp/svc-ops-live-*/monitor-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
   devnet:
     name: Multi-node devnet verification
     needs: unit

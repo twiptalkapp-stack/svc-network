@@ -1,0 +1,52 @@
+# SVC operations scripts
+
+Dependency-free operational tooling for a disposable private SVC testnet. No
+service, paid infrastructure or public network is required.
+
+## `svc-monitor.py`
+
+Polls one or more CometBFT RPC endpoints and evaluates operational rules:
+reachability, expected network, `catching_up`, peer count, minimum height,
+height progress between polls and cross-node height spread.
+
+```bash
+# One-shot health check of a four-node private testnet
+python3 scripts/ops/svc-monitor.py \
+  --node n1=http://127.0.0.1:26657 \
+  --node n2=http://127.0.0.1:26757 \
+  --node n3=http://127.0.0.1:26857 \
+  --node n4=http://127.0.0.1:26957 \
+  --chain-id svc-local-ops-1 \
+  --min-peers 1 --min-height 5 --height-tolerance 50 \
+  --cycles 1 --evidence /tmp/svc-monitor.json
+```
+
+Watch mode and Prometheus textfile metrics:
+
+```bash
+python3 scripts/ops/svc-monitor.py \
+  --node n1=http://127.0.0.1:26657 \
+  --cycles 0 --interval 5 \
+  --metrics-file /var/lib/node_exporter/textfile/svc.prom
+```
+
+Exit codes: `0` healthy, `1` at least one alert, `2` usage error. Alerts are
+JSON with `node`, `rule`, `severity` and `message`. `--alert-command` receives
+the alert snapshot JSON on stdin; use it to page through an operator-chosen
+channel. Nothing is sent anywhere by default.
+
+RPC is bound to loopback on each validator, so run the monitor on the same host
+or reach it through an SSH tunnel. Do not expose RPC publicly.
+
+## Tests
+
+```bash
+python3 scripts/ops/test_svc_monitor.py
+```
+
+The tests run the rule engine and CLI against a real local HTTP JSON-RPC
+server that speaks the CometBFT response shape.
+
+## Runbook
+
+See `docs/INCIDENT-RUNBOOK.md`.

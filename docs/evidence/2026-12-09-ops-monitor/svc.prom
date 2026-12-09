@@ -1,0 +1,9 @@
+# HELP svc_monitor_alert_active Active alerts by severity
+# TYPE svc_monitor_alert_active gauge
+svc_monitor_alert_active{severity="warning"} 0
+svc_monitor_alert_active{severity="critical"} 0
+svc_node_reachable{node="n1"} 1
+svc_node_height{node="n1"} 5
+svc_node_catching_up{node="n1"} 0
+svc_node_peers{node="n1"} 0
+svc_monitor_network_info{chain_id="svc-local-ops-live-1796804304-1"} 1
