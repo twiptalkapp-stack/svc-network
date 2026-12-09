@@ -48,7 +48,7 @@ if ($SupervisorExe -ne "") {
 Copy-Item (Join-Path $Repo "config\devnet.toml") (Join-Path $Stage "config\devnet.toml")
 Copy-Item (Join-Path $Repo "scripts\devnet\run_devnet.py") (Join-Path $Stage "scripts\devnet\run_devnet.py")
 Copy-Item (Join-Path $Repo "docs\DEVNET.md") (Join-Path $Stage "docs\DEVNET.md")
-foreach ($doc in @("READINESS-AUDIT.md", "DECISION-REGISTER.md")) {
+foreach ($doc in @("READINESS-AUDIT.md", "DECISION-REGISTER.md", "SECURITY-REVIEW.md", "TESTNET-EXERCISE.md")) {
     $src = Join-Path $Repo "docs\$doc"
     if (Test-Path $src) { Copy-Item $src (Join-Path $Stage "docs\$doc") }
 }

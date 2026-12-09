@@ -31,6 +31,8 @@ chmod 0755 "$STAGE/bin/svc-node" "$STAGE/bin/cometbft"
 cp "$REPO/config/devnet.toml" "$STAGE/config/devnet.toml"
 cp "$REPO/scripts/devnet/run_devnet.py" "$STAGE/scripts/devnet/run_devnet.py"
 cp "$REPO/docs/DEVNET.md" "$STAGE/docs/DEVNET.md"
+cp "$REPO/docs/SECURITY-REVIEW.md" "$STAGE/docs/SECURITY-REVIEW.md"
+cp "$REPO/docs/TESTNET-EXERCISE.md" "$STAGE/docs/TESTNET-EXERCISE.md"
 cp "$REPO/docs/READINESS-AUDIT.md" "$STAGE/docs/READINESS-AUDIT.md" 2>/dev/null || true
 cp "$REPO/docs/DECISION-REGISTER.md" "$STAGE/docs/DECISION-REGISTER.md" 2>/dev/null || true
 
