@@ -34,7 +34,7 @@ Commands:
   abci            Run only the ABCI app server (debugging).
   status          Print node status from the RPC endpoint.
   identity        Print only public node/validator identity for genesis assembly.
-  governance      Validate a disabled-by-default governance config (no activation).
+  governance      Validate or report disabled governance status (no activation).
   checkpoint      Create, verify, inspect or hash a local trusted checkpoint.
   light           Verify a header chain from a pinned local checkpoint.
   validator-key   Report public validator identity and key custody controls.

@@ -6,15 +6,30 @@ import (
 	"github.com/twiptalkapp-stack/svc-network/node/internal/governance"
 )
 
-// cmdGovernance validates governance configuration only. It never activates
-// governance, creates a proposal or changes ledger state.
+// cmdGovernance validates governance configuration or reports its disabled
+// status. It never activates governance, creates a proposal or changes ledger
+// state.
 func cmdGovernance(args []string) error {
-	if len(args) == 0 || args[0] != "validate" {
-		return fmt.Errorf("usage: svc-node governance validate --file FILE")
+	if len(args) == 0 {
+		return fmt.Errorf("usage: svc-node governance <validate|status>")
 	}
+	switch args[0] {
+	case "status":
+		if len(args) != 1 {
+			return fmt.Errorf("usage: svc-node governance status")
+		}
+		return printJSON(governance.CurrentStatus())
+	case "validate":
+		return cmdGovernanceValidate(args[1:])
+	default:
+		return fmt.Errorf("unknown governance subcommand %q", args[0])
+	}
+}
+
+func cmdGovernanceValidate(args []string) error {
 	fs := newFlagSet("governance validate")
 	file := fs.String("file", "", "governance configuration file (required)")
-	if err := fs.Parse(args[1:]); err != nil {
+	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *file == "" {
