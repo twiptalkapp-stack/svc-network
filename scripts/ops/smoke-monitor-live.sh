@@ -82,16 +82,21 @@ done
 [ "${h:-0}" -ge 3 ] 2>/dev/null || { echo "node did not reach height 3" >&2; tail -50 "$WORK/node.log" >&2; exit 1; }
 
 EVIDENCE="$WORK/monitor-evidence.json"
+MON_LOG="$WORK/monitor.log"
 set +e
 python3 "$ROOT/scripts/ops/svc-monitor.py" \
   --node "n1=http://127.0.0.1:$RPC" \
   --chain-id "$CHAIN" \
   --min-peers 0 --min-height 2 --height-tolerance 5 \
-  --cycles 2 --interval 0.5 \
+  --cycles 3 --interval 2.0 \
   --metrics-file "$WORK/svc.prom" \
-  --evidence "$EVIDENCE" >/dev/null
+  --evidence "$EVIDENCE" >"$MON_LOG" 2>&1
 rc=$?
 set -e
+if [ "$rc" -ne 0 ]; then
+  echo "monitor exited $rc; output:" >&2
+  cat "$MON_LOG" >&2
+fi
 
 python3 - "$EVIDENCE" "$rc" <<'PY'
 import json, sys
