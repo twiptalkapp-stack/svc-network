@@ -25,7 +25,7 @@ pub const GIT_SHA: &str = env!("SVC_GIT_SHA");
 const USAGE: &str = r#"SVC Network validator node supervisor
 
 Usage:
-  svc-validator <command> --profile <testnet|mainnet> [options]
+  svc-validator <command> --profile <testnet|mainnet|devnet> [options]
 
 Commands:
   install     Create the profile directory tree and write a config template.
@@ -41,7 +41,7 @@ Commands:
   help        Show this help.
 
 Options:
-  --profile <net>     Required for all operational commands: testnet or mainnet.
+  --profile <net>     Required: testnet, mainnet or devnet.
   --root <dir>        Installation root (default: %ProgramData%\SVC\svc-validator).
   --config <file>     Config file (default: <root>\<net>\config\validator.toml).
   --json              Machine-readable output for validate/status.
@@ -55,7 +55,9 @@ Options:
 Network safety:
   * The config `network` must equal the selected profile.
   * Listener ports must fall in the profile's isolation range
-    (testnet 26000-26999, mainnet 36000-36999).
+    (testnet 26000-26999, mainnet 36000-36999, devnet 27000-27999).
+  * DEVNET IS LOCAL-ONLY: chain/network IDs must start with `svc-local-`,
+    RPC must bind loopback, and seeds must be loopback or private.
   * The node home must live inside the profile root.
   * The genesis file SHA-256 must match the pinned value.
   * MAINNET IS FAIL-CLOSED: it additionally requires
@@ -120,7 +122,9 @@ fn parse_args() -> Result<Args, Failure> {
             "--profile" => {
                 let value = raw.next().ok_or_else(|| Failure::usage("--profile needs a value"))?;
                 args.profile = Some(Network::parse(&value).ok_or_else(|| {
-                    Failure::usage(format!("unknown network `{value}` (use testnet or mainnet)"))
+                    Failure::usage(format!(
+                        "unknown network `{value}` (use testnet, mainnet or devnet)"
+                    ))
                 })?);
             }
             "--root" => {

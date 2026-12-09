@@ -1,0 +1,170 @@
+name: devnet
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - readiness/**
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Least privilege: every job only reads the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: devnet-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.25.0"
+  COMETBFT_VERSION: "v0.38.27"
+
+jobs:
+  safety:
+    name: Secret and safety scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Scan tracked files
+        run: bash scripts/check-repo-safety.sh
+
+  unit:
+    name: Unit tests (Go and Rust)
+    needs: safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Go vet and tests
+        run: |
+          cd node
+          go vet ./...
+          go test ./... -count=1
+      - name: Cross-compile Windows node
+        run: |
+          cd node
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o /tmp/svc-node.exe ./cmd/svc-node
+      - name: Rust tests
+        run: cargo test --locked --all-targets
+
+  devnet:
+    name: Multi-node devnet verification
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Show isolation capabilities
+        run: |
+          sudo -n ip netns list && echo "netns available"
+          python3 --version
+      - name: Run devnet harness
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          python3 scripts/devnet/run_devnet.py \
+            --workdir "$RUNNER_TEMP/svc-devnet" \
+            --json-out devnet-evidence.json
+      - name: Upload evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-devnet-evidence
+          path: devnet-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  package-linux:
+    name: Linux x64 operator package
+    needs: devnet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Build and verify package
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: VERSION=0.1.0 OUT=dist ./scripts/package-devnet.sh
+      - name: Upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-devnet-linux-x64
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  windows:
+    name: Windows x64 build, tests and package
+    needs: safety
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Show environment
+        shell: pwsh
+        run: |
+          [Environment]::OSVersion.VersionString
+          go version
+          rustc -vV
+      - name: Go tests on Windows
+        shell: pwsh
+        run: |
+          cd node
+          go vet ./...
+          go test ./... -count=1
+      - name: Rust tests on Windows
+        shell: pwsh
+        run: cargo test --locked --all-targets
+      - name: Build supervisor and devnet package
+        shell: pwsh
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          cargo build --release --locked --bin svc-validator
+          ./scripts/package-devnet.ps1 -OutDir dist `
+            -CometBftVersion $env:COMETBFT_VERSION `
+            -SupervisorExe target/release/svc-validator.exe
+      - name: Verify package
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
+          if (-not $zip) { throw 'no zip artifact found' }
+          $expected = (Get-Content dist/SHA256SUMS.txt) -split '  ' | Select-Object -First 1
+          $actual = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw 'zip checksum mismatch' }
+          Write-Host "zip sha256: $actual"
+          Get-Content dist/SHA256SUMS.txt
+      - name: Upload package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-devnet-windows-x64
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

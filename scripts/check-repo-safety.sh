@@ -40,15 +40,36 @@ fi
 if grep -qE '^allow_mainnet = true$' config/testnet.toml; then
   fail "config/testnet.toml must not enable mainnet"
 fi
+if grep -qE '^allow_mainnet = true$' config/devnet.toml; then
+  fail "config/devnet.toml must not enable mainnet"
+fi
+if grep -qE '^mainnet_acknowledged = true$' config/devnet.toml; then
+  fail "config/devnet.toml must not acknowledge mainnet"
+fi
 ok "mainnet fail-closed defaults present"
 
 echo "== 5. network templates must keep REQUIRED placeholders =="
-for f in config/testnet.toml config/mainnet.toml; do
+for f in config/testnet.toml config/mainnet.toml config/devnet.toml; do
   if ! grep -q 'REQUIRED_' "$f"; then
     fail "$f lost its REQUIRED placeholders (possible fabricated parameters)"
   fi
 done
 ok "REQUIRED placeholders present"
+
+echo "== 6. devnet profile must stay local-only =="
+if ! grep -qE '^chain_id = "svc-local-' config/devnet.toml; then
+  fail "config/devnet.toml must use an svc-local- chain_id"
+fi
+if ! grep -qE '^network_id = "svc-local-' config/devnet.toml; then
+  fail "config/devnet.toml must use an svc-local- network_id"
+fi
+if grep -qiE 'mainnet|testnet' config/devnet.toml | grep -vqE '^#'; then
+  # Comments may mention the words; only flag value lines.
+  if grep -E '^(chain_id|network_id|listen|seeds)' config/devnet.toml | grep -qiE 'mainnet|testnet'; then
+    fail "config/devnet.toml must not reference public networks in values"
+  fi
+fi
+ok "devnet profile is local-only"
 
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2

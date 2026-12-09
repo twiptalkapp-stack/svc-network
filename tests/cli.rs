@@ -36,6 +36,26 @@ fn temp_root(name: &str) -> PathBuf {
 }
 
 #[test]
+fn install_devnet_writes_local_only_template() {
+    let root = temp_root("install-devnet");
+    let out = run(&["install", "--profile", "devnet", "--root", root.to_str().unwrap()]);
+    assert!(out.status.success(), "stderr: {}", stderr(&out));
+    let cfg = std::fs::read_to_string(root.join("devnet/config/validator.toml")).unwrap();
+    assert!(cfg.contains("network = \"devnet\""));
+    assert!(cfg.contains("svc-local-devnet-1"));
+    assert!(cfg.contains("REQUIRED_PATH_TO_DEVNET_GENESIS_JSON"));
+    let validate = run(&["validate", "--profile", "devnet", "--root", root.to_str().unwrap()]);
+    assert_eq!(validate.status.code(), Some(3));
+}
+
+#[test]
+fn devnet_unknown_network_message_lists_devnet() {
+    let out = run(&["status", "--profile", "nope"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(stderr(&out).contains("devnet"));
+}
+
+#[test]
 fn version_reports_product_and_target() {
     let out = run(&["version"]);
     assert!(out.status.success());

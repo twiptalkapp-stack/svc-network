@@ -1,0 +1,198 @@
+# SVC Decision Register
+
+Status: open items requiring founder approval. Nothing in this document is
+activated in code. The local devnet uses fixed local-only values and must not be
+read as a proposal for public parameters.
+
+Approved economics (founder direction, recorded here for traceability):
+
+| Bucket | Amount (SVC) | Share | Genesis treatment |
+|---|---:|---:|---|
+| Maximum supply | 10,000,000,000 | 100% | fixed, no inflation assumed |
+| Treasury | 500,000,000 | 5% | liquid at genesis |
+| Founder | 2,500,000,000 | 25% | 48 monthly tranches, no cliff |
+| Other founders | 500,000,000 | 5% | separate 24-month grants |
+| Participation | 6,500,000,000 | 65% | locked, released for meaningful contribution |
+
+Decimals: 8. Base unit: `asvc` (1 SVC = 100,000,000 asvc).
+SVC is an independent, permissionless chain. Siviio must remain usable without
+SVC, and Siviio must have no unilateral minting authority or price control.
+
+Each item below lists the recommended option, alternatives and trade-offs, the
+security implications, and the exact approval needed. Items marked **blocking**
+prevent a public testnet or mainnet launch.
+
+## D1. Consensus engine and finality rule
+
+- **Recommendation:** keep CometBFT v0.38.x BFT consensus (already integrated
+  and verified on the local devnet). Finality is a commit certificate with
+  signatures from more than two-thirds of voting power; there is no
+  probabilistic confirmation and no fork choice.
+- **Alternatives:** a custom BFT implementation (high cost, high risk), or a
+  different engine such as Tendermint 0.34 (end of life).
+- **Trade-offs:** CometBFT is mature and audited, but the validator set is
+  application-controlled, so staking and slashing must be implemented by SVC,
+  not inherited.
+- **Security:** finality requires a correctly weighted validator set. Any bug in
+  voting-power accounting is a safety bug.
+- **Approval needed:** confirm CometBFT v0.38.x as the production consensus
+  engine and confirm one-block BFT finality as the finality guarantee.
+- **Status:** engine choice exercised on devnet; production confirmation
+  **blocking**.
+
+## D2. Validator selection and staking model
+
+- **Recommendation:** bonded proof-of-stake with an on-chain validator registry:
+  minimum self-bond, delegation, commission bounds, maximum validator count, and
+  a per-epoch active set selected by stake. Genesis validators stay static until
+  staking ships.
+- **Alternatives:** static permissioned validator set (simple, not
+  permissionless), or proof-of-authority (rejected by founder direction).
+- **Trade-offs:** bonded PoS adds unbonding, slashing and delegation accounting
+  complexity. A static set is safe but contradicts permissionless intent.
+- **Security:** minimum stake must make a 51% attack economically costly;
+  validator count and voting-power caps limit centralisation.
+- **Approval needed:** minimum self-bond, maximum active validators, delegation
+  rules, commission bounds, and epoch length. **Blocking.**
+
+## D3. Slashing, jailing and evidence
+
+- **Recommendation:** slash for double-signing (evidence-based, e.g. 5% of
+  bonded stake, tombstoned) and jail for downtime (e.g. 0.01% per missed block
+  window). Parameters are examples only and are **not** approved values.
+- **Alternatives:** downtime slashing only, or no slashing (weakens safety).
+- **Trade-offs:** aggressive slashing punishes operational mistakes; weak
+  slashing weakens accountability.
+- **Security:** slashing must be deterministic and replay-safe; evidence must be
+  verifiable by light clients.
+- **Approval needed:** slash fractions, jail duration, evidence window, and
+  whether slashed funds are burned or sent to the treasury. **Blocking.**
+
+## D4. Unbonding period and redelegation
+
+- **Recommendation:** 21-day unbonding, no instant redelegation, unbonding
+  entries processed at epoch boundaries.
+- **Alternatives:** 14 or 28 days; longer is safer for light clients.
+- **Trade-offs:** long unbonding reduces liquidity; short unbonding weakens
+  security guarantees for light clients.
+- **Security:** unbonding must exceed the weak-subjectivity period assumed by
+  the Android light client.
+- **Approval needed:** unbonding duration and redelegation policy. **Blocking**
+  for staking launch.
+
+## D5. Rewards, inflation and fee policy
+
+- **Recommendation:** zero inflation; validators earn transaction fees and
+  approved participation grants only. Supply stays at 10,000,000,000 SVC.
+- **Alternatives:** fixed annual inflation funded from the participation pool
+  (requires a governance-controlled release schedule).
+- **Trade-offs:** no inflation keeps the supply promise but may under-incentivise
+  validators until fee volume grows.
+- **Security:** any minting path is monetary policy and must be governance-gated
+  with a timelock.
+- **Approval needed:** confirm zero inflation, and approve the fee market design
+  (D6). **Blocking** before public launch.
+
+## D6. Transaction fees
+
+- **Recommendation:** start with a flat minimum fee per transaction, paid in
+  SVC, burned or sent to a treasury module (decision required); devnet enforces
+  zero fees to keep tests deterministic.
+- **Alternatives:** gas-metered fees (more work), or zero fees (spam risk).
+- **Trade-offs:** flat fees are simple but do not price state growth; gas
+  metering is fairer but needs a gas schedule.
+- **Security:** zero-fee public networks are cheap to spam.
+- **Approval needed:** fee model, minimum fee, and burn-versus-treasury split.
+  **Blocking.**
+
+## D7. Public chain ID, network ID and genesis hash
+
+- **Recommendation:** do not choose these yet. Reserve `svc-testnet-1` and
+  `svc-mainnet-1` as candidates, publish the exact genesis file and its SHA-256
+  before launch, and pin the hash in the supervisor profile.
+- **Alternatives:** versioned IDs (`svc-testnet-2`, ...) after a reset.
+- **Trade-offs:** IDs are permanent and cannot be reused safely after launch.
+- **Security:** a published genesis hash is the root of trust for nodes and
+  light clients. An unpinned genesis enables network splitting.
+- **Approval needed:** exact chain ID, network ID, genesis file and SHA-256.
+  **Blocking.**
+
+## D8. Genesis allocations, custody and addresses
+
+- **Recommendation:** publish the four allocation addresses and the genesis file
+  before launch. Treasury and participation pools held by multisig or on-chain
+  modules, never a single hot key.
+- **Alternatives:** on-chain vesting modules (already implemented in the ledger
+  for founder tranches) versus off-chain custody.
+- **Trade-offs:** on-chain vesting is transparent and auditable; off-chain
+  custody is simpler but less verifiable.
+- **Security:** genesis keys are the highest-value target. Require multisig,
+  documented key ceremonies and no keys in CI or source.
+- **Approval needed:** allocation addresses, custody model, and the published
+  genesis SHA-256. **Blocking.**
+
+## D9. Cryptographic formats and key management
+
+- **Recommendation:** ed25519 for accounts, validator keys and node identity
+  (already used by the devnet and CometBFT). Encrypt account keys at rest with a
+  passphrase (scrypt/argon2) before any public use; support HSM or remote signer
+  for validators.
+- **Alternatives:** secp256k1 (Ethereum tooling compatibility) or sr25519.
+- **Trade-offs:** ed25519 is fast and simple; secp256k1 has broader wallet
+  tooling. Changing later breaks addresses.
+- **Security:** unencrypted keys on disk are unacceptable for public networks.
+  The devnet stores 0600 files by design and is local-only.
+- **Approval needed:** signature scheme, address derivation, key encryption
+  format, and validator signer model. **Blocking.**
+
+## D10. Governance
+
+- **Recommendation:** on-chain proposals with deposit, quorum, pass threshold,
+  timelock and veto. Suggested starting point: 5% deposit, 33% quorum, 50% pass,
+  7-day timelock. These are examples, not approved values.
+- **Alternatives:** off-chain signalling with multisig execution (faster to
+  ship, less legitimate).
+- **Trade-offs:** on-chain governance is transparent but slow and vulnerable to
+  low turnout; off-chain is fast but concentrates power.
+- **Security:** governance controls monetary policy and upgrades; thresholds
+  must resist capture and flash-delegation.
+- **Approval needed:** proposal deposit, quorum, pass threshold, timelock, veto
+  authority, and which parameters are governance-controlled. **Blocking.**
+
+## D11. Peer bootstrap and seed identities
+
+- **Recommendation:** publish at least three independent seed nodes with stable
+  DNS names and pinned node IDs; no single operator controls discovery.
+- **Alternatives:** a permissioned seed list (weaker permissionless claim).
+- **Trade-offs:** public seeds are a DoS target; private seeds reduce
+  permissionlessness.
+- **Security:** seed compromise can eclipse nodes. Require multiple operators
+  and sentry architecture.
+- **Approval needed:** seed operators, DNS names and node IDs. **Blocking** for
+  public testnet.
+
+## D12. Treasury and participation disbursement authority
+
+- **Recommendation:** treasury spending and participation grants require a
+  governance proposal plus multisig execution with a timelock; no unilateral
+  Siviio admin key.
+- **Alternatives:** foundation multisig with published policy.
+- **Trade-offs:** governance approval is slow; unilateral control contradicts
+  the founder direction.
+- **Security:** any unilateral mint or transfer path is a centralisation and
+  security defect.
+- **Approval needed:** signer set, threshold, timelock, and published spending
+  policy. **Blocking.**
+
+## D13. Light client (Android) scope
+
+- **Recommendation:** ship a verifying light client (CometBFT light client
+  protocol) with trusted height/hash bootstrap and weak-subjectivity period
+  aligned with D4.
+- **Alternatives:** remote RPC wallet (trusted, not a light client).
+- **Trade-offs:** light clients are complex but required for a credible
+  permissionless network.
+- **Security:** a light client that trusts a single RPC endpoint provides no
+  security benefit.
+- **Approval needed:** scope, supported Android versions, and bootstrap trust
+  model. **Blocking** for the Android deliverable.

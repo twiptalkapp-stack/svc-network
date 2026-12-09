@@ -101,6 +101,7 @@ pub fn template_for(network: Network) -> &'static str {
     match network {
         Network::Testnet => include_str!("../config/testnet.toml"),
         Network::Mainnet => include_str!("../config/mainnet.toml"),
+        Network::Devnet => include_str!("../config/devnet.toml"),
     }
 }
 
@@ -174,8 +175,13 @@ pub fn cmd_install(layout: &Layout, config_path: &Path, force: bool) -> CmdResul
     println!("  data dir     : {}", layout.data_dir().display());
     println!("  logs dir     : {}", layout.logs_dir().display());
     println!();
-    println!("Next: fill every REQUIRED field in the config from verified official");
-    println!("documentation, then run `svc-validator validate --profile {}`.", layout.network.as_str());
+    if layout.network == Network::Devnet {
+        println!("Next: fill every REQUIRED field in the config, then run");
+        println!("`svc-validator validate --profile devnet`. Devnet is local-only.");
+    } else {
+        println!("Next: fill every REQUIRED field in the config from verified official");
+        println!("documentation, then run `svc-validator validate --profile {}`.", layout.network.as_str());
+    }
     Ok(())
 }
 

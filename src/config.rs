@@ -15,6 +15,7 @@ use crate::pe;
 pub enum Network {
     Testnet,
     Mainnet,
+    Devnet,
 }
 
 impl Network {
@@ -22,6 +23,7 @@ impl Network {
         match s.trim().to_ascii_lowercase().as_str() {
             "testnet" => Some(Network::Testnet),
             "mainnet" => Some(Network::Mainnet),
+            "devnet" => Some(Network::Devnet),
             _ => None,
         }
     }
@@ -30,6 +32,7 @@ impl Network {
         match self {
             Network::Testnet => "testnet",
             Network::Mainnet => "mainnet",
+            Network::Devnet => "devnet",
         }
     }
 
@@ -39,13 +42,18 @@ impl Network {
         match self {
             Network::Testnet => (26000, 26999),
             Network::Mainnet => (36000, 36999),
+            Network::Devnet => (27000, 27999),
         }
     }
 
-    pub fn opposite(self) -> Network {
+    /// Network names that must never appear in a chain or network ID of this
+    /// profile. Devnet is local-only and must never be confused with a public
+    /// network.
+    pub fn forbidden_names(self) -> &'static [&'static str] {
         match self {
-            Network::Testnet => Network::Mainnet,
-            Network::Mainnet => Network::Testnet,
+            Network::Testnet => &["mainnet", "devnet"],
+            Network::Mainnet => &["testnet", "devnet"],
+            Network::Devnet => &["mainnet", "testnet"],
         }
     }
 }
@@ -550,6 +558,23 @@ fn path_key(path: &Path) -> String {
     }
 }
 
+/// Loopback or RFC1918/ULA host. Devnet profiles may only contact local hosts.
+pub fn is_local_host(host: &str) -> bool {
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    if host == "localhost" || host == "::1" {
+        return true;
+    }
+    if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+        return match ip {
+            std::net::IpAddr::V4(v4) => {
+                v4.is_loopback() || v4.is_private() || v4.is_link_local()
+            }
+            std::net::IpAddr::V6(v6) => v6.is_loopback(),
+        };
+    }
+    false
+}
+
 pub fn is_within(base: &Path, child: &Path) -> bool {
     let base = resolve_for_compare(base, base);
     let child = resolve_for_compare(child, base.as_path());
@@ -598,7 +623,10 @@ impl ProfileConfig {
             )),
             None => issues.push(Issue::error(
                 "network.invalid",
-                format!("network must be `testnet` or `mainnet`, found `{}`", self.network),
+                format!(
+                    "network must be `testnet`, `mainnet` or `devnet`, found `{}`",
+                    self.network
+                ),
             )),
         }
 
@@ -628,21 +656,26 @@ impl ProfileConfig {
             ));
         }
 
-        // Cross-network token guard: refuse a chain/network id that names the
-        // opposite network.
-        let opposite = expected.opposite().as_str();
+        // Cross-network token guard: refuse a chain/network id that names any
+        // other network profile.
         for (label, value) in [
             ("chain.chain_id", &self.chain.chain_id),
             ("chain.network_id", &self.chain.network_id),
         ] {
-            if !is_placeholder(value) && value.to_ascii_lowercase().contains(opposite) {
-                issues.push(Issue::error(
-                    "network.cross_token",
-                    format!(
-                        "{label} contains `{opposite}` but the `{}` profile was selected; refusing cross-network use",
-                        expected.as_str()
-                    ),
-                ));
+            if is_placeholder(value) {
+                continue;
+            }
+            let lower = value.to_ascii_lowercase();
+            for name in expected.forbidden_names() {
+                if lower.contains(name) {
+                    issues.push(Issue::error(
+                        "network.cross_token",
+                        format!(
+                            "{label} contains `{name}` but the `{}` profile was selected; refusing cross-network use",
+                            expected.as_str()
+                        ),
+                    ));
+                }
             }
         }
 
@@ -881,6 +914,64 @@ impl ProfileConfig {
                     ));
                 }
             }
+            Network::Devnet => {
+                if self.allow_mainnet {
+                    issues.push(Issue::error(
+                        "devnet.mainnet_flag",
+                        "security.allow_mainnet must be false in a local devnet profile",
+                    ));
+                }
+                if self.mainnet_acknowledged {
+                    issues.push(Issue::error(
+                        "devnet.mainnet_ack",
+                        "security.mainnet_acknowledged must be false in a local devnet profile",
+                    ));
+                }
+                if !is_placeholder(&self.chain.chain_id)
+                    && !self.chain.chain_id.starts_with("svc-local-")
+                {
+                    issues.push(Issue::error(
+                        "devnet.chain_id_local",
+                        "a devnet chain_id must start with `svc-local-`; public testnet and mainnet chain IDs require founder approval",
+                    ));
+                }
+                if !is_placeholder(&self.chain.network_id)
+                    && !self.chain.network_id.starts_with("svc-local-")
+                {
+                    issues.push(Issue::error(
+                        "devnet.network_id_local",
+                        "a devnet network_id must start with `svc-local-`",
+                    ));
+                }
+                if let Some(host) = listen_host(&self.rpc_listen) {
+                    if !is_local_host(host) {
+                        issues.push(Issue::error(
+                            "devnet.rpc_local",
+                            format!(
+                                "devnet rpc.listen host `{host}` is not loopback; a local devnet must not expose RPC"
+                            ),
+                        ));
+                    }
+                }
+                for seed in self.seeds.split(',') {
+                    let seed = seed.trim();
+                    if seed.is_empty() {
+                        continue;
+                    }
+                    if let Some((_, addr)) = seed.split_once('@') {
+                        if let Some((host, _)) = addr.rsplit_once(':') {
+                            if !is_local_host(host) {
+                                issues.push(Issue::error(
+                                    "devnet.seed_local",
+                                    format!(
+                                        "devnet seed host `{host}` is not loopback or private; a local devnet must not contact public networks"
+                                    ),
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         issues
@@ -1081,6 +1172,98 @@ mainnet_acknowledged = false
         let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
         let issues = cfg.validate(Network::Testnet, &std::env::temp_dir().join("svc-validator-fixtures"));
         assert!(issues.iter().any(|i| i.code == "node.command.placeholder"));
+    }
+
+
+    fn valid_devnet_doc() -> String {
+        format!(
+            r#"
+schema_version = 1
+network = "devnet"
+
+[chain]
+chain_id = "svc-local-devnet-1"
+network_id = "svc-local-devnet-1"
+genesis_file = "{genesis}"
+genesis_sha256 = "{hash}"
+
+[node]
+binary = "{binary}"
+home_dir = "{home}"
+command = ["{{binary}}", "start", "--home", "{{home}}"]
+moniker = "svc-devnet-validator"
+
+[rpc]
+listen = "tcp://127.0.0.1:27657"
+
+[p2p]
+listen = "tcp://127.0.0.1:27656"
+seeds = "abc123@127.0.0.1:27656"
+
+[security]
+allow_mainnet = false
+mainnet_acknowledged = false
+"#,
+            genesis = toml_escape(&fixture_genesis()),
+            hash = fixture_hash(),
+            binary = toml_escape(&fixture_binary()),
+            home = toml_escape(&fixture_home().display().to_string()),
+        )
+    }
+
+    #[test]
+    fn parses_valid_devnet() {
+        let cfg = ProfileConfig::from_doc(&parse(&valid_devnet_doc()).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Devnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(issues.iter().all(|i| !i.is_error()), "unexpected errors: {issues:?}");
+    }
+
+    #[test]
+    fn devnet_rejects_public_rpc() {
+        let text = valid_devnet_doc().replace("tcp://127.0.0.1:27657", "tcp://0.0.0.0:27657");
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Devnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(issues.iter().any(|i| i.code == "devnet.rpc_local"), "{issues:?}");
+    }
+
+    #[test]
+    fn devnet_rejects_public_seed() {
+        let text = valid_devnet_doc().replace("abc123@127.0.0.1:27656", "abc123@seed.example.net:27656");
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Devnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(issues.iter().any(|i| i.code == "devnet.seed_local"), "{issues:?}");
+    }
+
+    #[test]
+    fn devnet_rejects_public_network_identity() {
+        let text = valid_devnet_doc().replace("svc-local-devnet-1", "svc-testnet-1");
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Devnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(issues.iter().any(|i| i.code == "network.cross_token"), "{issues:?}");
+        assert!(issues.iter().any(|i| i.code == "devnet.chain_id_local"), "{issues:?}");
+    }
+
+    #[test]
+    fn devnet_rejects_ports_outside_range() {
+        let text = valid_devnet_doc().replace("tcp://127.0.0.1:27657", "tcp://127.0.0.1:26657");
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Devnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(issues.iter().any(|i| i.code == "port.range"), "{issues:?}");
     }
 
     #[test]
