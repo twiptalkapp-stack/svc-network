@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `15e5de0` | latest verified `origin/main`; PR #12 dependency audit merged |
+| `main` | `a84939b` | latest verified `origin/main`; PR #13 light-client merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -26,7 +26,8 @@ custody, this register is the current evidence-based record.
 | Operational monitor + runbook | merged | `1094fa0` (PR #10); `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
 | Local soak harness | merged | `fccea49` (PR #11); `scripts/soak/`, `docs/SOAK.md`; 10-minute run with 9 restarts/4 partitions; single-host only |
 | Dependency audit + Go 1.26.12 | merged | `15e5de0` (PR #12); `security-audit` CI job; govulncheck 0 called vulnerabilities; evidence `docs/evidence/2026-12-09-dependency-audit/` |
-| Light-client header verification | this change | `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
+| Light-client header verification | merged | `a84939b` (PR #13); `node/internal/lightclient`, `svc-node light verify`; 9 live checks; local-only; no default trust policy |
+| Validator signer evaluation | this change | CometBFT v0.38.27 signer/remote-signer/at-rest options evaluated; status reports structured fields; no HSM claim; evidence `docs/evidence/2026-12-09-key-custody/` |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -62,7 +63,7 @@ as verified just because CI built it.
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`; disabled-by-default params, tally, lifecycle, tests; no proposal/vote tx, deposit escrow or ledger state | OpenHands | D10/D12 values; integration design |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
-| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 55 | 35 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT validator key plaintext at rest | OpenHands | D9 signer model; HSM/remote signer; independent review |
+| D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 60 | 40 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT signer options evaluated against v0.38.27 source; status reports `signer_mode`, `remote_signer_configured`, `key_at_rest`, `hsm`; evidence `docs/evidence/2026-12-09-key-custody/`; validator key still plaintext at rest | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 55 | 40 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, `bootstrap.sh` backup/restore. Multi-node alerting not yet exercised live | OpenHands | Operational soak and multi-node incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (10-min run, 9 restarts/4 partitions) | 50 | 35 | `scripts/soak/run_soak.py`; 602.8 s, 110 samples, max height 683, all 5 nodes at 689 with one app hash; evidence `docs/evidence/2026-12-09-soak/`; no multi-hour/72h run and no multi-host soak | OpenHands | Longer local run; multi-host soak needs hosts |
@@ -76,19 +77,25 @@ Implementation:
 
 ```
 15*1.00 + 8*0.90 + 7*0.95 + 7*0.75 + 12*0.55 + 6*0.45 + 7*1.00
-+ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
-= 67.80 / 100
++ 5*0.00 + 6*0.60 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.85 + 3*0.60 + 2*0.00
+= 68.10 / 100
 ```
 
 Verification/readiness:
 
 ```
 15*0.95 + 8*0.60 + 7*0.85 + 7*0.75 + 12*0.25 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
-= 54.95 / 100
++ 5*0.00 + 6*0.40 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.80 + 3*0.35 + 2*0.00
+= 55.25 / 100
 ```
 
-Baseline 7: **67.80% implementation, 54.95% verification/readiness**.
+Baseline 8: **68.10% implementation, 55.25% verification/readiness**.
+
+Change from baseline 7: D9 implementation 55% -> 60% and verification
+35% -> 40% (+0.30 impl, +0.30 verify). The signer options are now evaluated
+against CometBFT v0.38.27 source and status reports structured custody fields.
+No remote signer, HSM or encrypted-at-rest key was tested, so the gain is
+bounded.
 
 Change from baseline 6: D4 implementation 55% -> 75% and verification
 70% -> 75% (+1.40 impl, +0.35 verify). The header-chain verifier now covers
@@ -243,7 +250,11 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 9 live checks in
    `docs/evidence/2026-12-09-light-client/`. Weak-subjectivity policy is still
    a founder decision; no default is invented.
-7. Prepare the founder-assisted physical-laptop rehearsal package.
+7. ~~Evaluate CometBFT signer, remote-signer and encrypted-at-rest options.~~
+   Done: `docs/VALIDATOR-KEY-CUSTODY.md` evaluation table, structured
+   `validator-key status` fields, evidence `docs/evidence/2026-12-09-key-custody/`.
+   No HSM or remote signer was tested; D9 remains open.
+8. Prepare the founder-assisted physical-laptop rehearsal package.
 
 ## 7. Evidence index
 
@@ -259,4 +270,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
 - `docs/evidence/2026-12-09-light-client/` - 9/9 live header-chain checks on a 4-validator loopback devnet.
+- `docs/evidence/2026-12-09-key-custody/` - local-file and remote-socket status outputs; no private key material.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.
