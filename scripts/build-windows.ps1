@@ -127,8 +127,9 @@ try {
 
     Write-Host '== Write SHA-256 manifest =='
     $manifestLines = New-Object System.Collections.Generic.List[string]
+    $stageFull = (Resolve-Path -LiteralPath $stage).Path
     Get-ChildItem $stage -Recurse -File | Sort-Object FullName | ForEach-Object {
-        $rel = $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+        $rel = $_.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
         $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
         $manifestLines.Add("$hash  $rel")
     }

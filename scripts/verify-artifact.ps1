@@ -52,6 +52,19 @@ try {
         $packageDir = $resolved
     }
 
+    if ($resolved.ToLower().EndsWith('.zip')) {
+        $sumsFile = Join-Path (Split-Path -Parent $resolved) 'SHA256SUMS.txt'
+        Check 'SHA256SUMS.txt matches the package zip' {
+            if (-not (Test-Path $sumsFile)) { throw 'missing SHA256SUMS.txt next to zip' }
+            $leaf = Split-Path -Leaf $resolved
+            $line = Get-Content $sumsFile | Where-Object { $_ -match ("{0}$" -f [regex]::Escape($leaf)) } | Select-Object -First 1
+            if (-not $line) { throw "no checksum entry for $leaf" }
+            $expected = ($line.Trim() -split '\s+', 2)[0].ToLower()
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $resolved).Hash.ToLower()
+            if ($expected -ne $actual) { throw 'zip hash mismatch' }
+        }
+    }
+
     $exe = Join-Path $packageDir 'bin/svc-validator.exe'
     $manifest = Join-Path $packageDir 'MANIFEST.sha256'
 
@@ -69,7 +82,7 @@ try {
         if ($lines.Count -lt 1) { throw 'empty manifest' }
         foreach ($line in $lines) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
-            $parts = $line -split '\s+', 2
+            $parts = $line.Trim() -split '\s+', 2
             $expected = $parts[0]
             $rel = $parts[1]
             $full = Join-Path $packageDir $rel
