@@ -10,6 +10,11 @@ a vote, escrow a deposit, execute a parameter change or spend treasury funds.
 The code exists so those paths can be reviewed and tested before any founder
 decision activates them.
 
+`docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes the transaction, state,
+escrow, snapshot, timelock and execution shape without choosing any value.
+`svc-node governance status` reports the current state: disabled, not
+ledger-integrated and blocked on D10/D12.
+
 ## Why a disabled module first
 
 The decision register leaves the proposal deposit, quorum, pass threshold, veto
