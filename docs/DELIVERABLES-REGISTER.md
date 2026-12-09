@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `188f7f0` | latest verified `origin/main`; PR #20 merged. PR #22 is this branch and adds Windows runtime smoke plus custody/incident drills. |
+| `main` | `f07f44c` | latest verified `origin/main`; PR #22 merged (Windows runtime smoke, custody and incident drills); baseline 11 |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -38,13 +38,13 @@ custody, this register is the current evidence-based record.
 | Laptop package CI | merged | `33dd56b` (PR #23); builds and verifies Linux and Windows packages in CI; uploads artifacts |
 | Shared SSH target fix | merged | `de5d9ba` (PR #24); duplicate SSH rejected by default; `--allow-shared-ssh-target` only for the one-host smoke; test |
 | Live monitor sampling fix | merged | `3d69b6e` (PR #26); 3 cycles at 2 s; avoids a false progress alert |
-| Windows runtime smoke, custody and incident drills | this PR | `scripts/laptop/test-windows-smoke.ps1`; `scripts/ops/test-key-custody-drill.sh`; `scripts/ops/test-incident-drill.sh`; Windows CI, custody and incident CI pass; evidence dirs below |
+| Windows runtime smoke, custody and incident drills | merged | `f07f44c` (PR #22); `scripts/laptop/test-windows-smoke.ps1`; `scripts/ops/test-key-custody-drill.sh`; `scripts/ops/test-incident-drill.sh`; Windows CI, custody and incident CI pass; evidence dirs below |
 
 Reconciliation note: this register was last canonical at `e73bc2f` (PR #16)
-and still pointed at `032fd47`. PRs #17-#26 have since merged. This update
-records their evidence and resets the weighted baseline to baseline 11. PR #22
-is the current branch; after merge, its commit becomes `main`. No public
-activation, parameter value or production deployment is included.
+and still pointed at `032fd47`. PRs #17-#26 have since merged, including PR #22
+as `f07f44c`. This update records their evidence and resets the weighted
+baseline to baseline 11. No public activation, parameter value or production
+deployment is included.
 
 Overlap decisions:
 
@@ -259,6 +259,7 @@ testnet remains **blocked**, regardless of engineering progress.
 | PR #3 core ledger/devnet | `ffdb4d9` | local devnet/netns only; not deployed to a public network |
 | PR #5 parameter-gated PoS | `8855084` | not activated; no deployment |
 | PR #6 wallet/checkpoint/governance/custody/packages | `50c1f80` | installed into local disposable prefix `/tmp/deploy-50c1f80/prefix`; four-process local smoke pass; rollback by deleting prefix; **not deployed to production or public testnet** |
+| PR #17-#26 private hardening | `eaeeb89`..`f07f44c` | CI and local disposable testnets only; no public deployment, token activation or production change |
 
 Post-merge artifact: `svc-laptop-0.1.0-linux-amd64.tar.gz`, SHA-256
 `46566e87eb9037118146daacc3b225ca056756700641820be5083392107a8dfb`.
