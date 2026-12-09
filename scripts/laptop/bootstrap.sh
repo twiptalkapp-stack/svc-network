@@ -121,13 +121,19 @@ case "$cmd" in
     echo "started pid $(cat "$home/svc-node.pid"); log: $home/svc-node.log"
     ;;
   stop)
-    home=""; while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
+    home=""; force=0
+    while [ $# -gt 0 ]; do case "$1" in --home) home="$2"; shift 2 ;; --force) force=1; shift ;; *) echo "unknown flag: $1" >&2; exit 2 ;; esac; done
     [ -n "$home" ] || { echo "--home is required" >&2; exit 2; }
     if [ -f "$home/svc-node.pid" ]; then
       pid="$(cat "$home/svc-node.pid")"
       if kill -0 "$pid" 2>/dev/null; then
         kill -TERM "$pid"
         for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; is_zombie "$pid" && break; sleep 1; done
+        if kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && [ "$force" -eq 1 ]; then
+          echo "pid $pid did not stop gracefully; forcing" >&2
+          kill -KILL "$pid" 2>/dev/null || true
+          for _ in $(seq 1 5); do kill -0 "$pid" 2>/dev/null || break; is_zombie "$pid" && break; sleep 1; done
+        fi
         kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && { echo "pid $pid did not stop; not forcing" >&2; exit 1; }
       fi
       rm -f "$home/svc-node.pid"

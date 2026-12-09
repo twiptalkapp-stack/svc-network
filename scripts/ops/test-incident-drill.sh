@@ -13,7 +13,7 @@ BOOTSTRAP="$ROOT/scripts/laptop/bootstrap.sh"
 log() { echo "[incident-drill] $*"; }
 cleanup() {
   for h in "$WORK"/node*; do
-    [ -d "$h" ] && "$BOOTSTRAP" stop --home "$h" >/dev/null 2>&1 || true
+    [ -d "$h" ] && "$BOOTSTRAP" stop --home "$h" --force >/dev/null 2>&1 || true
   done
   if [ "$KEEP" != "1" ]; then rm -rf "$WORK"; else log "kept $WORK"; fi
 }
@@ -91,7 +91,7 @@ monitor() {
 monitor "$WORK/monitor-healthy.json" >/dev/null || { echo "healthy monitor failed" >&2; exit 1; }
 log "healthy monitor pass"
 
-"$BOOTSTRAP" stop --home "$WORK/node4" >/dev/null
+"$BOOTSTRAP" stop --home "$WORK/node4" --force >/dev/null
 log "node4 stopped"
 sleep 10
 H1="$(height 1)"; H2="$(height 2)"; H3="$(height 3)"
