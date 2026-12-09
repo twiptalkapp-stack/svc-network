@@ -1,0 +1,77 @@
+name: build-windows-validator
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/windows-validator
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build native Windows x64 package
+    runs-on: windows-latest
+    env:
+      SVC_GIT_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        shell: pwsh
+        run: |
+          [Environment]::OSVersion.VersionString
+          Write-Host "RUNNER_OS=$env:RUNNER_OS RUNNER_IMAGE_OS=$env:RUNNER_IMAGE_OS ARCH=$env:PROCESSOR_ARCHITECTURE"
+          rustc -vV
+          cargo --version
+
+      - name: Unit and integration tests
+        shell: pwsh
+        run: cargo test --locked --all-targets
+
+      - name: Build and package
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -OutDir dist
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: svc-validator-windows-x64
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+            dist/build-report.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  verify:
+    name: Verify downloaded artifact
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: svc-validator-windows-x64
+          path: dist
+
+      - name: Verify checksum, PE arch and CLI
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
+          if (-not $zip) { throw 'no zip artifact found' }
+          ./scripts/verify-artifact.ps1 -Path $zip.FullName
+
+      - name: Show checksums
+        shell: pwsh
+        run: Get-Content dist/SHA256SUMS.txt

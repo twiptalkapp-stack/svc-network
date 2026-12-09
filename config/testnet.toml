@@ -1,0 +1,52 @@
+# SVC Network - TESTNET validator profile
+#
+# STATUS: TEMPLATE. The SVC repository does not contain verified testnet
+# network parameters (no genesis file, chain ID, network ID or seeds). Do not
+# invent them. Fill every REQUIRED field from the official SVC testnet
+# documentation, then verify with:
+#
+#   svc-validator validate --profile testnet
+#
+# This profile is isolated from mainnet: it must use testnet parameters, the
+# testnet port range (26000-26999) and a data directory under the testnet
+# profile root.
+
+schema_version = 1
+network = "testnet"
+
+[chain]
+# REQUIRED: official testnet chain ID, exactly as published by SVC.
+chain_id = "REQUIRED_TESTNET_CHAIN_ID"
+# REQUIRED: official testnet network identifier.
+network_id = "REQUIRED_TESTNET_NETWORK_ID"
+# REQUIRED: path to the official testnet genesis.json.
+genesis_file = "REQUIRED_PATH_TO_OFFICIAL_TESTNET_GENESIS_JSON"
+# REQUIRED: SHA-256 of that exact genesis.json (64 lowercase hex characters).
+genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
+
+[node]
+# REQUIRED: path to the official SVC validator node executable (Windows x64).
+binary = "REQUIRED_PATH_TO_SVC_VALIDATOR_NODE_EXE"
+# REQUIRED: node home directory. Must live inside the testnet profile root.
+home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
+# Launch template. {binary} must be first; allowed placeholders:
+# {binary} {home} {chain_id} {network} {config}
+command = ["{binary}", "start", "--home", "{home}", "--chain-id", "{chain_id}"]
+moniker = "svc-testnet-validator"
+startup_timeout_secs = 30
+
+[rpc]
+# Must be within the testnet isolation range 26000-26999.
+listen = "tcp://127.0.0.1:26657"
+
+[p2p]
+# Must be within the testnet isolation range 26000-26999.
+listen = "tcp://0.0.0.0:26656"
+# REQUIRED before syncing: verified official testnet seeds, comma separated
+# as nodeid@host:port. Leave empty only while preparing the node.
+seeds = ""
+
+[security]
+# Testnet profiles must keep both mainnet flags false.
+allow_mainnet = false
+mainnet_acknowledged = false

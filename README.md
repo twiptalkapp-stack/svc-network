@@ -39,6 +39,32 @@ The project uses:
 - Independent validator infrastructure.
 - Android light-client architecture.
 
+🖥️ Windows Validator (testnet / mainnet)
+
+The repository includes a native Windows 10/11 x64 validator supervisor,
+`svc-validator.exe`, built with the MSVC Rust toolchain on a real Windows
+runner. It provides one workflow: `install -> validate -> start -> status/logs
+-> stop -> backup`, with strict testnet/mainnet separation.
+
+- [Install and operate on Windows](docs/INSTALL-WINDOWS.md)
+- [Network profiles and separation](docs/NETWORKS.md)
+- [Key management](docs/KEY-MANAGEMENT.md)
+- [Validation report](docs/VALIDATION-REPORT.md)
+
+```powershell
+pwsh .\scripts\build-windows.ps1 -OutDir dist
+svc-validator install  --profile testnet --root "C:\ProgramData\SVC\svc-validator"
+svc-validator validate --profile testnet --root "C:\ProgramData\SVC\svc-validator"
+svc-validator start    --profile testnet --root "C:\ProgramData\SVC\svc-validator" --dry-run
+```
+
+The supervisor launches the official SVC validator node executable; it does not
+contain consensus logic. No network parameters (chain ID, network ID, genesis,
+seeds) are shipped because the repository does not contain verified values.
+Supply them from official documentation. Mainnet is fail-closed and is not
+launchable without verified parameters and explicit approval. No release is
+published by this repository.
+
 🔒 Network Status
 
 SVC Network is under active development.
