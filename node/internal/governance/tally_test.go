@@ -125,6 +125,28 @@ func TestEvaluateDisabled(t *testing.T) {
 	}
 }
 
+func TestTallyRejectsCastAboveTotal(t *testing.T) {
+	_, err := TallyVotes([]Vote{{Voter: "a", Option: OptionYes, Power: "1001"}}, bigInt("1000"))
+	if err == nil {
+		t.Fatal("cast power above eligible total was accepted")
+	}
+	tally, err := TallyVotes([]Vote{{Voter: "a", Option: OptionYes, Power: "1000"}}, bigInt("1000"))
+	if err != nil {
+		t.Fatalf("cast power equal to total rejected: %v", err)
+	}
+	if tally.Cast.String() != "1000" {
+		t.Fatalf("cast = %s, want 1000", tally.Cast)
+	}
+}
+
+func TestEvaluateRejectsInconsistentCast(t *testing.T) {
+	tally := NewTally(bigInt("1000"))
+	tally.Cast.SetInt64(1001)
+	if _, err := tally.Evaluate(validParams()); err == nil {
+		t.Fatal("evaluate accepted cast power above eligible total")
+	}
+}
+
 func TestTallyLargeValues(t *testing.T) {
 	p := validParams()
 	tally, err := TallyVotes([]Vote{

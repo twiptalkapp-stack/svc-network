@@ -100,6 +100,9 @@ func TallyVotes(votes []Vote, total *big.Int) (Tally, error) {
 		}
 		t.Cast.Add(t.Cast, power)
 	}
+	if t.Cast.Cmp(t.Total) > 0 {
+		return Tally{}, fmt.Errorf("cast voting power %s exceeds eligible total %s", t.Cast, t.Total)
+	}
 	return t, nil
 }
 
@@ -115,6 +118,9 @@ func (t Tally) Evaluate(p Params) (Outcome, error) {
 	}
 	if t.Total == nil || t.Total.Sign() <= 0 {
 		return "", fmt.Errorf("total voting power must be positive")
+	}
+	if t.Cast.Cmp(t.Total) > 0 {
+		return "", fmt.Errorf("cast voting power %s exceeds eligible total %s", t.Cast, t.Total)
 	}
 	if t.Cast.Sign() == 0 {
 		return OutcomeNoQuorum, nil
