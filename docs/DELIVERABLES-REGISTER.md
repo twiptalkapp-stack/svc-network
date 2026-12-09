@@ -19,7 +19,7 @@ custody, this register is the current evidence-based record.
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| Current work | uncommitted at report time | branch `feature/wallet-laptop-testnet`; see PR opened from this branch |
+| Current work | committed `4e0a495` | branch `feature/wallet-laptop-testnet`; this register update is a follow-up docs commit; PR pending |
 
 Overlap decisions:
 
