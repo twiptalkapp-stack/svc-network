@@ -4,13 +4,14 @@ import "fmt"
 
 func cmdQuery(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("query needs a subcommand: balance, account, allocation, supply, network")
+		return fmt.Errorf("query needs a subcommand: balance, account, allocation, supply, network, validators, validator, delegations, unbonding, staking-params")
 	}
 	sub := args[0]
 	fs := newFlagSet("query " + sub)
 	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
 	address := fs.String("address", "", "SVC address")
 	id := fs.String("id", "", "allocation id")
+	validator := fs.String("validator", "", "validator consensus address (uppercase hex)")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -37,6 +38,19 @@ func cmdQuery(args []string) error {
 		path = "/supply"
 	case "network":
 		path = "/network"
+	case "validators":
+		path = "/staking"
+	case "validator":
+		if *validator == "" {
+			return fmt.Errorf("--validator is required")
+		}
+		path, data = "/staking/validator", []byte(*validator)
+	case "delegations":
+		path, data = "/staking/delegations", []byte(*address)
+	case "unbonding":
+		path = "/staking/unbonding"
+	case "staking-params":
+		path = "/staking/params"
 	default:
 		return fmt.Errorf("unknown query subcommand %q", sub)
 	}

@@ -22,6 +22,31 @@ Each item below lists the recommended option, alternatives and trade-offs, the
 security implications, and the exact approval needed. Items marked **blocking**
 prevent a public testnet or mainnet launch.
 
+## Implementation status (2026-12-09)
+
+The PoS module now exists in `node/internal/ledger/staking.go` and is wired into
+ABCI validator updates. It is **disabled by default** and contains no fallback
+economic or consensus values. Genesis must supply every parameter explicitly;
+partial or zero-value enabled configurations are rejected. This implements the
+mechanics needed by D2-D5 but does **not** approve any value in them.
+
+- D2: registry, self bond, delegation, stake-based selection, max validator cap
+  and epoch updates are implemented. Minimum values, commission bounds, epoch
+  length and the cap remain **blocking**.
+- D3: double-sign evidence, downtime tracking, proportional slashing, jailing,
+  unjailing, tombstoning, evidence replay protection and burn/treasury
+  destinations are implemented. Slash fractions, jail duration and evidence
+  window remain **blocking**.
+- D4: unbonding entries and maturity are implemented. The unbonding duration
+  and redelegation policy remain **blocking**.
+- D5: a reward pool and proportional reward/commission distribution are
+  implemented, but the pool is funded only by explicit transfers and the module
+  never mints. The reward source and any inflation policy remain **blocking**.
+
+Governance (D10/D12), encrypted keys (D9), the light client (D13), public
+network identities (D7/D8/D11) and fee policy (D6) are not implemented or not
+approved. See `docs/STATUS.md` for the current workstream matrix.
+
 ## D1. Consensus engine and finality rule
 
 - **Recommendation:** keep CometBFT v0.38.x BFT consensus (already integrated

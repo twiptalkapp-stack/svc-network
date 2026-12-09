@@ -1,0 +1,217 @@
+# SVC Proof-of-Stake Module
+
+Status: implemented and unit/integration tested on the local devnet code path.
+Staking is **disabled by default**. No economic or consensus parameter is
+approved by this document. Activation requires the founder decisions in
+`docs/DECISION-REGISTER.md` (D2-D5) and an explicit genesis configuration.
+
+The module lives in `node/internal/ledger/staking.go`, with transaction
+validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
+`node/internal/app/app.go`.
+
+## Safety model
+
+- `staking.params.enabled` defaults to `false`.
+- A disabled configuration must be completely empty. A partial or zero-value
+  enabled configuration is rejected.
+- Every parameter is supplied explicitly in genesis. The code contains no
+  fallback reward rate, minimum stake, epoch length, commission bound,
+  unbonding period, slash fraction, validator cap or power scale.
+- Staking transactions are rejected with ABCI code 7 when staking is disabled.
+- The module never mints. Rewards come only from an explicitly funded reward
+  pool; slashed funds are burned or credited to an explicitly configured
+  treasury address.
+- Validator power is `bonded / power_scale` (minimum 1) and is converted to
+  CometBFT `ValidatorUpdate` entries at epoch boundaries or when a forced
+  removal/re-addition is needed.
+
+## State
+
+`ledger.State.Staking` stores:
+
+| Field | Meaning |
+|---|---|
+| `params` | Explicit, validated staking parameters. |
+| `validators` | Validator registry keyed by uppercase consensus address. |
+| `delegations` | Non-self delegations keyed by `delegator|validator`. |
+| `unbonding` | Ordered unbonding entries with completion timestamps. |
+| `reward_pool` | Funds awaiting distribution; never minted. |
+| `total_bonded` | Sum of all validator self bonds and delegations. |
+| `total_slashed`, `burned` | Cumulative slashing and burn accounting. |
+| `active_set`, `active_power` | Last validator set sent to CometBFT. |
+| `removed` | Pending power-0 updates for validators removed mid-epoch. |
+| `evidence` | Replay-protection keys for double-sign evidence. |
+
+Self bond is tracked separately from delegations. An operator delegation
+increases `self_bond`; a non-operator delegation increases `delegated` and a
+delegation record.
+
+## Transactions
+
+All staking transactions use signing domain `SVC-TX/2`; transfers and claims
+keep `SVC-TX/1`, so existing devnet signatures remain valid.
+
+| Type | Fields | Effect |
+|---|---|---|
+| `stake_create_validator` | `validator_pubkey`, `consensus_signature`, `moniker`, `commission_bps`, `amount` | Debits the operator's liquid balance and registers a validator. The consensus key must sign the registration message, proving possession and preventing reward redirection. |
+| `stake_delegate` | `validator`, `amount` | Debits the sender and adds self bond (operator) or a delegation (other account). |
+| `stake_undelegate` | `validator`, `amount` | Moves stake to an unbonding entry; enforces minimum self bond / delegation rules. |
+| `stake_unjail` | `validator`, `amount = "0"` | Returns a jailed validator to bonded status after `jail_until`. |
+| `stake_fund_rewards` | `amount` | Moves liquid funds into the reward pool; no minting. |
+
+Nonces are strict per account and are incremented exactly once per successful
+staking transaction.
+
+## Deterministic transitions
+
+- Validator selection sorts eligible validators by bonded stake descending,
+  then by consensus address ascending, and takes at most `max_validators`.
+- The active set is recomputed at `height % epoch_blocks == 0`, or when a
+  forced removal/re-addition is pending.
+- Unbonding entries mature by block time and credit the delegator's liquid
+  balance. No wall clock is used.
+- Rewards are distributed at epoch boundaries from the reward pool:
+  `share = floor(pool * validator_bonded / active_bonded)`,
+  `commission = floor(share * commission_bps / 10000)`, and the remainder is
+  split between self bond and delegations proportionally. Rounding remains in
+  the pool.
+- Double-sign evidence is keyed by `type|height|consensus_address`. Replayed
+  evidence is ignored. Evidence tombstones the validator and removes it from
+  the active set with a power-0 update.
+- Downtime is measured from `DecidedLastCommit` votes. Missing more than
+  `max_downtime_blocks` in the window slashes and jails the validator.
+- Slashing reduces self bond and every delegation proportionally. The slashed
+  amount is burned or credited to `slash_destination`.
+- All map iteration that affects state is sorted first. State hashing uses the
+  existing canonical JSON hash.
+
+## Invariants
+
+`State.CheckInvariants` is called after every staking-enabled block and in the
+tests. It verifies:
+
+- parameter validity and no partially configured staking state;
+- `validator.delegated` equals the sum of its delegation records;
+- `total_bonded` equals the sum of all validator bonds;
+- active-set entries exist, are bonded, and have positive power;
+- unbonding IDs are unique and monotonic;
+- evidence and delegation keys are consistent;
+- supply conservation:
+  `liquid + vesting_unclaimed + locked + bonded + unbonding + reward_pool + burned == max_supply`.
+
+## Genesis configuration
+
+`svc-node genesis build` accepts `--staking-config <file>`. When present, the
+CometBFT genesis validator set is derived from the staking configuration; do
+not also pass `--validator` or `--validator-home`.
+
+A disabled schema-only template is at `config/staking.template.json`. It is not a
+proposal and cannot be activated until every field is replaced with an approved
+value.
+
+The file is a JSON object with this shape. Every `<REQUIRED_*>` value must be
+supplied by the operator from an approved decision. The placeholders below are
+not values and are not approved.
+
+```json
+{
+  "params": {
+    "enabled": true,
+    "min_self_bond": "<REQUIRED_BASE_UNITS>",
+    "min_delegation": "<REQUIRED_BASE_UNITS>",
+    "max_validators": "<REQUIRED_INTEGER>",
+    "min_commission_bps": "<REQUIRED_INTEGER>",
+    "max_commission_bps": "<REQUIRED_INTEGER>",
+    "epoch_blocks": "<REQUIRED_INTEGER>",
+    "unbonding_seconds": "<REQUIRED_INTEGER>",
+    "power_scale": "<REQUIRED_BASE_UNITS>",
+    "slash_double_sign_bps": "<REQUIRED_INTEGER>",
+    "slash_downtime_bps": "<REQUIRED_INTEGER>",
+    "jail_seconds": "<REQUIRED_INTEGER>",
+    "downtime_window_blocks": "<REQUIRED_INTEGER>",
+    "max_downtime_blocks": "<REQUIRED_INTEGER>",
+    "slash_destination": "burn | treasury:<SVC_ADDRESS>"
+  },
+  "validators": [
+    {
+      "operator": "<SVC_ADDRESS_WITH_LIQUID_GENESIS_ALLOCATION>",
+      "consensus_pubkey": "<BASE64_ED25519_PUBKEY>",
+      "moniker": "<NAME>",
+      "commission_bps": "<REQUIRED_INTEGER>",
+      "self_bond": "<REQUIRED_BASE_UNITS>",
+      "delegations": [
+        {"delegator": "<SVC_ADDRESS>", "amount": "<REQUIRED_BASE_UNITS>"}
+      ]
+    }
+  ]
+}
+```
+
+Genesis validation requires every staking operator and delegator to be funded
+by a **liquid** genesis allocation. Self bonds and genesis delegations are
+debited from those allocations, so the fixed 10,000,000,000 SVC supply is
+preserved.
+
+## CLI examples
+
+```bash
+# Explicitly configured staking genesis. All values come from an approved
+# decision; the command refuses a partial configuration.
+./bin/svc-node genesis build \
+  --chain-id svc-local-staking-1 --network-id svc-local-staking-1 \
+  --staking-config ./staking.json \
+  --treasury-address <addr> --founder-address <addr> \
+  --founders-address <addr> --participation-address <addr> \
+  --out genesis.json
+
+./bin/svc-node query validators --rpc tcp://127.0.0.1:27657
+./bin/svc-node query validator --validator <CONSENSUS_ADDRESS> --rpc tcp://127.0.0.1:27657
+./bin/svc-node query delegations --address <SVC_ADDRESS> --rpc tcp://127.0.0.1:27657
+./bin/svc-node query unbonding --rpc tcp://127.0.0.1:27657
+./bin/svc-node query staking-params --rpc tcp://127.0.0.1:27657
+
+./bin/svc-node tx stake-create --key operator.json \
+  --validator-pubkey <BASE64_ED25519_PUBKEY> --consensus-key priv_validator_key.json \
+  --moniker <NAME> --commission-bps <APPROVED_VALUE> --amount <APPROVED_SELF_BOND>
+./bin/svc-node tx delegate --key delegator.json --validator <CONSENSUS_ADDRESS> --amount <AMOUNT>
+./bin/svc-node tx undelegate --key delegator.json --validator <CONSENSUS_ADDRESS> --amount <AMOUNT>
+./bin/svc-node tx unjail --key operator.json --validator <CONSENSUS_ADDRESS>
+./bin/svc-node tx fund-rewards --key funder.json --amount <AMOUNT>
+```
+
+`--consensus-key` accepts the node's CometBFT `priv_validator_key.json`
+(mode 0600). It is read only to sign the registration proof and is never
+printed or copied into the transaction.
+
+## Tests
+
+```bash
+cd node
+go vet ./...
+go test ./... -count=1
+go test ./... -race -count=1
+```
+
+The staking tests cover parameter rejection, genesis funding, consensus-key
+proof of possession, registration,
+delegation, epoch selection/rotation, unbonding maturity, reward/commission
+distribution, double-sign slashing with replay protection, treasury versus burn
+destinations, downtime jailing and unjail, deterministic hashing, persistence,
+signing-domain separation, supply conservation and ABCI validator updates.
+
+## Blocked on founder decisions
+
+The implementation is intentionally parameter-free. The following decisions are
+still required before any public activation:
+
+- D2: minimum self bond, maximum active validators, delegation rules,
+  commission bounds and epoch length.
+- D3: double-sign and downtime slash fractions, jail duration, evidence window,
+  and burn-versus-treasury destination.
+- D4: unbonding period and redelegation policy.
+- D5: whether validators earn only fees, an approved participation grant, or
+  another explicitly governed source. This module only distributes an
+  explicitly funded pool and never mints.
+
+No public network parameters, chain IDs, genesis files or seeds are created by
+this module.

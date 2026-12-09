@@ -1,0 +1,911 @@
+package ledger
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"fmt"
+	"math"
+	"math/big"
+	"sort"
+	"strings"
+)
+
+// Staking is parameter-gated. Every economic and consensus value below must be
+// supplied explicitly by the operator in genesis. There are no defaults: a
+// partially configured or zero-value parameter set is rejected, and staking is
+// disabled unless Params.Enabled is true. This keeps unresolved founder
+// decisions (D2-D5) out of the code path until they are approved.
+const (
+	StatusBonded     = "bonded"
+	StatusJailed     = "jailed"
+	StatusTombstoned = "tombstoned"
+	StatusInactive   = "inactive"
+
+	SlashReasonDoubleSign = "double_sign"
+	SlashReasonDowntime   = "downtime"
+
+	EvidenceDuplicateVote = "duplicate_vote"
+
+	SlashDestinationBurn     = "burn"
+	SlashDestinationTreasury = "treasury:"
+)
+
+type StakingParams struct {
+	Enabled bool `json:"enabled"`
+
+	MinSelfBond   string `json:"min_self_bond,omitempty"`
+	MinDelegation string `json:"min_delegation,omitempty"`
+	MaxValidators int    `json:"max_validators,omitempty"`
+
+	MinCommissionBps uint32 `json:"min_commission_bps,omitempty"`
+	MaxCommissionBps uint32 `json:"max_commission_bps,omitempty"`
+
+	EpochBlocks      int64  `json:"epoch_blocks,omitempty"`
+	UnbondingSeconds int64  `json:"unbonding_seconds,omitempty"`
+	PowerScale       string `json:"power_scale,omitempty"`
+
+	SlashDoubleSignBps   uint32 `json:"slash_double_sign_bps,omitempty"`
+	SlashDowntimeBps     uint32 `json:"slash_downtime_bps,omitempty"`
+	JailSeconds          int64  `json:"jail_seconds,omitempty"`
+	DowntimeWindowBlocks int64  `json:"downtime_window_blocks,omitempty"`
+	MaxDowntimeBlocks    int64  `json:"max_downtime_blocks,omitempty"`
+	SlashDestination     string `json:"slash_destination,omitempty"`
+}
+
+func (p StakingParams) IsZero() bool {
+	return !p.Enabled &&
+		p.MinSelfBond == "" && p.MinDelegation == "" && p.MaxValidators == 0 &&
+		p.MinCommissionBps == 0 && p.MaxCommissionBps == 0 &&
+		p.EpochBlocks == 0 && p.UnbondingSeconds == 0 && p.PowerScale == "" &&
+		p.SlashDoubleSignBps == 0 && p.SlashDowntimeBps == 0 &&
+		p.JailSeconds == 0 && p.DowntimeWindowBlocks == 0 && p.MaxDowntimeBlocks == 0 &&
+		p.SlashDestination == ""
+}
+
+func ValidateStakingParams(p *StakingParams) error {
+	if p == nil {
+		return nil
+	}
+	if !p.Enabled {
+		if !p.IsZero() {
+			return fmt.Errorf("staking parameters are present but enabled is false; remove them or enable staking explicitly")
+		}
+		return nil
+	}
+	if _, err := parseAmount(p.MinSelfBond); err != nil || isZeroAmount(p.MinSelfBond) {
+		return fmt.Errorf("staking min_self_bond must be a positive base-unit amount")
+	}
+	if _, err := parseAmount(p.MinDelegation); err != nil || isZeroAmount(p.MinDelegation) {
+		return fmt.Errorf("staking min_delegation must be a positive base-unit amount")
+	}
+	if p.MaxValidators <= 0 {
+		return fmt.Errorf("staking max_validators must be positive")
+	}
+	if p.MaxCommissionBps > 10000 {
+		return fmt.Errorf("staking max_commission_bps must be at most 10000")
+	}
+	if p.MinCommissionBps > p.MaxCommissionBps {
+		return fmt.Errorf("staking min_commission_bps must not exceed max_commission_bps")
+	}
+	if p.EpochBlocks <= 0 {
+		return fmt.Errorf("staking epoch_blocks must be positive")
+	}
+	if p.UnbondingSeconds <= 0 {
+		return fmt.Errorf("staking unbonding_seconds must be positive")
+	}
+	if _, err := parseAmount(p.PowerScale); err != nil || isZeroAmount(p.PowerScale) {
+		return fmt.Errorf("staking power_scale must be a positive base-unit amount")
+	}
+	if p.SlashDoubleSignBps > 10000 || p.SlashDowntimeBps > 10000 {
+		return fmt.Errorf("slashing fractions must be at most 10000 bps")
+	}
+	if p.JailSeconds < 0 {
+		return fmt.Errorf("staking jail_seconds must not be negative")
+	}
+	if p.DowntimeWindowBlocks <= 0 {
+		return fmt.Errorf("staking downtime_window_blocks must be positive")
+	}
+	if p.MaxDowntimeBlocks <= 0 || p.MaxDowntimeBlocks > p.DowntimeWindowBlocks {
+		return fmt.Errorf("staking max_downtime_blocks must be positive and no greater than downtime_window_blocks")
+	}
+	if p.SlashDoubleSignBps > 0 || p.SlashDowntimeBps > 0 {
+		if err := validateSlashDestination(p.SlashDestination); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateSlashDestination(dest string) error {
+	if dest == SlashDestinationBurn {
+		return nil
+	}
+	if strings.HasPrefix(dest, SlashDestinationTreasury) {
+		addr := strings.TrimPrefix(dest, SlashDestinationTreasury)
+		if !ValidAddress(addr) {
+			return fmt.Errorf("slash_destination treasury address %q is not a valid SVC address", addr)
+		}
+		return nil
+	}
+	return fmt.Errorf("slash_destination must be %q or %q<address>", SlashDestinationBurn, SlashDestinationTreasury)
+}
+
+type Validator struct {
+	ConsensusPubKey  string `json:"consensus_pubkey"`
+	ConsensusAddress string `json:"consensus_address"`
+	Operator         string `json:"operator"`
+	Moniker          string `json:"moniker"`
+	CommissionBps    uint32 `json:"commission_bps"`
+
+	SelfBond  string `json:"self_bond"`
+	Delegated string `json:"delegated"`
+
+	Status           string `json:"status"`
+	JailUntil        int64  `json:"jail_until,omitempty"`
+	MissedBlocks     int64  `json:"missed_blocks,omitempty"`
+	WindowStart      int64  `json:"window_start,omitempty"`
+	LastCommitHeight int64  `json:"last_commit_height,omitempty"`
+	SlashCount       uint64 `json:"slash_count,omitempty"`
+}
+
+func (v *Validator) Bonded() string { return addAmount(v.SelfBond, v.Delegated) }
+
+func (v *Validator) Active(minSelfBond string) bool {
+	return v.Status == StatusBonded && cmpAmount(v.SelfBond, minSelfBond) >= 0 && !isZeroAmount(v.Bonded())
+}
+
+type Delegation struct {
+	Delegator string `json:"delegator"`
+	Validator string `json:"validator"`
+	Amount    string `json:"amount"`
+}
+
+type UnbondingEntry struct {
+	ID             uint64 `json:"id"`
+	Delegator      string `json:"delegator"`
+	Validator      string `json:"validator"`
+	Amount         string `json:"amount"`
+	CompletionTime int64  `json:"completion_time"`
+}
+
+type StakingState struct {
+	Params StakingParams `json:"params"`
+
+	Validators  map[string]*Validator  `json:"validators"`
+	Delegations map[string]*Delegation `json:"delegations"`
+	Unbonding   []*UnbondingEntry      `json:"unbonding,omitempty"`
+
+	NextUnbondingID uint64 `json:"next_unbonding_id"`
+	RewardPool      string `json:"reward_pool"`
+	TotalBonded     string `json:"total_bonded"`
+	TotalSlashed    string `json:"total_slashed"`
+	Burned          string `json:"burned"`
+
+	ActiveSet     []string         `json:"active_set"`
+	ActivePower   map[string]int64 `json:"active_power"`
+	Removed       map[string]int64 `json:"removed,omitempty"`
+	LastEpoch     int64            `json:"last_epoch_height"`
+	PendingUpdate bool             `json:"pending_update,omitempty"`
+	Evidence      map[string]bool  `json:"evidence,omitempty"`
+}
+
+type StakingGenesis struct {
+	Params     StakingParams      `json:"params"`
+	Validators []GenesisValidator `json:"validators"`
+}
+
+type GenesisValidator struct {
+	Operator        string              `json:"operator"`
+	ConsensusPubKey string              `json:"consensus_pubkey"`
+	Moniker         string              `json:"moniker"`
+	CommissionBps   uint32              `json:"commission_bps"`
+	SelfBond        string              `json:"self_bond"`
+	Delegations     []GenesisDelegation `json:"delegations,omitempty"`
+}
+
+type GenesisDelegation struct {
+	Delegator string `json:"delegator"`
+	Amount    string `json:"amount"`
+}
+
+type StakingValidatorUpdate struct {
+	ConsensusPubKey string
+	Power           int64
+}
+
+type Evidence struct {
+	Type             string
+	Height           int64
+	ConsensusAddress string
+}
+
+func ConsensusAddress(pub ed25519.PublicKey) string {
+	h := sha256.Sum256(pub)
+	return strings.ToUpper(hex.EncodeToString(h[:20]))
+}
+
+func ConsensusAddressFromB64(s string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(s)
+	if err != nil || len(raw) != ed25519.PublicKeySize {
+		return "", fmt.Errorf("consensus pubkey is not a base64 ed25519 public key")
+	}
+	return ConsensusAddress(ed25519.PublicKey(raw)), nil
+}
+
+func delegationKey(delegator, validator string) string { return delegator + "|" + validator }
+
+func mulBps(amount string, bps uint32) string {
+	if bps == 0 || isZeroAmount(amount) {
+		return "0"
+	}
+	v := mustAmount(amount)
+	v.Mul(v, new(big.Int).SetUint64(uint64(bps)))
+	v.Quo(v, big.NewInt(10000))
+	return formatAmount(v)
+}
+
+func (s *StakingState) Enabled() bool { return s != nil && s.Params.Enabled }
+
+func (s *StakingState) validatorPower(v *Validator) int64 {
+	if v == nil || isZeroAmount(v.Bonded()) {
+		return 0
+	}
+	scale := mustAmount(s.Params.PowerScale)
+	q := new(big.Int).Quo(mustAmount(v.Bonded()), scale)
+	if q.Sign() == 0 {
+		return 1
+	}
+	if !q.IsInt64() || q.Int64() > math.MaxInt64 {
+		return math.MaxInt64
+	}
+	return q.Int64()
+}
+
+func (s *StakingState) selectActiveSet() ([]string, map[string]int64) {
+	type candidate struct {
+		id     string
+		bonded *big.Int
+		power  int64
+	}
+	var candidates []candidate
+	for id, v := range s.Validators {
+		if !v.Active(s.Params.MinSelfBond) {
+			continue
+		}
+		power := s.validatorPower(v)
+		if power <= 0 {
+			continue
+		}
+		candidates = append(candidates, candidate{id: id, bonded: mustAmount(v.Bonded()), power: power})
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if c := candidates[i].bonded.Cmp(candidates[j].bonded); c != 0 {
+			return c > 0
+		}
+		return candidates[i].id < candidates[j].id
+	})
+	if len(candidates) > s.Params.MaxValidators {
+		candidates = candidates[:s.Params.MaxValidators]
+	}
+	ids := make([]string, 0, len(candidates))
+	powers := make(map[string]int64, len(candidates))
+	for _, c := range candidates {
+		ids = append(ids, c.id)
+		powers[c.id] = c.power
+	}
+	return ids, powers
+}
+
+func (s *StakingState) EndBlock(height int64) []StakingValidatorUpdate {
+	if !s.Enabled() || height <= 1 {
+		return nil
+	}
+	if height%s.Params.EpochBlocks != 0 && !s.PendingUpdate {
+		return nil
+	}
+	if s.Removed == nil {
+		s.Removed = map[string]int64{}
+	}
+	desired, powers := s.selectActiveSet()
+	updates := make([]StakingValidatorUpdate, 0)
+	for id := range s.Removed {
+		if _, active := powers[id]; active {
+			continue
+		}
+		if v := s.Validators[id]; v != nil {
+			updates = append(updates, StakingValidatorUpdate{ConsensusPubKey: v.ConsensusPubKey, Power: 0})
+		}
+	}
+	for id := range s.ActivePower {
+		if _, ok := powers[id]; !ok {
+			if v := s.Validators[id]; v != nil {
+				updates = append(updates, StakingValidatorUpdate{ConsensusPubKey: v.ConsensusPubKey, Power: 0})
+			}
+		}
+	}
+	for _, id := range desired {
+		if s.ActivePower[id] != powers[id] {
+			v := s.Validators[id]
+			updates = append(updates, StakingValidatorUpdate{ConsensusPubKey: v.ConsensusPubKey, Power: powers[id]})
+		}
+	}
+	sort.Slice(updates, func(i, j int) bool { return updates[i].ConsensusPubKey < updates[j].ConsensusPubKey })
+	s.ActiveSet = desired
+	s.ActivePower = powers
+	s.Removed = map[string]int64{}
+	s.LastEpoch = height
+	s.PendingUpdate = false
+	return updates
+}
+
+func (s *StakingState) Validator(id string) *Validator { return s.Validators[id] }
+
+func (s *StakingState) delegationTotal(validatorID string) string {
+	total := "0"
+	keys := make([]string, 0, len(s.Delegations))
+	for k := range s.Delegations {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		d := s.Delegations[k]
+		if d.Validator == validatorID {
+			total = addAmount(total, d.Amount)
+		}
+	}
+	return total
+}
+
+func (s *StakingState) unbondingTotal() string {
+	total := "0"
+	for _, u := range s.Unbonding {
+		total = addAmount(total, u.Amount)
+	}
+	return total
+}
+
+func (s *StakingState) addBonded(amount string) { s.TotalBonded = addAmount(s.TotalBonded, amount) }
+func (s *StakingState) subBonded(amount string) error {
+	next, err := subAmount(s.TotalBonded, amount)
+	if err != nil {
+		return err
+	}
+	s.TotalBonded = next
+	return nil
+}
+
+func (s *StakingState) applySlash(v *Validator, bps uint32, accounts map[string]*Account) string {
+	if v == nil || bps == 0 {
+		return "0"
+	}
+	oldBonded := v.Bonded()
+	v.SelfBond = subAmountUnsafe(v.SelfBond, mulBps(v.SelfBond, bps))
+	keys := make([]string, 0)
+	for k, d := range s.Delegations {
+		if d.Validator == v.ConsensusAddress {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		d := s.Delegations[k]
+		d.Amount = subAmountUnsafe(d.Amount, mulBps(d.Amount, bps))
+		if isZeroAmount(d.Amount) {
+			delete(s.Delegations, k)
+		}
+	}
+	v.Delegated = s.delegationTotal(v.ConsensusAddress)
+	newBonded := v.Bonded()
+	slashed, err := subAmount(oldBonded, newBonded)
+	if err != nil || isZeroAmount(slashed) {
+		return "0"
+	}
+	s.TotalSlashed = addAmount(s.TotalSlashed, slashed)
+	if err := s.subBonded(slashed); err != nil {
+		return "0"
+	}
+	switch {
+	case s.Params.SlashDestination == SlashDestinationBurn:
+		s.Burned = addAmount(s.Burned, slashed)
+	case strings.HasPrefix(s.Params.SlashDestination, SlashDestinationTreasury):
+		addr := strings.TrimPrefix(s.Params.SlashDestination, SlashDestinationTreasury)
+		acc := accounts[addr]
+		if acc == nil {
+			acc = &Account{Liquid: "0"}
+			accounts[addr] = acc
+		}
+		acc.Liquid = addAmount(acc.Liquid, slashed)
+	}
+	v.SlashCount++
+	if v.Status == StatusBonded && cmpAmount(v.SelfBond, s.Params.MinSelfBond) < 0 {
+		v.Status = StatusInactive
+	}
+	return slashed
+}
+
+// subAmountUnsafe subtracts b where b is already known to be <= a. It keeps the
+// staking module free of error plumbing for rounding-bounded values.
+func subAmountUnsafe(a, b string) string {
+	r := new(big.Int).Sub(mustAmount(a), mustAmount(b))
+	if r.Sign() < 0 {
+		return "0"
+	}
+	return formatAmount(r)
+}
+
+func (s *StakingState) removeActive(id string) {
+	if s.Removed == nil {
+		s.Removed = map[string]int64{}
+	}
+	if p, ok := s.ActivePower[id]; ok {
+		s.Removed[id] = p
+	}
+	delete(s.ActivePower, id)
+	out := s.ActiveSet[:0]
+	for _, existing := range s.ActiveSet {
+		if existing != id {
+			out = append(out, existing)
+		}
+	}
+	s.ActiveSet = out
+}
+
+func (s *StakingState) SlashDoubleSign(id string, accounts map[string]*Account) string {
+	v := s.Validators[id]
+	if v == nil || v.Status == StatusTombstoned {
+		return "0"
+	}
+	slashed := s.applySlash(v, s.Params.SlashDoubleSignBps, accounts)
+	v.Status = StatusTombstoned
+	v.JailUntil = math.MaxInt64
+	v.MissedBlocks = 0
+	s.removeActive(id)
+	s.PendingUpdate = true
+	return slashed
+}
+
+func (s *StakingState) SlashDowntime(id string, blockTime int64, accounts map[string]*Account) string {
+	v := s.Validators[id]
+	if v == nil || v.Status != StatusBonded {
+		return "0"
+	}
+	slashed := s.applySlash(v, s.Params.SlashDowntimeBps, accounts)
+	v.Status = StatusJailed
+	v.JailUntil = blockTime + s.Params.JailSeconds
+	v.MissedBlocks = 0
+	s.removeActive(id)
+	s.PendingUpdate = true
+	return slashed
+}
+
+func (s *StakingState) ProcessDowntime(height int64, signed map[string]bool, blockTime int64, accounts map[string]*Account) []Event {
+	if !s.Enabled() || height <= 1 {
+		return nil
+	}
+	ids := make([]string, 0, len(s.ActivePower))
+	for id := range s.ActivePower {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var events []Event
+	for _, id := range ids {
+		v := s.Validators[id]
+		if v == nil || v.Status != StatusBonded {
+			continue
+		}
+		if v.WindowStart == 0 {
+			v.WindowStart = height
+		}
+		if height-v.WindowStart >= s.Params.DowntimeWindowBlocks {
+			v.WindowStart = height
+			v.MissedBlocks = 0
+		}
+		if signed[id] {
+			continue
+		}
+		v.MissedBlocks++
+		if v.MissedBlocks > s.Params.MaxDowntimeBlocks {
+			slashed := s.SlashDowntime(id, blockTime, accounts)
+			events = append(events, Event{Type: "slash", Attributes: [][2]string{
+				{"validator", id}, {"reason", SlashReasonDowntime}, {"amount", slashed},
+			}})
+		}
+	}
+	return events
+}
+
+func (s *StakingState) ProcessMisbehavior(evidence []Evidence, blockTime int64, accounts map[string]*Account) []Event {
+	if !s.Enabled() {
+		return nil
+	}
+	sort.Slice(evidence, func(i, j int) bool {
+		if evidence[i].Height != evidence[j].Height {
+			return evidence[i].Height < evidence[j].Height
+		}
+		if evidence[i].ConsensusAddress != evidence[j].ConsensusAddress {
+			return evidence[i].ConsensusAddress < evidence[j].ConsensusAddress
+		}
+		return evidence[i].Type < evidence[j].Type
+	})
+	if s.Evidence == nil {
+		s.Evidence = map[string]bool{}
+	}
+	var events []Event
+	for _, e := range evidence {
+		if e.Type != EvidenceDuplicateVote {
+			continue
+		}
+		key := fmt.Sprintf("%s|%d|%s", e.Type, e.Height, e.ConsensusAddress)
+		if s.Evidence[key] {
+			continue
+		}
+		s.Evidence[key] = true
+		v := s.Validators[e.ConsensusAddress]
+		if v == nil {
+			continue
+		}
+		slashed := s.SlashDoubleSign(e.ConsensusAddress, accounts)
+		events = append(events, Event{Type: "slash", Attributes: [][2]string{
+			{"validator", e.ConsensusAddress}, {"reason", SlashReasonDoubleSign}, {"amount", slashed}, {"height", fmt.Sprintf("%d", e.Height)},
+		}})
+	}
+	return events
+}
+
+func (s *StakingState) DistributeRewards(accounts map[string]*Account) []Event {
+	if !s.Enabled() || isZeroAmount(s.RewardPool) {
+		return nil
+	}
+	activeTotal := "0"
+	for _, id := range s.ActiveSet {
+		if v := s.Validators[id]; v != nil {
+			activeTotal = addAmount(activeTotal, v.Bonded())
+		}
+	}
+	if isZeroAmount(activeTotal) {
+		return nil
+	}
+	var events []Event
+	distributed := "0"
+	for _, id := range s.ActiveSet {
+		v := s.Validators[id]
+		if v == nil {
+			continue
+		}
+		share := new(big.Int).Mul(mustAmount(s.RewardPool), mustAmount(v.Bonded()))
+		share.Quo(share, mustAmount(activeTotal))
+		if share.Sign() == 0 {
+			continue
+		}
+		total := formatAmount(share)
+		commission := mulBps(total, v.CommissionBps)
+		remainder := subAmountUnsafe(total, commission)
+
+		operatorCredit := commission
+		selfReward := new(big.Int).Mul(mustAmount(remainder), mustAmount(v.SelfBond))
+		selfReward.Quo(selfReward, mustAmount(v.Bonded()))
+		operatorCredit = addAmount(operatorCredit, formatAmount(selfReward))
+		paid := addAmount(commission, formatAmount(selfReward))
+
+		keys := make([]string, 0)
+		for k, d := range s.Delegations {
+			if d.Validator == id {
+				keys = append(keys, k)
+			}
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			d := s.Delegations[k]
+			reward := new(big.Int).Mul(mustAmount(remainder), mustAmount(d.Amount))
+			reward.Quo(reward, mustAmount(v.Bonded()))
+			if reward.Sign() == 0 {
+				continue
+			}
+			amt := formatAmount(reward)
+			acc := accounts[d.Delegator]
+			if acc == nil {
+				acc = &Account{Liquid: "0"}
+				accounts[d.Delegator] = acc
+			}
+			acc.Liquid = addAmount(acc.Liquid, amt)
+			paid = addAmount(paid, amt)
+		}
+		if !isZeroAmount(operatorCredit) {
+			acc := accounts[v.Operator]
+			if acc == nil {
+				acc = &Account{Liquid: "0"}
+				accounts[v.Operator] = acc
+			}
+			acc.Liquid = addAmount(acc.Liquid, operatorCredit)
+		}
+		distributed = addAmount(distributed, paid)
+		events = append(events, Event{Type: "reward", Attributes: [][2]string{
+			{"validator", id}, {"amount", paid}, {"commission", commission},
+		}})
+	}
+	if cmpAmount(distributed, s.RewardPool) > 0 {
+		distributed = s.RewardPool
+	}
+	s.RewardPool, _ = subAmount(s.RewardPool, distributed)
+	return events
+}
+
+func (s *StakingState) CheckInvariants() error {
+	if err := ValidateStakingParams(&s.Params); err != nil {
+		return err
+	}
+	if !s.Enabled() {
+		return nil
+	}
+	total := "0"
+	for id, v := range s.Validators {
+		if v.ConsensusAddress != id {
+			return fmt.Errorf("validator map key %s does not match consensus address %s", id, v.ConsensusAddress)
+		}
+		cons, err := ConsensusAddressFromB64(v.ConsensusPubKey)
+		if err != nil || cons != id {
+			return fmt.Errorf("validator %s has an invalid consensus public key", id)
+		}
+		if _, err := parseAmount(v.SelfBond); err != nil {
+			return fmt.Errorf("validator %s self bond: %w", id, err)
+		}
+		if _, err := parseAmount(v.Delegated); err != nil {
+			return fmt.Errorf("validator %s delegated: %w", id, err)
+		}
+		if v.Delegated != s.delegationTotal(id) {
+			return fmt.Errorf("validator %s delegated total %s does not match delegations %s", id, v.Delegated, s.delegationTotal(id))
+		}
+		switch v.Status {
+		case StatusBonded, StatusJailed, StatusTombstoned, StatusInactive:
+		default:
+			return fmt.Errorf("validator %s has unknown status %q", id, v.Status)
+		}
+		if v.Status == StatusTombstoned && s.ActivePower[id] != 0 {
+			return fmt.Errorf("tombstoned validator %s is still in the active set", id)
+		}
+		if v.Status == StatusBonded && cmpAmount(v.SelfBond, s.Params.MinSelfBond) < 0 {
+			return fmt.Errorf("bonded validator %s is below min self bond", id)
+		}
+		if v.MissedBlocks < 0 || v.WindowStart < 0 {
+			return fmt.Errorf("validator %s has invalid downtime counters", id)
+		}
+		if v.Status == StatusBonded && v.MissedBlocks > s.Params.MaxDowntimeBlocks {
+			return fmt.Errorf("bonded validator %s exceeds the downtime threshold", id)
+		}
+		total = addAmount(total, v.Bonded())
+	}
+	if total != s.TotalBonded {
+		return fmt.Errorf("total_bonded %s does not match validator sum %s", s.TotalBonded, total)
+	}
+	for k, d := range s.Delegations {
+		if d.Delegator != strings.SplitN(k, "|", 2)[0] || d.Validator != strings.SplitN(k, "|", 2)[1] {
+			return fmt.Errorf("delegation key %q does not match its record", k)
+		}
+		if _, err := parseAmount(d.Amount); err != nil || isZeroAmount(d.Amount) {
+			return fmt.Errorf("delegation %q has an invalid amount", k)
+		}
+		if _, ok := s.Validators[d.Validator]; !ok {
+			return fmt.Errorf("delegation %q points at an unknown validator", k)
+		}
+	}
+	seenIDs := map[uint64]bool{}
+	for _, u := range s.Unbonding {
+		if seenIDs[u.ID] {
+			return fmt.Errorf("duplicate unbonding id %d", u.ID)
+		}
+		seenIDs[u.ID] = true
+		if _, err := parseAmount(u.Amount); err != nil || isZeroAmount(u.Amount) {
+			return fmt.Errorf("unbonding %d has an invalid amount", u.ID)
+		}
+		if u.CompletionTime <= 0 {
+			return fmt.Errorf("unbonding %d has no completion time", u.ID)
+		}
+	}
+	if s.NextUnbondingID == 0 && len(s.Unbonding) > 0 {
+		return fmt.Errorf("next_unbonding_id is zero but unbonding entries exist")
+	}
+	for _, u := range s.Unbonding {
+		if u.ID >= s.NextUnbondingID {
+			return fmt.Errorf("unbonding id %d is not below next_unbonding_id %d", u.ID, s.NextUnbondingID)
+		}
+	}
+	if len(s.ActiveSet) != len(s.ActivePower) {
+		return fmt.Errorf("active set has %d entries but active power has %d", len(s.ActiveSet), len(s.ActivePower))
+	}
+	seenActive := map[string]bool{}
+	for _, id := range s.ActiveSet {
+		if seenActive[id] {
+			return fmt.Errorf("duplicate active validator %s", id)
+		}
+		seenActive[id] = true
+		v := s.Validators[id]
+		if v == nil {
+			return fmt.Errorf("active validator %s is not registered", id)
+		}
+		if !v.Active(s.Params.MinSelfBond) {
+			return fmt.Errorf("active validator %s is not in the bonded state", id)
+		}
+		if s.ActivePower[id] <= 0 {
+			return fmt.Errorf("active validator %s has non-positive power", id)
+		}
+	}
+	return nil
+}
+
+func (s *StakingState) ValidatorView(id string) (map[string]any, bool) {
+	v := s.Validators[id]
+	if v == nil {
+		return nil, false
+	}
+	return map[string]any{
+		"consensus_address": v.ConsensusAddress,
+		"consensus_pubkey":  v.ConsensusPubKey,
+		"operator":          v.Operator,
+		"moniker":           v.Moniker,
+		"commission_bps":    v.CommissionBps,
+		"self_bond":         v.SelfBond,
+		"delegated":         v.Delegated,
+		"bonded":            v.Bonded(),
+		"status":            v.Status,
+		"jail_until":        v.JailUntil,
+		"missed_blocks":     v.MissedBlocks,
+		"window_start":      v.WindowStart,
+		"slash_count":       v.SlashCount,
+		"power":             s.ActivePower[id],
+		"active":            s.ActivePower[id] > 0,
+	}, true
+}
+
+func (s *State) StakingEnabled() bool { return s.Staking != nil && s.Staking.Params.Enabled }
+
+func (s *State) MatureUnbonding(blockTime int64) []Event {
+	if !s.StakingEnabled() {
+		return nil
+	}
+	st := s.Staking
+	remaining := make([]*UnbondingEntry, 0, len(st.Unbonding))
+	var events []Event
+	for _, u := range st.Unbonding {
+		if u.CompletionTime > blockTime {
+			remaining = append(remaining, u)
+			continue
+		}
+		acc := s.ensureAccount(u.Delegator)
+		acc.Liquid = addAmount(acc.Liquid, u.Amount)
+		events = append(events, Event{Type: "unbond_complete", Attributes: [][2]string{
+			{"delegator", u.Delegator}, {"validator", u.Validator}, {"amount", u.Amount},
+		}})
+	}
+	st.Unbonding = remaining
+	return events
+}
+
+func (s *State) EndBlockStaking(height int64, blockTime int64) ([]StakingValidatorUpdate, []Event) {
+	if !s.StakingEnabled() {
+		return nil, nil
+	}
+	var events []Event
+	events = append(events, s.MatureUnbonding(blockTime)...)
+	if height%s.Staking.Params.EpochBlocks == 0 {
+		events = append(events, s.Staking.DistributeRewards(s.Accounts)...)
+	}
+	updates := s.Staking.EndBlock(height)
+	return updates, events
+}
+
+func (s *State) ProcessDowntime(height int64, signed map[string]bool, blockTime int64) []Event {
+	if !s.StakingEnabled() {
+		return nil
+	}
+	return s.Staking.ProcessDowntime(height, signed, blockTime, s.Accounts)
+}
+
+func (s *State) ProcessMisbehavior(evidence []Evidence, blockTime int64) []Event {
+	if !s.StakingEnabled() {
+		return nil
+	}
+	return s.Staking.ProcessMisbehavior(evidence, blockTime, s.Accounts)
+}
+
+func (s *State) CheckInvariants() error {
+	if s.Staking != nil {
+		if err := s.Staking.CheckInvariants(); err != nil {
+			return err
+		}
+	}
+	liquid := "0"
+	for _, acc := range s.Accounts {
+		liquid = addAmount(liquid, acc.Liquid)
+	}
+	vesting := "0"
+	locked := "0"
+	for _, a := range s.Allocations {
+		switch a.Kind {
+		case KindVesting:
+			rem, err := subAmount(a.Total, a.Claimed)
+			if err != nil {
+				return fmt.Errorf("allocation %s claimed more than its total", a.ID)
+			}
+			vesting = addAmount(vesting, rem)
+		case KindLocked:
+			locked = addAmount(locked, a.Total)
+		}
+	}
+	bonded, unbonding, rewardPool, burned := "0", "0", "0", "0"
+	if s.Staking != nil {
+		bonded = s.Staking.TotalBonded
+		unbonding = s.Staking.unbondingTotal()
+		rewardPool = s.Staking.RewardPool
+		burned = s.Staking.Burned
+	}
+	accounted := "0"
+	for _, v := range []string{liquid, vesting, locked, bonded, unbonding, rewardPool, burned} {
+		accounted = addAmount(accounted, v)
+	}
+	if accounted != MaxSupply {
+		return fmt.Errorf("supply conservation failed: accounted %s, max supply %s", accounted, MaxSupply)
+	}
+	return nil
+}
+
+func (s *State) StakingView() map[string]any {
+	if s.Staking == nil {
+		return map[string]any{"enabled": false}
+	}
+	st := s.Staking
+	validators := make([]map[string]any, 0, len(st.Validators))
+	ids := make([]string, 0, len(st.Validators))
+	for id := range st.Validators {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		v, _ := st.ValidatorView(id)
+		validators = append(validators, v)
+	}
+	return map[string]any{
+		"enabled":        st.Params.Enabled,
+		"params":         st.Params,
+		"validators":     validators,
+		"active_set":     st.ActiveSet,
+		"active_power":   st.ActivePower,
+		"total_bonded":   st.TotalBonded,
+		"total_slashed":  st.TotalSlashed,
+		"burned":         st.Burned,
+		"reward_pool":    st.RewardPool,
+		"unbonding":      st.Unbonding,
+		"next_unbonding": st.NextUnbondingID,
+		"last_epoch":     st.LastEpoch,
+	}
+}
+
+func PowerForBonded(params StakingParams, bonded string) (int64, error) {
+	if _, err := parseAmount(bonded); err != nil {
+		return 0, err
+	}
+	if isZeroAmount(bonded) {
+		return 0, nil
+	}
+	scale, err := parseAmount(params.PowerScale)
+	if err != nil || scale.Sign() == 0 {
+		return 0, fmt.Errorf("invalid power_scale")
+	}
+	q := new(big.Int).Quo(mustAmount(bonded), scale)
+	if q.Sign() == 0 {
+		return 1, nil
+	}
+	if !q.IsInt64() {
+		return math.MaxInt64, nil
+	}
+	return q.Int64(), nil
+}
+
+func GenesisValidatorBonded(v *GenesisValidator) string {
+	total := v.SelfBond
+	for _, d := range v.Delegations {
+		total = addAmount(total, d.Amount)
+	}
+	return total
+}

@@ -5,8 +5,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -58,6 +60,7 @@ type GenesisState struct {
 	MaxSupply     string              `json:"max_supply"`
 	GenesisTime   int64               `json:"genesis_time_unix"`
 	Allocations   []GenesisAllocation `json:"allocations"`
+	Staking       *StakingGenesis     `json:"staking,omitempty"`
 }
 
 type Account struct {
@@ -90,6 +93,7 @@ type State struct {
 	TotalClaimed  string                 `json:"total_claimed"`
 	Accounts      map[string]*Account    `json:"accounts"`
 	Allocations   map[string]*Allocation `json:"allocations"`
+	Staking       *StakingState          `json:"staking,omitempty"`
 }
 
 func ValidateGenesis(g *GenesisState) error {
@@ -176,6 +180,98 @@ func ValidateGenesis(g *GenesisState) error {
 	if sum != MaxSupply {
 		return fmt.Errorf("allocations sum to %s, expected max supply %s", sum, MaxSupply)
 	}
+	if g.Staking != nil {
+		if err := ValidateStakingGenesis(g.Staking, g.Allocations); err != nil {
+			return fmt.Errorf("invalid staking genesis: %w", err)
+		}
+	}
+	return nil
+}
+
+func ValidateStakingGenesis(sg *StakingGenesis, allocations []GenesisAllocation) error {
+	if sg == nil {
+		return nil
+	}
+	if err := ValidateStakingParams(&sg.Params); err != nil {
+		return err
+	}
+	if !sg.Params.Enabled {
+		if len(sg.Validators) != 0 {
+			return fmt.Errorf("staking validators are present but staking is disabled")
+		}
+		return nil
+	}
+	if len(sg.Validators) == 0 {
+		return fmt.Errorf("staking is enabled but no genesis validators are configured")
+	}
+	if len(sg.Validators) > sg.Params.MaxValidators {
+		return fmt.Errorf("staking genesis has %d validators, more than max_validators %d", len(sg.Validators), sg.Params.MaxValidators)
+	}
+	liquid := map[string]string{}
+	for _, a := range allocations {
+		if a.Kind == KindLiquid {
+			liquid[a.Address] = a.Total
+		}
+	}
+	spend := map[string]*big.Int{}
+	seenPub := map[string]bool{}
+	seenConsensus := map[string]bool{}
+	for i, v := range sg.Validators {
+		if !ValidAddress(v.Operator) {
+			return fmt.Errorf("staking validator %d operator %q is not a valid SVC address", i, v.Operator)
+		}
+		if _, ok := liquid[v.Operator]; !ok {
+			return fmt.Errorf("staking validator %d operator %s has no liquid genesis allocation to fund its self bond", i, v.Operator)
+		}
+		if strings.TrimSpace(v.Moniker) == "" || len(v.Moniker) > 64 {
+			return fmt.Errorf("staking validator %d moniker must be 1-64 characters", i)
+		}
+		if v.CommissionBps < sg.Params.MinCommissionBps || v.CommissionBps > sg.Params.MaxCommissionBps {
+			return fmt.Errorf("staking validator %d commission %d bps is outside [%d,%d]", i, v.CommissionBps, sg.Params.MinCommissionBps, sg.Params.MaxCommissionBps)
+		}
+		if _, err := parseAmount(v.SelfBond); err != nil || isZeroAmount(v.SelfBond) {
+			return fmt.Errorf("staking validator %d self bond must be a positive base-unit amount", i)
+		}
+		if cmpAmount(v.SelfBond, sg.Params.MinSelfBond) < 0 {
+			return fmt.Errorf("staking validator %d self bond is below min_self_bond", i)
+		}
+		cons, err := ConsensusAddressFromB64(v.ConsensusPubKey)
+		if err != nil {
+			return fmt.Errorf("staking validator %d: %w", i, err)
+		}
+		if seenPub[v.ConsensusPubKey] || seenConsensus[cons] {
+			return fmt.Errorf("staking validator %d reuses a consensus public key", i)
+		}
+		seenPub[v.ConsensusPubKey] = true
+		seenConsensus[cons] = true
+		if spend[v.Operator] == nil {
+			spend[v.Operator] = new(big.Int)
+		}
+		spend[v.Operator].Add(spend[v.Operator], mustAmount(v.SelfBond))
+		for j, d := range v.Delegations {
+			if !ValidAddress(d.Delegator) {
+				return fmt.Errorf("staking validator %d delegation %d has an invalid delegator", i, j)
+			}
+			if _, ok := liquid[d.Delegator]; !ok {
+				return fmt.Errorf("staking validator %d delegation %d delegator %s has no liquid genesis allocation", i, j, d.Delegator)
+			}
+			if _, err := parseAmount(d.Amount); err != nil || isZeroAmount(d.Amount) {
+				return fmt.Errorf("staking validator %d delegation %d amount must be positive", i, j)
+			}
+			if cmpAmount(d.Amount, sg.Params.MinDelegation) < 0 {
+				return fmt.Errorf("staking validator %d delegation %d is below min_delegation", i, j)
+			}
+			if spend[d.Delegator] == nil {
+				spend[d.Delegator] = new(big.Int)
+			}
+			spend[d.Delegator].Add(spend[d.Delegator], mustAmount(d.Amount))
+		}
+	}
+	for addr, used := range spend {
+		if used.Cmp(mustAmount(liquid[addr])) > 0 {
+			return fmt.Errorf("staking genesis spends %s from %s but only %s is liquid", used.String(), addr, liquid[addr])
+		}
+	}
 	return nil
 }
 
@@ -214,7 +310,86 @@ func NewState(g *GenesisState) (*State, error) {
 		}
 		st.Accounts[a.Address] = &Account{Liquid: liquid, Nonce: 0}
 	}
+	if g.Staking != nil && g.Staking.Params.Enabled {
+		if err := st.initStaking(g.Staking); err != nil {
+			return nil, err
+		}
+	}
 	return st, nil
+}
+
+func (s *State) initStaking(g *StakingGenesis) error {
+	st := &StakingState{
+		Params:          g.Params,
+		Validators:      map[string]*Validator{},
+		Delegations:     map[string]*Delegation{},
+		NextUnbondingID: 1,
+		RewardPool:      "0",
+		TotalBonded:     "0",
+		TotalSlashed:    "0",
+		Burned:          "0",
+		ActiveSet:       []string{},
+		ActivePower:     map[string]int64{},
+		Removed:         map[string]int64{},
+		Evidence:        map[string]bool{},
+	}
+	// Sort genesis validators by consensus address so genesis processing and
+	// state hashing do not depend on the order of the JSON array.
+	vals := append([]GenesisValidator(nil), g.Validators...)
+	sort.Slice(vals, func(i, j int) bool {
+		ci, _ := ConsensusAddressFromB64(vals[i].ConsensusPubKey)
+		cj, _ := ConsensusAddressFromB64(vals[j].ConsensusPubKey)
+		return ci < cj
+	})
+	for _, gv := range vals {
+		cons, err := ConsensusAddressFromB64(gv.ConsensusPubKey)
+		if err != nil {
+			return err
+		}
+		op := s.ensureAccount(gv.Operator)
+		if cmpAmount(op.Liquid, gv.SelfBond) < 0 {
+			return fmt.Errorf("validator %s operator %s has %s liquid, needs %s", cons, gv.Operator, op.Liquid, gv.SelfBond)
+		}
+		op.Liquid, _ = subAmount(op.Liquid, gv.SelfBond)
+		v := &Validator{
+			ConsensusPubKey:  gv.ConsensusPubKey,
+			ConsensusAddress: cons,
+			Operator:         gv.Operator,
+			Moniker:          gv.Moniker,
+			CommissionBps:    gv.CommissionBps,
+			SelfBond:         gv.SelfBond,
+			Delegated:        "0",
+			Status:           StatusBonded,
+			WindowStart:      1,
+		}
+		st.Validators[cons] = v
+		st.addBonded(gv.SelfBond)
+		for _, gd := range gv.Delegations {
+			acc := s.ensureAccount(gd.Delegator)
+			if cmpAmount(acc.Liquid, gd.Amount) < 0 {
+				return fmt.Errorf("validator %s delegator %s has %s liquid, needs %s", cons, gd.Delegator, acc.Liquid, gd.Amount)
+			}
+			acc.Liquid, _ = subAmount(acc.Liquid, gd.Amount)
+			if gd.Delegator == gv.Operator {
+				v.SelfBond = addAmount(v.SelfBond, gd.Amount)
+			} else {
+				key := delegationKey(gd.Delegator, cons)
+				if d := st.Delegations[key]; d != nil {
+					d.Amount = addAmount(d.Amount, gd.Amount)
+				} else {
+					st.Delegations[key] = &Delegation{Delegator: gd.Delegator, Validator: cons, Amount: gd.Amount}
+				}
+				v.Delegated = addAmount(v.Delegated, gd.Amount)
+			}
+			st.addBonded(gd.Amount)
+		}
+	}
+	st.ActiveSet, st.ActivePower = st.selectActiveSet()
+	if len(st.ActiveSet) != len(st.Validators) {
+		return fmt.Errorf("staking genesis has %d validators but only %d fit in max_validators", len(st.Validators), len(st.ActiveSet))
+	}
+	s.Staking = st
+	return st.CheckInvariants()
 }
 
 func (s *State) Liquid(address string) string {
@@ -285,13 +460,28 @@ func (s *State) SupplyView() map[string]string {
 			locked = addAmount(locked, a.Total)
 		}
 	}
+	bonded, unbonding, rewardPool, burned := "0", "0", "0", "0"
+	if s.Staking != nil {
+		bonded = s.Staking.TotalBonded
+		unbonding = s.Staking.unbondingTotal()
+		rewardPool = s.Staking.RewardPool
+		burned = s.Staking.Burned
+	}
+	totalSupply, err := subAmount(s.MaxSupply, burned)
+	if err != nil {
+		totalSupply = s.MaxSupply
+	}
 	return map[string]string{
 		"denom":             s.Denom,
 		"max_supply":        s.MaxSupply,
-		"total_supply":      s.MaxSupply,
+		"total_supply":      totalSupply,
 		"circulating":       circulating,
 		"vesting_unclaimed": vesting,
 		"locked":            locked,
+		"bonded":            bonded,
+		"unbonding":         unbonding,
+		"reward_pool":       rewardPool,
+		"burned":            burned,
 		"total_claimed":     s.TotalClaimed,
 	}
 }
@@ -368,6 +558,23 @@ func LoadState(path string) (*State, error) {
 	}
 	if s.Accounts == nil || s.Allocations == nil {
 		return nil, fmt.Errorf("state is missing accounts or allocations")
+	}
+	if s.Staking != nil {
+		if s.Staking.Validators == nil {
+			s.Staking.Validators = map[string]*Validator{}
+		}
+		if s.Staking.Delegations == nil {
+			s.Staking.Delegations = map[string]*Delegation{}
+		}
+		if s.Staking.ActivePower == nil {
+			s.Staking.ActivePower = map[string]int64{}
+		}
+		if s.Staking.Removed == nil {
+			s.Staking.Removed = map[string]int64{}
+		}
+		if s.Staking.Evidence == nil {
+			s.Staking.Evidence = map[string]bool{}
+		}
 	}
 	return &s, nil
 }

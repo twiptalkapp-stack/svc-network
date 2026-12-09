@@ -1,0 +1,20 @@
+{
+  "params": {
+    "enabled": false,
+    "min_self_bond": "",
+    "min_delegation": "",
+    "max_validators": 0,
+    "min_commission_bps": 0,
+    "max_commission_bps": 0,
+    "epoch_blocks": 0,
+    "unbonding_seconds": 0,
+    "power_scale": "",
+    "slash_double_sign_bps": 0,
+    "slash_downtime_bps": 0,
+    "jail_seconds": 0,
+    "downtime_window_blocks": 0,
+    "max_downtime_blocks": 0,
+    "slash_destination": ""
+  },
+  "validators": []
+}
