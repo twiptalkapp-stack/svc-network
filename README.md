@@ -41,10 +41,12 @@ The project uses:
 
 🖥️ Windows Validator (testnet / mainnet)
 
-The repository includes a native Windows 10/11 x64 validator supervisor,
-`svc-validator.exe`, built with the MSVC Rust toolchain on a real Windows
-runner. It provides one workflow: `install -> validate -> start -> status/logs
--> stop -> backup`, with strict testnet/mainnet separation.
+The repository includes a Windows 10/11 x64 validator supervisor,
+`svc-validator`, built with the MSVC Rust toolchain. The included
+`windows-latest` workflow produces the native `svc-validator.exe` package. It
+provides one workflow: `install -> validate -> start -> status/logs -> stop ->
+backup`, with strict testnet/mainnet separation. See the validation report for
+current artifact status.
 
 - [Install and operate on Windows](docs/INSTALL-WINDOWS.md)
 - [Network profiles and separation](docs/NETWORKS.md)
