@@ -13,15 +13,16 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `032fd47` | latest verified `origin/main`; PR #7 merged; commit `032fd47185cdbc99177fe8a4968794b31d17adbb` |
+| `main` | `1b0897d` | latest verified `origin/main`; PR #8 register reconciliation merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
 | PR #6 wallet/checkpoint/governance/custody/packages | merged | `50c1f80`; CI run `48253537844` all checks pass |
 | PR #7 post-merge deploy evidence | merged | `032fd47`; install/smoke evidence `docs/evidence/2026-12-09-deploy-50c1f80/`; baseline 2 record |
+| PR #8 register reconciliation | merged | `1b0897d`; corrected the stale pre-merge `main` pointer; docs-only |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| Register reconciliation | this change | corrects the pre-merge `main` pointer and "current work branch" row left in the baseline-2 text |
+| SSH orchestration harness | this change | `scripts/multihost/`; H1-H12 over real SSH on one host; orchestration-only, not multi-host |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -53,7 +54,7 @@ as verified just because CI built it.
 | D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (Windows runtime) | 90 | 60 | `scripts/package-laptop.sh`; artifacts `svc-laptop-0.1.0-linux-amd64.tar.gz`, `...windows-amd64.zip`; 18/18 manifest entries OK both; Linux install smoke pass; Windows PE x64 verified; Windows execution not run | OpenHands | Windows runtime validation needs Windows host/CI |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
 | D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IN PROGRESS | 55 | 70 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; create/verify/tamper on local 4-process and 4-VM chain; full header-chain light client not implemented | OpenHands | D13 trust/weak-subjectivity policy; light-client verifier |
-| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 35 | 15 | `scripts/laptop/run-vm-testnet.py` proves 4 separate VMs on one host, freeze/resume and catch-up; no physical multi-host run; no SSH multi-host harness yet | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync |
+| D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS | 55 | 25 | `scripts/multihost/svc_multihost.py` (SSH preflight, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test-localhost-orchestration.sh` passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; `docs/evidence/2026-12-09-multihost-orchestration/` is orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
 | D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (not ledger-integrated) | 45 | 50 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`; disabled-by-default params, tally, lifecycle, tests; no proposal/vote tx, deposit escrow or ledger state | OpenHands | D10/D12 values; integration design |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
@@ -70,20 +71,26 @@ as verified just because CI built it.
 Implementation:
 
 ```
-15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.35 + 6*0.45 + 7*1.00
+15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.55 + 6*0.45 + 7*1.00
 + 5*0.00 + 6*0.55 + 7*0.35 + 4*0.30 + 6*0.20 + 5*0.70 + 3*0.60 + 2*0.00
-= 60.05 / 100
+= 62.45 / 100
 ```
 
 Verification/readiness:
 
 ```
-15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.15 + 6*0.50 + 7*0.95
+15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.25 + 6*0.50 + 7*0.95
 + 5*0.00 + 6*0.35 + 7*0.20 + 4*0.00 + 6*0.10 + 5*0.70 + 3*0.35 + 2*0.00
-= 50.00 / 100
+= 51.20 / 100
 ```
 
-Baseline 2: **60.05% implementation, 50.00% verification/readiness**.
+Baseline 3: **62.45% implementation, 51.20% verification/readiness**.
+
+Change from baseline 2: D5 implementation 35% -> 55% and verification
+15% -> 25% (+2.40 impl, +1.20 verify). The SSH orchestration harness, its
+localhost orchestration smoke test and the founder rehearsal procedure are new
+and pass H1-H12 over real SSH on one host. The gain is deliberately small:
+this is orchestration-only evidence and does not prove physical multi-host.
 
 Change from baseline 1: verification +0.90 points (package verification 55% ->
 60%, build/deploy verification 60% -> 70%); implementation unchanged. The
@@ -119,12 +126,16 @@ Complete and evidenced:
 - Linux and Windows package build, manifest verification, Linux install smoke,
   Windows PE x64 verification.
 - Governance parameter validation, tally, lifecycle, disabled template.
+- SSH orchestration harness: preflight, per-host key generation, public-identity
+  exchange, one genesis, hash-verified distribution, health, restart/rejoin and
+  key-isolation checks. Passes H1-H12 over real SSH on one host
+  (orchestration-only, not multi-host).
 
 Implemented but not verified:
 
 - Windows runtime installation and node start.
 - True separate-host networking, firewall/NAT, time sync, independent operator
-  bootstrap.
+  bootstrap. The SSH harness exists but has only run on one machine.
 - Full light-client header-chain verification and weak-subjectivity policy.
 - Governance ledger integration (proposal/vote tx, deposit escrow, execution).
 - Monitoring/alerting and incident automation.
@@ -184,8 +195,10 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 
 1. Commit and open a focused PR for this milestone; run CI, review, merge if
    clean, then verify the merged result.
-2. Add an SSH multi-host harness and a localhost orchestration smoke test.
-   Clearly label the localhost run as orchestration-only, not multi-host.
+2. ~~Add an SSH multi-host harness and a localhost orchestration smoke test.~~
+   Done: `scripts/multihost/`, `docs/MULTI-HOST-HARNESS.md`, evidence
+   `docs/evidence/2026-12-09-multihost-orchestration/` (orchestration-only).
+   Physical multi-host rehearsal remains founder-assisted.
 3. Add a monitoring/alerting script and an incident/recovery runbook.
 4. Run a sustained local soak with restart and partition cycles; record evidence.
 5. Add CI for the Linux/Windows laptop package and a dependency audit.
@@ -200,4 +213,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-packages/` - package manifests, PE, install smoke.
 - `docs/evidence/2026-12-09-ci/ci-status.txt` - CI run IDs and status.
 - `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
+- `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

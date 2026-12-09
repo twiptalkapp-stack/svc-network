@@ -1,0 +1,52 @@
+{
+  "network": {
+    "chain_id": "svc-local-orch-1796803788-1",
+    "network_id": "svc-local-orch-1796803788-1"
+  },
+  "hosts": [
+    {
+      "name": "orch-node1",
+      "ssh": "openhands@127.0.0.1",
+      "ssh_port": 39253,
+      "home": "/tmp/svc-orch-run1/hosts/node1",
+      "bin_dir": "/tmp/svc-orch-run1/bin",
+      "p2p_port": 34080,
+      "rpc_port": 34081,
+      "abci_port": 34082,
+      "p2p_advertise": "127.0.0.1"
+    },
+    {
+      "name": "orch-node2",
+      "ssh": "openhands@127.0.0.1",
+      "ssh_port": 39253,
+      "home": "/tmp/svc-orch-run1/hosts/node2",
+      "bin_dir": "/tmp/svc-orch-run1/bin",
+      "p2p_port": 34090,
+      "rpc_port": 34091,
+      "abci_port": 34092,
+      "p2p_advertise": "127.0.0.1"
+    },
+    {
+      "name": "orch-node3",
+      "ssh": "openhands@127.0.0.1",
+      "ssh_port": 39253,
+      "home": "/tmp/svc-orch-run1/hosts/node3",
+      "bin_dir": "/tmp/svc-orch-run1/bin",
+      "p2p_port": 34100,
+      "rpc_port": 34101,
+      "abci_port": 34102,
+      "p2p_advertise": "127.0.0.1"
+    },
+    {
+      "name": "orch-node4",
+      "ssh": "openhands@127.0.0.1",
+      "ssh_port": 39253,
+      "home": "/tmp/svc-orch-run1/hosts/node4",
+      "bin_dir": "/tmp/svc-orch-run1/bin",
+      "p2p_port": 34110,
+      "rpc_port": 34111,
+      "abci_port": 34112,
+      "p2p_advertise": "127.0.0.1"
+    }
+  ]
+}

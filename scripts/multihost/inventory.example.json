@@ -1,0 +1,44 @@
+{
+  "network": {
+    "chain_id": "svc-local-founder-rehearsal-1",
+    "network_id": "svc-local-founder-rehearsal-1",
+    "base_p2p_port": 26656,
+    "base_rpc_port": 26657,
+    "base_abci_port": 26658
+  },
+  "ssh": {
+    "port": 22,
+    "key": "~/.ssh/svc-rehearsal",
+    "known_hosts": "~/.ssh/known_hosts"
+  },
+  "hosts": [
+    {
+      "name": "v1",
+      "ssh": "operator@192.0.2.11",
+      "home": "$HOME/.svc/node1",
+      "bin_dir": "$HOME/.local/bin",
+      "p2p_advertise": "192.0.2.11"
+    },
+    {
+      "name": "v2",
+      "ssh": "operator@192.0.2.12",
+      "home": "$HOME/.svc/node2",
+      "bin_dir": "$HOME/.local/bin",
+      "p2p_advertise": "192.0.2.12"
+    },
+    {
+      "name": "v3",
+      "ssh": "operator@192.0.2.13",
+      "home": "$HOME/.svc/node3",
+      "bin_dir": "$HOME/.local/bin",
+      "p2p_advertise": "192.0.2.13"
+    },
+    {
+      "name": "v4",
+      "ssh": "operator@192.0.2.14",
+      "home": "$HOME/.svc/node4",
+      "bin_dir": "$HOME/.local/bin",
+      "p2p_advertise": "192.0.2.14"
+    }
+  ]
+}
