@@ -61,8 +61,10 @@ exported as defaults.
 
 ## Tally convention (proposal, not approved rule)
 
-`TallyVotes` rejects duplicate voters, invalid options, empty voters and
-non-positive power. `Evaluate` uses this convention:
+`TallyVotes` rejects duplicate voters, invalid options, empty voters,
+non-positive power and cast power above the eligible total. `Evaluate` rejects
+the same cast-power inconsistency. This keeps a malformed snapshot or vote
+payload from manufacturing quorum. `Evaluate` uses this convention:
 
 - `cast = yes + no + abstain + no_with_veto`.
 - Quorum is `cast / eligible_total >= quorum_bps`.
