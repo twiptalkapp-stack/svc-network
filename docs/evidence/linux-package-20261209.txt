@@ -1,8 +1,8 @@
 product=svc-devnet
 package=svc-devnet-0.1.0-linux-x64.tar.gz
-sha256=7ca832130fae696d73504c665f9f9384a47ec70edc03f759283b4d495a44f3fb
-size_bytes=35396485
-built_from_commit=ef74701cf0d5028f710f6377f1f13211743a94d3
+sha256=20bfd1172cb0e8788c95592a97b8b65a82e7e714f6a0e7ddef46ec97a55f135e
+size_bytes=35396665
+built_from_commit=9a4494aafff11f3be5abd27337270d7c18dd1e95
 reproducible=true
 reproducibility_note=two independent builds of the same commit produced an identical archive SHA-256
 svc_node_sha256=82e3358b4735a5856952cdd32577bac577dc80d6bfa0641047c353d0459b6761
