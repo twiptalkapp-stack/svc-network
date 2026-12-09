@@ -13,6 +13,8 @@ COMETBFT_VERSION=${COMETBFT_VERSION:-v0.38.27}
 GO=${GO:-go}
 SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1700000000}
 
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 NAME="svc-devnet-${VERSION}-linux-x64"
 STAGE="$OUT/$NAME"
 rm -rf "$STAGE"
