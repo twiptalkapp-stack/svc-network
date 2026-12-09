@@ -222,6 +222,44 @@ def _parse_probe(text: str) -> dict[str, str]:
     return facts
 
 
+KEY_PERMISSIONS = {
+    "home": ("home_perm", "700"),
+    "node_key": ("perm_node_key", "600"),
+    "validator_key": ("perm_validator_key", "600"),
+    "validator_state": ("perm_validator_state", "600"),
+}
+
+
+def key_permission_problems(facts: dict[str, str]) -> list[str]:
+    """Return problems for key/home permissions. Missing values are failures.
+
+    These facts must be re-probed after ``init`` creates the keys; the
+    preflight probe runs before the home exists and reports nothing.
+    """
+    problems = []
+    for key, (fact, want) in KEY_PERMISSIONS.items():
+        val = facts.get(fact, "")
+        if not val:
+            problems.append(f"{key} permission not reported")
+        elif val != want:
+            problems.append(f"{key} perm {val} != {want}")
+    return problems
+
+
+def perm_probe_script(home: str) -> str:
+    """Emit current permissions for the node home and its key files."""
+    return f"""
+set +e
+H={_remote_path_expr(home)}
+emit() {{ printf 'PROBE %s=%s\\n' "$1" "$2"; }}
+emit home_perm "$(stat -c %a "$H" 2>/dev/null)"
+emit perm_node_key "$(stat -c %a "$H/config/node_key.json" 2>/dev/null)"
+emit perm_validator_key "$(stat -c %a "$H/config/priv_validator_key.json" 2>/dev/null)"
+emit perm_validator_state "$(stat -c %a "$H/data/priv_validator_state.json" 2>/dev/null)"
+emit probe_ok 1
+"""
+
+
 def _int(facts: dict[str, str], key: str, default: int = 0) -> int:
     try:
         return int(facts.get(key, "") or default)
@@ -820,16 +858,24 @@ class Orchestrator:
         ok = True
         details = []
         for host in self.hosts:
-            perms = {}
-            for key, fact, want in (("home", "home_perm", "700"), ("node_key", "perm_node_key", "600"),
-                                    ("validator_key", "perm_validator_key", "600"),
-                                    ("validator_state", "perm_validator_state", "600")):
-                val = host.facts.get(fact, "")
-                perms[key] = val
-                if val and val != want:
-                    ok = False
-                    details.append(f"{host.name}: {key} perm {val} != {want}")
-            host.record("key_isolation", ok, json.dumps(perms, sort_keys=True), perms=perms)
+            try:
+                res = host.run(perm_probe_script(host.home), timeout=60)
+                if res.rc != 0:
+                    raise HarnessError(res.err.strip()[:200] or "permission probe failed")
+                host.facts.update(_parse_probe(res.out))
+            except Exception as exc:  # noqa: BLE001
+                ok = False
+                details.append(f"{host.name}: permission probe failed: {exc}")
+                host.record("key_isolation", False, f"permission probe failed: {exc}")
+                continue
+            problems = key_permission_problems(host.facts)
+            perms = {key: host.facts.get(fact, "") for key, (fact, _) in KEY_PERMISSIONS.items()}
+            if problems:
+                ok = False
+                details.extend(f"{host.name}: {p}" for p in problems)
+                host.record("key_isolation", False, "; ".join(problems), perms=perms)
+            else:
+                host.record("key_isolation", True, "ok", perms=perms)
         if self.key_violations:
             ok = False
             details.extend(self.key_violations)
@@ -1067,9 +1113,13 @@ def main() -> int:
                     help="fail unless preflight observes at least two distinct machine IDs and non-loopback P2P")
     args = ap.parse_args()
 
+    # The local transport never uses SSH targets, so duplicate "ssh" values in
+    # a one-machine rehearsal must not be rejected as a multi-host mistake.
+    allow_shared_ssh = args.allow_shared_ssh_target or args.transport == "local"
+
     if args.validate_inventory:
         try:
-            inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
+            inv = load_inventory(args.inventory, allow_shared_ssh)
         except (HarnessError, OSError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -1091,7 +1141,7 @@ def main() -> int:
         return 2
 
     try:
-        inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
+        inv = load_inventory(args.inventory, allow_shared_ssh)
         orch = Orchestrator(args, inv)
         ev = orch.run()
     except HarnessError as exc:

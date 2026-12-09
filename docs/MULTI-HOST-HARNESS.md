@@ -34,7 +34,9 @@ machines through a complete validator lifecycle:
 10. **Restart/rejoin (H10, optional).** With four hosts, stop one, confirm the
     other three keep finalising, restart it and confirm it catches up.
 11. **Key isolation (H11).** No private key transferred; remote home `0700`
-    and key files `0600`.
+    and key files `0600`. Permissions are re-probed after `init` creates the
+    keys (the preflight probe runs before the home exists), and a missing
+    permission fact fails the check.
 12. **Cleanup (H12).** Stop nodes cleanly unless `--keep`.
 
 Evidence is JSON: status, scope, per-host facts and identities, every check,
