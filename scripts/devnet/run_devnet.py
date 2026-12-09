@@ -622,7 +622,7 @@ def c5_transfer(ctx) -> dict:
     if res["code"] != 0:
         raise CheckFailed(f"transfer rejected: {res}")
     wait_until(lambda: all(int(n.rpc.query_json("/balance", ctx["alice"].encode())["liquid"]) >= amount
-                           for n in validators), 60, "funding visible on all validators")
+                           for n in nodes), 90, "funding visible on every node, including the full node")
     balances = {n.name: n.rpc.query_json("/balance", ctx["alice"].encode())["liquid"] for n in nodes}
     treasury_balances = {n.name: n.rpc.query_json("/balance", ctx["treasury"].encode())["liquid"] for n in nodes}
     if len(set(balances.values())) != 1:
