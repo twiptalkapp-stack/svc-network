@@ -13,16 +13,17 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `1b0897d` | latest verified `origin/main`; PR #8 register reconciliation merged |
+| `main` | `632849e` | latest verified `origin/main`; PR #9 SSH orchestration harness merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
 | PR #6 wallet/checkpoint/governance/custody/packages | merged | `50c1f80`; CI run `48253537844` all checks pass |
 | PR #7 post-merge deploy evidence | merged | `032fd47`; install/smoke evidence `docs/evidence/2026-12-09-deploy-50c1f80/`; baseline 2 record |
 | PR #8 register reconciliation | merged | `1b0897d`; corrected the stale pre-merge `main` pointer; docs-only |
+| PR #9 SSH orchestration harness | merged | `632849e`; `scripts/multihost/`; H1-H12 over real SSH on one host; orchestration-only, not multi-host |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| SSH orchestration harness | this change | `scripts/multihost/`; H1-H12 over real SSH on one host; orchestration-only, not multi-host |
+| Operational monitor + runbook | this change | `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -59,7 +60,7 @@ as verified just because CI built it.
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
 | D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 55 | 35 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT validator key plaintext at rest | OpenHands | D9 signer model; HSM/remote signer; independent review |
-| D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 35 | 20 | `svc-node doctor`, logs, `bootstrap.sh` backup/restore, `docs/LAPTOP-VALIDATOR.md`, `docs/PRIVATE-TESTNET.md`; no alerting/metrics/incident automation | OpenHands | Operational soak and incident exercise |
+| D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 55 | 40 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, `bootstrap.sh` backup/restore. Multi-node alerting not yet exercised live | OpenHands | Operational soak and multi-node incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (short runs only) | 20 | 10 | 4-process and 4-VM runs reach height 9; no multi-hour/72h soak with restart/partition cycles | OpenHands | Local soak can start now; multi-host soak needs hosts |
 | D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 70 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; package manifests; two independent builds from `50c1f80` produced identical Linux/Windows hashes; no `govulncheck`/dependency audit | OpenHands | CI workflow for new packages; dependency audit |
@@ -72,19 +73,24 @@ Implementation:
 
 ```
 15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.55 + 6*0.45 + 7*1.00
-+ 5*0.00 + 6*0.55 + 7*0.35 + 4*0.30 + 6*0.20 + 5*0.70 + 3*0.60 + 2*0.00
-= 62.45 / 100
++ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.20 + 5*0.70 + 3*0.60 + 2*0.00
+= 63.85 / 100
 ```
 
 Verification/readiness:
 
 ```
 15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.25 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.35 + 7*0.20 + 4*0.00 + 6*0.10 + 5*0.70 + 3*0.35 + 2*0.00
-= 51.20 / 100
++ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.10 + 5*0.70 + 3*0.35 + 2*0.00
+= 52.60 / 100
 ```
 
-Baseline 3: **62.45% implementation, 51.20% verification/readiness**.
+Baseline 4: **63.85% implementation, 52.60% verification/readiness**.
+
+Change from baseline 3: D10 implementation 35% -> 55% and verification
+20% -> 40% (+1.40 impl, +1.40 verify). The monitor, its 8 tests, the live
+single-node smoke and the incident runbook are new. Multi-node alerting has
+not been exercised live, so the gain stays modest.
 
 Change from baseline 2: D5 implementation 35% -> 55% and verification
 15% -> 25% (+2.40 impl, +1.20 verify). The SSH orchestration harness, its
@@ -138,7 +144,8 @@ Implemented but not verified:
   bootstrap. The SSH harness exists but has only run on one machine.
 - Full light-client header-chain verification and weak-subjectivity policy.
 - Governance ledger integration (proposal/vote tx, deposit escrow, execution).
-- Monitoring/alerting and incident automation.
+- Multi-node monitoring/alert delivery and a live incident exercise; the rule
+  engine and a single-node live smoke are verified.
 - HSM/remote signer or encrypted CometBFT validator key.
 - Sustained soak and independent audit.
 
@@ -199,7 +206,9 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    Done: `scripts/multihost/`, `docs/MULTI-HOST-HARNESS.md`, evidence
    `docs/evidence/2026-12-09-multihost-orchestration/` (orchestration-only).
    Physical multi-host rehearsal remains founder-assisted.
-3. Add a monitoring/alerting script and an incident/recovery runbook.
+3. ~~Add a monitoring/alerting script and an incident/recovery runbook.~~
+   Done: `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`, evidence
+   `docs/evidence/2026-12-09-ops-monitor/`. Multi-node alerting still pending.
 4. Run a sustained local soak with restart and partition cycles; record evidence.
 5. Add CI for the Linux/Windows laptop package and a dependency audit.
 6. Prepare the founder-assisted physical-laptop rehearsal package.
@@ -214,4 +223,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-ci/ci-status.txt` - CI run IDs and status.
 - `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
 - `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
+- `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.

@@ -1,0 +1,40 @@
+{
+  "cycles": [
+    {
+      "alerts": [],
+      "nodes": {
+        "n1": {
+          "catching_up": false,
+          "height": 4,
+          "moniker": "ops-live",
+          "network": "svc-local-ops-live-1796804304-1",
+          "peers": 0,
+          "reachable": true,
+          "validator_address": "08D83F327AD1EC24784B747EC535BC40B2E17663"
+        }
+      },
+      "status": "ok",
+      "ts_utc": "2026-12-09T08:18:27Z"
+    },
+    {
+      "alerts": [],
+      "nodes": {
+        "n1": {
+          "catching_up": false,
+          "height": 5,
+          "moniker": "ops-live",
+          "network": "svc-local-ops-live-1796804304-1",
+          "peers": 0,
+          "reachable": true,
+          "validator_address": "08D83F327AD1EC24784B747EC535BC40B2E17663"
+        }
+      },
+      "status": "ok",
+      "ts_utc": "2026-12-09T08:18:27Z"
+    }
+  ],
+  "final_status": "ok",
+  "finished_utc": "2026-12-09T08:18:27Z",
+  "schema_version": 1,
+  "started_utc": "2026-12-09T08:18:27Z"
+}
