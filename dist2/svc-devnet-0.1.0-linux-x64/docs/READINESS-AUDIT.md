@@ -95,22 +95,29 @@ cargo test --locked --all-targets                      # 22 unit + 14 CLI tests 
 ### Multi-node integration run
 
 `docs/evidence/devnet-evidence-20261209.json` records a run at commit
-`9a4494a` with a clean working tree, 4 validators and 1 full node:
+`8975a69` with a clean working tree, 4 validators and 1 full node:
 
 | Check | Result |
 |---|---|
-| C1 shared genesis identity | pass; genesis SHA-256 `ffad02a5d664fe7db23d81fb0259e560d0d39cd12a7aba81be97525e0f68acfa`, chain and network ID `svc-local-devnet-1` |
-| C2 peer discovery | pass; 4 peers per validator; full node discovered 3 peers beyond its seed |
-| C3 block sync and state consistency | pass; identical block hash `E7E17BCA...773B` and app hash `79B71270...1EBB` at height 7 across all nodes |
-| C4 BFT commit finality | pass; 4/4 signatures, 40/40 voting power, commit linked by the next block |
-| C5 transaction validation and commit | pass; transfer committed at height 12; identical balances and supply on every node |
-| C6 invalid transaction rejection | pass; codes 1, 2, 3, 4, 6, 7, 9 all enforced |
-| C7 monthly vesting claim | pass; exactly one 48-tranche founder tranche (5,208,333,333,333,333 asvc) claimable and paid |
-| C8 restart and recovery | pass; validator stopped at height 13, restarted, caught up to 18, same app hash |
-| C9 partition and rejoin | pass; real network namespace isolation, isolated validator froze at height 18, majority finalised with 3 signatures, node rejoined to height 27 with the same app hash |
-| C10 key safety | pass; 16 key files at 0600, homes 0700, genesis has no keys, no key material in logs |
-| C11 repository secret scan | pass; `scripts/check-repo-safety.sh` and no tracked key files |
-| C12 reproducible build | pass; second `-trimpath` build is byte-identical |
+| C1 shared genesis identity | pass; byte-identical genesis SHA-256 `2617a67628a4107fd245473e48186f11c799cb2034587ee4dc1ec70871970fbb`; 5 nodes, 4 validators with distinct node IDs, addresses, validator keys and processes |
+| C2 peer discovery | pass; 4 peers per validator; the full node found 3 peers beyond its single seed |
+| C3 block sync and state | pass; block `CBA8ACA24409…` and app hash `43599381C0D7…` identical on all 5 nodes at height 7, all at height 10 |
+| C4 BFT commit finality | pass; height 9, 4/4 signatures, 40/40 voting power, commit linked by the next block |
+| C5 transaction | pass; transfer committed at height 12; alice 1,000,000,000 asvc; balances and supply identical on every node |
+| C6 invalid transactions | pass; codes 1, 2, 3, 4, 6, 7 and 9 enforced, plus malformed JSON |
+| C7 monthly vesting claim | pass; exactly one 48-tranche tranche of 5,208,333,333,333,333 asvc; circulating 55,208,333,333,333,333 asvc; supply invariant holds |
+| C8 restart and recovery | pass; validator stopped at height 13, restarted, caught up to 18, app hash `B94AE87F…` |
+| C9 partition and rejoin | pass; real netns isolation froze the node at 18, majority finalised with 3 signatures, node rejoined at 28 with app hash `1176B5C9…` |
+| C10 key safety | pass; 16 key files at 0600, homes 0700, genesis has no keys, 5 logs scanned clean |
+| C11 repository secret scan | pass; safety script passes, 0 tracked key files |
+| C12 reproducible build | pass; second `-trimpath -buildvcs=false` build is byte-identical (`24de508f…`) |
+| C13 liveness threshold | pass; stopping v2 and v3 stalled all survivors at committed height 30; production resumed to 31 when they returned |
+| C14 cross-node replay and execution | pass; stale nonce rejected on v2 with code 3; a fresh transfer through v2 committed at height 33 and bob reached 300,000,000 asvc on every node |
+| C15 genesis tamper rejection | pass; altered treasury total, max supply and chain ID rejected; a node with a mismatched genesis refused to start |
+
+C9 uses real network namespaces by default. If the host cannot create them, the
+harness falls back to `--network-mode loopback`, which freezes the consensus
+process instead, and records the mode in the evidence JSON.
 
 ### Packaging
 
@@ -123,11 +130,10 @@ cargo test --locked --all-targets                      # 22 unit + 14 CLI tests 
   binary hashes, CometBFT module version)
 
 The script extracts the archive, verifies every manifest entry and runs both
-binaries before printing the archive SHA-256. Two independent builds of commit
-`9a4494a` produced the identical archive SHA-256
-`20bfd1172cb0e8788c95592a97b8b65a82e7e714f6a0e7ddef46ec97a55f135e`
-(35,396,665 bytes). The checksum and both binary hashes are recorded in
-`docs/evidence/linux-package-20261209.txt`. The Windows package is built by
+binaries before printing the archive SHA-256. Two independent builds of the same commit produce an identical archive
+SHA-256. The exact hash, size, source commit and both binary hashes are
+recorded in `docs/evidence/linux-package-20261209.txt`, which is not part of
+the archive. The Windows package is built by
 `scripts/package-devnet.ps1` with the same manifest and checksum scheme.
 
 Note: the CometBFT module is v0.38.27 while the binary self-reports `0.38.26`.

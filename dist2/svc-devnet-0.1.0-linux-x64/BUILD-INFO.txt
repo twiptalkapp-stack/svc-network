@@ -1,6 +1,6 @@
 product=svc-devnet
 version=0.1.0
-git_sha=8975a694c66096a8789d42d20dbf8a365c69375e
+git_sha=4a482e9586e12503e89fc41c9bd8603eb4de294c
 go_version=go version go1.27.5 linux/amd64
 cometbft_module=v0.38.27
 cometbft_binary_version=0.38.26
