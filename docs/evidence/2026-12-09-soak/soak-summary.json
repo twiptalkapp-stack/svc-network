@@ -1,0 +1,192 @@
+{
+  "config": {
+    "minutes": 10.0,
+    "nodes": 5,
+    "partition_every": 120.0,
+    "restart_every": 60.0,
+    "sample_interval": 5.0,
+    "validators": 4
+  },
+  "criteria": [
+    {
+      "details": {
+        "max_height": 683
+      },
+      "id": "S1_height",
+      "passed": true
+    },
+    {
+      "details": {
+        "max_height": 683
+      },
+      "id": "S2_progress",
+      "passed": true
+    },
+    {
+      "details": {
+        "samples": 110
+      },
+      "id": "S3_samples",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 9,
+        "expected": 10
+      },
+      "id": "S4_restarts",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 4,
+        "expected": 5
+      },
+      "id": "S5_partitions",
+      "passed": true
+    },
+    {
+      "details": {
+        "app_hashes": {
+          "full0": "4C63B0DEDD3ED70845777C11DC3A0BFB279F547DF443960CC9AA3BB353547E6A",
+          "v0": "4C63B0DEDD3ED70845777C11DC3A0BFB279F547DF443960CC9AA3BB353547E6A",
+          "v1": "4C63B0DEDD3ED70845777C11DC3A0BFB279F547DF443960CC9AA3BB353547E6A",
+          "v2": "4C63B0DEDD3ED70845777C11DC3A0BFB279F547DF443960CC9AA3BB353547E6A",
+          "v3": "4C63B0DEDD3ED70845777C11DC3A0BFB279F547DF443960CC9AA3BB353547E6A"
+        },
+        "heights": {
+          "full0": 689,
+          "v0": 689,
+          "v1": 689,
+          "v2": 689,
+          "v3": 689
+        }
+      },
+      "id": "S6_convergence",
+      "passed": true
+    }
+  ],
+  "duration_seconds": 602.8,
+  "failures": [],
+  "finished_utc": "2026-12-09T08:38:53Z",
+  "max_height": 683,
+  "min_peers": 4,
+  "multi_host": false,
+  "partitions": [
+    {
+      "app_hash": "221E90970527B4BBDAE183E6AC6BF6CF59A953D24198A105B99555E19C9A7DBF",
+      "height_before": 144,
+      "height_while_isolated": 144,
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 148,
+      "ts_utc": "2026-12-09T08:30:48Z"
+    },
+    {
+      "app_hash": "EDD9394D87BF99AD03DEFBAE409A9F3CB14C7AE79C9DDA24579A4DE9793D0842",
+      "height_before": 282,
+      "height_while_isolated": 282,
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 286,
+      "ts_utc": "2026-12-09T08:32:51Z"
+    },
+    {
+      "app_hash": "3EC730ECC3556CE54EADCEAE8DD3BD228E7A616809E054EB4817B66950543896",
+      "height_before": 420,
+      "height_while_isolated": 420,
+      "node": "v2",
+      "ok": true,
+      "rejoined_height": 423,
+      "ts_utc": "2026-12-09T08:34:53Z"
+    },
+    {
+      "app_hash": "B900D19A89957E870B111B55367BF3D7B060391A1347F94FA26938A3EE06E0B4",
+      "height_before": 558,
+      "height_while_isolated": 558,
+      "node": "v3",
+      "ok": true,
+      "rejoined_height": 561,
+      "ts_utc": "2026-12-09T08:36:56Z"
+    }
+  ],
+  "restarts": [
+    {
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 77,
+      "seconds": 2.12,
+      "target_height": 77,
+      "ts_utc": "2026-12-09T08:29:50Z"
+    },
+    {
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 155,
+      "seconds": 2.12,
+      "target_height": 155,
+      "ts_utc": "2026-12-09T08:31:01Z"
+    },
+    {
+      "node": "v2",
+      "ok": true,
+      "rejoined_height": 228,
+      "seconds": 2.12,
+      "target_height": 228,
+      "ts_utc": "2026-12-09T08:32:04Z"
+    },
+    {
+      "node": "v3",
+      "ok": true,
+      "rejoined_height": 292,
+      "seconds": 2.12,
+      "target_height": 292,
+      "ts_utc": "2026-12-09T08:33:04Z"
+    },
+    {
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 365,
+      "seconds": 2.12,
+      "target_height": 365,
+      "ts_utc": "2026-12-09T08:34:06Z"
+    },
+    {
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 430,
+      "seconds": 2.12,
+      "target_height": 430,
+      "ts_utc": "2026-12-09T08:35:06Z"
+    },
+    {
+      "node": "v2",
+      "ok": true,
+      "rejoined_height": 503,
+      "seconds": 2.12,
+      "target_height": 503,
+      "ts_utc": "2026-12-09T08:36:08Z"
+    },
+    {
+      "node": "v3",
+      "ok": true,
+      "rejoined_height": 568,
+      "seconds": 2.12,
+      "target_height": 568,
+      "ts_utc": "2026-12-09T08:37:09Z"
+    },
+    {
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 641,
+      "seconds": 2.12,
+      "target_height": 641,
+      "ts_utc": "2026-12-09T08:38:11Z"
+    }
+  ],
+  "samples": 110,
+  "schema_version": 1,
+  "scope": "local-single-host",
+  "started_utc": "2026-12-09T08:28:50Z",
+  "status": "pass"
+}

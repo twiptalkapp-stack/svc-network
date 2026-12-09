@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `632849e` | latest verified `origin/main`; PR #9 SSH orchestration harness merged |
+| `main` | `1094fa0` | latest verified `origin/main`; PR #10 operational monitor merged |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -23,7 +23,8 @@ custody, this register is the current evidence-based record.
 | PR #9 SSH orchestration harness | merged | `632849e`; `scripts/multihost/`; H1-H12 over real SSH on one host; orchestration-only, not multi-host |
 | PR #1 Windows supervisor | open draft | head `6902830`; supervisor only, not a consensus node; 3/3 checks success |
 | PR #2 whitepaper | open draft | head `4e5630e`; docs-only; no checks; stale claims that no node exists |
-| Operational monitor + runbook | this change | `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
+| Operational monitor + runbook | merged | `1094fa0` (PR #10); `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`; live single-node smoke; multi-node alerting not yet exercised |
+| Local soak harness | this change | `scripts/soak/`, `docs/SOAK.md`; 10-minute run with 9 restarts/4 partitions; single-host only |
 
 Reconciliation note: the baseline-2 text was authored on
 `readiness/post-merge-deploy-50c1f80` before PR #7 merged, so its `main` row
@@ -62,7 +63,7 @@ as verified just because CI built it.
 | D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (no HSM/encrypted validator key) | 55 | 35 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, `doctor`; wallet encrypted; CometBFT validator key plaintext at rest | OpenHands | D9 signer model; HSM/remote signer; independent review |
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 55 | 40 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, `bootstrap.sh` backup/restore. Multi-node alerting not yet exercised live | OpenHands | Operational soak and multi-node incident exercise |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
-| D12 | Sustained testnet soak | 6 | IN PROGRESS (short runs only) | 20 | 10 | 4-process and 4-VM runs reach height 9; no multi-hour/72h soak with restart/partition cycles | OpenHands | Local soak can start now; multi-host soak needs hosts |
+| D12 | Sustained testnet soak | 6 | IN PROGRESS (10-min run, 9 restarts/4 partitions) | 50 | 35 | `scripts/soak/run_soak.py`; 602.8 s, 110 samples, max height 683, all 5 nodes at 689 with one app hash; evidence `docs/evidence/2026-12-09-soak/`; no multi-hour/72h run and no multi-host soak | OpenHands | Longer local run; multi-host soak needs hosts |
 | D13 | CI, build reproducibility, dependency/security audit | 5 | IN PROGRESS | 70 | 70 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; package manifests; two independent builds from `50c1f80` produced identical Linux/Windows hashes; no `govulncheck`/dependency audit | OpenHands | CI workflow for new packages; dependency audit |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
@@ -73,19 +74,25 @@ Implementation:
 
 ```
 15*1.00 + 8*0.90 + 7*0.95 + 7*0.55 + 12*0.55 + 6*0.45 + 7*1.00
-+ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.20 + 5*0.70 + 3*0.60 + 2*0.00
-= 63.85 / 100
++ 5*0.00 + 6*0.55 + 7*0.55 + 4*0.30 + 6*0.50 + 5*0.70 + 3*0.60 + 2*0.00
+= 65.65 / 100
 ```
 
 Verification/readiness:
 
 ```
 15*0.95 + 8*0.60 + 7*0.85 + 7*0.70 + 12*0.25 + 6*0.50 + 7*0.95
-+ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.10 + 5*0.70 + 3*0.35 + 2*0.00
-= 52.60 / 100
++ 5*0.00 + 6*0.35 + 7*0.40 + 4*0.00 + 6*0.35 + 5*0.70 + 3*0.35 + 2*0.00
+= 54.10 / 100
 ```
 
-Baseline 4: **63.85% implementation, 52.60% verification/readiness**.
+Baseline 5: **65.65% implementation, 54.10% verification/readiness**.
+
+Change from baseline 4: D12 implementation 20% -> 50% and verification
+10% -> 35% (+1.80 impl, +1.50 verify). A 10-minute local soak completed 9
+validator restarts and 4 partition/rejoin cycles with all five nodes converging
+on one app hash. It is single-host only; a multi-hour and multi-host soak
+remain outstanding, so the gain is bounded.
 
 Change from baseline 3: D10 implementation 35% -> 55% and verification
 20% -> 40% (+1.40 impl, +1.40 verify). The monitor, its 8 tests, the live
@@ -147,7 +154,8 @@ Implemented but not verified:
 - Multi-node monitoring/alert delivery and a live incident exercise; the rule
   engine and a single-node live smoke are verified.
 - HSM/remote signer or encrypted CometBFT validator key.
-- Sustained soak and independent audit.
+- A multi-hour/72-hour soak and an independent audit. A 10-minute local soak
+  with 9 restarts and 4 partition/rejoin cycles is verified.
 
 Blocked on founder decisions:
 
@@ -209,7 +217,10 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 3. ~~Add a monitoring/alerting script and an incident/recovery runbook.~~
    Done: `scripts/ops/`, `docs/INCIDENT-RUNBOOK.md`, evidence
    `docs/evidence/2026-12-09-ops-monitor/`. Multi-node alerting still pending.
-4. Run a sustained local soak with restart and partition cycles; record evidence.
+4. ~~Run a sustained local soak with restart and partition cycles; record evidence.~~
+   Done: `scripts/soak/`, `docs/SOAK.md`, 10-minute run with 9 restarts and 4
+   partitions, evidence `docs/evidence/2026-12-09-soak/`. A multi-hour run and
+   multi-host soak remain pending.
 5. Add CI for the Linux/Windows laptop package and a dependency audit.
 6. Prepare the founder-assisted physical-laptop rehearsal package.
 
@@ -224,4 +235,5 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-deploy-50c1f80/` - post-merge install, smoke and artifact hashes.
 - `docs/evidence/2026-12-09-multihost-orchestration/` - SSH harness H1-H12 over real SSH on one host; orchestration-only, not multi-host.
 - `docs/evidence/2026-12-09-ops-monitor/` - 8 monitor tests and live single-node smoke; Prometheus sample.
+- `docs/evidence/2026-12-09-soak/` - 10-minute local soak, 9 restarts, 4 partitions, 110 samples, converged app hash.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.
