@@ -104,7 +104,15 @@ On the founder's laptop:
    each host's `ssh`, `home`, `bin_dir` and reachable `p2p_advertise` address.
 3. Use a disposable chain ID beginning with `svc-local-`, for example
    `svc-local-founder-rehearsal-1`. Do not use an official-looking chain ID.
-4. Decide allocation addresses: put four public addresses in `allocations`, or
+4. Validate the inventory offline before any SSH connection:
+   ```bash
+   python3 scripts/multihost/svc_multihost.py \
+     --inventory inventory.json --validate-inventory
+   ```
+   It rejects public chain IDs, duplicate host names or SSH targets, empty
+   allocation addresses and secret-like fields such as `private_key` or
+   `passphrase`. Identical home paths on different hosts are allowed.
+5. Decide allocation addresses: put four public addresses in `allocations`, or
    use `--create-allocations` with a strong `SVC_WALLET_PASSPHRASE`.
 
 ### 4.3 Preflight first
