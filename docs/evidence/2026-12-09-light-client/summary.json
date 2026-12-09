@@ -10,7 +10,7 @@
     {
       "name": "checkpoint_create",
       "pass": true,
-      "detail": "height=5 sha256=d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e"
+      "detail": "height=5 sha256=e70cd00ea9004fbf0eefd28248b305ea9410321852d171d82906439ae654d0f4"
     },
     {
       "name": "non_adjacent",
@@ -23,6 +23,16 @@
       "detail": "mode=full-chain headers=5"
     },
     {
+      "name": "max_headers_enforced",
+      "pass": true,
+      "detail": "error: full-chain verification needs more than max_headers=3 headers"
+    },
+    {
+      "name": "target_not_above_checkpoint_rejected",
+      "pass": true,
+      "detail": "error: target height 5 must be greater than checkpoint height 5"
+    },
+    {
       "name": "adjacent",
       "pass": true,
       "detail": "mode=adjacent headers=1"
@@ -30,7 +40,7 @@
     {
       "name": "wrong_pin_rejected",
       "pass": true,
-      "detail": "error: checkpoint file sha256 d68f37d9fa3305087aea30035989f12ad9ffd5c7fb032c8c576a32d4a52bfa0e does not match pinned 0000000000000000000000000000000000000000000000000000000000000000"
+      "detail": "error: checkpoint file sha256 e70cd00ea9004fbf0eefd28248b305ea9410321852d171d82906439ae654d0f4 does not match pinned 0000000000000000000000000000000000000000000000000000000000000000"
     },
     {
       "name": "tampered_block_rejected",
@@ -40,7 +50,7 @@
     {
       "name": "expired_trust_rejected",
       "pass": true,
-      "detail": "error: checkpoint at height 5 expired at 2026-12-09T08:52:02Z (trusting period 1ns)"
+      "detail": "error: checkpoint at height 5 expired at 2026-12-09T12:14:53Z (trusting period 1ns)"
     },
     {
       "name": "mainnet_refused",
@@ -53,10 +63,10 @@
       "detail": "error: chain_id \"svc-testnet-1\" is not a private/disposable svc-local-* chain"
     }
   ],
-  "started_at": "2026-12-09T08:51:58Z",
-  "elapsed_seconds": 11.2,
+  "started_at": "2026-12-09T12:14:49Z",
+  "elapsed_seconds": 11.1,
   "artifacts": {
-    "svc_node_sha256": "fbe8e4bbb1aebf1beffbce1cfc399b51f7cff09801e334059576982ad5356c78",
-    "cometbft_sha256": "8a7b1c2d236cadb17f909c6650dc2a6c87834e828d457a3c59a1a615ca78015a"
+    "svc_node_sha256": "623d743c9ba3b4dcb4b1f4892fe05a7b7c88b9d56f4a8ab66a3edb749d36f58e",
+    "cometbft_sha256": "6bd90c453bc2639d08e1413cf2cf59afbd9a8d89917ef52d35fb409963043a44"
   }
 }

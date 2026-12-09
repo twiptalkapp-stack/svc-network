@@ -10,6 +10,11 @@ Base: `build/windows-validator` at `6902830` (PR #1), tag `validator-v0.1.0`
 This document separates verified facts from proposals. It is an engineering
 audit, not a launch announcement. No public network parameters were chosen.
 
+Status note: this audit is a historical snapshot from the PR #1 branch. The
+canonical register now records baseline 13 at `c9143de`; PR #1 and PR #2 are
+closed, and header-chain light-client verification exists. Use the register for
+current status.
+
 ## 1. Repository audit (facts)
 
 Verified with `git ls-remote`, the GitHub API and a local clone:

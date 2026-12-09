@@ -53,10 +53,11 @@ multi-host rehearsal (`docs/MULTI-HOST-HARNESS.md`) or an independent audit.
 
 ## Current evidence
 
-See `docs/evidence/2026-12-09-soak/` for the 10-minute run and
-`docs/evidence/2026-12-09-soak-30min/` for the 30-minute run (174 samples,
-maximum height 2142, 9 restarts, 5 partitions, one app hash). Both are
-local-single-host with `multi_host: false`.
+See `docs/evidence/2026-12-09-soak/` for the 10-minute run,
+`docs/evidence/2026-12-09-soak-30min/` and `...-30min-second/` for two
+independent 30-minute runs, and `docs/evidence/2026-12-09-soak-60min/` for the
+60-minute run (352 samples, maximum height 4338, 11 restarts, 5 partitions,
+one app hash). All are local-single-host with `multi_host: false`.
 
 ## Honest limits
 
