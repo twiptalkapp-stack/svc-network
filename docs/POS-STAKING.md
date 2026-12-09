@@ -78,8 +78,12 @@ staking transaction.
 - Double-sign evidence is keyed by `type|height|consensus_address`. Replayed
   evidence is ignored. Evidence tombstones the validator and removes it from
   the active set with a power-0 update.
-- Downtime is measured from `DecidedLastCommit` votes. Missing more than
-  `max_downtime_blocks` in the window slashes and jails the validator.
+- Downtime is measured from `DecidedLastCommit` votes. Only validators present
+  in the previous commit's validator set are counted; a validator added at the
+  previous epoch had no opportunity to sign and is skipped. Missing more than
+  `max_downtime_blocks` inside a window of `downtime_window_blocks` slashes and
+  jails the validator. `max_downtime_blocks` must be strictly less than
+  `downtime_window_blocks`.
 - Slashing reduces self bond and every delegation proportionally. The slashed
   amount is burned or credited to `slash_destination`.
 - All map iteration that affects state is sorted first. State hashing uses the
@@ -198,6 +202,27 @@ delegation, epoch selection/rotation, unbonding maturity, reward/commission
 distribution, double-sign slashing with replay protection, treasury versus burn
 destinations, downtime jailing and unjail, deterministic hashing, persistence,
 signing-domain separation, supply conservation and ABCI validator updates.
+
+## Known limitations and pre-activation blockers
+
+The module is safe to merge as disabled infrastructure, but these gaps must be
+closed before staking is activated on any public network:
+
+- Slashing currently applies to bonded self bond and delegations only.
+  Unbonding entries are not slashed. D3/D4 must define evidence-height
+  accounting and unbonding slashing so stake cannot escape a double-sign
+  penalty by undelegating.
+- There is no evidence age or evidence-window rule, and the replay-protection
+  map has no pruning. D3 must define both before a public launch.
+- Commission is fixed at registration; there is no commission-change
+  transaction. Redelegation is not implemented. D2/D4 must approve the policy.
+- Slashing and jailing depend on CometBFT evidence and commit data. The module
+  trusts the consensus engine to verify signatures and report only valid
+  evidence.
+- There is no remote signer, HSM or encrypted validator key. D9 must approve the
+  signer and key-custody model.
+- The multi-node evidence for this module is loopback multi-process on one
+  host. It is not a multi-host or laptop validation claim.
 
 ## Blocked on founder decisions
 

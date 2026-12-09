@@ -315,6 +315,9 @@ func NewState(g *GenesisState) (*State, error) {
 			return nil, err
 		}
 	}
+	if err := st.CheckInvariants(); err != nil {
+		return nil, fmt.Errorf("genesis invariant check: %w", err)
+	}
 	return st, nil
 }
 
@@ -360,7 +363,9 @@ func (s *State) initStaking(g *StakingGenesis) error {
 			SelfBond:         gv.SelfBond,
 			Delegated:        "0",
 			Status:           StatusBonded,
-			WindowStart:      1,
+			// The first processed height starts the downtime window, so a
+			// full window of W blocks can be counted before it resets.
+			WindowStart: 0,
 		}
 		st.Validators[cons] = v
 		st.addBonded(gv.SelfBond)
@@ -575,6 +580,9 @@ func LoadState(path string) (*State, error) {
 		if s.Staking.Evidence == nil {
 			s.Staking.Evidence = map[string]bool{}
 		}
+	}
+	if err := s.CheckInvariants(); err != nil {
+		return nil, fmt.Errorf("state invariant check: %w", err)
 	}
 	return &s, nil
 }

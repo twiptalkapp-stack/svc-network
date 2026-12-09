@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"strings"
@@ -284,6 +285,10 @@ func cmdGenesisBuild(args []string) error {
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&sg); err != nil {
 			return fmt.Errorf("--staking-config: %w", err)
+		}
+		var extra any
+		if err := dec.Decode(&extra); err != io.EOF {
+			return fmt.Errorf("--staking-config: unexpected trailing data")
 		}
 		staking = &sg
 	} else if len(validatorHomes)+len(validatorSpecs) == 0 {

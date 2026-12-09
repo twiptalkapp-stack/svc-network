@@ -239,3 +239,63 @@ func TestFinalizeBlockAppliesStakingTransactionAndEpochUpdate(t *testing.T) {
 		t.Fatalf("expected one power-200 update, got %+v", fin.ValidatorUpdates)
 	}
 }
+
+func TestFinalizeBlockDoesNotCountNewValidatorAsMissed(t *testing.T) {
+	a, _, consAddr, treasury := initStakingApp(t)
+	ctx := context.Background()
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{
+		Height: 1, Time: timeAt(1_700_000_005), DecidedLastCommit: signedVote(consAddr, 100, true),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	second := appTestKey(22)
+	secondPub := second.Public().(ed25519.PublicKey)
+	secondB64 := base64.StdEncoding.EncodeToString(secondPub)
+	secondID, err := ledger.ConsensusAddressFromB64(secondB64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	treasuryPub := treasury.Public().(ed25519.PublicKey)
+	tx := &ledger.Tx{
+		Type: ledger.TxCreateValidator, ChainID: "svc-local-app-staking-1",
+		Sender: ledger.AddressFromPublicKey(treasuryPub),
+		PubKey: base64.StdEncoding.EncodeToString(treasuryPub),
+		Amount: "20000000000", Fee: "0",
+		ValidatorPubKey: secondB64, Moniker: "second", CommissionBps: 500,
+	}
+	if err := ledger.SignConsensusRegistration(tx, second); err != nil {
+		t.Fatal(err)
+	}
+	signed, err := ledger.SignTx(tx, treasury)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := ledger.EncodeSignedTx(signed)
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{
+		Height: 2, Time: timeAt(1_700_000_006), Txs: [][]byte{raw},
+		DecidedLastCommit: signedVote(consAddr, 100, true),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// The new validator was only added for the next height, so it is absent
+	// from the previous commit and must not be counted as missing a block.
+	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{
+		Height: 3, Time: timeAt(1_700_000_007), DecidedLastCommit: signedVote(consAddr, 100, true),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	q, err := a.Query(ctx, &abcitypes.RequestQuery{Path: "/staking/validator", Data: []byte(secondID)})
+	if err != nil || q.Code != 0 {
+		t.Fatalf("query: %v %d %s", err, q.Code, q.Log)
+	}
+	var v map[string]any
+	if err := json.Unmarshal(q.Value, &v); err != nil {
+		t.Fatal(err)
+	}
+	if v["status"] != ledger.StatusBonded {
+		t.Fatalf("new validator status %v", v["status"])
+	}
+	if missed, ok := v["missed_blocks"].(float64); !ok || missed != 0 {
+		t.Fatalf("new validator accrued downtime: %v", v["missed_blocks"])
+	}
+}

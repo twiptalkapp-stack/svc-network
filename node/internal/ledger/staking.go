@@ -107,8 +107,8 @@ func ValidateStakingParams(p *StakingParams) error {
 	if p.DowntimeWindowBlocks <= 0 {
 		return fmt.Errorf("staking downtime_window_blocks must be positive")
 	}
-	if p.MaxDowntimeBlocks <= 0 || p.MaxDowntimeBlocks > p.DowntimeWindowBlocks {
-		return fmt.Errorf("staking max_downtime_blocks must be positive and no greater than downtime_window_blocks")
+	if p.MaxDowntimeBlocks <= 0 || p.MaxDowntimeBlocks >= p.DowntimeWindowBlocks {
+		return fmt.Errorf("staking max_downtime_blocks must be positive and less than downtime_window_blocks")
 	}
 	if p.SlashDoubleSignBps > 0 || p.SlashDowntimeBps > 0 {
 		if err := validateSlashDestination(p.SlashDestination); err != nil {
@@ -480,7 +480,11 @@ func (s *StakingState) SlashDowntime(id string, blockTime int64, accounts map[st
 	return slashed
 }
 
-func (s *StakingState) ProcessDowntime(height int64, signed map[string]bool, blockTime int64, accounts map[string]*Account) []Event {
+// ProcessDowntime counts missed blocks from the previous commit. The
+// participation map contains an entry only for validators that were in that
+// commit's validator set; a validator absent from the map (for example one
+// added at the previous epoch) had no opportunity to sign and is not counted.
+func (s *StakingState) ProcessDowntime(height int64, participation map[string]bool, blockTime int64, accounts map[string]*Account) []Event {
 	if !s.Enabled() || height <= 1 {
 		return nil
 	}
@@ -495,6 +499,10 @@ func (s *StakingState) ProcessDowntime(height int64, signed map[string]bool, blo
 		if v == nil || v.Status != StatusBonded {
 			continue
 		}
+		signed, present := participation[id]
+		if !present {
+			continue
+		}
 		if v.WindowStart == 0 {
 			v.WindowStart = height
 		}
@@ -502,7 +510,7 @@ func (s *StakingState) ProcessDowntime(height int64, signed map[string]bool, blo
 			v.WindowStart = height
 			v.MissedBlocks = 0
 		}
-		if signed[id] {
+		if signed {
 			continue
 		}
 		v.MissedBlocks++
@@ -632,7 +640,57 @@ func (s *StakingState) DistributeRewards(accounts map[string]*Account) []Event {
 	return events
 }
 
+func (s *StakingState) validateAmounts() error {
+	check := func(name, value string) error {
+		if _, err := parseAmount(value); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		return nil
+	}
+	for _, f := range []struct{ name, value string }{
+		{"reward_pool", s.RewardPool},
+		{"total_bonded", s.TotalBonded},
+		{"total_slashed", s.TotalSlashed},
+		{"burned", s.Burned},
+	} {
+		if err := check(f.name, f.value); err != nil {
+			return err
+		}
+	}
+	for id, v := range s.Validators {
+		if v == nil {
+			return fmt.Errorf("validator %s is nil", id)
+		}
+		if err := check("validator "+id+" self_bond", v.SelfBond); err != nil {
+			return err
+		}
+		if err := check("validator "+id+" delegated", v.Delegated); err != nil {
+			return err
+		}
+	}
+	for k, d := range s.Delegations {
+		if d == nil {
+			return fmt.Errorf("delegation %q is nil", k)
+		}
+		if err := check("delegation "+k+" amount", d.Amount); err != nil {
+			return err
+		}
+	}
+	for _, u := range s.Unbonding {
+		if u == nil {
+			return fmt.Errorf("unbonding entry is nil")
+		}
+		if err := check(fmt.Sprintf("unbonding %d amount", u.ID), u.Amount); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *StakingState) CheckInvariants() error {
+	if err := s.validateAmounts(); err != nil {
+		return err
+	}
 	if err := ValidateStakingParams(&s.Params); err != nil {
 		return err
 	}
@@ -680,7 +738,8 @@ func (s *StakingState) CheckInvariants() error {
 		return fmt.Errorf("total_bonded %s does not match validator sum %s", s.TotalBonded, total)
 	}
 	for k, d := range s.Delegations {
-		if d.Delegator != strings.SplitN(k, "|", 2)[0] || d.Validator != strings.SplitN(k, "|", 2)[1] {
+		parts := strings.SplitN(k, "|", 2)
+		if len(parts) != 2 || d.Delegator != parts[0] || d.Validator != parts[1] {
 			return fmt.Errorf("delegation key %q does not match its record", k)
 		}
 		if _, err := parseAmount(d.Amount); err != nil || isZeroAmount(d.Amount) {
@@ -809,7 +868,65 @@ func (s *State) ProcessMisbehavior(evidence []Evidence, blockTime int64) []Event
 	return s.Staking.ProcessMisbehavior(evidence, blockTime, s.Accounts)
 }
 
+func (s *State) validateAmountFields() error {
+	check := func(name, value string) error {
+		if _, err := parseAmount(value); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		return nil
+	}
+	for _, f := range []struct{ name, value string }{
+		{"max_supply", s.MaxSupply},
+		{"total_claimed", s.TotalClaimed},
+	} {
+		if err := check(f.name, f.value); err != nil {
+			return err
+		}
+	}
+	for addr, acc := range s.Accounts {
+		if acc == nil {
+			return fmt.Errorf("account %s is nil", addr)
+		}
+		if err := check("account "+addr+" liquid", acc.Liquid); err != nil {
+			return err
+		}
+	}
+	for id, a := range s.Allocations {
+		if a == nil {
+			return fmt.Errorf("allocation %s is nil", id)
+		}
+		if err := check("allocation "+id+" total", a.Total); err != nil {
+			return err
+		}
+		if err := check("allocation "+id+" claimed", a.Claimed); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *State) CheckInvariants() error {
+	if s.SchemaVersion != SchemaVersion {
+		return fmt.Errorf("state schema_version %d is not supported", s.SchemaVersion)
+	}
+	if s.Profile != ProfileDevnet {
+		return fmt.Errorf("state profile %q is not the devnet profile", s.Profile)
+	}
+	if !strings.HasPrefix(s.ChainID, "svc-local-") {
+		return fmt.Errorf("state chain_id %q is not a local devnet chain", s.ChainID)
+	}
+	if !strings.HasPrefix(s.NetworkID, "svc-local-") {
+		return fmt.Errorf("state network_id %q is not a local devnet network", s.NetworkID)
+	}
+	if s.Denom != Denom || s.Decimals != Decimals {
+		return fmt.Errorf("state denom/decimals are not %s/%d", Denom, Decimals)
+	}
+	if s.MaxSupply != MaxSupply {
+		return fmt.Errorf("state max_supply is not %s", MaxSupply)
+	}
+	if err := s.validateAmountFields(); err != nil {
+		return err
+	}
 	if s.Staking != nil {
 		if err := s.Staking.CheckInvariants(); err != nil {
 			return err

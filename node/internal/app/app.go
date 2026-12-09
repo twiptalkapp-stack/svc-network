@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"sort"
 	"strings"
@@ -87,6 +88,10 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&gs); err != nil {
 		return nil, fmt.Errorf("decode app_state: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return nil, fmt.Errorf("decode app_state: unexpected trailing data")
 	}
 	if gs.ChainID != req.ChainId {
 		return nil, fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, req.ChainId)

@@ -681,3 +681,129 @@ func TestStakingStateFileIsPrivate(t *testing.T) {
 		t.Fatalf("state file mode %04o is readable by group or others", info.Mode().Perm())
 	}
 }
+
+func TestDowntimeMaxMustBeLessThanWindow(t *testing.T) {
+	p := testParams()
+	p.DowntimeWindowBlocks = 5
+	p.MaxDowntimeBlocks = 5
+	if err := ValidateStakingParams(&p); err == nil {
+		t.Fatal("max_downtime_blocks equal to downtime_window_blocks was accepted")
+	}
+}
+
+func TestDowntimeJailsAtWindowBoundary(t *testing.T) {
+	p := testParams()
+	p.DowntimeWindowBlocks = 3
+	p.MaxDowntimeBlocks = 2
+	f := newStakingFixture(t, 1, p)
+	id := f.validatorIDs[0]
+	miss := map[string]bool{id: false}
+	for h := int64(2); h <= 3; h++ {
+		f.state.ProcessDowntime(h, miss, f.state.LastBlockTime+1)
+	}
+	if f.state.Staking.Validators[id].Status != StatusBonded {
+		t.Fatal("validator jailed before exceeding the threshold")
+	}
+	f.state.ProcessDowntime(4, miss, f.state.LastBlockTime+1)
+	if f.state.Staking.Validators[id].Status != StatusJailed {
+		t.Fatal("validator missing every block in the window was not jailed")
+	}
+}
+
+func TestDowntimeIgnoresValidatorsNotInLastCommit(t *testing.T) {
+	p := testParams()
+	p.DowntimeWindowBlocks = 3
+	p.MaxDowntimeBlocks = 2
+	f := newStakingFixture(t, 1, p)
+	id := f.validatorIDs[0]
+	// A newly added validator is not present in the previous commit's
+	// validator set. It must not accrue missed blocks until it can sign.
+	for h := int64(2); h <= 10; h++ {
+		f.state.ProcessDowntime(h, map[string]bool{}, f.state.LastBlockTime+1)
+	}
+	v := f.state.Staking.Validators[id]
+	if v.Status != StatusBonded || v.MissedBlocks != 0 {
+		t.Fatalf("new validator accrued downtime: status=%s missed=%d", v.Status, v.MissedBlocks)
+	}
+}
+
+func TestCheckInvariantsRejectsMalformedDelegationKey(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	f.state.Staking.Delegations["malformed"] = &Delegation{Delegator: "svc0000000000000000000000000000000000000000", Validator: "A", Amount: "1"}
+	if err := f.state.Staking.CheckInvariants(); err == nil {
+		t.Fatal("malformed delegation key was accepted")
+	}
+}
+
+func TestCheckInvariantsRejectsInvalidAmountWithoutPanic(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	f.state.Staking.TotalBonded = "not-a-number"
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("invariant check panicked on invalid amount: %v", r)
+		}
+	}()
+	if err := f.state.Staking.CheckInvariants(); err == nil {
+		t.Fatal("invalid amount was accepted")
+	}
+}
+
+func TestLoadStateRejectsTamperedAmounts(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := f.state.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	accounts := doc["accounts"].(map[string]any)
+	for _, v := range accounts {
+		v.(map[string]any)["liquid"] = "not-a-number"
+		break
+	}
+	tampered, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, tampered, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadState(path); err == nil {
+		t.Fatal("tampered state amount was accepted")
+	}
+}
+
+func TestLoadStateRejectsMalformedDelegationKey(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := f.state.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	staking := doc["staking"].(map[string]any)
+	delegations := staking["delegations"].(map[string]any)
+	delegations["malformed"] = map[string]any{"delegator": "svc0000000000000000000000000000000000000000", "validator": "A", "amount": "1"}
+	tampered, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, tampered, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadState(path); err == nil {
+		t.Fatal("malformed delegation key in state was accepted")
+	}
+}

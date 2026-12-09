@@ -70,6 +70,30 @@ The staking suite covers:
 - ABCI power-0 updates for misbehavior/downtime and power updates for new
   validators.
 
+## PR #5 review and hardening (2026-12-09)
+
+Deep review of the parameter-gated PoS module found and fixed:
+
+1. **Downtime window off-by-one.** `max_downtime_blocks == downtime_window_blocks`
+   could never jail a validator because the window reset before the threshold
+   was exceeded. Validation now requires `max_downtime_blocks <
+   downtime_window_blocks`, and the genesis window starts at the first
+   processed height so a full window of misses can be counted.
+2. **Newly added validators accrued downtime.** A validator added at an epoch
+   was absent from the previous commit and was counted as missing. Downtime now
+   counts only validators present in the previous commit's validator set.
+3. **Tampered state could panic the node.** State loading and invariant checks
+   now parse every amount first and return an error instead of panicking;
+   malformed delegation keys are rejected. `LoadState` and `NewState` now run
+   the full invariant check.
+4. **Trailing JSON was accepted** after the app state and staking config
+   documents. Both decoders now reject trailing data.
+
+Tests added for the downtime boundary, the missing-validator case, malformed
+delegation keys, invalid amounts, and tampered state files. Evidence for this
+review is the local Go test and race-test runs recorded below; the PR's
+multi-node evidence remains loopback multi-process on one host.
+
 ## Untested / not yet implemented
 
 - Real separate-host execution. The current evidence is multi-process on one
