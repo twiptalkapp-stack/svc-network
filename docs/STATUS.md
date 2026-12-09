@@ -46,11 +46,11 @@ go vet ./...                       # pass
 go test ./... -count=1             # 58 tests pass, 0 failures
 go test ./... -race -count=1       # 58 tests pass, 0 failures
 bash ../scripts/check-repo-safety.sh  # pass
-go build -trimpath -o /tmp/svc-node ./cmd/svc-node
-sha256sum /tmp/svc-node            # 793ba3ace350ff7c7c97b1ed8a9f53cda29945e9f7123e5d8713192f67429f1a
+go build -trimpath -buildvcs=false -o /tmp/svc-node ./cmd/svc-node
+sha256sum /tmp/svc-node            # 6dd14c6ebc9444529529677893728e0a312876bbcee70191c0e05d4943ea275c
 ```
 
-GitHub Actions `devnet` run [48241591547](https://github.com/twiptalkapp-stack/svc-network/actions/runs/48241591547) at commit `29c6b60` passed safety, Go/Rust unit tests, Windows build/tests/package, multi-node devnet and Linux packaging.
+GitHub Actions `devnet` run [48242165413](https://github.com/twiptalkapp-stack/svc-network/actions/runs/48242165413) at commit `f40df3a` passed safety, Go/Rust unit tests, Windows build/tests/package, multi-node devnet and Linux packaging.
 
 Test packages: `cmd/svc-node`, `internal/app`, `internal/genesis`,
 `internal/home`, `internal/keys`, `internal/ledger`.
