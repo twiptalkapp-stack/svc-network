@@ -1,0 +1,21 @@
+[custody-drill] initial height 3
+[custody-drill] encrypted vault status ok
+[custody-drill] start guard blocked vault-only start
+[custody-drill] decrypt hash matches; plaintext restored
+[custody-drill] restored height 4
+{
+  "chain_id": "svc-local-custody-drill-1796811481-1",
+  "decrypt_hash_matches": true,
+  "generated_at": "2026-12-09T10:18:07Z",
+  "initial_height": 3,
+  "key_at_rest_encrypted": "encrypted-vault",
+  "key_at_rest_initial": "plaintext-json",
+  "key_sha256_after": "3a9340e7850ec86d1fc6fa3702601b13336efa61711fd29c7b4b376f6295a488",
+  "key_sha256_before": "3a9340e7850ec86d1fc6fa3702601b13336efa61711fd29c7b4b376f6295a488",
+  "restored_height": 4,
+  "scope": "single-host disposable local chain",
+  "start_guard_blocked": true,
+  "status": "ok"
+}
+[custody-drill] done
+[custody-drill] kept /tmp/svc-custody-drill-IPxs8K

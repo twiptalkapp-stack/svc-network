@@ -29,6 +29,11 @@ EOF
 
 cmd="${1:-}"
 if [ $# -gt 0 ]; then shift; fi
+
+is_zombie() {
+  [ -r "/proc/$1/stat" ] || return 1
+  [ "$(awk '{print $3}' "/proc/$1/stat" 2>/dev/null)" = "Z" ]
+}
 case "$cmd" in
   identity)
     home=""; public_host=""
@@ -122,8 +127,8 @@ case "$cmd" in
       pid="$(cat "$home/svc-node.pid")"
       if kill -0 "$pid" 2>/dev/null; then
         kill -TERM "$pid"
-        for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
-        kill -0 "$pid" 2>/dev/null && { echo "pid $pid did not stop; not forcing" >&2; exit 1; }
+        for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; is_zombie "$pid" && break; sleep 1; done
+        kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && { echo "pid $pid did not stop; not forcing" >&2; exit 1; }
       fi
       rm -f "$home/svc-node.pid"
       echo "stopped"

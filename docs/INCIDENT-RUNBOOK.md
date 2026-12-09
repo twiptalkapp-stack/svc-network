@@ -216,7 +216,18 @@ Symptoms: `svc-node checkpoint verify` fails.
    expected.
 4. Confirm the node catches up to the cluster height.
 
-## 6. Evidence to capture
+## 6. Automated incident drill
+
+`scripts/ops/test-incident-drill.sh` exercises the SEV2 path on a disposable
+four-validator local chain: healthy monitor, stop validator 4, confirm n1-n3
+continue to finalize, confirm the monitor exits 1 with a `reachable` alert,
+restart validator 4, confirm catch-up, and run checkpoint verify. Evidence is
+written to `docs/evidence/2026-12-09-incident-drill/` for the current run.
+
+This is one-host evidence. A real multi-host drill still requires the physical
+hosts and network paths in `docs/MULTI-HOST-HARNESS.md`.
+
+## 7. Evidence to capture
 
 For every SEV1/SEV2 incident, save a dated directory containing:
 
@@ -229,7 +240,7 @@ For every SEV1/SEV2 incident, save a dated directory containing:
 
 Never include private keys, keystores or passphrases.
 
-## 7. Recovery verification
+## 8. Recovery verification
 
 An incident is resolved only when:
 
@@ -242,13 +253,13 @@ An incident is resolved only when:
 
 Record the exact commands, outputs, commit and artifact hashes used.
 
-## 8. Post-incident review
+## 9. Post-incident review
 
 Write a short review with: impact, timeline, root cause, what worked, what did
 not, and follow-up actions with owners. Do not change PoS, governance or
 economic parameters as part of an incident fix without a founder decision.
 
-## 9. Do not
+## 10. Do not
 
 - Do not expose RPC or P2P to the public internet.
 - Do not copy, print, upload or commit private keys or keystores.

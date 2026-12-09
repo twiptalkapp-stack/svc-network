@@ -1,0 +1,25 @@
+[incident-drill] all four reached height 3
+[incident-drill] healthy monitor pass
+[incident-drill] node4 stopped
+[incident-drill] heights with node4 down: 10 10 10
+degraded monitor alert present: ['reachable']
+[incident-drill] degraded monitor correctly alerted
+[incident-drill] node4 recovered to 14
+[incident-drill] checkpoint verify pass
+{
+  "chain_id": "svc-local-incident-1796811490-1",
+  "checkpoint_verified": true,
+  "degraded_monitor_exit": 1,
+  "generated_at": "2026-12-09T10:18:31Z",
+  "healthy_monitor_exit": 0,
+  "heights_with_validator4_down": {
+    "n1": 10,
+    "n2": 10,
+    "n3": 10
+  },
+  "scope": "single-host disposable local chain",
+  "status": "ok",
+  "validator4_recovered_height": 14
+}
+[incident-drill] done
+[incident-drill] kept /tmp/svc-incident-drill-W0WScy

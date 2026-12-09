@@ -164,6 +164,54 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  key-custody-drill:
+    name: Key custody and start-guard drill
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run custody drill
+        env:
+          SVC_CUSTODY_KEEP: "1"
+        run: bash scripts/ops/test-key-custody-drill.sh
+      - name: Upload custody evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-key-custody-evidence
+          path: /tmp/svc-custody-drill-*/custody-drill.json
+          if-no-files-found: error
+          retention-days: 30
+
+  incident-drill:
+    name: Multi-node incident drill
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run incident drill
+        env:
+          SVC_INCIDENT_KEEP: "1"
+        run: bash scripts/ops/test-incident-drill.sh
+      - name: Upload incident evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-incident-drill-evidence
+          path: /tmp/svc-incident-drill-*/incident-drill.json
+          if-no-files-found: error
+          retention-days: 30
+
   package-linux:
     name: Linux x64 operator package
     needs: devnet
@@ -217,6 +265,16 @@ jobs:
           cd node
           go vet ./...
           go test ./... -count=1
+      - name: Windows consensus-node runtime smoke
+        shell: pwsh
+        run: ./scripts/laptop/test-windows-smoke.ps1
+      - name: Upload Windows runtime evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-windows-runtime-evidence
+          path: ${{ runner.temp }}/svc-win-smoke/windows-smoke.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Rust tests on Windows
         shell: pwsh
         run: cargo test --locked --all-targets

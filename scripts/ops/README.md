@@ -47,6 +47,20 @@ python3 scripts/ops/test_svc_monitor.py
 The tests run the rule engine and CLI against a real local HTTP JSON-RPC
 server that speaks the CometBFT response shape.
 
+## Drills
+
+```bash
+# Key custody: encrypt, start guard, decrypt hash equality, restart
+SVC_CUSTODY_KEEP=1 bash scripts/ops/test-key-custody-drill.sh
+
+# Four-validator incident: stop one, majority finality, alert, rejoin, checkpoint
+SVC_INCIDENT_KEEP=1 bash scripts/ops/test-incident-drill.sh
+```
+
+Both write a JSON summary and keep their temporary work directory when the
+`*_KEEP=1` variable is set. They are single-host local drills, not multi-host
+or public-network evidence.
+
 ## Runbook
 
 See `docs/INCIDENT-RUNBOOK.md`.
