@@ -14,7 +14,8 @@
     "jail_seconds": 0,
     "downtime_window_blocks": 0,
     "max_downtime_blocks": 0,
-    "slash_destination": ""
+    "slash_destination": "",
+    "evidence_max_age_seconds": 0
   },
   "validators": []
 }

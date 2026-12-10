@@ -13,9 +13,12 @@ import (
 )
 
 const (
-	SchemaVersion = 1
-	Denom         = "asvc"
-	Decimals      = 8
+	// SchemaVersion is the current persisted-state schema. Version 2 added
+	// unbonding creation heights, which evidence slashing needs.
+	SchemaVersion         = 2
+	PreviousSchemaVersion = 1
+	Denom                 = "asvc"
+	Decimals              = 8
 
 	// Approved founder economics, expressed in base units (10^8 per SVC).
 	MaxSupply          = "1000000000000000000" // 10,000,000,000 SVC

@@ -376,9 +376,6 @@ func (s *State) validateStaking(tx *SignedTx, blockTime int64) *Result {
 		if v.Status == StatusTombstoned {
 			return fail(CodeNotAllowed, "validator %s is tombstoned", tx.Validator)
 		}
-		if v.Status == StatusInactive {
-			return fail(CodeNotAllowed, "validator %s is inactive and has no self bond", tx.Validator)
-		}
 		if cmpAmount(tx.Amount, p.MinDelegation) < 0 {
 			return fail(CodeNotAllowed, "delegation %s is below min_delegation %s", tx.Amount, p.MinDelegation)
 		}
@@ -558,6 +555,15 @@ func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*R
 		v := st.Validators[tx.Validator]
 		if tx.Sender == v.Operator {
 			v.SelfBond = addAmount(v.SelfBond, tx.Amount)
+			// A validator that lost its self bond (for example after a slash)
+			// can be re-bonded by its operator once the approved minimum is
+			// met again.
+			if v.Status == StatusInactive && cmpAmount(v.SelfBond, st.Params.MinSelfBond) >= 0 {
+				v.Status = StatusBonded
+				v.WindowStart = s.Height + 1
+				v.JailUntil = 0
+				st.PendingUpdate = true
+			}
 		} else {
 			key := delegationKey(tx.Sender, tx.Validator)
 			if d := st.Delegations[key]; d != nil {
@@ -596,6 +602,7 @@ func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*R
 			Validator:      tx.Validator,
 			Amount:         tx.Amount,
 			CompletionTime: blockTime + st.Params.UnbondingSeconds,
+			CreationHeight: unbondingCreationHeight(s.Height),
 		}
 		st.NextUnbondingID++
 		st.Unbonding = append(st.Unbonding, entry)
@@ -626,4 +633,14 @@ func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*R
 		}}}}, nil
 	}
 	return fail(CodeUnknownType, "unsupported staking transaction type"), nil
+}
+
+// unbondingCreationHeight clamps to the first real block height. State created
+// outside a block (tests, tooling) has height 0, but no consensus block has a
+// height below 1.
+func unbondingCreationHeight(height int64) int64 {
+	if height < 1 {
+		return 1
+	}
+	return height
 }

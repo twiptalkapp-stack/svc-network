@@ -16,7 +16,8 @@ validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
   enabled configuration is rejected.
 - Every parameter is supplied explicitly in genesis. The code contains no
   fallback reward rate, minimum stake, epoch length, commission bound,
-  unbonding period, slash fraction, validator cap or power scale.
+  unbonding period, slash fraction, validator cap, power scale or evidence
+  window.
 - Staking transactions are rejected with ABCI code 7 when staking is disabled.
 - The module never mints. Rewards come only from an explicitly funded reward
   pool; slashed funds are burned or credited to an explicitly configured
@@ -34,7 +35,7 @@ validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
 | `params` | Explicit, validated staking parameters. |
 | `validators` | Validator registry keyed by uppercase consensus address. |
 | `delegations` | Non-self delegations keyed by `delegator|validator`. |
-| `unbonding` | Ordered unbonding entries with completion timestamps. |
+| `unbonding` | Ordered unbonding entries with completion timestamps and the height at which the stake left the bonded set. |
 | `reward_pool` | Funds awaiting distribution; never minted. |
 | `total_bonded` | Sum of all validator self bonds and delegations. |
 | `total_slashed`, `burned` | Cumulative slashing and burn accounting. |
@@ -78,14 +79,27 @@ staking transaction.
 - Double-sign evidence is keyed by `type|height|consensus_address`. Replayed
   evidence is ignored. Evidence tombstones the validator and removes it from
   the active set with a power-0 update.
+- Evidence is accepted only when it names a registered validator, is not from
+  the future, and is no older than `evidence_max_age_seconds`. Rejected
+  evidence is not recorded, so it cannot block a later valid item.
+- `unbonding_seconds` must be at least `evidence_max_age_seconds`. This keeps
+  pending unbonding slashable for the whole evidence window.
+- Slashing applies to the bonded self bond, every delegation, and every
+  unbonding entry whose `creation_height` is at or after the infraction
+  height. Stake that had already left the bonded set before the infraction is
+  not slashed. Without this rule a validator could equivocate, undelegate and
+  keep the stake before evidence was processed.
 - Downtime is measured from `DecidedLastCommit` votes. Only validators present
   in the previous commit's validator set are counted; a validator added at the
   previous epoch had no opportunity to sign and is skipped. Missing more than
   `max_downtime_blocks` inside a window of `downtime_window_blocks` slashes and
   jails the validator. `max_downtime_blocks` must be strictly less than
   `downtime_window_blocks`.
-- Slashing reduces self bond and every delegation proportionally. The slashed
-  amount is burned or credited to `slash_destination`.
+- Slashing reduces self bond, every delegation and the slashable unbonding
+  entries proportionally. The slashed amount is burned or credited to
+  `slash_destination`; only the bonded part reduces `total_bonded`.
+- An operator can restore an inactive validator by delegating at least the
+  approved minimum self bond again. Tombstoned validators can never return.
 - All map iteration that affects state is sorted first. State hashing uses the
   existing canonical JSON hash.
 
@@ -98,7 +112,12 @@ tests. It verifies:
 - `validator.delegated` equals the sum of its delegation records;
 - `total_bonded` equals the sum of all validator bonds;
 - active-set entries exist, are bonded, and have positive power;
-- unbonding IDs are unique and monotonic;
+- unbonding IDs are unique and monotonic, name a registered validator, and
+  carry a positive creation height;
+- `active_power` keys exactly match `active_set` and `removed` keys name
+  registered validators;
+- jailed validators have a jail expiry and tombstoned validators have a
+  permanent jail;
 - evidence and delegation keys are consistent;
 - supply conservation:
   `liquid + vesting_unclaimed + locked + bonded + unbonding + reward_pool + burned == max_supply`.
@@ -134,7 +153,8 @@ not values and are not approved.
     "jail_seconds": "<REQUIRED_INTEGER>",
     "downtime_window_blocks": "<REQUIRED_INTEGER>",
     "max_downtime_blocks": "<REQUIRED_INTEGER>",
-    "slash_destination": "burn | treasury:<SVC_ADDRESS>"
+    "slash_destination": "burn | treasury:<SVC_ADDRESS>",
+    "evidence_max_age_seconds": "<REQUIRED_INTEGER_NOT_GREATER_THAN_UNBONDING_SECONDS>"
   },
   "validators": [
     {
@@ -208,12 +228,18 @@ signing-domain separation, supply conservation and ABCI validator updates.
 The module is safe to merge as disabled infrastructure, but these gaps must be
 closed before staking is activated on any public network:
 
-- Slashing currently applies to bonded self bond and delegations only.
-  Unbonding entries are not slashed. D3/D4 must define evidence-height
-  accounting and unbonding slashing so stake cannot escape a double-sign
-  penalty by undelegating.
-- There is no evidence age or evidence-window rule, and the replay-protection
-  map has no pruning. D3 must define both before a public launch.
+- Evidence-height accounting and unbonding slashing are implemented, but the
+  exact evidence window and unbonding period are still founder decisions (D3,
+  D4). The parameters have no defaults.
+- The replay-protection map has no pruning. It grows by one key per accepted
+  infraction. D3 must approve a retention policy before a long-lived public
+  network; the map is small relative to block storage because infractions are
+  rare.
+- A residual window remains, as in other BFT chains: stake that finishes
+  unbonding before admissible evidence is processed cannot be clawed back.
+  Requiring `unbonding_seconds >= evidence_max_age_seconds` bounds it, and
+  evidence should be included as soon as it is observed. This is documented as
+  a residual risk for the auditor, not as a solved problem.
 - Commission is fixed at registration; there is no commission-change
   transaction. Redelegation is not implemented. D2/D4 must approve the policy.
 - Slashing and jailing depend on CometBFT evidence and commit data. The module

@@ -145,7 +145,7 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 	blockEvents := make([]abcitypes.Event, 0)
 	if a.state.StakingEnabled() {
 		blockEvents = append(blockEvents, toEvents(a.state.ProcessDowntime(req.Height, signedValidators(req.DecidedLastCommit), blockTime))...)
-		blockEvents = append(blockEvents, toEvents(a.state.ProcessMisbehavior(evidenceFrom(req.Misbehavior), blockTime))...)
+		blockEvents = append(blockEvents, toEvents(a.state.ProcessMisbehavior(evidenceFrom(req.Misbehavior), req.Height, blockTime))...)
 	}
 
 	results := make([]*abcitypes.ExecTxResult, len(req.Txs))
@@ -205,6 +205,7 @@ func evidenceFrom(items []abcitypes.Misbehavior) []ledger.Evidence {
 		out = append(out, ledger.Evidence{
 			Type:             kind,
 			Height:           m.Height,
+			Time:             m.Time.Unix(),
 			ConsensusAddress: strings.ToUpper(hex.EncodeToString(m.Validator.Address)),
 		})
 	}
