@@ -281,9 +281,7 @@ func TestRestoreValidatesAndCopiesV1Backup(t *testing.T) {
 	if string(got) != string(original) {
 		t.Fatal("restore changed the backup bytes")
 	}
-	if st, _ := os.Stat(out); st.Mode().Perm() != 0o600 {
-		t.Fatalf("restored file mode %04o", st.Mode().Perm())
-	}
+	assertRestoredFileSecure(t, out)
 }
 
 func TestRestoreRefusesExistingOutput(t *testing.T) {

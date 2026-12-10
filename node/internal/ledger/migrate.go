@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 // MigrationResult describes an explicit state-file migration. Migrations are
@@ -212,6 +214,11 @@ func copyNewFile(path string, b []byte) error {
 	if err != nil {
 		return err
 	}
+	if err := securefile.Restrict(path); err != nil {
+		f.Close()
+		os.Remove(path)
+		return err
+	}
 	if _, err := f.Write(b); err != nil {
 		f.Close()
 		os.Remove(path)
@@ -232,6 +239,11 @@ func writeNewOrAtomic(path string, b []byte) error {
 	tmp := path + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
+		return err
+	}
+	if err := securefile.Restrict(tmp); err != nil {
+		f.Close()
+		os.Remove(tmp)
 		return err
 	}
 	if _, err := f.Write(b); err != nil {

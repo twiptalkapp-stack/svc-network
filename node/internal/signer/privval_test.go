@@ -19,6 +19,11 @@ func newTestPrivValidator(t *testing.T) (*PrivValidator, *testSigner) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if err := g.Close(); err != nil {
+			t.Errorf("close guard: %v", err)
+		}
+	})
 	pv, err := NewPrivValidator(g, g.ChainID())
 	if err != nil {
 		t.Fatal(err)

@@ -9,7 +9,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 const stateSchemaVersion = 1
@@ -42,6 +46,7 @@ type Guard struct {
 
 	lock     *os.File
 	lockPath string
+	closed   bool
 }
 
 // NewGuard loads an existing watermark or creates one. It fails closed when
@@ -80,24 +85,44 @@ func NewGuard(s Signer, statePath, chainID string) (*Guard, error) {
 	return g, nil
 }
 
-// Close releases the exclusive state-file lock. A stale lock file left by a
-// crash must be removed by the operator only after confirming that no signer
-// process is still running.
+// Close releases the exclusive state-file lock and makes the guard unusable
+// for signing. A stale lock file left by a crash must be removed by the
+// operator only after confirming that no signer process is still running.
 func (g *Guard) Close() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.closed {
+		return nil
+	}
+	g.closed = true
 	if g.lock == nil {
 		return nil
 	}
 	closeErr := g.lock.Close()
 	g.lock = nil
-	removeErr := os.Remove(g.lockPath)
+	lockPath := g.lockPath
 	g.lockPath = ""
 	if closeErr != nil {
 		return closeErr
 	}
-	if removeErr != nil && !os.IsNotExist(removeErr) {
-		return removeErr
+	return releaseStateLock(lockPath)
+}
+
+// releaseStateLock removes the lock file only while it still names this
+// process, so a lock taken by a replacement process is never deleted.
+func releaseStateLock(path string) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	if strings.TrimSpace(string(b)) != strconv.Itoa(os.Getpid()) {
+		return nil
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
 	}
 	return nil
 }
@@ -112,6 +137,11 @@ func acquireStateLock(path string) (*os.File, error) {
 			return nil, fmt.Errorf("%w: signer lock %s already exists; confirm no signer process is running before removing it", ErrState, path)
 		}
 		return nil, fmt.Errorf("%w: create signer lock: %v", ErrState, err)
+	}
+	if err := securefile.Restrict(path); err != nil {
+		f.Close()
+		os.Remove(path)
+		return nil, fmt.Errorf("%w: %v", ErrState, err)
 	}
 	if _, err := fmt.Fprintf(f, "%d\n", os.Getpid()); err != nil {
 		f.Close()
@@ -132,6 +162,9 @@ func (g *Guard) loadOrCreate() error {
 	case err == nil:
 		if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
 			return fmt.Errorf("%w: state path is not a regular file", ErrState)
+		}
+		if err := securefile.Restrict(g.statePath); err != nil {
+			return fmt.Errorf("%w: %v", ErrState, err)
 		}
 		b, err := os.ReadFile(g.statePath)
 		if err != nil {
@@ -174,6 +207,9 @@ func (g *Guard) SignConsensus(req Request) ([]byte, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 
+	if g.closed {
+		return nil, fmt.Errorf("%w: guard is closed", ErrState)
+	}
 	if req.ChainID != g.chainID {
 		return nil, fmt.Errorf("%w: request %q, signer %q", ErrChainMismatch, req.ChainID, g.chainID)
 	}
@@ -285,6 +321,11 @@ func (g *Guard) persist(st State) error {
 	tmp := g.statePath + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
 	if err != nil {
+		return fmt.Errorf("%w: %v", ErrState, err)
+	}
+	if err := securefile.Restrict(tmp); err != nil {
+		f.Close()
+		os.Remove(tmp)
 		return fmt.Errorf("%w: %v", ErrState, err)
 	}
 	if _, err := f.Write(b); err != nil {

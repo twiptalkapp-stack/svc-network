@@ -10,9 +10,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 type testSigner struct {
@@ -43,6 +46,11 @@ func newTestGuard(t *testing.T) (*Guard, *testSigner, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		if err := g.Close(); err != nil {
+			t.Errorf("close guard: %v", err)
+		}
+	})
 	return g, s, path
 }
 
@@ -63,7 +71,11 @@ func TestGuardSignsAndPersistsWatermark(t *testing.T) {
 	if st.Height != 1 || st.Step != StepPrevote || st.Signature == "" || !st.Reserved {
 		t.Fatalf("watermark not persisted: %+v", st)
 	}
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS == "windows" {
+		if err := securefile.VerifyRestricted(path); err != nil {
+			t.Fatal(err)
+		}
+	} else {
 		info, err := os.Stat(path)
 		if err != nil {
 			t.Fatal(err)
@@ -225,6 +237,73 @@ func TestGuardStaleLockFailsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer g.Close()
+}
+
+func TestGuardCloseReleasesLockAndRefusesFurtherSigning(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "signer-state.json")
+	lockPath := path + ".lock"
+	g, err := NewGuard(newTestSigner(7), path, "svc-local-signer-test-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lockPath); err != nil {
+		t.Fatalf("lock file was not created: %v", err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(lockPath); !os.IsNotExist(err) {
+		t.Fatalf("lock file still exists after Close: %v", err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatalf("second Close returned %v", err)
+	}
+	req := Request{ChainID: "svc-local-signer-test-1", Height: 1, Round: 0, Step: StepPrevote, SignBytes: []byte("payload-a")}
+	if _, err := g.SignConsensus(req); !errors.Is(err, ErrState) {
+		t.Fatalf("signing after Close returned %v, want ErrState", err)
+	}
+	g2, err := NewGuard(newTestSigner(7), path, "svc-local-signer-test-1")
+	if err != nil {
+		t.Fatalf("lock was not released: %v", err)
+	}
+	if err := g2.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGuardStateAndLockFilesArePrivate(t *testing.T) {
+	g, _, path := newTestGuard(t)
+	if _, err := g.SignConsensus(Request{ChainID: g.ChainID(), Height: 1, Round: 0, Step: StepPrevote, SignBytes: []byte("payload-a")}); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{path, path + ".lock"} {
+		if err := securefile.VerifyRestricted(p); err != nil {
+			t.Fatalf("%s: %v", filepath.Base(p), err)
+		}
+	}
+}
+
+func TestReleaseStateLockKeepsForeignLock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "signer-state.json.lock")
+	if err := os.WriteFile(path, []byte("12345\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := releaseStateLock(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("foreign lock was removed: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := releaseStateLock(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("own lock was not removed: %v", err)
+	}
 }
 
 func TestGuardConcurrentSameWatermarkSignsOnce(t *testing.T) {

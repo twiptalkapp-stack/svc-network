@@ -8,9 +8,10 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 const (
@@ -666,20 +667,13 @@ func TestStakingGenesisJSONRoundTrip(t *testing.T) {
 }
 
 func TestStakingStateFileIsPrivate(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows does not enforce POSIX file modes; use an ACL")
-	}
 	f := newStakingFixture(t, 1, testParams())
 	path := filepath.Join(t.TempDir(), "state.json")
 	if err := f.state.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(path)
-	if err != nil {
+	if err := securefile.VerifyRestricted(path); err != nil {
 		t.Fatal(err)
-	}
-	if info.Mode().Perm()&0o077 != 0 {
-		t.Fatalf("state file mode %04o is readable by group or others", info.Mode().Perm())
 	}
 }
 
