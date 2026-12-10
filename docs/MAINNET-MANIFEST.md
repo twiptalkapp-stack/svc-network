@@ -60,8 +60,8 @@ choose them, and it does not claim that a declared HSM exists.
 Hard failures, all fail closed:
 
 - schema version must be `1` and profile must be `mainnet`;
-- `chain_id` and `network_id` must be explicit, distinct, and not devnet or
-  testnet identities;
+- `chain_id` and `network_id` must be explicit and not devnet or testnet
+  identities;
 - placeholder markers such as `REQUIRED`, `TBD`, `TODO` and `CHANGEME` are
   rejected in every required string;
 - `genesis_time` and `activation.approved_at` must be RFC3339;

@@ -66,6 +66,9 @@ Irreversible boundaries:
   them is a safety regression, not a rollback.
 - Slashing already applied to balances cannot be reversed without a supply
   change, which requires an approved decision.
+- The 64 KiB encoded-transaction limit is a consensus rule. Mixed versions can
+  diverge on a block containing a larger transaction, so every validator must
+  upgrade together.
 
 ## Restore a state backup (copy only)
 

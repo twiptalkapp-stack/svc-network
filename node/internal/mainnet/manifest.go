@@ -143,9 +143,6 @@ func Validate(m *Manifest) error {
 	if err := placeholder("network_id", m.NetworkID); err != nil {
 		return err
 	}
-	if m.NetworkID == m.ChainID {
-		return fmt.Errorf("network_id must be an explicit decision, not a copy of chain_id")
-	}
 	genesisTime, err := time.Parse(time.RFC3339, m.GenesisTime)
 	if err != nil {
 		return fmt.Errorf("genesis_time must be RFC3339: %w", err)
