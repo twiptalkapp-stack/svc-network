@@ -39,6 +39,7 @@ Commands:
   light           Verify a header chain from a pinned local checkpoint.
   validator-key   Report public validator identity and key custody controls.
   state           Verify or explicitly migrate a persisted app state file.
+  signer          Inspect the signing watermark or run the guarded remote signer.
   doctor          Check node home, genesis, keys, config and live health.
   version         Print version.
 `
@@ -92,6 +93,8 @@ func run(args []string) error {
 		return cmdValidatorKey(args[1:])
 	case "state":
 		return cmdState(args[1:])
+	case "signer":
+		return cmdSigner(args[1:])
 	case "doctor":
 		return cmdDoctor(args[1:])
 	default:
