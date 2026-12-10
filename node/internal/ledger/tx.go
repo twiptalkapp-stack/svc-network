@@ -11,6 +11,10 @@ import (
 	"strings"
 )
 
+// MaxTxBytes bounds a single encoded transaction. It is applied by the ABCI
+// app before decoding, so it is deterministic across nodes.
+const MaxTxBytes = 64 * 1024
+
 const (
 	CodeOK            uint32 = 0
 	CodeInvalidFormat uint32 = 1

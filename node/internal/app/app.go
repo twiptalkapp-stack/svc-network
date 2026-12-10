@@ -118,6 +118,9 @@ func (a *App) CheckTx(_ context.Context, req *abcitypes.RequestCheckTx) (*abcity
 	if a.state == nil {
 		return &abcitypes.ResponseCheckTx{Code: ledger.CodeState, Codespace: Codespace, Log: "application is not initialised"}, nil
 	}
+	if len(req.Tx) > ledger.MaxTxBytes {
+		return &abcitypes.ResponseCheckTx{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: fmt.Sprintf("transaction is %d bytes, limit is %d", len(req.Tx), ledger.MaxTxBytes)}, nil
+	}
 	tx, err := ledger.DecodeSignedTx(req.Tx)
 	if err != nil {
 		return &abcitypes.ResponseCheckTx{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: err.Error()}, nil
@@ -150,6 +153,10 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 
 	results := make([]*abcitypes.ExecTxResult, len(req.Txs))
 	for i, raw := range req.Txs {
+		if len(raw) > ledger.MaxTxBytes {
+			results[i] = &abcitypes.ExecTxResult{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: fmt.Sprintf("transaction is %d bytes, limit is %d", len(raw), ledger.MaxTxBytes)}
+			continue
+		}
 		tx, err := ledger.DecodeSignedTx(raw)
 		if err != nil {
 			results[i] = &abcitypes.ExecTxResult{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: err.Error()}

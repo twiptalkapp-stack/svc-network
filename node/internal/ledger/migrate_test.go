@@ -179,3 +179,67 @@ func TestMigrateStateFileRefusesExistingOutput(t *testing.T) {
 		t.Fatalf("output file changed: %q %v", got, err)
 	}
 }
+
+func TestRestoreValidatesAndCopiesV1Backup(t *testing.T) {
+	dir := t.TempDir()
+	backup := filepath.Join(dir, "state.json.v1.bak")
+	original := v1StateJSON(t)
+	if err := os.WriteFile(backup, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "restored.json")
+	res, err := RestoreStateFile(backup, out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.SchemaVersion != PreviousSchemaVersion {
+		t.Fatalf("schema %d, want %d", res.SchemaVersion, PreviousSchemaVersion)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != string(original) {
+		t.Fatal("restore changed the backup bytes")
+	}
+	if st, _ := os.Stat(out); st.Mode().Perm() != 0o600 {
+		t.Fatalf("restored file mode %04o", st.Mode().Perm())
+	}
+}
+
+func TestRestoreRefusesExistingOutput(t *testing.T) {
+	dir := t.TempDir()
+	backup := filepath.Join(dir, "state.json.v1.bak")
+	if err := os.WriteFile(backup, v1StateJSON(t), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "restored.json")
+	if err := os.WriteFile(out, []byte("live"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RestoreStateFile(backup, out); err == nil {
+		t.Fatal("existing output was overwritten")
+	}
+}
+
+func TestRestoreRejectsCorruptBackup(t *testing.T) {
+	dir := t.TempDir()
+	backup := filepath.Join(dir, "state.json.v1.bak")
+	if err := os.WriteFile(backup, []byte(`{"schema_version":1,"accounts":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RestoreStateFile(backup, filepath.Join(dir, "out.json")); err == nil {
+		t.Fatal("corrupt backup was accepted")
+	}
+}
+
+func TestRestoreRejectsSamePath(t *testing.T) {
+	dir := t.TempDir()
+	backup := filepath.Join(dir, "state.json.v1.bak")
+	if err := os.WriteFile(backup, v1StateJSON(t), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RestoreStateFile(backup, backup); err == nil {
+		t.Fatal("in-place restore was accepted")
+	}
+}

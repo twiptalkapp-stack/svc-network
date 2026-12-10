@@ -13,6 +13,8 @@ import (
 	"github.com/cometbft/cometbft/crypto/ed25519"
 	"github.com/cometbft/cometbft/p2p"
 	"github.com/cometbft/cometbft/privval"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
 
 const MetaSchemaVersion = 1
@@ -110,6 +112,11 @@ func Init(opts InitOptions) (*Info, error) {
 	cfg.RPC.ListenAddress = fmt.Sprintf("tcp://%s:%d", rpcHost, opts.RPCPort)
 	cfg.RPC.CORSAllowedOrigins = []string{}
 	cfg.RPC.Unsafe = false
+	cfg.RPC.MaxOpenConnections = 64
+	cfg.RPC.MaxSubscriptionsPerClient = 5
+	cfg.Mempool.Size = 1000
+	cfg.Mempool.MaxTxsBytes = 8 << 20
+	cfg.Mempool.MaxTxBytes = ledger.MaxTxBytes
 	cfg.P2P.ListenAddress = fmt.Sprintf("tcp://%s:%d", p2pHost, opts.P2PPort)
 	cfg.P2P.PersistentPeers = strings.Join(opts.PersistentPeers, ",")
 	cfg.P2P.Seeds = strings.Join(opts.Seeds, ",")
@@ -119,6 +126,10 @@ func Init(opts InitOptions) (*Info, error) {
 	// devnet and is recorded as a devnet-only setting.
 	cfg.P2P.AllowDuplicateIP = true
 	cfg.P2P.AddrBookStrict = false
+	cfg.P2P.MaxNumInboundPeers = 16
+	cfg.P2P.MaxNumOutboundPeers = 8
+	cfg.P2P.SendRate = 2 << 20
+	cfg.P2P.RecvRate = 2 << 20
 	if opts.TimeoutCommit <= 0 {
 		opts.TimeoutCommit = 500 * time.Millisecond
 	}

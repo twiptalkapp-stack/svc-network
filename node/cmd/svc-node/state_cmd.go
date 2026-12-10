@@ -10,15 +10,17 @@ import (
 
 func cmdState(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node state verify|migrate")
+		return fmt.Errorf("usage: svc-node state verify|migrate|rollback")
 	}
 	switch args[0] {
 	case "verify":
 		return cmdStateVerify(args[1:])
 	case "migrate":
 		return cmdStateMigrate(args[1:])
+	case "rollback":
+		return cmdStateRollback(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node state verify|migrate")
+		return fmt.Errorf("usage: svc-node state verify|migrate|rollback")
 	}
 }
 
@@ -68,5 +70,25 @@ func cmdStateMigrate(args []string) error {
 	return printJSON(map[string]any{
 		"ok": true, "from_version": res.FromVersion, "to_version": res.ToVersion,
 		"backup": res.Backup, "output": res.Output, "sha256": res.SHA256,
+	})
+}
+
+func cmdStateRollback(args []string) error {
+	fs := newFlagSet("state rollback")
+	backup := fs.String("backup", "", "pre-upgrade state backup (required)")
+	out := fs.String("out", "", "new output path; the live state is never overwritten (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *backup == "" || *out == "" {
+		return fmt.Errorf("--backup and --out are required")
+	}
+	res, err := ledger.RestoreStateFile(*backup, *out)
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]any{
+		"ok": true, "backup": res.Backup, "output": res.Output,
+		"schema_version": res.SchemaVersion, "sha256": res.SHA256,
 	})
 }

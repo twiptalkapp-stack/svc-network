@@ -26,7 +26,7 @@ func TestInitCreatesSecureHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"allow_duplicate_ip = true", "proxy_app = \"tcp://127.0.0.1:27658\"", "pex = true"} {
+	for _, want := range []string{"allow_duplicate_ip = true", "proxy_app = \"tcp://127.0.0.1:27658\"", "pex = true", "max_open_connections = 64", "max_tx_bytes = 65536", "max_num_inbound_peers = 16"} {
 		if !strings.Contains(string(cfg), want) {
 			t.Fatalf("config.toml missing %q", want)
 		}

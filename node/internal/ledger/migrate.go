@@ -246,3 +246,69 @@ func fileSHA256(path string) (string, error) {
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:]), nil
 }
+
+// RestoreResult describes a validated copy of a pre-upgrade state backup.
+type RestoreResult struct {
+	Backup        string `json:"backup"`
+	Output        string `json:"output"`
+	SchemaVersion int    `json:"schema_version"`
+	SHA256        string `json:"sha256"`
+}
+
+// RestoreStateFile validates a backup and writes an unchanged copy to a new
+// output path. It never overwrites a live state file: the operator must stop the
+// node and swap the file. A backup at the previous schema is validated by
+// running the migration in memory; a current-schema backup is validated by the
+// strict decoder and invariant check.
+func RestoreStateFile(backup, out string) (*RestoreResult, error) {
+	if out == "" {
+		return nil, fmt.Errorf("an explicit --out path is required; refusing to overwrite live state")
+	}
+	if filepath.Clean(backup) == filepath.Clean(out) {
+		return nil, fmt.Errorf("backup and output must differ")
+	}
+	b, err := os.ReadFile(backup)
+	if err != nil {
+		return nil, err
+	}
+	var probe struct {
+		SchemaVersion int `json:"schema_version"`
+	}
+	if err := json.Unmarshal(b, &probe); err != nil {
+		return nil, fmt.Errorf("decode backup schema_version: %w", err)
+	}
+	switch probe.SchemaVersion {
+	case SchemaVersion:
+		var st State
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&st); err != nil {
+			return nil, fmt.Errorf("decode current-schema backup: %w", err)
+		}
+		if err := ensureNoTrailing(dec); err != nil {
+			return nil, err
+		}
+		if err := st.CheckInvariants(); err != nil {
+			return nil, fmt.Errorf("backup failed invariant check: %w", err)
+		}
+	case PreviousSchemaVersion:
+		if _, _, err := MigrateStateBytes(b); err != nil {
+			return nil, fmt.Errorf("previous-schema backup is not migratable: %w", err)
+		}
+	default:
+		return nil, fmt.Errorf("backup schema_version %d is not supported", probe.SchemaVersion)
+	}
+	if _, err := os.Stat(out); err == nil {
+		return nil, fmt.Errorf("output %s already exists; refusing to overwrite it", out)
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	if err := writeNewOrAtomic(out, b); err != nil {
+		return nil, err
+	}
+	sum, err := fileSHA256(out)
+	if err != nil {
+		return nil, err
+	}
+	return &RestoreResult{Backup: backup, Output: out, SchemaVersion: probe.SchemaVersion, SHA256: sum}, nil
+}
