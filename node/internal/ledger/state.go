@@ -183,8 +183,12 @@ func ValidateAllocationSet(allocs []GenesisAllocation, genesisTime, requireInter
 			return fmt.Errorf("allocation %s tranches must be %d", a.ID, w.tranches)
 		}
 		if a.Kind == KindVesting {
-			if a.IntervalSeconds != MonthSeconds {
-				return fmt.Errorf("allocation %s interval_seconds must be %d for the devnet policy", a.ID, MonthSeconds)
+			if requireInterval > 0 {
+				if a.IntervalSeconds != requireInterval {
+					return fmt.Errorf("allocation %s interval_seconds must be %d, found %d", a.ID, requireInterval, a.IntervalSeconds)
+				}
+			} else if a.IntervalSeconds <= 0 {
+				return fmt.Errorf("allocation %s interval_seconds must be positive", a.ID)
 			}
 			if a.StartTime != genesisTime {
 				return fmt.Errorf("allocation %s start_time must equal genesis_time_unix", a.ID)
@@ -572,15 +576,17 @@ func (s *State) Save(path string) error {
 	return nil
 }
 
-func LoadState(path string) (*State, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
+// decodeState strictly decodes a current-schema state document, rejects
+// trailing data and unknown fields, normalises optional maps and runs the
+// invariant check.
+func decodeState(b []byte) (*State, error) {
 	var s State
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&s); err != nil {
+		return nil, err
+	}
+	if err := ensureNoTrailing(dec); err != nil {
 		return nil, err
 	}
 	if s.SchemaVersion != SchemaVersion {
@@ -610,4 +616,12 @@ func LoadState(path string) (*State, error) {
 		return nil, fmt.Errorf("state invariant check: %w", err)
 	}
 	return &s, nil
+}
+
+func LoadState(path string) (*State, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return decodeState(b)
 }

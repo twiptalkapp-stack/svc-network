@@ -34,6 +34,29 @@ REQUIRED_CRITERIA = [
 ]
 
 
+SECRET_LABELS = {
+    "priv_validator_key.json",
+    "node_key.json",
+    "priv_validator_state.json",
+    "id_rsa",
+    "id_ed25519",
+    "id_ecdsa",
+    "id_dsa",
+}
+SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".ppk")
+HEX_DIGITS = set("0123456789abcdef")
+
+
+def is_sha256_hex(value: str) -> bool:
+    text = value.strip().lower()
+    return len(text) == 64 and all(c in HEX_DIGITS for c in text)
+
+
+def is_secret_label(label: str) -> bool:
+    base = Path(label.strip()).name.lower()
+    return base in SECRET_LABELS or base.endswith(SECRET_SUFFIXES)
+
+
 def is_loopback_host(value: str) -> bool:
     host = value.strip()
     if not host:
@@ -79,6 +102,10 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
     need(scope.get("distinct_machines") == len(hosts),
          f"scope.distinct_machines {scope.get('distinct_machines')} != {len(hosts)} hosts")
 
+    host_names = [str(h.get("name", "")) for h in hosts]
+    need(all(host_names), "a host has no name")
+    need(len(set(host_names)) == len(host_names), "host names are not distinct")
+
     machine_ids = [str((h.get("facts") or {}).get("machine_id", "")) for h in hosts]
     need(all(m and m != "unknown" for m in machine_ids), "a host has no machine_id")
     need(len(set(machine_ids)) == len(machine_ids), "machine IDs are not distinct")
@@ -95,10 +122,15 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
     need(all(a for a in advertised), "a host has no p2p_advertise address")
     need(len(set(advertised)) == len(advertised), "p2p_advertise addresses are not distinct")
     for h in hosts:
-        need(not is_loopback_host(str(h.get("p2p_advertise", ""))),
+        need(not is_loopback_host(host_part(str(h.get("p2p_advertise", "")))),
              f"host {h.get('name')} advertises a loopback P2P address")
 
-    checks = {str(c.get("id", "")): c for c in (evidence.get("checks") or [])}
+    raw_checks = evidence.get("checks") or []
+    check_ids = [str(c.get("id", "")) for c in raw_checks]
+    need(all(check_ids), "a check has no id")
+    duplicate_ids = sorted({cid for cid in check_ids if check_ids.count(cid) > 1})
+    need(not duplicate_ids, f"duplicate check ids: {duplicate_ids}")
+    checks = {cid: c for cid, c in zip(check_ids, raw_checks)}
     for prefix in REQUIRED_CRITERIA:
         matches = [c for cid, c in checks.items() if cid == prefix or cid.startswith(prefix + "_")]
         need(bool(matches), f"missing criterion {prefix}")
@@ -110,6 +142,12 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
     need(not isolation.get("violations"), "key isolation reported violations")
 
     transfers = evidence.get("transfers") or []
+    for t in transfers:
+        label = str(t.get("label", ""))
+        need(not is_secret_label(label), f"transfer label {label!r} looks like secret key material")
+        digest = str(t.get("sha256", ""))
+        if digest:
+            need(is_sha256_hex(digest), f"transfer {label!r} has a malformed sha256")
     genesis_hashes = set()
     for h in hosts:
         name = h.get("name")
@@ -119,7 +157,7 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
         need(bool(found), f"host {name} has no genesis.json upload record")
         for t in found:
             digest = str(t.get("sha256", ""))
-            need(len(digest) == 64, f"host {name} genesis hash is malformed")
+            need(is_sha256_hex(digest), f"host {name} genesis hash is malformed")
             genesis_hashes.add(digest)
     need(len(genesis_hashes) <= 1, "hosts received different genesis documents")
     network_hash = str((evidence.get("network") or {}).get("genesis_sha256", ""))

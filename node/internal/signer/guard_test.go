@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -137,10 +138,14 @@ func TestGuardRecoversReservationAfterCrash(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
 	g2, err := NewGuard(newTestSigner(7), path, g.ChainID())
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer g2.Close()
 	retry, err := g2.SignConsensus(req)
 	if err != nil {
 		t.Fatal(err)
@@ -169,6 +174,9 @@ func TestGuardRejectsCorruptState(t *testing.T) {
 
 func TestGuardRejectsChainAndKeyMismatch(t *testing.T) {
 	g, _, path := newTestGuard(t)
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := NewGuard(newTestSigner(7), path, "svc-local-other-chain"); !errors.Is(err, ErrChainMismatch) {
 		t.Fatalf("expected chain mismatch, got %v", err)
 	}
@@ -182,6 +190,153 @@ func TestGuardRejectsRequestChainMismatch(t *testing.T) {
 	_, err := g.SignConsensus(Request{ChainID: "svc-local-other", Height: 1, Round: 0, Step: StepPrevote, SignBytes: []byte("x")})
 	if !errors.Is(err, ErrChainMismatch) {
 		t.Fatalf("expected chain mismatch, got %v", err)
+	}
+}
+
+func TestGuardRejectsSecondProcessOnSameState(t *testing.T) {
+	g, _, path := newTestGuard(t)
+	if _, err := NewGuard(newTestSigner(7), path, g.ChainID()); !errors.Is(err, ErrState) {
+		t.Fatalf("expected a held-lock error, got %v", err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
+	g2, err := NewGuard(newTestSigner(7), path, g.ChainID())
+	if err != nil {
+		t.Fatalf("lock was not released: %v", err)
+	}
+	defer g2.Close()
+}
+
+func TestGuardStaleLockFailsClosed(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "signer-state.json")
+	if err := os.WriteFile(path+".lock", []byte("12345\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewGuard(newTestSigner(7), path, "svc-local-signer-test-1"); !errors.Is(err, ErrState) {
+		t.Fatalf("expected stale-lock failure, got %v", err)
+	}
+	if err := os.Remove(path + ".lock"); err != nil {
+		t.Fatal(err)
+	}
+	g, err := NewGuard(newTestSigner(7), path, "svc-local-signer-test-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer g.Close()
+}
+
+func TestGuardConcurrentSameWatermarkSignsOnce(t *testing.T) {
+	g, s, _ := newTestGuard(t)
+	defer g.Close()
+	reqA := Request{ChainID: g.ChainID(), Height: 7, Round: 0, Step: StepPrecommit, SignBytes: []byte("payload-a")}
+	reqB := reqA
+	reqB.SignBytes = []byte("payload-b")
+
+	type result struct {
+		sig []byte
+		err error
+	}
+	results := make(chan result, 2)
+	var wg sync.WaitGroup
+	for _, req := range []Request{reqA, reqB} {
+		req := req
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sig, err := g.SignConsensus(req)
+			results <- result{sig: sig, err: err}
+		}()
+	}
+	wg.Wait()
+	close(results)
+
+	var signed int
+	var equivocations int
+	var sig []byte
+	for r := range results {
+		switch {
+		case r.err == nil:
+			signed++
+			sig = r.sig
+		case errors.Is(r.err, ErrEquivocation):
+			equivocations++
+		default:
+			t.Fatalf("unexpected concurrent result: %v", r.err)
+		}
+	}
+	if signed != 1 || equivocations != 1 {
+		t.Fatalf("signed=%d equivocations=%d, want 1 and 1", signed, equivocations)
+	}
+	pub, _ := s.PublicKey()
+	if !ed25519.Verify(pub, []byte("payload-a"), sig) && !ed25519.Verify(pub, []byte("payload-b"), sig) {
+		t.Fatal("returned signature does not match either payload")
+	}
+}
+
+func TestGuardRejectsInvalidRequests(t *testing.T) {
+	g, _, _ := newTestGuard(t)
+	defer g.Close()
+	cases := []Request{
+		{Height: 0, Round: 0, Step: StepPrevote},
+		{Height: 1, Round: -1, Step: StepPrevote},
+		{Height: 1, Round: 0, Step: StepNone},
+		{Height: 1, Round: 0, Step: Step(99)},
+	}
+	for _, req := range cases {
+		req.ChainID = g.ChainID()
+		req.SignBytes = []byte("payload")
+		if _, err := g.SignConsensus(req); !errors.Is(err, ErrState) {
+			t.Fatalf("request %+v: expected state error, got %v", req, err)
+		}
+	}
+}
+
+func TestGuardRejectsCorruptStoredSignature(t *testing.T) {
+	g, _, path := newTestGuard(t)
+	req := Request{ChainID: g.ChainID(), Height: 1, Round: 0, Step: StepPrevote, SignBytes: []byte("payload-a")}
+	if _, err := g.SignConsensus(req); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
+	st, err := ReadState(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Signature = "not-base64!"
+	if err := os.WriteFile(path, mustJSON(t, st), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g2, err := NewGuard(newTestSigner(7), path, g.ChainID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer g2.Close()
+	if _, err := g2.SignConsensus(req); !errors.Is(err, ErrState) {
+		t.Fatalf("corrupt stored signature was accepted: %v", err)
+	}
+}
+
+func TestGuardRejectsSymlinkedState(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not available to unprivileged Windows test users")
+	}
+	g, _, realPath := newTestGuard(t)
+	if _, err := g.SignConsensus(Request{ChainID: g.ChainID(), Height: 1, Round: 0, Step: StepPrevote, SignBytes: []byte("payload-a")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
+	linkPath := filepath.Join(filepath.Dir(realPath), "signer-state-link.json")
+	if err := os.Symlink(realPath, linkPath); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	if _, err := NewGuard(newTestSigner(7), linkPath, "svc-local-signer-test-1"); !errors.Is(err, ErrState) {
+		t.Fatalf("symlinked state was accepted: %v", err)
 	}
 }
 

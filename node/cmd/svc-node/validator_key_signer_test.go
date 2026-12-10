@@ -1,6 +1,23 @@
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestSignerServeRefusesNonDevnetChain(t *testing.T) {
+	err := cmdSignerServe([]string{
+		"--node", "tcp://127.0.0.1:26659",
+		"--chain-id", "svc-mainnet-1",
+		"--state", "/tmp/svc-signer-state.json",
+	})
+	if err == nil {
+		t.Fatal("file signer accepted a non-devnet chain ID")
+	}
+	if !strings.Contains(err.Error(), "devnet-only") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
 
 func TestSignerModeFromConfig(t *testing.T) {
 	cases := []struct {

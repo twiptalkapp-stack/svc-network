@@ -28,7 +28,10 @@ watermark and a two-phase reservation:
 
 The state file contains no private key material. It is written atomically with
 mode `0600`, and the guard refuses symlinks, non-regular files, unknown schema
-versions, another chain ID, or another public key.
+versions, another chain ID, or another public key. The guard also holds an
+exclusive `<state>.lock` file, so two signer processes cannot share one
+watermark. A lock left by a crash fails closed; remove it only after confirming
+that no signer process is running.
 
 Crash matrix:
 
@@ -66,6 +69,8 @@ produced by CometBFT.
 
 The node exposes CometBFT's `priv_validator_laddr`; the signer process dials it
 and answers signing requests. The connection uses CometBFT's secret connection.
+The file signer refuses any chain ID that does not start with `svc-local-`, so a
+mainnet or testnet chain cannot accidentally use the dev-only key path.
 
 Node `config.toml`:
 
@@ -134,5 +139,6 @@ go test ./internal/signer -count=1 -v
 
 Covered: signature verification, idempotent retry, equivocation refusal,
 watermark regression, crash recovery from a reservation, corrupt state, chain
-and key mismatch, file permission enforcement, and CometBFT vote/proposal
+and key mismatch, file permission enforcement, exclusive state locking,
+concurrent same-watermark requests, symlink refusal, and CometBFT vote/proposal
 adapters.

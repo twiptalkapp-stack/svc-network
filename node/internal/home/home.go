@@ -82,6 +82,12 @@ type Info struct {
 }
 
 func Init(opts InitOptions) (*Info, error) {
+	if !strings.HasPrefix(opts.ChainID, "svc-local-") {
+		return nil, fmt.Errorf("devnet chain_id %q must start with svc-local-", opts.ChainID)
+	}
+	if !strings.HasPrefix(opts.NetworkID, "svc-local-") {
+		return nil, fmt.Errorf("devnet network_id %q must start with svc-local-", opts.NetworkID)
+	}
 	p := New(opts.Home)
 	for _, d := range []string{p.ConfigDir(), p.DataDir()} {
 		if err := os.MkdirAll(d, 0o700); err != nil {

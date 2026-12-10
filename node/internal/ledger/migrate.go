@@ -40,6 +40,9 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 		return nil, 0, fmt.Errorf("decode state schema_version: %w", err)
 	}
 	if probe.SchemaVersion == SchemaVersion {
+		if _, err := decodeState(b); err != nil {
+			return nil, 0, fmt.Errorf("current-schema state is invalid: %w", err)
+		}
 		return b, SchemaVersion, nil
 	}
 	if probe.SchemaVersion != PreviousSchemaVersion {
@@ -114,6 +117,32 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 		return nil, 0, err
 	}
 	return out, SchemaVersion, nil
+}
+
+// VerifyStateBytes validates a persisted state document at any supported
+// schema. A previous-schema document is migrated in memory so operators can
+// inspect and verify a backup before running the writing migration.
+func VerifyStateBytes(b []byte) (*State, int, error) {
+	var probe struct {
+		SchemaVersion int `json:"schema_version"`
+	}
+	if err := json.Unmarshal(b, &probe); err != nil {
+		return nil, 0, fmt.Errorf("decode state schema_version: %w", err)
+	}
+	switch probe.SchemaVersion {
+	case SchemaVersion:
+		st, err := decodeState(b)
+		return st, SchemaVersion, err
+	case PreviousSchemaVersion:
+		migrated, _, err := MigrateStateBytes(b)
+		if err != nil {
+			return nil, 0, err
+		}
+		st, err := decodeState(migrated)
+		return st, PreviousSchemaVersion, err
+	default:
+		return nil, 0, fmt.Errorf("state schema_version %d is not supported", probe.SchemaVersion)
+	}
 }
 
 // MigrateStateFile migrates path and writes the result. When out is empty or
@@ -271,32 +300,9 @@ func RestoreStateFile(backup, out string) (*RestoreResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	var probe struct {
-		SchemaVersion int `json:"schema_version"`
-	}
-	if err := json.Unmarshal(b, &probe); err != nil {
-		return nil, fmt.Errorf("decode backup schema_version: %w", err)
-	}
-	switch probe.SchemaVersion {
-	case SchemaVersion:
-		var st State
-		dec := json.NewDecoder(bytes.NewReader(b))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&st); err != nil {
-			return nil, fmt.Errorf("decode current-schema backup: %w", err)
-		}
-		if err := ensureNoTrailing(dec); err != nil {
-			return nil, err
-		}
-		if err := st.CheckInvariants(); err != nil {
-			return nil, fmt.Errorf("backup failed invariant check: %w", err)
-		}
-	case PreviousSchemaVersion:
-		if _, _, err := MigrateStateBytes(b); err != nil {
-			return nil, fmt.Errorf("previous-schema backup is not migratable: %w", err)
-		}
-	default:
-		return nil, fmt.Errorf("backup schema_version %d is not supported", probe.SchemaVersion)
+	_, sourceVersion, err := VerifyStateBytes(b)
+	if err != nil {
+		return nil, fmt.Errorf("backup is not valid: %w", err)
 	}
 	if _, err := os.Stat(out); err == nil {
 		return nil, fmt.Errorf("output %s already exists; refusing to overwrite it", out)
@@ -310,5 +316,5 @@ func RestoreStateFile(backup, out string) (*RestoreResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &RestoreResult{Backup: backup, Output: out, SchemaVersion: probe.SchemaVersion, SHA256: sum}, nil
+	return &RestoreResult{Backup: backup, Output: out, SchemaVersion: sourceVersion, SHA256: sum}, nil
 }

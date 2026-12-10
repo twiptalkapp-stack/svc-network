@@ -43,12 +43,13 @@ func cmdStateVerify(args []string) error {
 	if err := json.Unmarshal(b, &probe); err != nil {
 		return fmt.Errorf("decode state: %w", err)
 	}
-	st, err := ledger.LoadState(*file)
+	st, sourceVersion, err := ledger.VerifyStateBytes(b)
 	if err != nil {
-		return fmt.Errorf("state is not loadable at schema_version %d: %w", probe.SchemaVersion, err)
+		return fmt.Errorf("state is not valid at schema_version %d: %w", probe.SchemaVersion, err)
 	}
 	return printJSON(map[string]any{
 		"ok": true, "file": *file, "schema_version": st.SchemaVersion,
+		"source_schema_version": sourceVersion, "migratable": sourceVersion != st.SchemaVersion,
 		"height": st.Height, "chain_id": st.ChainID, "app_hash": st.HashHex(),
 	})
 }

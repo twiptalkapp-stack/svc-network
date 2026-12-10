@@ -30,8 +30,9 @@ svc-node state migrate --file ~/.svc/node1/data/state.json
 svc-node state verify --file ~/.svc/node1/data/state.json
 ```
 
-`state verify` prints the schema version, height, chain ID and app hash. Record
-all four before and after the upgrade.
+`state verify` prints the schema version, source schema version, whether the
+document is migratable, height, chain ID and app hash. Record these values
+before and after the upgrade.
 
 ## Pre-upgrade checklist
 

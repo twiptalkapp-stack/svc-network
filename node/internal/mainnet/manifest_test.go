@@ -107,6 +107,54 @@ func TestValidateRejectsDevnetIdentity(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsApprovalAfterGenesis(t *testing.T) {
+	m := testManifest()
+	m.Activation.ApprovedAt = "2030-01-02T00:00:00Z"
+	if err := Validate(m); err == nil {
+		t.Fatal("approval dated after genesis was accepted")
+	}
+}
+
+func TestAssessFlagsApprovalInTheFuture(t *testing.T) {
+	m := testManifest()
+	r, err := Assess(m, time.Date(2029, 6, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(r.Blockers, "\n"), "approved_at is in the future") {
+		t.Fatalf("future approval was not reported: %v", r.Blockers)
+	}
+}
+
+func TestValidateRejectsDevnetNetworkID(t *testing.T) {
+	for _, id := range []string{"svc-local-mainnet", "svc-testnet-network"} {
+		m := testManifest()
+		m.NetworkID = id
+		if err := Validate(m); err == nil {
+			t.Fatalf("network ID %q was accepted", id)
+		}
+	}
+}
+
+func TestValidateAcceptsPositiveProductionVestingInterval(t *testing.T) {
+	m := testManifest()
+	// A production month rule is a founder decision. Any positive interval is
+	// structurally valid; the devnet 30-day value is only an advisory blocker.
+	interval := int64(31 * 24 * 60 * 60)
+	m.Allocations[1].IntervalSeconds = interval
+	m.Allocations[2].IntervalSeconds = interval
+	if err := Validate(m); err != nil {
+		t.Fatalf("positive production interval was rejected: %v", err)
+	}
+	r, err := Assess(m, time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(r.Blockers, "\n"), "production month rule is a founder decision") {
+		t.Fatalf("non-devnet interval was not reported as an advisory blocker: %v", r.Blockers)
+	}
+}
+
 func TestValidateRejectsFileSigner(t *testing.T) {
 	m := testManifest()
 	m.Validators[0].Signer.Mode = "file"
@@ -133,6 +181,36 @@ func TestValidateRejectsLoopbackPeer(t *testing.T) {
 	m.Seeds = []string{"0123456789abcdef0123456789abcdef01234567@127.0.0.1:26656"}
 	if err := Validate(m); err == nil {
 		t.Fatal("loopback seed was accepted for mainnet")
+	}
+}
+
+func TestValidateRejectsAllLoopbackAndUnspecifiedPeerForms(t *testing.T) {
+	bad := []string{
+		"0123456789abcdef0123456789abcdef01234567@127.0.0.1:26656",
+		"0123456789abcdef0123456789abcdef01234567@127.0.0.2:26656",
+		"0123456789abcdef0123456789abcdef01234567@localhost:26656",
+		"0123456789abcdef0123456789abcdef01234567@LocalHost:26656",
+		"0123456789abcdef0123456789abcdef01234567@[::1]:26656",
+		"0123456789abcdef0123456789abcdef01234567@[::]:26656",
+		"0123456789abcdef0123456789abcdef01234567@[::ffff:127.0.0.1]:26656",
+		"0123456789abcdef0123456789abcdef01234567@0.0.0.0:26656",
+	}
+	for _, peer := range bad {
+		m := testManifest()
+		m.Seeds = []string{peer}
+		if err := Validate(m); err == nil {
+			t.Fatalf("loopback or unspecified peer %q was accepted", peer)
+		}
+	}
+	for _, peer := range []string{
+		"0123456789abcdef0123456789abcdef01234567@192.0.2.1:26656",
+		"0123456789abcdef0123456789abcdef01234567@seed.example.com:26656",
+	} {
+		m := testManifest()
+		m.Seeds = []string{peer}
+		if err := Validate(m); err != nil {
+			t.Fatalf("public peer %q was rejected: %v", peer, err)
+		}
 	}
 }
 
@@ -180,6 +258,25 @@ func TestAssessRecordsExternalGates(t *testing.T) {
 	}
 	if r.AllocationSum != ledger.MaxSupply {
 		t.Fatalf("allocation sum %s, want %s", r.AllocationSum, ledger.MaxSupply)
+	}
+}
+
+func TestAssessWithVerifiedAuthorizationDropsUnverifiedBlocker(t *testing.T) {
+	m := testManifest()
+	m.Authorization = &Authorization{DecisionID: m.Activation.DecisionID}
+	r, err := AssessWithAuthorization(m, time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.AuthorizationVerified {
+		t.Fatal("report did not record verified authorization")
+	}
+	joined := strings.Join(r.Blockers, "\n")
+	if strings.Contains(joined, "were not verified") {
+		t.Fatalf("verified authorization was still reported as unverified: %v", r.Blockers)
+	}
+	if r.OK {
+		t.Fatal("external gates must still keep the manifest non-activatable")
 	}
 }
 

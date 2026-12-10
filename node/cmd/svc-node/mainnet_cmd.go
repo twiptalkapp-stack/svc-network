@@ -86,6 +86,7 @@ func cmdMainnetVerify(args []string) error {
 			return fmt.Errorf("--now must be RFC3339: %w", err)
 		}
 	}
+	authorizationVerified := false
 	if *trustPath != "" {
 		trust, err := mainnet.LoadTrustSet(*trustPath)
 		if err != nil {
@@ -94,8 +95,9 @@ func cmdMainnetVerify(args []string) error {
 		if err := mainnet.VerifyAuthorization(m, trust); err != nil {
 			return err
 		}
+		authorizationVerified = true
 	}
-	report, err := mainnet.Assess(m, now)
+	report, err := mainnet.AssessWithAuthorization(m, now, authorizationVerified)
 	if err != nil {
 		return err
 	}

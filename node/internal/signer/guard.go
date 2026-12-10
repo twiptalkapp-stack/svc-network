@@ -39,6 +39,9 @@ type Guard struct {
 	chainID   string
 	pub       ed25519.PublicKey
 	state     State
+
+	lock     *os.File
+	lockPath string
 }
 
 // NewGuard loads an existing watermark or creates one. It fails closed when
@@ -61,11 +64,66 @@ func NewGuard(s Signer, statePath, chainID string) (*Guard, error) {
 	if len(pub) != ed25519.PublicKeySize {
 		return nil, fmt.Errorf("%w: signer returned an invalid public key", ErrState)
 	}
-	g := &Guard{signer: s, statePath: statePath, chainID: chainID, pub: pub}
+	if err := os.MkdirAll(filepath.Dir(statePath), 0o700); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrState, err)
+	}
+	lockPath := statePath + ".lock"
+	lock, err := acquireStateLock(lockPath)
+	if err != nil {
+		return nil, err
+	}
+	g := &Guard{signer: s, statePath: statePath, chainID: chainID, pub: pub, lock: lock, lockPath: lockPath}
 	if err := g.loadOrCreate(); err != nil {
+		_ = g.Close()
 		return nil, err
 	}
 	return g, nil
+}
+
+// Close releases the exclusive state-file lock. A stale lock file left by a
+// crash must be removed by the operator only after confirming that no signer
+// process is still running.
+func (g *Guard) Close() error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.lock == nil {
+		return nil
+	}
+	closeErr := g.lock.Close()
+	g.lock = nil
+	removeErr := os.Remove(g.lockPath)
+	g.lockPath = ""
+	if closeErr != nil {
+		return closeErr
+	}
+	if removeErr != nil && !os.IsNotExist(removeErr) {
+		return removeErr
+	}
+	return nil
+}
+
+// acquireStateLock prevents two signer processes from sharing one watermark
+// file. It fails closed on a stale lock; silently stealing the lock could allow
+// two processes to sign different payloads at the same height.
+func acquireStateLock(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		if os.IsExist(err) {
+			return nil, fmt.Errorf("%w: signer lock %s already exists; confirm no signer process is running before removing it", ErrState, path)
+		}
+		return nil, fmt.Errorf("%w: create signer lock: %v", ErrState, err)
+	}
+	if _, err := fmt.Fprintf(f, "%d\n", os.Getpid()); err != nil {
+		f.Close()
+		os.Remove(path)
+		return nil, fmt.Errorf("%w: write signer lock: %v", ErrState, err)
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		os.Remove(path)
+		return nil, fmt.Errorf("%w: sync signer lock: %v", ErrState, err)
+	}
+	return f, nil
 }
 
 func (g *Guard) loadOrCreate() error {

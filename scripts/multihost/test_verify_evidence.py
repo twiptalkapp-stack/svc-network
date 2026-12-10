@@ -79,6 +79,47 @@ class VerifyEvidenceTest(unittest.TestCase):
         evidence["hosts"] = evidence["hosts"][:5]
         self.assertTrue(any("expected 6" in p for p in verify(evidence, 6, 60)))
 
+    def test_loopback_p2p_with_port_fails(self):
+        evidence = good_evidence()
+        evidence["hosts"][0]["p2p_advertise"] = "127.0.0.1:26656"
+        self.assertTrue(any("loopback P2P" in p for p in verify(evidence, 6, 60)))
+
+    def test_ipv6_loopback_ssh_target_fails(self):
+        evidence = good_evidence()
+        evidence["hosts"][0]["target"] = "operator@[::1]:22"
+        self.assertTrue(any("loopback SSH target" in p for p in verify(evidence, 6, 60)))
+
+    def test_unspecified_ssh_target_fails(self):
+        evidence = good_evidence()
+        evidence["hosts"][0]["target"] = "operator@0.0.0.0:22"
+        self.assertTrue(any("loopback SSH target" in p for p in verify(evidence, 6, 60)))
+
+    def test_duplicate_check_id_fails(self):
+        evidence = good_evidence()
+        for check in evidence["checks"]:
+            if check["id"] == "H10_restart":
+                check["passed"] = False
+        evidence["checks"].append({"id": "H10_restart", "passed": True})
+        self.assertTrue(any("duplicate check" in p for p in verify(evidence, 6, 60)))
+
+    def test_duplicate_host_name_fails(self):
+        evidence = good_evidence()
+        evidence["hosts"][1]["name"] = evidence["hosts"][0]["name"]
+        self.assertTrue(any("host names are not distinct" in p for p in verify(evidence, 6, 60)))
+
+    def test_malformed_genesis_hash_fails(self):
+        evidence = good_evidence()
+        evidence["transfers"][0]["sha256"] = "z" * 64
+        self.assertTrue(any("malformed sha256" in p for p in verify(evidence, 6, 60)))
+
+    def test_private_key_transfer_label_fails(self):
+        evidence = good_evidence()
+        evidence["transfers"].append({
+            "host": "v1", "label": "priv_validator_key.json", "direction": "download",
+            "sha256": "a" * 64,
+        })
+        self.assertTrue(any("secret key material" in p for p in verify(evidence, 6, 60)))
+
 
 if __name__ == "__main__":
     unittest.main()

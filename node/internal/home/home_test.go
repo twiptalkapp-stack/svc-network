@@ -9,6 +9,18 @@ import (
 	"time"
 )
 
+func TestInitRejectsNonLocalNetworkID(t *testing.T) {
+	for _, id := range []string{"svc-mainnet-1", "svc-testnet-1", "mainnet", ""} {
+		_, err := Init(InitOptions{
+			Home: t.TempDir(), Moniker: "bad", ChainID: "svc-local-home-test-1",
+			NetworkID: id, RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+		})
+		if err == nil {
+			t.Fatalf("network ID %q was accepted", id)
+		}
+	}
+}
+
 func TestInitCreatesSecureHome(t *testing.T) {
 	dir := t.TempDir() + "/node1"
 	info, err := Init(InitOptions{

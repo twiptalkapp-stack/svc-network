@@ -77,15 +77,16 @@ type Signature struct {
 
 // Report is non-secret evidence from a manifest assessment.
 type Report struct {
-	OK             bool     `json:"ok"`
-	Digest         string   `json:"digest"`
-	ChainID        string   `json:"chain_id"`
-	NetworkID      string   `json:"network_id"`
-	GenesisTime    string   `json:"genesis_time"`
-	ValidatorCount int      `json:"validator_count"`
-	StakingEnabled bool     `json:"staking_enabled"`
-	AllocationSum  string   `json:"allocation_sum"`
-	Blockers       []string `json:"blockers"`
+	OK                    bool     `json:"ok"`
+	Digest                string   `json:"digest"`
+	ChainID               string   `json:"chain_id"`
+	NetworkID             string   `json:"network_id"`
+	GenesisTime           string   `json:"genesis_time"`
+	ValidatorCount        int      `json:"validator_count"`
+	StakingEnabled        bool     `json:"staking_enabled"`
+	AllocationSum         string   `json:"allocation_sum"`
+	AuthorizationVerified bool     `json:"authorization_verified"`
+	Blockers              []string `json:"blockers"`
 }
 
 func Decode(r io.Reader) (*Manifest, error) {
@@ -143,6 +144,9 @@ func Validate(m *Manifest) error {
 	if err := placeholder("network_id", m.NetworkID); err != nil {
 		return err
 	}
+	if strings.HasPrefix(m.NetworkID, "svc-local-") || strings.Contains(strings.ToLower(m.NetworkID), "testnet") {
+		return fmt.Errorf("network_id %q looks like a devnet or testnet identity", m.NetworkID)
+	}
 	genesisTime, err := time.Parse(time.RFC3339, m.GenesisTime)
 	if err != nil {
 		return fmt.Errorf("genesis_time must be RFC3339: %w", err)
@@ -192,6 +196,9 @@ func Validate(m *Manifest) error {
 	}
 	if approvedAt.Unix() <= 0 {
 		return fmt.Errorf("activation.approved_at must be after the Unix epoch")
+	}
+	if approvedAt.After(genesisTime) {
+		return fmt.Errorf("activation.approved_at %s must not be after genesis_time %s", m.Activation.ApprovedAt, m.GenesisTime)
 	}
 	if m.Authorization != nil {
 		if err := placeholder("authorization.decision_id", m.Authorization.DecisionID); err != nil {
@@ -295,7 +302,7 @@ func validatePeer(p string) error {
 	if strings.TrimSpace(host) == "" {
 		return fmt.Errorf("peer host is empty")
 	}
-	if host == "127.0.0.1" || host == "localhost" || host == "::1" || host == "0.0.0.0" {
+	if isLoopbackOrUnspecified(host) {
 		return fmt.Errorf("peer %q is a loopback or unspecified address", host)
 	}
 	port, err := strconv.Atoi(portText)
@@ -303,6 +310,15 @@ func validatePeer(p string) error {
 		return fmt.Errorf("peer port %q is invalid", portText)
 	}
 	return nil
+}
+
+func isLoopbackOrUnspecified(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "localhost" || h == "localhost.localdomain" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
 }
 
 // Digest returns a deterministic SHA-256 over the manifest without the
@@ -334,7 +350,14 @@ func Digest(m *Manifest) (string, error) {
 }
 
 // Assess validates the manifest and records gates that a schema cannot decide.
+// Authorization signatures are treated as unverified.
 func Assess(m *Manifest, now time.Time) (*Report, error) {
+	return AssessWithAuthorization(m, now, false)
+}
+
+// AssessWithAuthorization is Assess with an explicit statement that the
+// attached founder authorization already passed VerifyAuthorization.
+func AssessWithAuthorization(m *Manifest, now time.Time, authorizationVerified bool) (*Report, error) {
 	if err := Validate(m); err != nil {
 		return nil, err
 	}
@@ -351,10 +374,12 @@ func Assess(m *Manifest, now time.Time) (*Report, error) {
 		sum.Add(sum, n)
 	}
 	genesisTime, _ := time.Parse(time.RFC3339, m.GenesisTime)
+	approvedAt, _ := time.Parse(time.RFC3339, m.Activation.ApprovedAt)
 	r := &Report{
 		OK: true, Digest: digest, ChainID: m.ChainID, NetworkID: m.NetworkID,
 		GenesisTime: m.GenesisTime, ValidatorCount: len(m.Validators),
 		StakingEnabled: m.Staking.Params.Enabled, AllocationSum: sum.String(),
+		AuthorizationVerified: authorizationVerified,
 	}
 	if len(m.Validators) < 4 {
 		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the six-validator physical test is still required")
@@ -368,6 +393,9 @@ func Assess(m *Manifest, now time.Time) (*Report, error) {
 	if genesisTime.Before(now) {
 		r.Blockers = append(r.Blockers, "genesis_time is in the past relative to the verification clock")
 	}
+	if approvedAt.After(now) {
+		r.Blockers = append(r.Blockers, "activation.approved_at is in the future relative to the verification clock")
+	}
 	for _, a := range m.Allocations {
 		if a.Kind == ledger.KindVesting && a.IntervalSeconds != ledger.MonthSeconds {
 			r.Blockers = append(r.Blockers, fmt.Sprintf("allocation %s uses a %d second vesting interval; the production month rule is a founder decision", a.ID, a.IntervalSeconds))
@@ -375,7 +403,7 @@ func Assess(m *Manifest, now time.Time) (*Report, error) {
 	}
 	if m.Authorization == nil {
 		r.Blockers = append(r.Blockers, "no signed founder authorization is attached; activation remains blocked")
-	} else {
+	} else if !authorizationVerified {
 		r.Blockers = append(r.Blockers, "authorization signatures were not verified; run verify-authorization with the approved trust set")
 	}
 	r.Blockers = append(r.Blockers, "signer modes are declarations only; HSM or remote-signer hardware must be independently verified")

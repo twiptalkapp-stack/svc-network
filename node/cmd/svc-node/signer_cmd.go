@@ -65,6 +65,9 @@ func cmdSignerServe(args []string) error {
 	if *node == "" || *chainID == "" || *statePath == "" {
 		return fmt.Errorf("--node, --chain-id and --state are required")
 	}
+	if !strings.HasPrefix(*chainID, "svc-local-") {
+		return fmt.Errorf("refuse to serve a signer for chain %q: the file signer is devnet-only; production requires an HSM or remote signer adapter", *chainID)
+	}
 	if *keyPath == "" {
 		return fmt.Errorf("--key is required for the devnet file signer; a production build must add an HSM-backed signer")
 	}
@@ -76,6 +79,7 @@ func cmdSignerServe(args []string) error {
 	if err != nil {
 		return err
 	}
+	defer guard.Close()
 	pv, err := signer.NewPrivValidator(guard, *chainID)
 	if err != nil {
 		return err

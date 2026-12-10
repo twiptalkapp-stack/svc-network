@@ -76,6 +76,85 @@ func TestMigrateV1StateAddsCreationHeight(t *testing.T) {
 	}
 }
 
+func TestValidateAllocationSetIntervalPolicy(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	allocs := append([]GenesisAllocation(nil), f.genesis.Allocations...)
+	for i := range allocs {
+		if allocs[i].Kind == KindVesting {
+			allocs[i].IntervalSeconds = 31 * 24 * 60 * 60
+		}
+	}
+	if err := ValidateAllocationSet(allocs, f.genesis.GenesisTime, MonthSeconds); err == nil {
+		t.Fatal("devnet validation accepted a non-devnet interval")
+	}
+	if err := ValidateAllocationSet(allocs, f.genesis.GenesisTime, 0); err != nil {
+		t.Fatalf("mainnet-style validation rejected a positive interval: %v", err)
+	}
+	for i := range allocs {
+		if allocs[i].Kind == KindVesting {
+			allocs[i].IntervalSeconds = 0
+		}
+	}
+	if err := ValidateAllocationSet(allocs, f.genesis.GenesisTime, 0); err == nil {
+		t.Fatal("zero vesting interval was accepted")
+	}
+}
+
+func TestLoadStateRejectsTrailingData(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	b, err := f.state.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "state.json")
+	if err := os.WriteFile(path, append(b, []byte("{}")...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadState(path); err == nil {
+		t.Fatal("state with trailing data was accepted")
+	}
+}
+
+func TestMigrateRejectsCorruptCurrentState(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	b, err := f.state.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := MigrateStateBytes(append(b, []byte("{}")...)); err == nil {
+		t.Fatal("current-schema state with trailing data was accepted")
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["max_supply"] = json.RawMessage(`"1"`)
+	bad, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := MigrateStateBytes(bad); err == nil {
+		t.Fatal("current-schema state with a broken invariant was accepted")
+	}
+}
+
+func TestVerifyStateBytesAcceptsV1InMemory(t *testing.T) {
+	v1 := v1StateJSON(t)
+	st, source, err := VerifyStateBytes(v1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source != PreviousSchemaVersion {
+		t.Fatalf("source version %d, want %d", source, PreviousSchemaVersion)
+	}
+	if st.SchemaVersion != SchemaVersion {
+		t.Fatalf("migrated version %d, want %d", st.SchemaVersion, SchemaVersion)
+	}
+	if len(st.Staking.Unbonding) != 1 || st.Staking.Unbonding[0].CreationHeight != 1 {
+		t.Fatalf("unexpected migrated unbonding: %+v", st.Staking.Unbonding)
+	}
+}
+
 func TestMigrateCurrentStateIsByteIdentical(t *testing.T) {
 	f := newStakingFixture(t, 1, testParams())
 	b, err := f.state.CanonicalJSON()
