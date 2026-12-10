@@ -76,6 +76,56 @@ operate; the engineering agent has no access to physical hosts and cannot run
 it. Do not record the rehearsal as complete until the evidence shows
 `scope.multi_host: true`.
 
+The harness currently accepts Linux/x86_64 SSH targets only. The founder's
+physical Windows laptop run does not satisfy this gate. For a Windows-only
+pair, run the harness from WSL2 Ubuntu on each laptop and use the WSL address;
+otherwise use two Linux hosts.
+
+### 4.0 Minimum two-host run (founder-assisted)
+
+Use this when the goal is the smallest honest multi-host claim, not the full
+H1-H12 rehearsal:
+
+1. Use two machines with different `/etc/machine-id` values. Do not clone a VM
+   image or copy a machine ID.
+2. Put both on one private LAN or VPN. Allow only the P2P port between them.
+   Keep RPC bound to loopback or the private management address.
+3. Install the laptop package on both. Confirm `svc-node version`,
+   `svc-wallet version` and `cometbft version`.
+4. Create a dedicated rehearsal SSH key and account. Do not reuse a personal
+   key.
+5. Create `inventory.json` with exactly two hosts, their private addresses,
+   distinct `home` paths and `p2p_advertise` addresses. Use a disposable
+   `svc-local-*` chain ID.
+6. Validate offline, then preflight:
+   ```bash
+   python3 scripts/multihost/svc_multihost.py \
+     --inventory inventory.json --validate-inventory
+   python3 scripts/multihost/svc_multihost.py \
+     --inventory inventory.json --workdir /tmp/svc-rehearsal \
+     --transport ssh --ssh-key ~/.ssh/svc-rehearsal \
+     --known-hosts ~/.ssh/known_hosts \
+     --require-distinct-machines --preflight-only
+   ```
+7. Run the full two-host check without `--restart-check`:
+   ```bash
+   SVC_WALLET_PASSPHRASE='<strong passphrase>' \
+   python3 scripts/multihost/svc_multihost.py \
+     --inventory inventory.json --workdir /tmp/svc-rehearsal \
+     --transport ssh --ssh-key ~/.ssh/svc-rehearsal \
+     --known-hosts ~/.ssh/known_hosts \
+     --require-distinct-machines --create-allocations \
+     --min-height 5 --health-timeout 600
+   ```
+8. Accept only if `status: ok`, `scope.multi_host: true`,
+   `scope.orchestration_only: false`, `distinct_machines: 2`, H1-H9 and H11-H12
+   pass, and private-key upload/download counters are zero. A two-host run does
+   not prove H10 restart/rejoin; use four hosts for that.
+
+Do not open a public port, add a public seed, or contact an external peer. If
+preflight rejects the pair, fix SSH, ports, disk or the existing home. Do not
+edit genesis or disable the distinct-machine gate to make it pass.
+
 ### 4.1 Prepare (one-time, per laptop)
 
 On each laptop:

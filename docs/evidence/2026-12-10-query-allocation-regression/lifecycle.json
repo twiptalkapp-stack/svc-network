@@ -1,0 +1,65 @@
+{
+  "date_utc": "2026-12-10",
+  "scope": "local Linux x64 single-node lifecycle, disposable svc-local-* chain",
+  "multi_host": false,
+  "physical_windows": false,
+  "chain_id": "svc-local-lifecycle-1",
+  "network_id": "svc-local-lifecycle-1",
+  "genesis_sha256": "d19591581fc839063d496f7fa9ce4cada773281d1eba0d28624ec22ce49a3928",
+  "height_before_stop": 3,
+  "height_after_restart": 4,
+  "restart_recovered": true,
+  "doctor_before_start": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 2,
+    "warning_names": ["devnet_p2p", "rpc"]
+  },
+  "supply_before_stop": {
+    "denom": "asvc",
+    "max_supply": "1000000000000000000",
+    "total_supply": "1000000000000000000",
+    "circulating": "50000000000000000",
+    "vesting_unclaimed": "300000000000000000",
+    "locked": "650000000000000000",
+    "bonded": "0",
+    "unbonding": "0",
+    "reward_pool": "0",
+    "burned": "0",
+    "total_claimed": "0"
+  },
+  "supply_after_restart": {
+    "denom": "asvc",
+    "max_supply": "1000000000000000000",
+    "total_supply": "1000000000000000000",
+    "circulating": "50000000000000000",
+    "vesting_unclaimed": "300000000000000000",
+    "locked": "650000000000000000",
+    "bonded": "0",
+    "unbonding": "0",
+    "reward_pool": "0",
+    "burned": "0",
+    "total_claimed": "0"
+  },
+  "treasury_allocation_before_stop": {
+    "total": "50000000000000000",
+    "kind": "liquid",
+    "claimed": "0",
+    "claimable": "0",
+    "height": 3
+  },
+  "treasury_allocation_after_restart": {
+    "total": "50000000000000000",
+    "kind": "liquid",
+    "claimed": "0",
+    "claimable": "0",
+    "height": 4
+  },
+  "not_verified": [
+    "Windows ACL custody",
+    "Windows firewall or network exposure",
+    "Windows service lifecycle or reboot",
+    "multi-host networking or peer discovery",
+    "staking or governance activation"
+  ]
+}

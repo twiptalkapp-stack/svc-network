@@ -1,0 +1,89 @@
+{
+  "date_utc": "2026-12-09",
+  "provenance": "founder-reported physical Windows 10/11 x64 laptop run; not re-executed by CI or the agent",
+  "scope": "private/local devnet only",
+  "package": {
+    "name": "svc-laptop-0.1.0-windows-amd64.zip",
+    "sha256": "c116e368e11af2f400a3697daaa78ee127ff3eacbb95d7ae70ac33a2a6d61e0b",
+    "sha256_matched": true,
+    "artifact_provenance": "same hash recorded for the PR #39 package build"
+  },
+  "installed_versions": {
+    "svc_node": "0.1.0",
+    "cometbft": "0.38.26"
+  },
+  "node_home": "%USERPROFILE%\\.svc\\node1",
+  "preserve_node_home": true,
+  "chain_id": "svc-local-laptops-1",
+  "network_id": "svc-local-laptops-1",
+  "validator_identity_initialized": true,
+  "allocation_key_files": {
+    "ids": ["treasury", "founder", "founders", "participation"],
+    "generated_locally": true,
+    "private_contents_requested_or_exposed": false,
+    "public_addresses_used_for_genesis": true
+  },
+  "genesis": {
+    "verify_valid": true,
+    "max_supply_base_units": "1000000000000000000",
+    "decimals": 8,
+    "validators": 1,
+    "design": {
+      "treasury_svc": 500000000,
+      "founder_svc": 2500000000,
+      "founder_tranches": 48,
+      "founders_svc": 500000000,
+      "founders_tranches": 24,
+      "participation_svc": 6500000000,
+      "total_svc": 10000000000
+    }
+  },
+  "doctor": {
+    "ok": true,
+    "errors": 0,
+    "warnings": 2,
+    "warning_causes": [
+      "expected devnet-only P2P options",
+      "expected RPC unreachable before start"
+    ]
+  },
+  "live_node": {
+    "catching_up": false,
+    "observed_heights": [336, 555],
+    "allocation_query_height": 1059,
+    "validator_voting_power": 10,
+    "stopped_with": "Ctrl+C",
+    "stopped_normally": true
+  },
+  "query_supply": {
+    "max_supply": "1000000000000000000",
+    "total_supply": "1000000000000000000",
+    "circulating": "50000000000000000",
+    "locked": "650000000000000000",
+    "vesting_unclaimed": "300000000000000000",
+    "bonded": "0",
+    "reward_pool": "0",
+    "burned": "0"
+  },
+  "query_allocation_treasury": {
+    "total": "50000000000000000",
+    "kind": "liquid",
+    "claimed": "0",
+    "address_matched": true
+  },
+  "not_verified": [
+    "Windows firewall rules or external network exposure",
+    "machine reboot, Windows service installation or automatic restart",
+    "Windows ACL custody audit (no icacls output reported)",
+    "validator key vault encrypt/decrypt on Windows",
+    "multi-host peer discovery, NAT or independent operator bootstrap",
+    "signed binaries",
+    "public network, staking or governance activation, real-value transfers"
+  ],
+  "no_repeat_instructions": [
+    "Do not ask the founder to regenerate allocation keys or genesis",
+    "Do not ask the founder to reinstall or rerun the physical Windows test",
+    "Do not request, print, upload or commit private key contents",
+    "Preserve %USERPROFILE%\\.svc\\node1"
+  ]
+}

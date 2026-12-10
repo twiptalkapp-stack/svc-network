@@ -1,0 +1,91 @@
+{
+  "chain_id": "svc-local-lifecycle-1",
+  "checks": [
+    {
+      "name": "home",
+      "status": "ok",
+      "detail": "/tmp/svc-lifecycle-j29vSY/node"
+    },
+    {
+      "name": "chain_id",
+      "status": "ok",
+      "detail": "svc-local-lifecycle-1"
+    },
+    {
+      "name": "network_id",
+      "status": "ok",
+      "detail": "svc-local-lifecycle-1"
+    },
+    {
+      "name": "chain_id_boundary",
+      "status": "ok",
+      "detail": "private/disposable local chain"
+    },
+    {
+      "name": "profile",
+      "status": "ok",
+      "detail": "devnet"
+    },
+    {
+      "name": "genesis",
+      "status": "ok",
+      "detail": "sha256=d19591581fc839063d496f7fa9ce4cada773281d1eba0d28624ec22ce49a3928"
+    },
+    {
+      "name": "genesis_chain_id",
+      "status": "ok",
+      "detail": "svc-local-lifecycle-1"
+    },
+    {
+      "name": "genesis_network_id",
+      "status": "ok",
+      "detail": "svc-local-lifecycle-1"
+    },
+    {
+      "name": "node_key",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "validator_state",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "validator_key",
+      "status": "ok",
+      "detail": "mode 0600"
+    },
+    {
+      "name": "home_permissions",
+      "status": "ok",
+      "detail": "home is private"
+    },
+    {
+      "name": "rpc_unsafe",
+      "status": "ok",
+      "detail": "RPC unsafe mode is off"
+    },
+    {
+      "name": "rpc_cors",
+      "status": "ok",
+      "detail": "RPC CORS is empty"
+    },
+    {
+      "name": "devnet_p2p",
+      "status": "warn",
+      "detail": "addr_book_strict=false and allow_duplicate_ip=true are devnet-only; do not use on a public network"
+    },
+    {
+      "name": "rpc",
+      "status": "warn",
+      "detail": "not reachable at tcp://127.0.0.1:37657: rpc status: Post \"http://127.0.0.1:37657\": dial tcp 127.0.0.1:37657: connect: connection refused"
+    }
+  ],
+  "errors": 0,
+  "home": "/tmp/svc-lifecycle-j29vSY/node",
+  "network_id": "svc-local-lifecycle-1",
+  "ok": true,
+  "rpc": "tcp://127.0.0.1:37657",
+  "warnings": 2
+}

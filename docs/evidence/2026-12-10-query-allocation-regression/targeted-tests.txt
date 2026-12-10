@@ -1,0 +1,148 @@
+=== RUN   TestClaimValidationMatrix
+=== RUN   TestClaimValidationMatrix/valid_one_tranche
+=== RUN   TestClaimValidationMatrix/wrong_chain_id
+=== RUN   TestClaimValidationMatrix/wrong_nonce
+=== RUN   TestClaimValidationMatrix/before_first_tranche
+=== RUN   TestClaimValidationMatrix/over_claimable
+=== RUN   TestClaimValidationMatrix/zero_amount
+=== RUN   TestClaimValidationMatrix/invalid_recipient
+=== RUN   TestClaimValidationMatrix/non-zero_fee
+=== RUN   TestClaimValidationMatrix/no_vesting_allocation
+=== RUN   TestClaimValidationMatrix/locked_allocation
+--- PASS: TestClaimValidationMatrix (0.00s)
+    --- PASS: TestClaimValidationMatrix/valid_one_tranche (0.00s)
+    --- PASS: TestClaimValidationMatrix/wrong_chain_id (0.00s)
+    --- PASS: TestClaimValidationMatrix/wrong_nonce (0.00s)
+    --- PASS: TestClaimValidationMatrix/before_first_tranche (0.00s)
+    --- PASS: TestClaimValidationMatrix/over_claimable (0.00s)
+    --- PASS: TestClaimValidationMatrix/zero_amount (0.00s)
+    --- PASS: TestClaimValidationMatrix/invalid_recipient (0.00s)
+    --- PASS: TestClaimValidationMatrix/non-zero_fee (0.00s)
+    --- PASS: TestClaimValidationMatrix/no_vesting_allocation (0.00s)
+    --- PASS: TestClaimValidationMatrix/locked_allocation (0.00s)
+=== RUN   TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim
+--- PASS: TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim (0.00s)
+=== RUN   TestClaimVestingBoundaries
+--- PASS: TestClaimVestingBoundaries (0.00s)
+=== RUN   TestClaimToThirdPartyCreditsRecipient
+--- PASS: TestClaimToThirdPartyCreditsRecipient (0.00s)
+=== RUN   TestApprovedEconomicsConstants
+--- PASS: TestApprovedEconomicsConstants (0.00s)
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/swap_equal-sum_pool_totals
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/change_treasury_total
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/change_founder_kind
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/change_founder_tranches
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/change_founder_interval
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/move_founder_start_after_last_block
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/split_vesting_start_times
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/change_total_claimed
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/claim_without_total_claimed
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/rename_allocation_map_key
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/remove_allocation
+=== RUN   TestLoadStateRejectsTamperedApprovedDesign/add_allocation
+--- PASS: TestLoadStateRejectsTamperedApprovedDesign (0.07s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/swap_equal-sum_pool_totals (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/change_treasury_total (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/change_founder_kind (0.00s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/change_founder_tranches (0.00s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/change_founder_interval (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/move_founder_start_after_last_block (0.00s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/split_vesting_start_times (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/change_total_claimed (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/claim_without_total_claimed (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/rename_allocation_map_key (0.01s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/remove_allocation (0.00s)
+    --- PASS: TestLoadStateRejectsTamperedApprovedDesign/add_allocation (0.01s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.089s
+=== RUN   TestIndependentAppsConvergeOnSameStateHash
+--- PASS: TestIndependentAppsConvergeOnSameStateHash (0.04s)
+=== RUN   TestQuerySurfacesBalanceAccountAllocationSupplyNetworkAndValidators
+--- PASS: TestQuerySurfacesBalanceAccountAllocationSupplyNetworkAndValidators (0.00s)
+=== RUN   TestQueryReflectsTransferAndVestingClaim
+--- PASS: TestQueryReflectsTransferAndVestingClaim (0.01s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.067s
+=== RUN   TestApprovedAllocationDesignIsRegressionLocked
+--- PASS: TestApprovedAllocationDesignIsRegressionLocked (0.00s)
+=== RUN   TestApprovedAllocationMutationsAreRejected
+=== RUN   TestApprovedAllocationMutationsAreRejected/max_supply
+=== RUN   TestApprovedAllocationMutationsAreRejected/decimals
+=== RUN   TestApprovedAllocationMutationsAreRejected/denom
+=== RUN   TestApprovedAllocationMutationsAreRejected/profile
+=== RUN   TestApprovedAllocationMutationsAreRejected/chain_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/network_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/genesis_time
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/unknown_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_address
+=== RUN   TestApprovedAllocationMutationsAreRejected/missing_allocation
+=== RUN   TestApprovedAllocationMutationsAreRejected/extra_allocation
+--- PASS: TestApprovedAllocationMutationsAreRejected (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/max_supply (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/decimals (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/denom (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/profile (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/chain_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/network_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/genesis_time (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/unknown_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_address (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/missing_allocation (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/extra_allocation (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.019s
+=== RUN   TestQueryCommandMapsSubcommands
+=== RUN   TestQueryCommandMapsSubcommands/balance
+=== RUN   TestQueryCommandMapsSubcommands/account
+=== RUN   TestQueryCommandMapsSubcommands/allocation
+=== RUN   TestQueryCommandMapsSubcommands/supply
+=== RUN   TestQueryCommandMapsSubcommands/network
+=== RUN   TestQueryCommandMapsSubcommands/validators
+=== RUN   TestQueryCommandMapsSubcommands/validator
+=== RUN   TestQueryCommandMapsSubcommands/delegations
+=== RUN   TestQueryCommandMapsSubcommands/unbonding
+=== RUN   TestQueryCommandMapsSubcommands/staking-params
+--- PASS: TestQueryCommandMapsSubcommands (0.01s)
+    --- PASS: TestQueryCommandMapsSubcommands/balance (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/account (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/allocation (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/supply (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/network (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/validators (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/validator (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/delegations (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/unbonding (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/staking-params (0.00s)
+=== RUN   TestQueryCommandRequiresSubcommandArguments
+--- PASS: TestQueryCommandRequiresSubcommandArguments (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.021s

@@ -1,0 +1,12 @@
+{
+  "allocation": {
+    "address": "svc55b5b579358bfbe2ac3f6de14b782b331094c20b",
+    "claimed": "0",
+    "id": "treasury",
+    "kind": "liquid",
+    "total": "50000000000000000"
+  },
+  "block_time": 1796875170,
+  "claimable": "0",
+  "height": 3
+}

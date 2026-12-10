@@ -1,0 +1,42 @@
+{
+  "allocations": [
+    {
+      "id": "treasury",
+      "address": "svc55b5b579358bfbe2ac3f6de14b782b331094c20b",
+      "total": "50000000000000000",
+      "kind": "liquid"
+    },
+    {
+      "id": "founder",
+      "address": "svc97c444abe6133ce019d9792432837b4509fbe8a0",
+      "total": "250000000000000000",
+      "kind": "vesting",
+      "tranches": 48,
+      "interval_seconds": 2592000,
+      "start_time": 1796875163
+    },
+    {
+      "id": "founders",
+      "address": "svce89efd0e272aebc49a9a194618ad8140ead017e3",
+      "total": "50000000000000000",
+      "kind": "vesting",
+      "tranches": 24,
+      "interval_seconds": 2592000,
+      "start_time": 1796875163
+    },
+    {
+      "id": "participation",
+      "address": "svc63d56cadaf1d47ba3b5c4ac7fd2c163b76d90e36",
+      "total": "650000000000000000",
+      "kind": "locked"
+    }
+  ],
+  "chain_id": "svc-local-lifecycle-1",
+  "genesis_time": "2026-12-10T03:59:23Z",
+  "max_supply": "1000000000000000000",
+  "network_id": "svc-local-lifecycle-1",
+  "profile": "devnet",
+  "sha256": "d19591581fc839063d496f7fa9ce4cada773281d1eba0d28624ec22ce49a3928",
+  "valid": true,
+  "validators": 1
+}

@@ -3,7 +3,7 @@
 Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this narrative and the
 register disagree, the register wins.
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token
 economics, real-value transfers or Siviio control.
@@ -12,13 +12,52 @@ economics, real-value transfers or Siviio control.
 
 | Workstream | Status | Evidence / notes |
 |---|---|---|
-| 1. Repository and PR audit | done | Current verified code baseline is `c9143de` (PR #35). PRs #22-#35 are merged and `docs/DELIVERABLES-REGISTER.md` records their exact SHAs. PR #1 (Windows supervisor) and PR #2 (whitepaper) are closed. No PR is open. |
+| 1. Repository and PR audit | done | Current verified code baseline is `ebdb0d4` (PR #37). PRs #36 and #37 are merged; `docs/DELIVERABLES-REGISTER.md` records the earlier SHAs. PR #1 (Windows supervisor) and PR #2 (whitepaper) are closed. PR #38 (multi-host hardening and 120-minute soak) and PR #39 (Windows package ABI and CRLF verification) are open drafts with all 14 required checks green; they were not merged because they are drafts. |
 | 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). A new SSH orchestration harness (`scripts/multihost/svc_multihost.py`) passes H1-H12 over real SSH on one host, including restart/rejoin and key isolation; that run is orchestration-only (`docs/evidence/2026-12-09-multihost-orchestration/`). `--preflight-only` runs H1 and exits without creating a key or home (`docs/evidence/2026-12-09-multihost-preflight/`). `--require-distinct-machines` now fails preflight unless at least two machine IDs differ and P2P is not loopback; the one-host rehearsal asserts that gate. A true physical multi-host run is still pending founder-operated rehearsal (`docs/MULTI-HOST-HARNESS.md`). |
 | 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
 | 4. Decentralized governance | implemented, disabled, not ledger-integrated; design documented | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle; `svc-node governance validate` reads a disabled template and `governance status` reports the blocked state. `docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes tx, state, escrow, snapshot, timelock and execution shapes without choosing values. Tally and evaluation reject cast power above the eligible snapshot total. No proposal/vote transaction, deposit escrow or ledger state exists. D10/D12 values are unresolved. |
 | 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity, custody controls, `signer_mode`, `remote_signer_configured`, `key_at_rest` and `hsm`. CometBFT v0.38.27 signer options are evaluated in `docs/VALIDATOR-KEY-CUSTODY.md`. Wallet keys use encrypted scrypt/AES-GCM keystores. An opt-in scrypt/AES-256-GCM vault encrypts the validator key while the node is stopped and `start` refuses a vault without plaintext. Restore rejects unsafe archive members and forces directories to 0700 and key/state files to 0600. CometBFT still reads a plaintext key while running; no remote signer or HSM was tested; rotation is pending (D9). |
 | 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period; it refuses mainnet and public-testnet chain IDs. The live smoke has 11 checks, including max-header and target-height guards. Weak-subjectivity policy and checkpoint distribution remain unresolved founder decisions. |
-| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 60-minute run plus two 30-minute runs with restarts and partition/rejoin cycles. Windows runtime smoke, multi-node alerts, incident drills and a reproducible-package CI check exist. True multi-host, a multi-hour (2h+) soak and a live multi-host incident exercise remain incomplete. No public activation. |
+| 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 60-minute run plus two 30-minute runs with restarts and partition/rejoin cycles; PR #38 (open draft) records a 120-minute run. Windows runtime smoke, multi-node alerts, incident drills and a reproducible-package CI check exist. The founder installed and ran the Windows x64 package on a physical Windows 10/11 laptop: checksum matched, node initialized, genesis verified, blocks advanced and queries matched the approved design (`docs/evidence/2026-12-09-windows-physical-laptop/`). Windows firewall, reboot/service, ACL custody and multi-host operation remain untested. True multi-host and a live multi-host incident exercise remain incomplete. No public activation. |
+
+## Physical Windows laptop run (founder-reported, 2026-12-09)
+
+This is the first physical Windows 10/11 evidence. It is founder-reported and
+was not re-executed by CI. Full record:
+`docs/evidence/2026-12-09-windows-physical-laptop/`.
+
+Completed on physical hardware:
+
+- Windows x64 package installed; archive SHA-256 matched
+  `c116e368e11af2f400a3697daaa78ee127ff3eacbb95d7ae70ac33a2a6d61e0b`.
+- `svc-node 0.1.0` and CometBFT `0.38.26` executed.
+- Local node initialized at `%USERPROFILE%\.svc\node1` with chain/network
+  `svc-local-laptops-1`; validator identity created.
+- Four allocation key files generated locally; only public addresses were used
+  for genesis. No private key content was requested or exposed.
+- Genesis verified: `valid=true`, `max_supply=1000000000000000000` base units,
+  one validator.
+- `doctor` returned `ok=true`, `errors=0`, `warnings=2` (expected devnet P2P
+  and pre-start RPC warnings).
+- Node produced blocks (`catching_up=false`, heights 336, 555 and 1059),
+  validator power 10.
+- `query supply` and `query allocation --id treasury` matched the approved
+  design exactly; the node stopped normally with Ctrl+C.
+
+Outstanding Windows gaps:
+
+- Firewall rules and external network exposure.
+- Reboot recovery, Windows service installation and automatic restart.
+- Windows ACL custody audit (`icacls`); key-vault encrypt/decrypt on Windows.
+- Signed binaries.
+- Multi-host operation and independent operator bootstrap.
+
+Blockers: none for local engineering. Public activation remains blocked on the
+founder decisions in the register.
+
+Do not repeat: do not ask the founder to regenerate allocation keys or genesis,
+reinstall the package, rerun the physical Windows test, or upload key files.
+Preserve `%USERPROFILE%\.svc\node1`.
 
 ## Implemented and tested
 
@@ -50,9 +89,9 @@ economics, real-value transfers or Siviio control.
 Environment: Linux x64, Go 1.26.12, CometBFT v0.38.27.
 
 Current full test, race, vet, package, light-client, soak and CI evidence is
-maintained in `docs/DELIVERABLES-REGISTER.md` (baseline 13). The latest verified
-code baseline is `c9143de`; the `devnet`, `ops-alerts` and
-`build-windows-validator` workflows on that commit passed. Run locally with:
+maintained in `docs/DELIVERABLES-REGISTER.md` (baseline 14). The latest verified
+code baseline is `ebdb0d4`; PR #36 and PR #37 are merged. PR #38 and PR #39 are
+open drafts with all required checks green. Run locally with:
 
 ```bash
 cd node && go vet ./... && go test ./... -count=1 && go test ./... -race -count=1
@@ -63,6 +102,24 @@ python3 ../scripts/check-evidence.py
 
 Test packages: `cmd/svc-node`, `internal/app`, `internal/genesis`,
 `internal/home`, `internal/keys`, `internal/ledger`.
+
+Query and allocation regression coverage added on 2026-12-10:
+
+- CLI mapping for `balance`, `account`, `allocation`, `supply`, `network`,
+  `validators`, `validator`, `delegations`, `unbonding` and `staking-params`;
+- app-level query results for balances, accounts, allocations, supply, network
+  and disabled staking;
+- signed transfer and vesting-claim execution, including replay/nonce,
+  insufficient funds, wrong chain ID, tampered signature, zero amount, invalid
+  recipient, non-zero fee, locked allocation and over-claim rejection;
+- three independent app instances applying identical blocks and producing the
+  same state hash, supply view and query results;
+- exact approved-design regression for allocation totals, kinds, tranche
+  counts, monthly interval, 8 decimals and max supply;
+- persisted-state rejection of equal-sum pool swaps, changed tranche counts or
+  intervals, split vesting starts and inconsistent `total_claimed`.
+
+Evidence: `docs/evidence/2026-12-10-query-allocation-regression/`.
 
 The staking suite covers:
 
@@ -108,6 +165,11 @@ multi-node evidence remains loopback multi-process on one host.
 - Real separate-host execution. The current evidence is multi-process on one
   host using loopback isolation (this run did not use network namespaces). A
   three-host run must be executed on actual hosts before any multi-host claim.
+- Windows firewall rules, external network exposure, reboot/service recovery,
+  Windows ACL custody and key-vault encrypt/decrypt on Windows. The physical
+  Windows package install, node init, genesis verify, block production and
+  queries are founder-reported and recorded; those remaining Windows controls
+  were not tested.
 - Public testnet operation, public chain ID/genesis/seeds, monitoring,
   validator onboarding for external operators and incident runbooks.
 - Governance ledger integration, proposal/vote transactions, deposits, quorum,

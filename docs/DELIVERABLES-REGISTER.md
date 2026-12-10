@@ -1,6 +1,6 @@
 # SVC Deliverables Register and Readiness Baseline
 
-Date: 2026-12-09
+Date: 2026-12-10
 Status: canonical register for the SVC Maintenance & Readiness Program.
 Scope: private/disposable testnet engineering. No public testnet, mainnet,
 token, production deployment or Siviio UI work is authorized or included.
@@ -13,7 +13,9 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `c9143de` | latest verified code baseline; PRs #28-#35 merged. This register update is a docs-only follow-up that records baseline 13. |
+| `main` | `ebdb0d4` | latest verified code baseline; PRs #36 and #37 merged. This register update records baseline 14. |
+| PR #36 evidence directory hardening | merged | `717831c`; rejects symlinked evidence directories; evidence `docs/evidence/2026-12-09-evidence-dir-hardening/` |
+| PR #37 D13 naming disambiguation | merged | `ebdb0d4`; distinguishes decision-register D13 from readiness D13 |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
 | PR #4 build artifact removal | merged | `ac85adb` |
 | PR #5 parameter-gated PoS | merged | `8855084`; CI `48247472662` (devnet) and `48247472759` (Windows build) success |
@@ -47,18 +49,24 @@ custody, this register is the current evidence-based record.
 | Light-client negative guards | merged | `1cdd044` (PR #34); live smoke adds max-header and target-height rejection checks; 11 checks |
 | Strict multi-host gate | merged | `c9143de` (PR #35); `--require-distinct-machines`; one-host rehearsal asserts rejection before key creation |
 | 60-minute local soak | recorded | 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash; evidence `docs/evidence/2026-12-09-soak-60min/`; single-host |
+| PR #38 multi-host hardening + 120-minute soak | open draft | head `ca9b8af`; 4 commits, 8 files, +1308/-21; all required CI checks green; not merged because draft; 120-minute single-host soak evidence |
+| PR #39 Windows package ABI + CRLF checksum | open draft | head `5ea925f`; `.github/workflows/devnet.yml`; removes duplicate backup secret-exclusion test and verifies PE headers/CRLF manifests; all 14 required CI checks green; not merged because draft |
+| Physical Windows laptop run | founder-reported | 2026-12-09; package SHA-256 `c116e368...a6d61e0b` matched; `svc-node 0.1.0` and CometBFT `0.38.26`; node `svc-local-laptops-1`; genesis valid, blocks produced, supply/allocation match design; evidence `docs/evidence/2026-12-09-windows-physical-laptop/` |
+| Query/allocation regression tests | recorded | 2026-12-10; CLI and app query paths, transfer/claim validation, three-instance consistency, approved-design and persisted-state tamper tests; evidence `docs/evidence/2026-12-10-query-allocation-regression/` |
 
 Naming note: the decision register uses **D13** for the light-client trust
 model. The readiness dimensions below use **D13** for CI, build reproducibility
 and dependency/security audit. D4's blocker refers to the decision-register D13,
 not to the readiness D13 row.
 
-Reconciliation note: this register was last canonical at baseline 12
-(`3404e56`, PR #31) and pointed at `b5503ca`. PRs #32-#35 add restore
-permissions, reproducible-package CI, light-client negative guards and a strict
-multi-host gate. A 60-minute local soak was also recorded. This update resets
-the weighted baseline to baseline 13. No public activation, parameter value or
-production deployment is included.
+Reconciliation note: this register was last canonical at baseline 13
+(`c9143de`, PR #35). PRs #36 and #37 merged and main is now `ebdb0d4`. PR #38
+(multi-host hardening and 120-minute local soak) and PR #39 (Windows package ABI
+and CRLF checksum) are open drafts with all 14 required checks green; they are
+not counted as merged evidence. The founder completed a physical Windows 10/11
+laptop run and a new query/allocation regression suite was added. This update
+resets the weighted baseline to baseline 14. No public activation, parameter
+value or production deployment is included.
 
 Overlap decisions:
 
@@ -80,7 +88,7 @@ as verified just because CI built it.
 | ID | Deliverable | Weight | Status | Impl % | Verify % | Evidence | Owner | Blocker |
 |---|---|---:|---|---:|---:|---|---|---|
 | D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
-| D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-UNVERIFIED (physical laptop open) | 95 | 80 | `scripts/package-laptop.sh`; Linux/Windows packages; 18/18 manifest entries; Linux install smoke; `scripts/laptop/test-windows-smoke.ps1` builds `svc-node.exe`, `svc-wallet.exe`, `cometbft.exe`, creates a wallet, init/genesis, reaches height 2, vault and start guard; Windows CI job passes; package CI #23 builds and verifies both packages; no physical Windows laptop or package install on physical hardware | OpenHands + founder physical | Physical Windows laptop; independent operator |
+| D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-VERIFIED (physical Windows install/run; ACL/firewall/reboot open) | 95 | 90 | `scripts/package-laptop.sh`; Linux/Windows packages; 18/18 manifest entries; Linux install smoke; `scripts/laptop/test-windows-smoke.ps1` builds `svc-node.exe`, `svc-wallet.exe`, `cometbft.exe`, creates a wallet, init/genesis, reaches height 2, vault and start guard; Windows CI job passes; package CI #23 builds and verifies both packages; founder installed the Windows x64 package on a physical Windows 10/11 laptop, checksum matched `c116e368...a6d61e0b`, node `svc-local-laptops-1` produced blocks and queries matched the design (`docs/evidence/2026-12-09-windows-physical-laptop/`); Windows ACL, firewall and reboot/service recovery still untested | OpenHands + founder physical | Windows ACL/firewall/reboot; independent operator |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
 | D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 80 | 80 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 11 live checks incl. max-header cap, target-height rejection, tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
 | D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS (offline validation + one-host SSH + strict gate; physical multi-host open) | 65 | 35 | `scripts/multihost/svc_multihost.py` (SSH preflight, `--preflight-only` no-key gate, `--require-distinct-machines` guard, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test_inventory.py` 8 tests including default duplicate-SSH rejection and the test-only `--allow-shared-ssh-target` case; `scripts/multihost/test-localhost-orchestration.sh` asserts the preflight gate and strict rejection then passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; evidence dirs are orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
@@ -90,9 +98,9 @@ as verified just because CI built it.
 | D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (encrypted-at-rest option; restore modes; no HSM/remote signer) | 80 | 75 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, vault-aware `doctor`; wallet encrypted; backup excludes keys and the vault unless `--include-secrets`; restore rejects unsafe archive members before extraction and forces 0700 directories and 0600 key/state files; CometBFT signer options evaluated against v0.38.27 source; opt-in scrypt/AES-256-GCM validator key vault with `validator-key encrypt/decrypt`, start guard against silent key regeneration, encrypted-vault status and tests; evidence `docs/evidence/2026-12-09-validator-key-vault/`; end-to-end custody drill in `docs/evidence/2026-12-09-custody-drill/`; plaintext key still exists while running; no HSM or remote signer tested | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 60 | 65 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `scripts/ops/exercise_multinode_alerts.py` A1-A6 alert/recovery exercise (PR #18); `scripts/ops/test-incident-drill.sh` four-validator stop/alert/rejoin drill (PR #22); monitor sampling fix (PR #26); `bootstrap.sh stop --force` for disposable drills; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, backup/restore. Multi-node alerting exercised on one host; no multi-host incident | OpenHands | Multi-host incident exercise; independent operator |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
-| D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min and one 60-min run) | 60 | 55 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; 60-min run: 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-60min/`; no multi-hour/72h run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
-| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows runtime verification |
-| D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED | 60 | 35 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; not tested by an independent operator | OpenHands + founder-assisted operator | Real laptop rehearsal |
+| D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min and one 60-min run) | 60 | 55 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; 60-min run: 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-60min/`; PR #38 (open draft) records a 120-minute run but is not counted until merged; no multi-hour/72h merged run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows ACL/firewall/reboot verification |
+| D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED (founder self-run; independent operator open) | 60 | 40 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; founder completed the physical Windows laptop install/init/genesis/start/query path; not tested by an independent operator | OpenHands + founder-assisted operator | Independent operator rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
 
 ### Weighted calculation
@@ -108,20 +116,18 @@ Implementation:
 Verification/readiness:
 
 ```
-15*0.95 + 8*0.80 + 7*0.85 + 7*0.80 + 12*0.35 + 6*0.55 + 7*0.95
-+ 5*0.00 + 6*0.75 + 7*0.65 + 4*0.00 + 6*0.55 + 5*0.95 + 3*0.35 + 2*0.00
-= 64.50 / 100
+15*0.95 + 8*0.90 + 7*0.85 + 7*0.80 + 12*0.35 + 6*0.55 + 7*0.95
++ 5*0.00 + 6*0.75 + 7*0.65 + 4*0.00 + 6*0.55 + 5*0.95 + 3*0.40 + 2*0.00
+= 65.45 / 100
 ```
 
-Baseline 13: **73.00% implementation, 64.50% verification/readiness**.
+Baseline 14: **73.00% implementation, 65.45% verification/readiness**.
 
-Change from baseline 12: D4 +5 impl/+5 verify; D5 +5/+5; D9 +5/+5; D12
-+5/+5; D13 +5/+5. Evidence: two additional live light-client negative guards;
-a strict multi-host preflight gate that rejects one-machine inventories; restore
-forces restrictive permissions; a 60-minute local soak passed with 352 samples
-and one app hash; CI now rebuilds and compares linux/amd64 packages
-byte-for-byte. These are bounded hardening gains, not activation. Physical
-multi-host and physical laptop validation remain unverified.
+Change from baseline 13: D2 +10 verify (physical Windows install/run); D14 +5
+verify (founder physical laptop rehearsal). Implementation is unchanged.
+Evidence: `docs/evidence/2026-12-09-windows-physical-laptop/` and
+`docs/evidence/2026-12-10-query-allocation-regression/`. PR #38 and PR #39
+remain open drafts and are not counted.
 
 Change from baseline 8: D9 implementation 60% -> 65% and verification
 40% -> 50% (+0.30 impl, +0.60 verify). The validator key now has an opt-in,

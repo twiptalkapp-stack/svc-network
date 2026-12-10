@@ -927,6 +927,9 @@ func (s *State) CheckInvariants() error {
 	if err := s.validateAmountFields(); err != nil {
 		return err
 	}
+	if err := s.validateApprovedAllocations(); err != nil {
+		return err
+	}
 	if s.Staking != nil {
 		if err := s.Staking.CheckInvariants(); err != nil {
 			return err
