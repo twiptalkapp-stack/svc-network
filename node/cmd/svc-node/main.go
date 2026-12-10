@@ -40,6 +40,7 @@ Commands:
   validator-key   Report public validator identity and key custody controls.
   state           Verify or explicitly migrate a persisted app state file.
   signer          Inspect the signing watermark or run the guarded remote signer.
+  mainnet         Emit, digest or verify a fail-closed mainnet manifest.
   doctor          Check node home, genesis, keys, config and live health.
   version         Print version.
 `
@@ -95,6 +96,8 @@ func run(args []string) error {
 		return cmdState(args[1:])
 	case "signer":
 		return cmdSigner(args[1:])
+	case "mainnet":
+		return cmdMainnet(args[1:])
 	case "doctor":
 		return cmdDoctor(args[1:])
 	default:

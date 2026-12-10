@@ -1,0 +1,265 @@
+package mainnet
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
+)
+
+func testAddr(n byte) string {
+	b := make([]byte, 20)
+	for i := range b {
+		b[i] = n
+	}
+	return "svc" + hex.EncodeToString(b)
+}
+
+func testPubKey(n byte) string {
+	b := make([]byte, 32)
+	for i := range b {
+		b[i] = n
+	}
+	return base64.StdEncoding.EncodeToString(b)
+}
+
+func testManifest() *Manifest {
+	validators := make([]Validator, 0, 6)
+	for i := 0; i < 6; i++ {
+		validators = append(validators, Validator{
+			Name:            fmt.Sprintf("validator-%d", i+1),
+			Operator:        testAddr(byte(0x10 + i)),
+			ConsensusPubKey: testPubKey(byte(0x40 + i)),
+			Signer:          Signer{Mode: "hsm", Endpoint: fmt.Sprintf("pkcs11:token=svc-%d", i+1)},
+		})
+	}
+	return &Manifest{
+		SchemaVersion: SchemaVersion,
+		Profile:       "mainnet",
+		ChainID:       "svc-mainnet-candidate-1",
+		NetworkID:     "svc-mainnet-candidate",
+		GenesisTime:   "2030-01-01T00:00:00Z",
+		Denom:         ledger.Denom,
+		Decimals:      ledger.Decimals,
+		MaxSupply:     ledger.MaxSupply,
+		Allocations: []ledger.GenesisAllocation{
+			{ID: "treasury", Address: testAddr(1), Total: ledger.TreasuryTotal, Kind: ledger.KindLiquid},
+			{ID: "founder", Address: testAddr(2), Total: ledger.FounderTotal, Kind: ledger.KindVesting, Tranches: ledger.FounderTranches, IntervalSeconds: ledger.MonthSeconds, StartTime: 1893456000},
+			{ID: "founders", Address: testAddr(3), Total: ledger.FoundersTotal, Kind: ledger.KindVesting, Tranches: ledger.FoundersTranches, IntervalSeconds: ledger.MonthSeconds, StartTime: 1893456000},
+			{ID: "participation", Address: testAddr(4), Total: ledger.ParticipationTotal, Kind: ledger.KindLocked},
+		},
+		Staking:    &ledger.StakingGenesis{Params: ledger.StakingParams{Enabled: false}},
+		Validators: validators,
+		Seeds: []string{
+			"0123456789abcdef0123456789abcdef01234567@seed1.example.com:26656",
+			"89abcdef0123456789abcdef0123456789abcdef@seed2.example.com:26656",
+		},
+		Governance: Governance{DecisionID: "D-GOV-001", Authority: "founder council", Model: "approved multi-sig"},
+		Activation: Activation{DecisionID: "D-ACT-001", ApprovedAt: "2029-12-01T00:00:00Z", Notes: "founder approval for candidate rehearsal"},
+	}
+}
+
+func TestTemplateFailsClosed(t *testing.T) {
+	if err := Validate(Template()); err == nil {
+		t.Fatal("placeholder template passed validation")
+	}
+}
+
+func TestValidateAcceptsCompleteCandidate(t *testing.T) {
+	m := testManifest()
+	if err := Validate(m); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestValidateRejectsPlaceholders(t *testing.T) {
+	m := testManifest()
+	m.ChainID = "REQUIRED_MAINNET_CHAIN_ID"
+	if err := Validate(m); err == nil {
+		t.Fatal("placeholder chain ID was accepted")
+	}
+	m = testManifest()
+	m.Validators[0].Signer.Endpoint = "REQUIRED_SIGNER_ENDPOINT"
+	if err := Validate(m); err == nil {
+		t.Fatal("placeholder signer endpoint was accepted")
+	}
+	m = testManifest()
+	m.Activation.Notes = "TBD"
+	if err := Validate(m); err == nil {
+		t.Fatal("placeholder activation note was accepted")
+	}
+}
+
+func TestValidateRejectsDevnetIdentity(t *testing.T) {
+	for _, id := range []string{"svc-local-mainnet-1", "svc-testnet-1"} {
+		m := testManifest()
+		m.ChainID = id
+		if err := Validate(m); err == nil {
+			t.Fatalf("chain ID %q was accepted", id)
+		}
+	}
+}
+
+func TestValidateRejectsFileSigner(t *testing.T) {
+	m := testManifest()
+	m.Validators[0].Signer.Mode = "file"
+	if err := Validate(m); err == nil {
+		t.Fatal("file signer was accepted for mainnet")
+	}
+}
+
+func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
+	m := testManifest()
+	m.Validators[1].ConsensusPubKey = m.Validators[0].ConsensusPubKey
+	if err := Validate(m); err == nil {
+		t.Fatal("duplicate consensus key was accepted")
+	}
+	m = testManifest()
+	m.Validators[1].Operator = m.Validators[0].Operator
+	if err := Validate(m); err == nil {
+		t.Fatal("duplicate operator was accepted")
+	}
+}
+
+func TestValidateRejectsLoopbackPeer(t *testing.T) {
+	m := testManifest()
+	m.Seeds = []string{"0123456789abcdef0123456789abcdef01234567@127.0.0.1:26656"}
+	if err := Validate(m); err == nil {
+		t.Fatal("loopback seed was accepted for mainnet")
+	}
+}
+
+func TestValidateRejectsModifiedEconomics(t *testing.T) {
+	m := testManifest()
+	m.Allocations[0].Total = "1"
+	if err := Validate(m); err == nil {
+		t.Fatal("modified treasury total was accepted")
+	}
+	m = testManifest()
+	m.Allocations[1].Tranches = 12
+	if err := Validate(m); err == nil {
+		t.Fatal("modified founder tranche count was accepted")
+	}
+	m = testManifest()
+	m.Allocations[1].IntervalSeconds = 0
+	if err := Validate(m); err == nil {
+		t.Fatal("zero vesting interval was accepted")
+	}
+}
+
+func TestValidateRequiresStakingGenesis(t *testing.T) {
+	m := testManifest()
+	m.Staking = nil
+	if err := Validate(m); err == nil {
+		t.Fatal("missing staking genesis was accepted")
+	}
+}
+
+func TestAssessRecordsExternalGates(t *testing.T) {
+	m := testManifest()
+	m.Validators = m.Validators[:3]
+	r, err := Assess(m, time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.OK {
+		t.Fatal("candidate with no authorization or physical test was reported OK")
+	}
+	joined := strings.Join(r.Blockers, "\n")
+	for _, want := range []string{"fewer than four validators", "staking is disabled", "no signed founder authorization", "independent security review"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("missing blocker %q in %v", want, r.Blockers)
+		}
+	}
+	if r.AllocationSum != ledger.MaxSupply {
+		t.Fatalf("allocation sum %s, want %s", r.AllocationSum, ledger.MaxSupply)
+	}
+}
+
+func TestDigestIsDeterministicAndIgnoresAuthorization(t *testing.T) {
+	m := testManifest()
+	a, err := Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a != b {
+		t.Fatal("digest is not deterministic")
+	}
+	m.Authorization = &Authorization{DecisionID: m.Activation.DecisionID}
+	c, _ := Digest(m)
+	if a != c {
+		t.Fatal("authorization changed the manifest digest")
+	}
+	m.ChainID = "svc-mainnet-candidate-2"
+	d, _ := Digest(m)
+	if a == d {
+		t.Fatal("digest did not change with the manifest")
+	}
+}
+
+func TestVerifyAuthorizationThreshold(t *testing.T) {
+	m := testManifest()
+	digest, err := Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := AuthorizationMessage(digest)
+	keys := make([]ed25519.PrivateKey, 3)
+	trust := &TrustSet{Threshold: 2}
+	for i := range keys {
+		seed := sha256.Sum256([]byte(fmt.Sprintf("founder-%d", i)))
+		keys[i] = ed25519.NewKeyFromSeed(seed[:])
+		pub := keys[i].Public().(ed25519.PublicKey)
+		trust.Keys = append(trust.Keys, TrustedKey{ID: fmt.Sprintf("f%d", i), PublicKey: base64.StdEncoding.EncodeToString(pub)})
+	}
+	m.Authorization = &Authorization{DecisionID: m.Activation.DecisionID, Signatures: []Signature{
+		{KeyID: "f0", Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(keys[0], msg))},
+		{KeyID: "f1", Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(keys[1], msg))},
+	}}
+	if err := VerifyAuthorization(m, trust); err != nil {
+		t.Fatal(err)
+	}
+	// A duplicate signature from one key does not satisfy a threshold of two.
+	m.Authorization.Signatures[1] = m.Authorization.Signatures[0]
+	if err := VerifyAuthorization(m, trust); err == nil {
+		t.Fatal("duplicate signature satisfied the threshold")
+	}
+	// Tampering after signing invalidates the authorization.
+	m.Authorization.Signatures[1] = Signature{KeyID: "f1", Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(keys[1], msg))}
+	m.ChainID = "svc-mainnet-candidate-2"
+	if err := VerifyAuthorization(m, trust); err == nil {
+		t.Fatal("authorization survived a manifest change")
+	}
+}
+
+func TestDecodeRejectsUnknownFieldsAndTrailingData(t *testing.T) {
+	m := testManifest()
+	b, _ := json.Marshal(m)
+	b = append(b[:len(b)-1], []byte(`,"unexpected":true}`)...)
+	if _, err := Decode(strings.NewReader(string(b))); err == nil {
+		t.Fatal("unknown field was accepted")
+	}
+	if _, err := Decode(strings.NewReader(string(mustJSON(t, m)) + `{}`)); err == nil {
+		t.Fatal("trailing data was accepted")
+	}
+}
+
+func mustJSON(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}

@@ -1,0 +1,153 @@
+# Mainnet manifest: fail-closed readiness package
+
+Status: validator and tooling implemented and locally tested. No mainnet chain
+ID, genesis time, validator set, seed, staking parameter, governance rule or
+activation is approved. `svc-node` still refuses to start a mainnet profile.
+
+## Purpose
+
+The manifest is the single reviewable input for a future mainnet candidate. It
+collects the founder decisions that the code must not invent, and it reuses the
+approved supply and allocation rules from `node/internal/ledger`. A template
+full of placeholders is emitted for discussion and fails validation by design.
+
+The manifest is not a genesis document and does not create a network. It records
+what a genesis would contain so it can be reviewed, hashed and signed before any
+activation work.
+
+## Commands
+
+```bash
+# Print a placeholder template. It fails validation until every decision is made.
+svc-node mainnet template > mainnet.manifest.json
+
+# Validate a completed manifest and print its deterministic digest.
+svc-node mainnet digest --manifest mainnet.manifest.json
+
+# Validate, attach the verification clock, and print blockers.
+svc-node mainnet verify --manifest mainnet.manifest.json --now 2030-01-01T00:00:00Z
+
+# Verify founder signatures over the digest with an approved trust set.
+svc-node mainnet verify-authorization \
+  --manifest mainnet.manifest.json \
+  --trust founder-trust-set.json
+```
+
+`mainnet verify` exits non-zero when the manifest has any blocker. That includes
+gates that code cannot satisfy, such as the physical six-validator test and the
+independent review. A zero exit means every blocker is closed; until then the
+network is not activatable.
+
+## Required decisions
+
+| Manifest field | Decision register |
+| --- | --- |
+| `chain_id`, `network_id` | D7 |
+| `genesis_time` | D7 |
+| `allocations[].address` and custody | D8 |
+| `staking.params.*` | D2, D3, D4, D5 |
+| `staking.validators[]` | D2 |
+| `validators[].signer.mode` and `endpoint` | D9 |
+| `seeds`, `persistent_peers` | D11 |
+| `governance.*` | D10, D12 |
+| `activation.*` | D7, D10 |
+
+The validator checks the shape and consistency of these values. It does not
+choose them, and it does not claim that a declared HSM exists.
+
+## Validation rules
+
+Hard failures, all fail closed:
+
+- schema version must be `1` and profile must be `mainnet`;
+- `chain_id` and `network_id` must be explicit, distinct, and not devnet or
+  testnet identities;
+- placeholder markers such as `REQUIRED`, `TBD`, `TODO` and `CHANGEME` are
+  rejected in every required string;
+- `genesis_time` and `activation.approved_at` must be RFC3339;
+- denom, decimals and maximum supply must match the approved economics exactly;
+- the four approved allocations must match their IDs, totals, kinds, tranche
+  counts and unique valid addresses, and must sum to 10,000,000,000 SVC;
+- vesting allocations must have a positive interval and start at genesis;
+- staking genesis is required and must pass the same staking validator used by
+  devnet genesis;
+- validators must have unique base64 ed25519 consensus keys, unique valid
+  operator addresses, and an `hsm` or `remote` signer with a non-placeholder
+  endpoint (the file signer is rejected);
+- when staking is enabled, the staking validator set and the manifest validator
+  list must contain the same consensus keys;
+- seeds and persistent peers must be `nodeid@host:port` with a 40-hex node ID
+  and must not be loopback or unspecified addresses;
+- governance and activation blocks must name an explicit decision and authority.
+
+Advisory blockers, reported but not schema errors:
+
+- fewer than four validators;
+- no seeds or persistent peers;
+- staking disabled at genesis;
+- genesis time already in the past;
+- vesting interval different from the devnet 30-day value (the production month
+  rule is a founder decision);
+- no signed founder authorization attached;
+- signer modes are declarations only;
+- independent review and the physical six-validator test are external gates.
+
+One structural finding is worth calling out: under the approved allocations only
+the treasury bucket is liquid at genesis. A multi-validator genesis therefore
+needs an explicit founder decision on how operator self-bonds are funded. The
+manifest validator does not invent a split of the treasury or participation
+bucket; it rejects a staking genesis that spends funds an operator does not
+hold.
+
+## Deterministic digest and authorization
+
+`Digest` hashes a canonical JSON encoding of the manifest with the
+`authorization` envelope removed, prefixed with `svc-mainnet-manifest-v1\n`.
+Field order and map order therefore do not affect the digest. Founders sign the
+exact message:
+
+```
+svc-mainnet-authorization-v1
+<hex digest>
+```
+
+The trust set is an explicit founder decision:
+
+```json
+{
+  "threshold": 2,
+  "keys": [
+    {"id": "founder-1", "public_key": "<base64 ed25519>"},
+    {"id": "founder-2", "public_key": "<base64 ed25519>"},
+    {"id": "founder-3", "public_key": "<base64 ed25519>"}
+  ]
+}
+```
+
+`verify-authorization` counts distinct trusted key IDs with valid signatures.
+Duplicate signatures from one key count once. Untrusted, malformed or
+non-verifying signatures are ignored, so the threshold fails closed. The
+authorization decision ID must match `activation.decision_id`. Signing is done
+with the founders' own tooling; this repository never handles founder private
+keys.
+
+## What this does not do
+
+- It does not write a CometBFT genesis document or a mainnet `config.toml`.
+- It does not change the devnet-only startup refusal or any profile guard.
+- It does not approve a chain ID, genesis time, validator identity, staking
+  parameter, seed, governance rule, founder signature or custody arrangement.
+- It does not claim an auditor is engaged or that an independent audit happened.
+
+## Tests
+
+```bash
+cd node
+go test ./internal/mainnet -count=1 -v
+```
+
+Covered: template fails closed, complete candidate validates, placeholder
+rejection, devnet identity rejection, file signer rejection, duplicate keys and
+operators, loopback peers, modified economics, missing staking genesis, advisory
+blockers, deterministic digest, threshold signature verification, duplicate
+signature rejection, tampering, unknown fields and trailing data.

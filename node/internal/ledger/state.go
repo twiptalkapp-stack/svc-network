@@ -115,6 +115,14 @@ func ValidateGenesis(g *GenesisState) error {
 	if !strings.HasPrefix(g.NetworkID, "svc-local-") {
 		return fmt.Errorf("devnet network_id %q must start with svc-local-", g.NetworkID)
 	}
+	return ValidateGenesisEconomics(g)
+}
+
+// ValidateGenesisEconomics checks the approved supply and allocation rules
+// without asserting a network profile. Devnet genesis uses it through
+// ValidateGenesis; the mainnet manifest validator uses it to reuse exactly the
+// same economics without relaxing the devnet-only startup path.
+func ValidateGenesisEconomics(g *GenesisState) error {
 	if g.Denom != Denom || g.Decimals != Decimals {
 		return fmt.Errorf("denom must be %s with %d decimals", Denom, Decimals)
 	}
@@ -122,6 +130,25 @@ func ValidateGenesis(g *GenesisState) error {
 		return fmt.Errorf("max_supply must be %s base units (10,000,000,000 SVC)", MaxSupply)
 	}
 	if g.GenesisTime <= 0 {
+		return fmt.Errorf("genesis_time_unix is required")
+	}
+	if err := ValidateAllocationSet(g.Allocations, g.GenesisTime, MonthSeconds); err != nil {
+		return err
+	}
+	if g.Staking != nil {
+		if err := ValidateStakingGenesis(g.Staking, g.Allocations); err != nil {
+			return fmt.Errorf("invalid staking genesis: %w", err)
+		}
+	}
+	return nil
+}
+
+// ValidateAllocationSet checks the approved supply, allocation identifiers,
+// kinds, tranche counts and addresses. requireInterval pins the vesting
+// interval when non-zero; zero requires a positive interval and leaves the
+// production month rule to an explicit decision.
+func ValidateAllocationSet(allocs []GenesisAllocation, genesisTime, requireInterval int64) error {
+	if genesisTime <= 0 {
 		return fmt.Errorf("genesis_time_unix is required")
 	}
 	want := map[string]struct {
@@ -137,7 +164,7 @@ func ValidateGenesis(g *GenesisState) error {
 	seen := map[string]bool{}
 	seenAddr := map[string]bool{}
 	sum := "0"
-	for _, a := range g.Allocations {
+	for _, a := range allocs {
 		w, ok := want[a.ID]
 		if !ok {
 			return fmt.Errorf("unexpected allocation id %q", a.ID)
@@ -159,7 +186,7 @@ func ValidateGenesis(g *GenesisState) error {
 			if a.IntervalSeconds != MonthSeconds {
 				return fmt.Errorf("allocation %s interval_seconds must be %d for the devnet policy", a.ID, MonthSeconds)
 			}
-			if a.StartTime != g.GenesisTime {
+			if a.StartTime != genesisTime {
 				return fmt.Errorf("allocation %s start_time must equal genesis_time_unix", a.ID)
 			}
 		}
@@ -182,11 +209,6 @@ func ValidateGenesis(g *GenesisState) error {
 	}
 	if sum != MaxSupply {
 		return fmt.Errorf("allocations sum to %s, expected max supply %s", sum, MaxSupply)
-	}
-	if g.Staking != nil {
-		if err := ValidateStakingGenesis(g.Staking, g.Allocations); err != nil {
-			return fmt.Errorf("invalid staking genesis: %w", err)
-		}
 	}
 	return nil
 }
