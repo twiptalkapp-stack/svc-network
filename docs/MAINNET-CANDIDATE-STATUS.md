@@ -6,6 +6,35 @@ Base: `main` at `ebdb0d4`
 Head: local commits `a42c7d1`, `757d987`, `cc6fd63`, `96aaa3c` plus this
 document's commit
 
+## 2026-12-11 update (current baseline)
+
+Current `main` is `b0f4115`. The verdict below is unchanged: **NO-GO for
+mainnet**. This section supersedes the old branch/head metadata for current
+status only; the historical snapshot is kept below.
+
+Focused open PRs with green checks and their own evidence:
+
+- PR #44: removes the fixed 100-validator genesis ceiling and adds total
+  voting-power and committed-invariant checks.
+- PR #45: deterministic PoS simulation, large-N coverage and fuzz targets.
+- PR #46: signer signature verification and key-custody hardening.
+- PR #47: rejects non-monthly mainnet vesting cadence (exact month rule remains
+  a founder decision).
+- PR #48: requires an explicit light-client trust level no weaker than 1/3.
+- PR #49: internal adversarial and post-quantum readiness review (NO-GO).
+- PR #50: Windows 10/11 and six-independent-operator kits, operations matrix,
+  canonical register refresh, and branch-protection evidence.
+
+Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
+anti-rollback, six distinct physical hosts with independent operators, public
+testnet operations, an active branch-protection ruleset, and a signed release
+with independent verification. Branch protection is **not active**; the
+automation token receives HTTP 403 and the ruleset list is empty.
+
+The old line "No GitHub Actions ... was invoked" describes the historical
+snapshot below, not the current PRs. Current PRs use CI and their check results
+are linked from each PR.
+
 ## Verdict
 
 **NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The
