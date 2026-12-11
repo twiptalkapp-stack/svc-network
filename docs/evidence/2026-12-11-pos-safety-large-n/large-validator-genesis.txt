@@ -1,0 +1,17 @@
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/101_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/128_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/256_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/512_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1024_validators
+--- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling (0.05s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/101_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/128_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/256_validators (0.01s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/512_validators (0.01s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1024_validators (0.02s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.057s
+EXIT=0

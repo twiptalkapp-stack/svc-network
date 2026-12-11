@@ -605,7 +605,7 @@ func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*R
 			Delegator:      tx.Sender,
 			Validator:      tx.Validator,
 			Amount:         tx.Amount,
-			CompletionTime: blockTime + st.Params.UnbondingSeconds,
+			CompletionTime: addSeconds(blockTime, st.Params.UnbondingSeconds),
 			CreationHeight: unbondingCreationHeight(s.Height),
 		}
 		st.NextUnbondingID++

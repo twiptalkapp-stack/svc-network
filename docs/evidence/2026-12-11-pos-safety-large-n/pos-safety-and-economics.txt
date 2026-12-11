@@ -1,0 +1,45 @@
+=== RUN   TestFounderApprovedEconomicsLiteralValues
+=== RUN   TestFounderApprovedEconomicsLiteralValues/maximum_supply
+=== RUN   TestFounderApprovedEconomicsLiteralValues/treasury
+=== RUN   TestFounderApprovedEconomicsLiteralValues/founder
+=== RUN   TestFounderApprovedEconomicsLiteralValues/other_founders
+=== RUN   TestFounderApprovedEconomicsLiteralValues/participation
+--- PASS: TestFounderApprovedEconomicsLiteralValues (0.00s)
+    --- PASS: TestFounderApprovedEconomicsLiteralValues/maximum_supply (0.00s)
+    --- PASS: TestFounderApprovedEconomicsLiteralValues/treasury (0.00s)
+    --- PASS: TestFounderApprovedEconomicsLiteralValues/founder (0.00s)
+    --- PASS: TestFounderApprovedEconomicsLiteralValues/other_founders (0.00s)
+    --- PASS: TestFounderApprovedEconomicsLiteralValues/participation (0.00s)
+=== RUN   TestApprovedAllocationSumIsExactMaxSupply
+--- PASS: TestApprovedAllocationSumIsExactMaxSupply (0.00s)
+=== RUN   TestApprovedTrancheSchedulesSumExactly
+=== RUN   TestApprovedTrancheSchedulesSumExactly/founder
+=== RUN   TestApprovedTrancheSchedulesSumExactly/other_founders
+--- PASS: TestApprovedTrancheSchedulesSumExactly (0.00s)
+    --- PASS: TestApprovedTrancheSchedulesSumExactly/founder (0.00s)
+    --- PASS: TestApprovedTrancheSchedulesSumExactly/other_founders (0.00s)
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations/128_validators
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations/256_validators
+--- PASS: TestStakingGenesisSupportsLargeValidatorPopulations (0.02s)
+    --- PASS: TestStakingGenesisSupportsLargeValidatorPopulations/128_validators (0.01s)
+    --- PASS: TestStakingGenesisSupportsLargeValidatorPopulations/256_validators (0.01s)
+=== RUN   TestStakingParamsRejectUnsafeDurations
+=== RUN   TestStakingParamsRejectUnsafeDurations/unbonding_overflow
+=== RUN   TestStakingParamsRejectUnsafeDurations/jail_overflow
+--- PASS: TestStakingParamsRejectUnsafeDurations (0.00s)
+    --- PASS: TestStakingParamsRejectUnsafeDurations/unbonding_overflow (0.00s)
+    --- PASS: TestStakingParamsRejectUnsafeDurations/jail_overflow (0.00s)
+=== RUN   TestAddSecondsSaturatesInsteadOfOverflowing
+--- PASS: TestAddSecondsSaturatesInsteadOfOverflowing (0.00s)
+=== RUN   TestActiveSetCannotExceedMaxValidators
+--- PASS: TestActiveSetCannotExceedMaxValidators (0.00s)
+=== RUN   TestActivePowerCannotExceedConsensusLimit
+--- PASS: TestActivePowerCannotExceedConsensusLimit (0.00s)
+=== RUN   TestCommittedInvariantsRejectPowerAboveStake
+--- PASS: TestCommittedInvariantsRejectPowerAboveStake (0.00s)
+=== RUN   TestCommittedInvariantsAllowStakeGrowthBeforeEpoch
+--- PASS: TestCommittedInvariantsAllowStakeGrowthBeforeEpoch (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.036s
+EXIT=0

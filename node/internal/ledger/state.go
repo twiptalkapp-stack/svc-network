@@ -244,6 +244,7 @@ func ValidateStakingGenesis(sg *StakingGenesis, allocations []GenesisAllocation)
 	spend := map[string]*big.Int{}
 	seenPub := map[string]bool{}
 	seenConsensus := map[string]bool{}
+	var totalPower int64
 	for i, v := range sg.Validators {
 		if !ValidAddress(v.Operator) {
 			return fmt.Errorf("staking validator %d operator %q is not a valid SVC address", i, v.Operator)
@@ -294,6 +295,17 @@ func ValidateStakingGenesis(sg *StakingGenesis, allocations []GenesisAllocation)
 			}
 			spend[d.Delegator].Add(spend[d.Delegator], mustAmount(d.Amount))
 		}
+		power, err := PowerForBonded(sg.Params, GenesisValidatorBonded(&v))
+		if err != nil {
+			return fmt.Errorf("staking validator %d power: %w", i, err)
+		}
+		if power <= 0 {
+			return fmt.Errorf("staking validator %d has zero consensus power", i)
+		}
+		if power > MaxTotalVotingPower-totalPower {
+			return fmt.Errorf("staking genesis total voting power exceeds the consensus limit %d", MaxTotalVotingPower)
+		}
+		totalPower += power
 	}
 	for addr, used := range spend {
 		if used.Cmp(mustAmount(liquid[addr])) > 0 {
@@ -343,7 +355,7 @@ func NewState(g *GenesisState) (*State, error) {
 			return nil, err
 		}
 	}
-	if err := st.CheckInvariants(); err != nil {
+	if err := st.CheckCommittedInvariants(); err != nil {
 		return nil, fmt.Errorf("genesis invariant check: %w", err)
 	}
 	return st, nil
@@ -422,7 +434,7 @@ func (s *State) initStaking(g *StakingGenesis) error {
 		return fmt.Errorf("staking genesis has %d validators but only %d fit in max_validators", len(st.Validators), len(st.ActiveSet))
 	}
 	s.Staking = st
-	return st.CheckInvariants()
+	return st.CheckCommittedInvariants()
 }
 
 // validateApprovedAllocations rejects a persisted state whose allocation
@@ -661,7 +673,7 @@ func decodeState(b []byte) (*State, error) {
 			s.Staking.Evidence = map[string]bool{}
 		}
 	}
-	if err := s.CheckInvariants(); err != nil {
+	if err := s.CheckCommittedInvariants(); err != nil {
 		return nil, fmt.Errorf("state invariant check: %w", err)
 	}
 	return &s, nil
