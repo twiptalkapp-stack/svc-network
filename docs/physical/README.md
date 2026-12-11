@@ -12,5 +12,4 @@ claimed by these files.
   that never reads private key content.
 
 Related: `../OPERATIONS-READINESS.md` (monitoring, backup, incident and release
-gaps), `../SIX-VALIDATOR-LAN-RUNBOOK.md` (topology and harness) and
-`../INTERNAL-ADVERSARIAL-REVIEW.md` (current NO-GO verdict).
+gaps) and `../SIX-VALIDATOR-LAN-RUNBOOK.md` (topology and harness).
