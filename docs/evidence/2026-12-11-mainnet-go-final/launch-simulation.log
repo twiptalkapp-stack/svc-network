@@ -1,0 +1,111 @@
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+{
+  "harness": "svc-launch-sim",
+  "workdir": "/tmp/svc-launch-sim-00i7u9d_",
+  "checks": [
+    {
+      "name": "bundle_verify",
+      "passed": true,
+      "details": {
+        "chain_id": "svc-local-devnet-1",
+        "digest": "20790ae591df2bb36f08d5505482452ec8ef3aac14df11cb73620352e5d9b398",
+        "genesis_sha256": "f608a64df7e2635f4e3c02f1ea3decb355cd68492412bb23a2a30c490c1d1799",
+        "min_validators": 4,
+        "network_id": "svc-local-devnet-1",
+        "ok": true,
+        "profile": "local-sim",
+        "signed": false,
+        "signers": null,
+        "trusted": false
+      }
+    },
+    {
+      "name": "handoff_public_only",
+      "passed": true,
+      "details": {
+        "handoffs": [
+          "v0.json",
+          "v1.json",
+          "v2.json",
+          "v3.json"
+        ]
+      }
+    },
+    {
+      "name": "bootstrap_waits_for_quorum",
+      "passed": true,
+      "details": {
+        "home": "/tmp/svc-launch-sim-00i7u9d_/nodes/node0",
+        "role": "bootstrap",
+        "chain_id": "svc-local-devnet-1",
+        "network_id": "svc-local-devnet-1",
+        "genesis_sha256": "f608a64df7e2635f4e3c02f1ea3decb355cd68492412bb23a2a30c490c1d1799",
+        "bundle_digest": "20790ae591df2bb36f08d5505482452ec8ef3aac14df11cb73620352e5d9b398",
+        "min_validators": 4,
+        "bootstrap_ack": true,
+        "node_id": "545bd58179dfd2a4d1ea250febfdb6f233b74116",
+        "validator_pubkey": "C784A5B7C2F75F894E201C989B2DF30B5952F9E54C77816EF8B2D4CDC45DC87D",
+        "p2p_endpoint": "545bd58179dfd2a4d1ea250febfdb6f233b74116@127.0.0.2:27606",
+        "height": 0,
+        "quorum_ready": false
+      }
+    },
+    {
+      "name": "single_bootstrap_no_finality",
+      "passed": true,
+      "details": {
+        "height": 0
+      }
+    },
+    {
+      "name": "quorum_finality",
+      "passed": true,
+      "details": {
+        "height": 5,
+        "node_heights": {
+          "v0": 5,
+          "v1": 5,
+          "v2": 5,
+          "v3": 5
+        }
+      }
+    },
+    {
+      "name": "founder_laptop_loss",
+      "passed": true,
+      "details": {
+        "height_at_stop": 5,
+        "stopped_height": 5,
+        "remaining_heights": {
+          "v1": 9,
+          "v2": 9,
+          "v3": 9
+        }
+      }
+    },
+    {
+      "name": "founder_restart_convergence",
+      "passed": true,
+      "details": {
+        "height": 20,
+        "app_hash": "5FEBA34AFEEE63C84252F4976FA697614A78F1C14A955124A4955AD573835D6F"
+      }
+    },
+    {
+      "name": "backup_excludes_secrets",
+      "passed": true,
+      "details": {
+        "path": "/tmp/svc-launch-sim-00i7u9d_/backup.zip",
+        "sha256": "d778e8e0f7e75512cff05997081ffd538fc2b9177331b09897a8b5cce262aa76",
+        "files": 36,
+        "excluded_secrets": 3
+      }
+    }
+  ],
+  "ok": true,
+  "genesis_sha256": "f608a64df7e2635f4e3c02f1ea3decb355cd68492412bb23a2a30c490c1d1799",
+  "bundle_digest": "20790ae591df2bb36f08d5505482452ec8ef3aac14df11cb73620352e5d9b398",
+  "network_dependency": "none: loopback processes and local files only",
+  "executed": "local simulation only; no physical multi-host or mainnet activation"
+}

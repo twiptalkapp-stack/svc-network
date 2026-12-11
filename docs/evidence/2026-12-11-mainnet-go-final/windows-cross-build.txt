@@ -1,0 +1,4 @@
+== cross build windows amd64 ==
+BUILD_AMD64_EXIT=0
+== cross build windows arm64 ==
+BUILD_ARM64_EXIT=0

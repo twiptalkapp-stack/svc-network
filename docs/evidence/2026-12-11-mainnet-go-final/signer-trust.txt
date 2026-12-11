@@ -1,0 +1,110 @@
+=== RUN   TestCommandSignerHelper
+--- PASS: TestCommandSignerHelper (0.00s)
+=== RUN   TestCommandSignerSignsAndReportsWatermark
+--- PASS: TestCommandSignerSignsAndReportsWatermark (0.03s)
+=== RUN   TestCommandSignerRejectsRelativePath
+--- PASS: TestCommandSignerRejectsRelativePath (0.00s)
+=== RUN   TestGuardUsesExternalWatermarkAndDetectsRollback
+--- PASS: TestGuardUsesExternalWatermarkAndDetectsRollback (0.03s)
+=== RUN   TestGuardResumesUnsignedReservationWithExternalBehind
+--- PASS: TestGuardResumesUnsignedReservationWithExternalBehind (0.03s)
+=== RUN   TestGuardSignsAndPersistsWatermark
+--- PASS: TestGuardSignsAndPersistsWatermark (0.01s)
+=== RUN   TestGuardRejectsDifferentPayloadAtSameWatermark
+--- PASS: TestGuardRejectsDifferentPayloadAtSameWatermark (0.01s)
+=== RUN   TestGuardRecoversReservationAfterCrash
+--- PASS: TestGuardRecoversReservationAfterCrash (0.01s)
+=== RUN   TestGuardConcurrentSameWatermarkSignsOnce
+--- PASS: TestGuardConcurrentSameWatermarkSignsOnce (0.01s)
+=== RUN   TestFileSignerSignsAndRejectsLoosePermissions
+--- PASS: TestFileSignerSignsAndRejectsLoosePermissions (0.00s)
+=== RUN   TestFileSignerCloseZeroesKeyAndRejectsUse
+--- PASS: TestFileSignerCloseZeroesKeyAndRejectsUse (0.00s)
+=== RUN   TestRemoteSignerSignsAndReportsWatermark
+--- PASS: TestRemoteSignerSignsAndReportsWatermark (0.01s)
+=== RUN   TestRemoteSignerRejectsBadSignature
+--- PASS: TestRemoteSignerRejectsBadSignature (0.00s)
+=== RUN   TestRemoteSignerRequiresHTTPSOffLoopback
+--- PASS: TestRemoteSignerRequiresHTTPSOffLoopback (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.172s
+=== RUN   TestValidateRejectsFileSigner
+--- PASS: TestValidateRejectsFileSigner (0.00s)
+=== RUN   TestValidateRequiresExternalWatermark
+--- PASS: TestValidateRequiresExternalWatermark (0.00s)
+=== RUN   TestValidateRemoteSignerPolicy
+--- PASS: TestValidateRemoteSignerPolicy (0.00s)
+=== RUN   FuzzDecodeManifest
+=== RUN   FuzzDecodeManifest/seed#0
+=== RUN   FuzzDecodeManifest/seed#1
+--- PASS: FuzzDecodeManifest (0.00s)
+    --- PASS: FuzzDecodeManifest/seed#0 (0.00s)
+    --- PASS: FuzzDecodeManifest/seed#1 (0.00s)
+=== RUN   FuzzDecodeTrustSet
+=== RUN   FuzzDecodeTrustSet/seed#0
+=== RUN   FuzzDecodeTrustSet/seed#1
+--- PASS: FuzzDecodeTrustSet (0.00s)
+    --- PASS: FuzzDecodeTrustSet/seed#0 (0.00s)
+    --- PASS: FuzzDecodeTrustSet/seed#1 (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.029s
+=== RUN   TestBundleVerifyAndTamperRejection
+--- PASS: TestBundleVerifyAndTamperRejection (0.01s)
+=== RUN   TestBundleSignature
+--- PASS: TestBundleSignature (0.01s)
+=== RUN   TestCreateBundleRejectsMainnetIdentity
+--- PASS: TestCreateBundleRejectsMainnetIdentity (0.00s)
+=== RUN   TestMainnetTemplateFailsClosed
+--- PASS: TestMainnetTemplateFailsClosed (0.00s)
+=== RUN   TestBundleRejectsEscapingFilePaths
+--- PASS: TestBundleRejectsEscapingFilePaths (0.01s)
+=== RUN   TestReleaseTrustThreshold
+--- PASS: TestReleaseTrustThreshold (0.01s)
+=== RUN   TestReleaseTrustRejectsPlaceholders
+--- PASS: TestReleaseTrustRejectsPlaceholders (0.00s)
+=== RUN   TestMainnetBundleRequiresTrust
+--- PASS: TestMainnetBundleRequiresTrust (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.059s
+=== RUN   TestLightVerifyRequiresExplicitTrustLevel
+--- PASS: TestLightVerifyRequiresExplicitTrustLevel (0.00s)
+=== RUN   TestQueryCommandMapsSubcommands
+=== RUN   TestQueryCommandMapsSubcommands/balance
+=== RUN   TestQueryCommandMapsSubcommands/account
+=== RUN   TestQueryCommandMapsSubcommands/allocation
+=== RUN   TestQueryCommandMapsSubcommands/supply
+=== RUN   TestQueryCommandMapsSubcommands/network
+=== RUN   TestQueryCommandMapsSubcommands/validators
+=== RUN   TestQueryCommandMapsSubcommands/validator
+=== RUN   TestQueryCommandMapsSubcommands/delegations
+=== RUN   TestQueryCommandMapsSubcommands/unbonding
+=== RUN   TestQueryCommandMapsSubcommands/staking-params
+--- PASS: TestQueryCommandMapsSubcommands (0.01s)
+    --- PASS: TestQueryCommandMapsSubcommands/balance (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/account (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/allocation (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/supply (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/network (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/validators (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/validator (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/delegations (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/unbonding (0.00s)
+    --- PASS: TestQueryCommandMapsSubcommands/staking-params (0.00s)
+=== RUN   TestQueryCommandRequiresSubcommandArguments
+--- PASS: TestQueryCommandRequiresSubcommandArguments (0.00s)
+=== RUN   TestSignerServeRefusesNonDevnetChain
+--- PASS: TestSignerServeRefusesNonDevnetChain (0.00s)
+=== RUN   TestSignerModeFromConfig
+=== RUN   TestSignerModeFromConfig/default
+=== RUN   TestSignerModeFromConfig/empty_laddr
+=== RUN   TestSignerModeFromConfig/commented
+=== RUN   TestSignerModeFromConfig/tcp
+=== RUN   TestSignerModeFromConfig/unix
+--- PASS: TestSignerModeFromConfig (0.00s)
+    --- PASS: TestSignerModeFromConfig/default (0.00s)
+    --- PASS: TestSignerModeFromConfig/empty_laddr (0.00s)
+    --- PASS: TestSignerModeFromConfig/commented (0.00s)
+    --- PASS: TestSignerModeFromConfig/tcp (0.00s)
+    --- PASS: TestSignerModeFromConfig/unix (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.024s

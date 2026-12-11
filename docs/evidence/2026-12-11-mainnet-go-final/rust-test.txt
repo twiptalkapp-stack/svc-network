@@ -1,0 +1,50 @@
+   Compiling svc-validator v0.1.0 (/tmp/svc-final)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.12s
+     Running unittests src/main.rs (target/debug/deps/svc_validator-e9eb4cb7188741eb)
+
+running 22 tests
+test config::tests::accepts_literal_and_escaped_windows_paths ... ok
+test config::tests::devnet_rejects_public_network_identity ... ok
+test config::tests::devnet_rejects_public_seed ... ok
+test config::tests::devnet_rejects_public_rpc ... ok
+test config::tests::devnet_rejects_ports_outside_range ... ok
+test config::tests::parser_rejects_duplicates_and_garbage ... ok
+test config::tests::port_helpers ... ok
+test config::tests::mainnet_fail_closed ... ok
+test config::tests::parses_valid_devnet ... ok
+test config::tests::parses_valid_testnet ... ok
+test config::tests::rejects_cross_network_chain_id ... ok
+test config::tests::rejects_network_mismatch ... ok
+test config::tests::rejects_placeholder_chain_id ... ok
+test config::tests::rejects_home_outside_root ... ok
+test pe::tests::detects_x64_console ... ok
+test pe::tests::rejects_arm64_and_text ... ok
+test sha256::tests::known_vectors ... ok
+test config::tests::rejects_port_outside_range ... ok
+test config::tests::rejects_unknown_placeholder ... ok
+test util::tests::secret_detection ... ok
+test util::tests::utc_formatting ... ok
+test sha256::tests::multi_block_and_incremental ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/cli.rs (target/debug/deps/cli-f9519a68fc3b1c89)
+
+running 14 tests
+test devnet_unknown_network_message_lists_devnet ... ok
+test help_lists_workflow_commands ... ok
+test config_show_prints_effective_values ... ok
+test doctor_fails_on_unfilled_config ... ok
+test install_creates_layout_and_template ... ok
+test backup_writes_manifest_and_excludes_secrets ... ok
+test missing_profile_is_usage_error ... ok
+test unknown_command_is_usage_error ... ok
+test install_devnet_writes_local_only_template ... ok
+test mainnet_is_fail_closed ... ok
+test status_reports_stopped_on_fresh_install ... ok
+test version_reports_product_and_target ... ok
+test validate_json_shape ... ok
+test validate_rejects_unfilled_template ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -1,0 +1,18 @@
+=== RUN   TestApprovedAllocationSumIsExactMaxSupply
+--- PASS: TestApprovedAllocationSumIsExactMaxSupply (0.00s)
+=== RUN   TestSupplyArithmeticAndTranches
+--- PASS: TestSupplyArithmeticAndTranches (0.00s)
+=== RUN   TestGenesisRejectsUnapprovedSupply
+--- PASS: TestGenesisRejectsUnapprovedSupply (0.00s)
+=== RUN   TestVestingClaims
+--- PASS: TestVestingClaims (0.00s)
+=== RUN   TestClaimVestingBoundaries
+--- PASS: TestClaimVestingBoundaries (0.00s)
+=== RUN   TestFoundersGrantVestsOver24Months
+--- PASS: TestFoundersGrantVestsOver24Months (0.00s)
+=== RUN   TestTotalSupplyStaysAtCapAcrossOperations
+--- PASS: TestTotalSupplyStaysAtCapAcrossOperations (0.00s)
+=== RUN   TestStakingSupplyConservationUnderAllOperations
+--- PASS: TestStakingSupplyConservationUnderAllOperations (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.015s

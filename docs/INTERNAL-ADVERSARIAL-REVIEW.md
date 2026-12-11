@@ -38,9 +38,9 @@ available or used.
 | F-02 | The signer guard persisted and returned a signature without verifying it against the request bytes and public key. A faulty or malicious signer adapter could poison the watermark. | High | Fixed in PR #46: every returned signature is verified before persistence/release, and stored signatures are verified on retry. |
 | F-03 | A mainnet manifest accepted any positive vesting interval, including one second, although the approved allocation is 48/24 monthly tranches. | Medium | Fixed in PR #47: intervals outside the 28-31 day calendar-month range are rejected. The exact production month length remains a founder decision. |
 | F-04 | Genesis `Build` rejected more than 100 validators, an arbitrary fixed ceiling that would block permissionless admission. | High | Found on `main` and fixed in PR #44: the fixed 100 is removed; admission is bounded by explicit protocol parameters, the consensus engine's total voting-power limit and host resources. `max_validators` remains an explicit caller-supplied active-set cap, not an allowlist. |
-| F-05 | The file signer holds a plaintext ed25519 key in process memory while running. `Close` zeroing is best-effort. | High | Open. The file signer is devnet-only. A production HSM or remote signer with internal monotonic state is required. |
-| F-06 | Restoring a VM snapshot can roll the signer watermark back and defeat double-sign protection. | Critical | Open. Only HSM-backed monotonic state or an independent append-only record removes this risk. |
-| F-07 | No HSM, TPM, KMS or remote-signer adapter exists or has been tested. | Critical | Open. The manifest can declare `hsm`/`remote`, but the declaration is not verified by hardware. |
+| F-05 | The file signer holds a plaintext ed25519 key in process memory while running. `Close` zeroing is best-effort. | High | Mitigated for mainnet in `29689a1`: the manifest rejects the file signer and `signer serve` refuses it for non-local chains. The file signer remains devnet-only; no production key was created. |
+| F-06 | Restoring a VM snapshot can roll the signer watermark back and defeat double-sign protection. | Critical | Mitigated in code in `29689a1`: an external signer watermark is required, checked at startup and before/after every signature, and an unsigned crash reservation is resumed safely. Physical HSM/TPM/KMS anti-rollback is still unvalidated. |
+| F-07 | No HSM, TPM, KMS or remote-signer adapter exists or has been tested. | Critical | Partially fixed in `29689a1`: HTTPS remote and command-backed HSM/TPM/KMS adapters exist with signature and watermark checks. No physical device or vendor helper was tested. |
 | F-08 | No validator key rotation transaction or custody ceremony exists. | High | Open. Key rotation and backup holders are founder decisions under D9. |
 | F-09 | Governance is a disabled library, not ledger-integrated. No proposal, vote, deposit, timelock or execution path exists. | High for governance claims | Open by design. D10/D12 remain unresolved; no governance parameter is invented. |
 | F-10 | No post-quantum signature scheme is implemented or tested in consensus. | Medium (long-term) | Open. See `docs/POST-QUANTUM-READINESS.md`. Changing the scheme is consensus/address-breaking and requires a founder decision. |
@@ -54,7 +54,9 @@ available or used.
 | F-18 | A launcher backup that included validator keys was created with default umask permissions, normally `0644`, so other local users could read it. | High | Fixed in `99f7253`: archives are created `0600` with the platform ACL helper, non-regular files are skipped, and the test checks both archive modes. |
 | F-19 | Harness progress logs went to stdout, so the launch-simulation workflow's `launch-simulation.json` artifact was not valid JSON. | Medium | Fixed in `99f7253`: progress goes to stderr and stdout stays machine-readable. |
 | F-20 | Devnet C13 always stopped two validators, so it only tested the one-third finality threshold for four-validator runs. | Medium | Fixed in `99f7253`: C13 stops `n - floor(2n/3)` equal-power validators and requires the chain to halt and then resume at the same app hash. |
-| F-21 | A launch bundle's Ed25519 signature is verified with a key carried inside the bundle. It proves integrity, not founder authorization. | Medium | Open. `prepare` refuses mainnet, so there is no activation path. The release trust anchor is a founder custody decision under D9. |
+| F-21 | A launch bundle's Ed25519 signature is verified with a key carried inside the bundle. It proves integrity, not founder authorization. | Medium | Fixed in `29689a1`: mainnet bundles are verified against a founder release trust set and threshold, and a bundle-embedded key is not trusted by itself. The actual founder release keys and custody ceremony remain D9. |
+| F-22 | A crash after an unsigned signer reservation made the guard reject its own restart because the external device was one step behind. | Medium | Fixed in `29689a1`: an unsigned reservation may resume when the device is not ahead; a device ahead still indicates local rollback and is rejected. Test `TestGuardResumesUnsignedReservationWithExternalBehind`. |
+| F-23 | The simulation fixture reused consensus keys above 255 validators, so a 1,000-validator run could not start. | Low (test only) | Fixed in `29689a1`: validator fixture keys are unique by index; `TestPoSSimulationLargeValidatorSet/1000_validators` passes. |
 
 ## 3. Verified properties (with evidence)
 
@@ -142,25 +144,26 @@ Until then, the only defensible status is **NO-GO / fail-closed**.
 
 ## 6. 2026-12-11 mainnet GO pass
 
-A fresh pass at `99f7253` re-ran vet, unit, race, Rust, dependency and
-repository checks; a 20-seed and 64/200-validator deterministic simulation; a
-64-validator × 1000-block long run; an 8-validator network-namespace devnet with
-80 ms latency and 10% loss; a 5-minute 6-validator soak with 6 restarts and 4
-partitions; the launch/founder-failover simulation; and 10 fuzz targets for
-15 seconds each (18,157,187 executions). All passed. Evidence is in
-`docs/evidence/2026-12-11-mainnet-go-hardening/`.
+A fresh pass at `29689a1` re-ran vet, unit, race, Rust, dependency and
+repository checks; a 20-seed deterministic simulation; 64-, 200- and
+1,000-validator sets; a 64-validator × 1000-block long run; an 8-validator
+network-namespace devnet with 80 ms latency and 10% loss (16/16 criteria); a
+5-minute 6-validator soak with 6 restarts and 4 partitions; the
+launch/founder-failover simulation (8/8 checks); and 10 fuzz targets for
+10 seconds each (3,088,525 executions, 0 failures). All passed. Evidence is in
+`docs/evidence/2026-12-11-mainnet-go-final/`.
 
-Draft PR #43 (Windows GUI/service preview, head `c0265f4`) was re-verified in a
-worktree: the `windows/` module passes vet, amd64/arm64 cross-builds and race
-tests. It was not merged. It remains draft and conflicting, has no physical
-Windows GUI/service run, and its named-pipe channel still lets any interactive
-local user control the node. Its devnet scale changes are superseded by the C13
-fix on `main`.
+Draft PR #43 (Windows GUI/service preview, head `c0265f4`) was inspected. The
+integrated branch `efafe4a` adds per-user pipe ACLs and its Windows module
+passes vet, amd64/arm64 cross-builds and race tests. It was not merged into this
+hardening change: it remains draft, has no physical Windows GUI/service run,
+and is outside the release-trust/signer scope. Main already carries the Linux
+and Windows validator packages and launcher scripts; PR #43 is the optional GUI
+preview.
 
-The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-20 and
-added F-21. The blocking failures are F-05/F-06/F-07 (no tested production
-signer or anti-rollback custody), F-13/F-14 (no physical multi-host or public
-operations), F-15 (branch protection inactive), F-21 and the release gate (no
-anchored signed release), F-09 (governance not ledger-integrated), and founder
-decisions D1–D13. None of these can be resolved by inventing parameters or by
-another single-host simulation.
+The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-23. The
+blocking failures are F-13/F-14 (no physical multi-host or public operations),
+F-15 (branch protection inactive), F-07 (no physical HSM/TPM/KMS validation),
+F-21's founder key custody (D9), F-09 (governance not ledger-integrated), and
+founder decisions D1–D13. None of these can be resolved by inventing parameters
+or by another single-host simulation.

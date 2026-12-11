@@ -1,0 +1,9 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/82 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 82/82 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 19356 (6451/sec), new interesting: 17 (total: 99)
+fuzz: elapsed: 6s, execs: 41434 (7360/sec), new interesting: 26 (total: 108)
+fuzz: elapsed: 9s, execs: 77647 (12069/sec), new interesting: 42 (total: 124)
+fuzz: elapsed: 11s, execs: 81843 (2087/sec), new interesting: 45 (total: 127)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	11.036s
+EXIT=0
