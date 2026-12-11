@@ -1,0 +1,14 @@
+== 1. secret-bearing file names must not be tracked ==
+ok: no secret-bearing file names tracked
+== 2. secret-like content must not be present ==
+ok: no secret-like content found
+== 3. build outputs must not be tracked ==
+ok: no build outputs tracked
+== 4. mainnet must remain fail-closed by default ==
+ok: mainnet fail-closed defaults present
+== 5. network templates must keep REQUIRED placeholders ==
+ok: REQUIRED placeholders present
+== 6. devnet profile must stay local-only ==
+ok: devnet profile is local-only
+REPO SAFETY CHECK PASSED
+EXIT=0
