@@ -29,6 +29,8 @@ func cmdLightVerify(args []string) error {
 	pinnedSHA := fs.String("checkpoint-sha256", "", "pinned checkpoint file SHA-256, distributed out of band (required)")
 	rpcURL := fs.String("rpc", "", "RPC endpoint (required)")
 	trustingPeriod := fs.Duration("trusting-period", 0, "weak-subjectivity trusting period, e.g. 24h (required; no default)")
+	trustNumerator := fs.Int64("trust-numerator", 0, "light-client trust threshold numerator, e.g. 1 (required; no default)")
+	trustDenominator := fs.Int64("trust-denominator", 0, "light-client trust threshold denominator, e.g. 3 (required; no default)")
 	targetHeight := fs.Int64("target-height", 0, "target height (default: latest)")
 	fullChain := fs.Bool("full-chain", false, "verify every header instead of one non-adjacent jump")
 	maxHeaders := fs.Int("max-headers", 1000, "maximum headers to fetch in full-chain mode")
@@ -44,6 +46,9 @@ func cmdLightVerify(args []string) error {
 	}
 	if *trustingPeriod <= 0 {
 		return fmt.Errorf("--trusting-period is required and must be greater than zero; SVC has no approved default")
+	}
+	if *trustNumerator <= 0 || *trustDenominator <= 0 {
+		return fmt.Errorf("--trust-numerator and --trust-denominator are required and must be positive; SVC has no approved trust level")
 	}
 
 	cp, err := checkpoint.Load(*checkpointFile)
@@ -66,6 +71,8 @@ func cmdLightVerify(args []string) error {
 	policy := lightclient.Policy{
 		ChainID:          cp.ChainID,
 		TrustingPeriod:   *trustingPeriod,
+		TrustNumerator:   *trustNumerator,
+		TrustDenominator: *trustDenominator,
 		CheckpointSHA256: *pinnedSHA,
 		MaxClockDrift:    *maxClockDrift,
 		MaxHeaders:       *maxHeaders,
@@ -89,7 +96,7 @@ func cmdLightVerify(args []string) error {
 	fmt.Printf("checkpoint: height=%d sha256=%s\n", result.TrustedHeight, result.CheckpointSHA256)
 	fmt.Printf("target: height=%d block_hash=%s app_hash=%s\n", result.TargetHeight, result.TargetBlockHash, result.TargetAppHash)
 	fmt.Printf("headers_verified: %d\n", result.HeadersVerified)
-	fmt.Printf("trusting_period: %s max_clock_drift: %s\n", result.TrustingPeriod, result.MaxClockDrift)
+	fmt.Printf("trusting_period: %s trust_level: %s max_clock_drift: %s\n", result.TrustingPeriod, result.TrustLevel, result.MaxClockDrift)
 	fmt.Printf("verified_at: %s\n", result.VerifiedAt)
 	return nil
 }
