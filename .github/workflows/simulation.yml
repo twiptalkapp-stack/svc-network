@@ -66,30 +66,3 @@ jobs:
           path: ${{ runner.temp }}/simulation-evidence
           if-no-files-found: error
           retention-days: 14
-
-  launch-simulation:
-    name: Local-first launch and founder-failover simulation
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: node/go.sum
-
-      - name: Run launch and failover simulation
-        run: python3 scripts/launch/simulate_launch.py > "$RUNNER_TEMP/launch-simulation.json"
-
-      - name: Upload launch simulation evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: launch-simulation-evidence
-          path: ${{ runner.temp }}/launch-simulation.json
-          if-no-files-found: error
-          retention-days: 14

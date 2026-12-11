@@ -26,7 +26,7 @@ $Bin = Join-Path $Prefix "bin"
 $Share = Join-Path $Prefix "share\svc"
 New-Item -ItemType Directory -Force -Path $Bin, $Share, (Join-Path $env:USERPROFILE ".svc") | Out-Null
 
-foreach ($name in @("svc-node.exe", "svc-wallet.exe", "svc-launcher.exe", "cometbft.exe")) {
+foreach ($name in @("svc-node.exe", "svc-wallet.exe", "cometbft.exe")) {
     $dst = Join-Path $Bin $name
     if ((Test-Path $dst) -and -not $Force) {
         throw "$dst already exists; rerun with -Force to upgrade"
@@ -42,7 +42,6 @@ Copy-Item -Force (Join-Path $Src "MANIFEST.sha256") $Share
 
 & (Join-Path $Bin "svc-node.exe") version
 & (Join-Path $Bin "svc-wallet.exe") version
-& (Join-Path $Bin "svc-launcher.exe") version
 & (Join-Path $Bin "cometbft.exe") version
 
 Write-Host ""

@@ -58,7 +58,6 @@ build_one() {
   ( cd "$ROOT/node"
     CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" "$GO_BIN" build -trimpath -buildvcs=false -o "$stage/bin/svc-node$ext" ./cmd/svc-node
     CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" "$GO_BIN" build -trimpath -buildvcs=false -o "$stage/bin/svc-wallet$ext" ./cmd/svc-wallet
-    CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" "$GO_BIN" build -trimpath -buildvcs=false -ldflags "-X main.version=$VERSION" -o "$stage/bin/svc-launcher$ext" ./cmd/svc-launcher
   )
   ( cd "$WORK/comet"
     CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" "$GO_BIN" build -trimpath -buildvcs=false -o "$stage/bin/cometbft$ext" github.com/cometbft/cometbft/cmd/cometbft
@@ -70,26 +69,21 @@ build_one() {
   cp "$ROOT/docs/CHECKPOINTS.md" "$stage/docs/CHECKPOINTS.md"
   cp "$ROOT/docs/GOVERNANCE.md" "$stage/docs/GOVERNANCE.md"
   cp "$ROOT/docs/VALIDATOR-KEY-CUSTODY.md" "$stage/docs/VALIDATOR-KEY-CUSTODY.md"
-  cp "$ROOT/docs/MAINNET-LAUNCH.md" "$stage/docs/MAINNET-LAUNCH.md"
   cp "$ROOT/SECURITY.md" "$stage/SECURITY.md"
   cp "$ROOT/config/staking.template.json" "$stage/config/staking.template.json"
   cp "$ROOT/config/governance.template.json" "$stage/config/governance.template.json"
-  cp "$ROOT/config/mainnet-launch-bundle.template.json" "$stage/config/mainnet-launch-bundle.template.json"
-  cp "$ROOT/scripts/launch/healthcheck.py" "$stage/scripts/healthcheck.py"
 
   if [ "$goos" = "windows" ]; then
     cp "$ROOT/scripts/laptop/install.ps1" "$stage/scripts/install.ps1"
     cp "$ROOT/scripts/laptop/uninstall.ps1" "$stage/scripts/uninstall.ps1"
     cp "$ROOT/scripts/laptop/bootstrap.ps1" "$stage/scripts/bootstrap.ps1"
-    cp "$ROOT/scripts/laptop/launch.ps1" "$stage/scripts/launch.ps1"
     cp "$ROOT/scripts/laptop/README-WINDOWS.txt" "$stage/README-LAPTOP.txt"
   else
     cp "$ROOT/scripts/laptop/install.sh" "$stage/scripts/install.sh"
     cp "$ROOT/scripts/laptop/uninstall.sh" "$stage/scripts/uninstall.sh"
     cp "$ROOT/scripts/laptop/bootstrap.sh" "$stage/scripts/bootstrap.sh"
-    cp "$ROOT/scripts/laptop/launch.sh" "$stage/scripts/launch.sh"
     cp "$ROOT/scripts/laptop/README-LINUX.txt" "$stage/README-LAPTOP.txt"
-    chmod +x "$stage/scripts/install.sh" "$stage/scripts/uninstall.sh" "$stage/scripts/bootstrap.sh" "$stage/scripts/launch.sh"
+    chmod +x "$stage/scripts/install.sh" "$stage/scripts/uninstall.sh" "$stage/scripts/bootstrap.sh"
   fi
 
   printf '%s\n' "$VERSION" > "$stage/VERSION"
@@ -103,7 +97,6 @@ build_one() {
     echo "reproducible_flags: -trimpath -buildvcs=false CGO_ENABLED=0"
     echo "svc_node_sha256: $(sha256sum "$stage/bin/svc-node$ext" | awk '{print $1}')"
     echo "svc_wallet_sha256: $(sha256sum "$stage/bin/svc-wallet$ext" | awk '{print $1}')"
-    echo "svc_launcher_sha256: $(sha256sum "$stage/bin/svc-launcher$ext" | awk '{print $1}')"
     echo "cometbft_sha256: $(sha256sum "$stage/bin/cometbft$ext" | awk '{print $1}')"
     echo "contains_keys: false"
     echo "contains_network_parameters: false"

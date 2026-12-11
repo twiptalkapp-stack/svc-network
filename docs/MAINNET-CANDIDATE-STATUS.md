@@ -20,24 +20,6 @@ still a disposable test network, not a public testnet or mainnet.
 The devnet-only startup refusal is unchanged. No mainnet genesis, chain ID,
 network ID, seed, validator set or economic parameter was created or activated.
 
-## Local-first launch architecture (2026-12-11)
-
-The founder-laptop launch path is implemented and exercised in local
-simulation. `svc-launcher` verifies a launch bundle (genesis, binaries, chain
-identity, optional Ed25519 signature), prepares a local node home from a
-public handoff, refuses mainnet preparation until a founder-authorized signed
-bundle exists, and creates backups that exclude keys by default. A local
-four-validator run proves that a bootstrap node cannot finalise alone, three
-independent validators can join from handoffs, and the remaining three keep
-finalising after the founder node is stopped. The founder node catches up to
-the same app hash when restarted. See `docs/MAINNET-LAUNCH.md` and
-`docs/evidence/2026-12-11-launch-simulation/`.
-
-This is not a mainnet activation and does not replace the physical Windows
-multi-laptop gate. The founder chain identity, allocation custody, staking
-parameters, signing key, public seeds and explicit activation authorization
-remain required.
-
 ## Implemented and locally verified
 
 | Change | Evidence |
