@@ -2,15 +2,15 @@
 [devnet] installing cometbft v0.38.27
 {
   "harness": "svc-launch-sim",
-  "workdir": "/tmp/svc-launch-sim-z00a_0h_",
+  "workdir": "/tmp/svc-launch-sim-re6mf8vo",
   "checks": [
     {
       "name": "bundle_verify",
       "passed": true,
       "details": {
         "chain_id": "svc-local-devnet-1",
-        "digest": "7d5c450c9886685afb33ad300eb792adfcebd8a6e182755bbb08514501c93be6",
-        "genesis_sha256": "44e7269aba8b68fae550905165a91e8146705a7aab81880300abbf950c7372c8",
+        "digest": "2139dcf9e57f959e6db2e6ff757de650f8a94138e9cca35b8ead604f8ae214be",
+        "genesis_sha256": "fce006a738049eabedbe8f345d503ce338140f15f7d67df29d59ea66d8506a51",
         "min_validators": 4,
         "network_id": "svc-local-devnet-1",
         "ok": true,
@@ -34,17 +34,17 @@
       "name": "bootstrap_waits_for_quorum",
       "passed": true,
       "details": {
-        "home": "/tmp/svc-launch-sim-z00a_0h_/nodes/node0",
+        "home": "/tmp/svc-launch-sim-re6mf8vo/nodes/node0",
         "role": "bootstrap",
         "chain_id": "svc-local-devnet-1",
         "network_id": "svc-local-devnet-1",
-        "genesis_sha256": "44e7269aba8b68fae550905165a91e8146705a7aab81880300abbf950c7372c8",
-        "bundle_digest": "7d5c450c9886685afb33ad300eb792adfcebd8a6e182755bbb08514501c93be6",
+        "genesis_sha256": "fce006a738049eabedbe8f345d503ce338140f15f7d67df29d59ea66d8506a51",
+        "bundle_digest": "2139dcf9e57f959e6db2e6ff757de650f8a94138e9cca35b8ead604f8ae214be",
         "min_validators": 4,
         "bootstrap_ack": true,
-        "node_id": "d0ceb7658bf088faf8296f3ebcedbfced5a34ffd",
-        "validator_pubkey": "84693CE7893DDF92E84F08AC0A294BA139F2271F88402877CC70A0CE10B83684",
-        "p2p_endpoint": "d0ceb7658bf088faf8296f3ebcedbfced5a34ffd@127.0.0.2:27606",
+        "node_id": "eb6f228222bcd84ad031a05e50ae016ebd1243af",
+        "validator_pubkey": "C92972C42E27C738DC1D4F06B245596BBCBAF6883B5A662AB816B3AE4FE16BC5",
+        "p2p_endpoint": "eb6f228222bcd84ad031a05e50ae016ebd1243af@127.0.0.2:27606",
         "height": 0,
         "quorum_ready": false
       }
@@ -86,24 +86,24 @@
       "name": "founder_restart_convergence",
       "passed": true,
       "details": {
-        "height": 21,
-        "app_hash": "853B2A772AF42F10801F78AB9F96733E7A7ABB923D473DE8F5D7B5D8C46AEE19"
+        "height": 19,
+        "app_hash": "5D002FD3F96D4053AECF2051D104BE95181BA008C46374A7217235ADB0F02D77"
       }
     },
     {
       "name": "backup_excludes_secrets",
       "passed": true,
       "details": {
-        "path": "/tmp/svc-launch-sim-z00a_0h_/backup.zip",
-        "sha256": "fce9de7db065b215858d38ba670b5a7e435e2490e3a1fe9c25889972737fed88",
+        "path": "/tmp/svc-launch-sim-re6mf8vo/backup.zip",
+        "sha256": "0757ada6a64320f14d6cbb18c4508cf99b621a537c15e9df045928e34b0c0790",
         "files": 36,
         "excluded_secrets": 3
       }
     }
   ],
   "ok": true,
-  "genesis_sha256": "44e7269aba8b68fae550905165a91e8146705a7aab81880300abbf950c7372c8",
-  "bundle_digest": "7d5c450c9886685afb33ad300eb792adfcebd8a6e182755bbb08514501c93be6",
+  "genesis_sha256": "fce006a738049eabedbe8f345d503ce338140f15f7d67df29d59ea66d8506a51",
+  "bundle_digest": "2139dcf9e57f959e6db2e6ff757de650f8a94138e9cca35b8ead604f8ae214be",
   "network_dependency": "none: loopback processes and local files only",
   "executed": "local simulation only; no physical multi-host or mainnet activation"
 }

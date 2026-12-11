@@ -1,5 +1,5 @@
-git_sha: 14f5bd94b981a79a7c7d0fdc67cb780ce8c960d1
-git_dirty: true
+git_sha: c08434a7ca44c39d8723e5d594abee2f9fe77756
+git_dirty: false
 go_version: go version go1.26.12 linux/amd64
 platform: Linux 6.8.0-1055-gke x86_64
 command: python3 scripts/launch/simulate_launch.py
