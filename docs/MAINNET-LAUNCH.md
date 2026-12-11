@@ -78,6 +78,12 @@ mainnet-manifest.json        # mainnet profile only
 - genesis and both binary hashes match;
 - the bundle carries a valid Ed25519 signature.
 
+The same binding is available offline as:
+
+```text
+svc-node mainnet verify-genesis --manifest mainnet-manifest.json --genesis genesis.json
+```
+
 The signature is over the canonical JSON with the `signature` field removed.
 The release signing key, certificate and publication channel are founder
 decisions. The launcher also supports Authenticode verification through the
