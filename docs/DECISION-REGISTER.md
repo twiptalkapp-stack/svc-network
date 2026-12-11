@@ -173,6 +173,13 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   tooling. Changing later breaks addresses.
 - **Security:** unencrypted keys on disk are unacceptable for public networks.
   The devnet stores 0600 files by design and is local-only.
+- **Implemented, not approved:** an opt-in AES-256-GCM/scrypt vault for a
+  stopped validator key, a guarded signer watermark that refuses equivocation
+  and regression, and a `file-dev-only` signer. The guard now verifies every
+  signature returned by the key and every signature replayed from its state
+  file, and the file signer zeroes its in-memory key on close.
+- **Still open:** production HSM or remote-signer hardware, custody ceremony,
+  backup holders and rotation policy. No hardware adapter exists.
 - **Approval needed:** signature scheme, address derivation, key encryption
   format, and validator signer model. **Blocking.**
 

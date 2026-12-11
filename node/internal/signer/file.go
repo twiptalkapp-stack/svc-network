@@ -25,11 +25,27 @@ func NewFileSigner(path string) (*FileSigner, error) {
 }
 
 func (s *FileSigner) PublicKey() (ed25519.PublicKey, error) {
+	if len(s.priv) != ed25519.PrivateKeySize {
+		return nil, fmt.Errorf("file signer is closed")
+	}
 	return s.priv.Public().(ed25519.PublicKey), nil
 }
 
 func (s *FileSigner) Sign(msg []byte) ([]byte, error) {
+	if len(s.priv) != ed25519.PrivateKeySize {
+		return nil, fmt.Errorf("file signer is closed")
+	}
 	return ed25519.Sign(s.priv, msg), nil
 }
 
 func (s *FileSigner) Mode() string { return "file-dev-only" }
+
+// Close zeroes the in-memory private key. This is best-effort only: Go may
+// retain copies, so it does not replace an HSM or an isolated signer host.
+func (s *FileSigner) Close() error {
+	for i := range s.priv {
+		s.priv[i] = 0
+	}
+	s.priv = nil
+	return nil
+}

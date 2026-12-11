@@ -60,6 +60,25 @@ func TestLoadConsensusKey(t *testing.T) {
 	}
 }
 
+func TestLoadConsensusRejectsSymlink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlink creation is not available to unprivileged Windows test users")
+	}
+	dir := t.TempDir()
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := writeConsensusKey(t, dir, priv, 0o600)
+	link := filepath.Join(dir, "link.json")
+	if err := os.Symlink(path, link); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	if _, err := LoadConsensus(link); err == nil {
+		t.Fatal("symlinked consensus key was accepted")
+	}
+}
+
 func TestLoadConsensusRejectsLoosePermissions(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows does not enforce POSIX file modes; use an ACL")
