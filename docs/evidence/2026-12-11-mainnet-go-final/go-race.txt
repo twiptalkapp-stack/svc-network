@@ -1,16 +1,16 @@
 ?   	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-launcher	[no test files]
-ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	4.666s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	4.670s
 ?   	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	[no test files]
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	1.321s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	1.021s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	1.677s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	1.019s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	1.068s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	11.166s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	1.146s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	104.375s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	1.085s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	1.100s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	1.232s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	1.031s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	1.695s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	1.020s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	1.064s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	10.688s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	1.224s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	104.556s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	1.073s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	1.109s
 ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	1.020s
 ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	3.559s
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	15.233s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	15.062s

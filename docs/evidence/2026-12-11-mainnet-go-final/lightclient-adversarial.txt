@@ -61,7 +61,7 @@
     --- PASS: FuzzPolicyValidate/seed#0 (0.00s)
     --- PASS: FuzzPolicyValidate/seed#1 (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.013s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.014s
 === RUN   TestCheckpointVerify
 --- PASS: TestCheckpointVerify (0.00s)
 === RUN   TestCheckpointVerifyMismatches
@@ -71,7 +71,7 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.013s
 === RUN   TestCheckpointHashStableAndSensitive
 --- PASS: TestCheckpointHashStableAndSensitive (0.00s)
 === RUN   TestCheckpointLoadStrictAndSaveNew
---- PASS: TestCheckpointLoadStrictAndSaveNew (0.01s)
+--- PASS: TestCheckpointLoadStrictAndSaveNew (0.00s)
 === RUN   FuzzCheckpointValidate
 === RUN   FuzzCheckpointValidate/seed#0
 === RUN   FuzzCheckpointValidate/seed#1
@@ -79,4 +79,4 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.013s
     --- PASS: FuzzCheckpointValidate/seed#0 (0.00s)
     --- PASS: FuzzCheckpointValidate/seed#1 (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.009s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.007s

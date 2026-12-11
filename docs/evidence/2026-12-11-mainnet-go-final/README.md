@@ -6,11 +6,10 @@ simulation and single-host runtime evidence. It is **not** a mainnet launch,
 does not contain production secrets or a live value-bearing genesis, and does
 not activate any network.
 
-- Code commit: `29689a144b633b804626f1f7b176c8e9302cab26` (`fix/mainnet-go-final`,
+- Code commit: `6aab5af60f61652525b2f7fffab3b9b57500c5e8` (`fix/mainnet-go-final`,
   based on `dc7c1cf` / `99f7253` on top of `main` at `de9ca75`)
-- Hardening files are byte-identical to `34f7705`; `git diff 34f7705 29689a1 --
-  node docs/MAINNET-LAUNCH.md docs/MAINNET-MANIFEST.md docs/PRODUCTION-SIGNER.md`
-  is empty.
+- Base hardening commit: `29689a1`. `git diff 29689a1 6aab5af -- node`
+  shows only the duplicate-public-key trust check and its test.
 - Working tree during devnet and soak runs: clean (`git_dirty=false`)
 - Host: one Linux x64 machine, network namespaces and loopback only
 - Toolchain: Go 1.26.12, Rust/cargo 1.85.1, Python 3.13.15
@@ -20,7 +19,9 @@ not activate any network.
 
 1. **Founder release trust.** Mainnet launch bundles are verified against a
    founder-approved release trust set and threshold. A signature made with a
-   key embedded in the bundle no longer proves authorization by itself.
+   key embedded in the bundle no longer proves authorization by itself. Two
+   trust entries that share one public key are rejected so one signature cannot
+   satisfy a multi-key threshold.
    `svc-launcher verify --trust` loads the trust set; mainnet `verify` without
    one fails closed. Duplicate signatures from one key count once.
 2. **Production signer boundary.** Added an HTTPS remote signer and a
@@ -85,7 +86,7 @@ evidence.
 - 10 targets: signed transactions, state decode, state migration, staking
   params, vesting, genesis app state, mainnet manifest, trust set, checkpoint
   and light-client policy.
-- 3,088,525 executions, 0 failures. Seed corpus run passes.
+- 3,088,477 executions, 0 failures. Seed corpus run passes.
 - Artifacts: `fuzz-*.txt`, `fuzz-seeds.txt`, `SHA256SUMS`.
 
 ### Eight-validator devnet with latency and loss
@@ -98,11 +99,11 @@ python3 scripts/devnet/run_devnet.py --validators 8 --full-nodes 1 \
 
 - 8 validators + 1 full node, Linux network namespaces, 80 ms delay and 10%
   loss on one validator.
-- 16 of 16 criteria pass in 53.1 s, `repo_commit=29689a1`, `git_dirty=false`.
+- 16 of 16 criteria pass in 62.9 s, `repo_commit=6aab5af`, `git_dirty=false`.
 - C4: 8 of 8 validators signed, 80/80 power.
 - C9: one validator isolated, majority finalised, rejoin to the same app hash.
 - C13: stopping `v5`, `v6`, `v7` (5 of 8 remaining) halted finality at height
-  30; the chain resumed at height 31 when they returned.
+  38; the chain resumed at height 39 when they returned.
 - C16: impaired validator kept up under 80 ms/10% loss; all 9 nodes recovered
   to the same state.
 - Artifacts: `devnet-8-latency-loss.json`, `devnet-8-latency-loss.log`.
@@ -117,8 +118,9 @@ python3 scripts/soak/run_soak.py --validators 6 --minutes 5 \
 
 - 6 validators + 1 full node, 5 minutes, 52 samples.
 - 6 restarts and 4 partition/rejoin cycles completed.
-- Maximum observed height 324; all 7 nodes finished at height 330 with app hash
-  `C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642`.
+- Maximum observed height 331; at the final sample all 7 nodes reported the
+  same app hash `050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F`
+  at heights 337-338.
 - 0 failures. `multi_host=false`.
 - Artifacts: `soak-6-5min.json`, `soak-6-5min.log`.
 
@@ -149,9 +151,9 @@ evidence.
 
 | ID | Finding | Severity | Status |
 |---|---|---|---|
-| F-21 | A bundle's Ed25519 signature was verified with a key carried inside the bundle. | Medium | Fixed in `29689a1`: founder release trust set and threshold; bundle key is not self-trusting. Founder key custody remains D9. |
-| F-22 | A crash after an unsigned signer reservation made the guard reject its own restart. | Medium | Fixed in `29689a1`; device-ahead rollback is still rejected. |
-| F-23 | Simulation fixture consensus keys collided above 255 validators. | Low (test only) | Fixed in `29689a1`; 1,000-validator case passes. |
+| F-21 | A bundle's Ed25519 signature was verified with a key carried inside the bundle. | Medium | Fixed in `6aab5af`: founder release trust set and threshold; bundle key is not self-trusting. Founder key custody remains D9. |
+| F-22 | A crash after an unsigned signer reservation made the guard reject its own restart. | Medium | Fixed in `6aab5af`; device-ahead rollback is still rejected. |
+| F-23 | Simulation fixture consensus keys collided above 255 validators. | Low (test only) | Fixed in `6aab5af`; 1,000-validator case passes. |
 | F-05/F-06/F-07 | File signer plaintext key, snapshot rollback, no physical HSM/TPM/KMS. | High/Critical | Code mitigated: file signer rejected for mainnet, external watermark required, remote/command adapters added. Physical device validation remains open. |
 
 ## 6. Decision: MAINNET NO-GO

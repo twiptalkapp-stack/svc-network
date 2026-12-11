@@ -1,11 +1,11 @@
 === RUN   TestCommandSignerHelper
 --- PASS: TestCommandSignerHelper (0.00s)
 === RUN   TestCommandSignerSignsAndReportsWatermark
---- PASS: TestCommandSignerSignsAndReportsWatermark (0.03s)
+--- PASS: TestCommandSignerSignsAndReportsWatermark (0.04s)
 === RUN   TestCommandSignerRejectsRelativePath
 --- PASS: TestCommandSignerRejectsRelativePath (0.00s)
 === RUN   TestGuardUsesExternalWatermarkAndDetectsRollback
---- PASS: TestGuardUsesExternalWatermarkAndDetectsRollback (0.03s)
+--- PASS: TestGuardUsesExternalWatermarkAndDetectsRollback (0.04s)
 === RUN   TestGuardResumesUnsignedReservationWithExternalBehind
 --- PASS: TestGuardResumesUnsignedReservationWithExternalBehind (0.03s)
 === RUN   TestGuardSignsAndPersistsWatermark
@@ -27,7 +27,7 @@
 === RUN   TestRemoteSignerRequiresHTTPSOffLoopback
 --- PASS: TestRemoteSignerRequiresHTTPSOffLoopback (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.172s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.190s
 === RUN   TestValidateRejectsFileSigner
 --- PASS: TestValidateRejectsFileSigner (0.00s)
 === RUN   TestValidateRequiresExternalWatermark
@@ -47,7 +47,7 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.172s
     --- PASS: FuzzDecodeTrustSet/seed#0 (0.00s)
     --- PASS: FuzzDecodeTrustSet/seed#1 (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.029s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.034s
 === RUN   TestBundleVerifyAndTamperRejection
 --- PASS: TestBundleVerifyAndTamperRejection (0.01s)
 === RUN   TestBundleSignature
@@ -65,7 +65,7 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.029s
 === RUN   TestMainnetBundleRequiresTrust
 --- PASS: TestMainnetBundleRequiresTrust (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.059s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.058s
 === RUN   TestLightVerifyRequiresExplicitTrustLevel
 --- PASS: TestLightVerifyRequiresExplicitTrustLevel (0.00s)
 === RUN   TestQueryCommandMapsSubcommands
@@ -107,4 +107,4 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.059s
     --- PASS: TestSignerModeFromConfig/tcp (0.00s)
     --- PASS: TestSignerModeFromConfig/unix (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.024s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.022s

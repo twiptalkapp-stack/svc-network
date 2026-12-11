@@ -54,7 +54,8 @@ available or used.
 | F-18 | A launcher backup that included validator keys was created with default umask permissions, normally `0644`, so other local users could read it. | High | Fixed in `99f7253`: archives are created `0600` with the platform ACL helper, non-regular files are skipped, and the test checks both archive modes. |
 | F-19 | Harness progress logs went to stdout, so the launch-simulation workflow's `launch-simulation.json` artifact was not valid JSON. | Medium | Fixed in `99f7253`: progress goes to stderr and stdout stays machine-readable. |
 | F-20 | Devnet C13 always stopped two validators, so it only tested the one-third finality threshold for four-validator runs. | Medium | Fixed in `99f7253`: C13 stops `n - floor(2n/3)` equal-power validators and requires the chain to halt and then resume at the same app hash. |
-| F-21 | A launch bundle's Ed25519 signature is verified with a key carried inside the bundle. It proves integrity, not founder authorization. | Medium | Fixed in `29689a1`: mainnet bundles are verified against a founder release trust set and threshold, and a bundle-embedded key is not trusted by itself. The actual founder release keys and custody ceremony remain D9. |
+| F-21 | A launch bundle's Ed25519 signature is verified with a key carried inside the bundle. It proves integrity, not founder authorization. | Medium | Fixed in `29689a1`/`6aab5af`: mainnet bundles are verified against a founder release trust set and threshold, a bundle-embedded key is not trusted by itself, and duplicate trust public keys are rejected. The actual founder release keys and custody ceremony remain D9. |
+| F-24 | Two release-trust key IDs sharing one public key could satisfy a multi-key threshold with one signature. | Medium | Fixed in `6aab5af`: duplicate public keys are rejected at decode time, with a regression test. |
 | F-22 | A crash after an unsigned signer reservation made the guard reject its own restart because the external device was one step behind. | Medium | Fixed in `29689a1`: an unsigned reservation may resume when the device is not ahead; a device ahead still indicates local rollback and is rejected. Test `TestGuardResumesUnsignedReservationWithExternalBehind`. |
 | F-23 | The simulation fixture reused consensus keys above 255 validators, so a 1,000-validator run could not start. | Low (test only) | Fixed in `29689a1`: validator fixture keys are unique by index; `TestPoSSimulationLargeValidatorSet/1000_validators` passes. |
 
@@ -144,13 +145,13 @@ Until then, the only defensible status is **NO-GO / fail-closed**.
 
 ## 6. 2026-12-11 mainnet GO pass
 
-A fresh pass at `29689a1` re-ran vet, unit, race, Rust, dependency and
+A fresh pass at `6aab5af` re-ran vet, unit, race, Rust, dependency and
 repository checks; a 20-seed deterministic simulation; 64-, 200- and
 1,000-validator sets; a 64-validator × 1000-block long run; an 8-validator
 network-namespace devnet with 80 ms latency and 10% loss (16/16 criteria); a
 5-minute 6-validator soak with 6 restarts and 4 partitions; the
 launch/founder-failover simulation (8/8 checks); and 10 fuzz targets for
-10 seconds each (3,088,525 executions, 0 failures). All passed. Evidence is in
+10 seconds each (3,088,477 executions, 0 failures). All passed. Evidence is in
 `docs/evidence/2026-12-11-mainnet-go-final/`.
 
 Draft PR #43 (Windows GUI/service preview, head `c0265f4`) was inspected. The
@@ -161,7 +162,7 @@ and is outside the release-trust/signer scope. Main already carries the Linux
 and Windows validator packages and launcher scripts; PR #43 is the optional GUI
 preview.
 
-The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-23. The
+The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-24. The
 blocking failures are F-13/F-14 (no physical multi-host or public operations),
 F-15 (branch protection inactive), F-07 (no physical HSM/TPM/KMS validation),
 F-21's founder key custody (D9), F-09 (governance not ledger-integrated), and

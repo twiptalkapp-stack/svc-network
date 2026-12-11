@@ -1,9 +1,9 @@
 {
   "harness": "svc-local-devnet",
-  "generated_at": "2026-12-11T19:58:26Z",
-  "duration_seconds": 53.1,
-  "workdir": "/tmp/svc-final-devnet8",
-  "repo_commit": "29689a144b633b804626f1f7b176c8e9302cab26",
+  "generated_at": "2026-12-11T20:15:08Z",
+  "duration_seconds": 62.9,
+  "workdir": "/tmp/svc-head-devnet8",
+  "repo_commit": "6aab5af60f61652525b2f7fffab3b9b57500c5e8",
   "git_dirty": false,
   "platform": {
     "system": "Linux",
@@ -17,52 +17,52 @@
       "description": "All nodes serve byte-identical genesis with the same chain/network ID and validator set",
       "passed": true,
       "details": {
-        "genesis_sha256": "557c6a3cb105729929efa150fc30a64a32b35471a7705cf0caf36b2be07634e0",
+        "genesis_sha256": "545521422d666a936fe46c819ad169256064e59625f0c584884dabeb503c955a",
         "chain_id": "svc-local-devnet-1",
         "network_id": "svc-local-devnet-1",
         "validators": 8,
         "node_ids": [
-          "23d0d250560b4433c18126347a8b5e353cd073d0",
-          "441c32c3038333eec5588a5d919a8225daeaff9f",
-          "5b618ccbe4269bcae9356c44a364d5e95fd40dec",
-          "7e3c0aecdfc86286b1084805b4160f559ac8d3e1",
-          "8a6f86ab24cfbbf2da39dc9b11e02af5f88be864",
-          "8a75836ddfe7520ea8d5c2ee10c78444c0974dbf",
-          "9c9e291eb5da2fa95a6b2f594f8e896a93d4fa4d",
-          "c7244f821f73d6d3e6816dfee78a4051ebd9b739",
-          "f2681967d9268da30c279b739653bbce6eab7824"
+          "009fda24ba61f3d8f1ec87e3bf4db7cc0e55f891",
+          "02058b800164e663e3715fef606a7b642096f900",
+          "02f4dafcdad3a639daafcb62a936019146110a6b",
+          "19038a39f9ab9b84ab27c86cd4f792932af20f80",
+          "6cc6cef8230f5f557b146ee20847fb95d1d613da",
+          "7611b6f104a190e26d17de875978fb8c88950251",
+          "ca798550e48142b568e78124226a0a9afae56d8b",
+          "f617e1d7eb50db3ede13be8686d1127f891295b0",
+          "fb6df23ad6324ffa73c50041b0ef5af918fd8ed5"
         ],
         "validator_addresses": [
-          "5091AA1901FF67C10971A96344772C68706D6B4D",
-          "6928BB2AD8142CA2DB18AC01F7042BEB36DB0D0B",
-          "8BAAF7C7F25199799630427A3EB3F4F4EF763AE5",
-          "A7A6959729A7D19F14FC6FDF01CDF688ADEDF113",
-          "AF2028112DC4273468241335CF9E44F4EC9F9937",
-          "DE853C630725CA89D7F2C5DF29420E423272F032",
-          "EC935DDD1F146D6E01E647871365F01D39F3796F",
-          "EF9AB286013A749E8E5FF2A95C9573B0A54248D5"
+          "12716F5EEFC17334964B24534C2E2B8A440FA774",
+          "2132451F9048DA27621988EF40FE4BB090F1684E",
+          "9EC015E2A5C9741BC6F60E26C13C38D139B7FEB7",
+          "BC64A0B34043E460445DA593C04B8893614EBB5A",
+          "BF926D79EF4243CE68D0B5C9BC2D7E15711331AF",
+          "C21EFA40B5AEC1AB82CA0B7C6D309FE0E3524CBA",
+          "C6CE5A0088F2A6116AA16D0B00101DAAAE3480FB",
+          "FCC9AC27C25026D08131E7BCCB71544AAEAD9A2D"
         ],
         "processes": {
-          "v0": 58259,
-          "v1": 58299,
-          "v2": 58339,
-          "v3": 58379,
-          "v4": 58416,
-          "v5": 58454,
-          "v6": 58494,
-          "v7": 58534,
-          "full0": 58573
+          "v0": 66799,
+          "v1": 66839,
+          "v2": 66877,
+          "v3": 66914,
+          "v4": 66955,
+          "v5": 66995,
+          "v6": 67035,
+          "v7": 67075,
+          "full0": 67115
         },
         "consensus_processes": {
-          "v0": 58259,
-          "v1": 58299,
-          "v2": 58339,
-          "v3": 58379,
-          "v4": 58416,
-          "v5": 58454,
-          "v6": 58494,
-          "v7": 58534,
-          "full0": 58573
+          "v0": 66799,
+          "v1": 66839,
+          "v2": 66877,
+          "v3": 66914,
+          "v4": 66955,
+          "v5": 66995,
+          "v6": 67035,
+          "v7": 67075,
+          "full0": 67115
         },
         "distinct_node_keys": 9,
         "distinct_validator_keys": 8
@@ -76,10 +76,10 @@
       "details": {
         "v0": 7,
         "v1": 7,
-        "v2": 7,
+        "v2": 8,
         "v3": 8,
-        "v4": 7,
-        "v5": 4,
+        "v4": 8,
+        "v5": 8,
         "v6": 8,
         "v7": 8,
         "full0": {
@@ -95,8 +95,8 @@
       "passed": true,
       "details": {
         "height": 7,
-        "block_hash": "3EA0D00E999A568608F009ED10D88C8F640E2B61B6D97424D1BE7F1B05778502",
-        "app_hash": "789B54368232F04F0D5D14004193D163C24425B1EEE96DF9D32BE62429B06BBF",
+        "block_hash": "D52FDE0E2B683954376EA1EDA0D38A3D8E3910B5D51DC49120CD91B7367A1E4B",
+        "app_hash": "E13810CBC94256585D051BB6B75E9FF18E526451233A91F9568C4F9F9D60DB04",
         "heights": {
           "v0": 10,
           "v1": 10,
@@ -109,7 +109,7 @@
           "full0": 10
         }
       },
-      "seconds": 7.55
+      "seconds": 7.56
     },
     {
       "id": "C4_bft_commit_finality",
@@ -129,7 +129,7 @@
       "description": "A signed transfer commits and balances and supply agree on every node",
       "passed": true,
       "details": {
-        "tx_hash": "0C4DD712CA08EFF9503E66F2B687953A3567D0B942FEC53C164E16BCE394D416",
+        "tx_hash": "AE87DD2FBBCAC2232E8308930BB891240A9EB7F93A926D3916872C60B523AC2D",
         "height": "11",
         "alice": "1000000000",
         "treasury": "49999999000000000",
@@ -147,7 +147,7 @@
           "vesting_unclaimed": "300000000000000000"
         }
       },
-      "seconds": 0.87
+      "seconds": 0.57
     },
     {
       "id": "C6_invalid_transaction_rejection",
@@ -187,7 +187,7 @@
           "code": 1
         }
       },
-      "seconds": 0.14
+      "seconds": 0.15
     },
     {
       "id": "C7_monthly_vesting_claim",
@@ -195,7 +195,7 @@
       "passed": true,
       "details": {
         "tranche_base_units": 5208333333333333,
-        "tx_hash": "F12E95FDDF5C34B79F11517AE4DBE1421F4B6FDD5D01A2492EDB4D5649D9B50B",
+        "tx_hash": "5FF9C3427E333744E13D1BACF6CFDF37F03F49BED2B7EFCC3C24385E546F2C92",
         "claimed": "5208333333333333",
         "supply": {
           "bonded": "0",
@@ -222,7 +222,7 @@
           "full0": "5208333333333333"
         }
       },
-      "seconds": 0.6
+      "seconds": 0.67
     },
     {
       "id": "C8_restart_and_recovery",
@@ -230,10 +230,10 @@
       "passed": true,
       "details": {
         "stopped_height": 12,
-        "caught_up_height": 19,
-        "app_hash": "3C2381538D41644874D37D1D06C3C5B9E1B204FFC76E127259102180B8A5D1FD"
+        "caught_up_height": 20,
+        "app_hash": "A3405D676E5191630472ED353877613AC6222A52447A00DAFEEA81152536CA55"
       },
-      "seconds": 8.11
+      "seconds": 10.39
     },
     {
       "id": "C9_partition_and_rejoin",
@@ -241,13 +241,13 @@
       "passed": true,
       "details": {
         "isolation": "netns",
-        "height_before": 19,
-        "height_while_isolated": 19,
-        "rejoined_height": 25,
+        "height_before": 21,
+        "height_while_isolated": 21,
+        "rejoined_height": 33,
         "majority_commit_signatures": 7,
-        "app_hash": "05621A24C51C41EAFE50F980FE81D946186C1376757DAFD4AF2015BBD2C25755"
+        "app_hash": "89D0259176A060E02A04B4E0B13819CC47D5F371C43AAB85938F8887A73DCF56"
       },
-      "seconds": 7.95
+      "seconds": 15.6
     },
     {
       "id": "C16_latency_and_loss",
@@ -256,13 +256,13 @@
       "details": {
         "delay_ms": 80,
         "loss_percent": 10.0,
-        "height_before": 25,
-        "height_under_impairment": 29,
-        "recovered_height": 29,
+        "height_before": 33,
+        "height_under_impairment": 37,
+        "recovered_height": 37,
         "majority_commit_signatures": 8,
-        "app_hash": "E32CA4693C5B465CA9DECA21057E345AE043B49435EAECC15E5CE57DBAD3A6D3"
+        "app_hash": "948593B9C602685863460ED391C8F16615439CBEEF68B6D736EB5A70A328A3AF"
       },
-      "seconds": 3.49
+      "seconds": 2.14
     },
     {
       "id": "C10_key_safety",
@@ -283,7 +283,7 @@
         "repo_safety_script": "scripts/check-repo-safety.sh",
         "tracked_key_files": 0
       },
-      "seconds": 0.06
+      "seconds": 0.07
     },
     {
       "id": "C12_reproducible_build",
@@ -293,7 +293,7 @@
         "sha256": "d7d6f5a976192f9f0d922ecd3ea0e3c57816b46fd66164fa1d63969026f9d59b",
         "reproducible_with_trimpath": true
       },
-      "seconds": 1.14
+      "seconds": 1.12
     },
     {
       "id": "C13_liveness_threshold",
@@ -307,15 +307,15 @@
         ],
         "validator_count": 8,
         "stalled_committed_heights": {
-          "v0": 30,
-          "v1": 30,
-          "v2": 30,
-          "v3": 30,
-          "v4": 30,
-          "full0": 30
+          "v0": 38,
+          "v1": 38,
+          "v2": 38,
+          "v3": 38,
+          "v4": 38,
+          "full0": 38
         },
-        "resumed_height": 31,
-        "app_hash": "DBA1F60C1863B58213E961EB7AA8CD370384A49BC5970B751480D3BD0246A216",
+        "resumed_height": 39,
+        "app_hash": "4D5292B319226327595D2E02379CFB3C37B9AAE5EC801293ED2C735B25BF1BE2",
         "rule": "8 equal-power validators need more than 2/3; 5 cannot finalise"
       },
       "seconds": 13.2
@@ -327,11 +327,11 @@
       "details": {
         "stale_nonce_code": 3,
         "submitted_via": "v2",
-        "tx_hash": "9E04B4F6EA5FAC2F1731B23ACED08DA59DBB6DF7BC387E53308BE314265FC332",
-        "height": "33",
+        "tx_hash": "ECFDB0D11658F3D06775BE69E8FC9AE3171B15664F2CE7A14610771167CA0596",
+        "height": "41",
         "bob": "300000000"
       },
-      "seconds": 0.88
+      "seconds": 0.76
     },
     {
       "id": "C15_genesis_tamper_rejection",
@@ -343,7 +343,7 @@
         "chain_id": "rejected",
         "node_start": "refused"
       },
-      "seconds": 0.07
+      "seconds": 0.06
     }
   ],
   "metrics": {
@@ -356,69 +356,69 @@
     "cometbft_module": "v0.38.27",
     "chain_id": "svc-local-devnet-1",
     "network_id": "svc-local-devnet-1",
-    "genesis_sha256": "557c6a3cb105729929efa150fc30a64a32b35471a7705cf0caf36b2be07634e0",
-    "genesis_time": "2026-11-10T19:57:39Z",
+    "genesis_sha256": "545521422d666a936fe46c819ad169256064e59625f0c584884dabeb503c955a",
+    "genesis_time": "2026-11-10T20:14:13Z",
     "validators": [
       {
         "name": "v0",
-        "node_id": "f2681967d9268da30c279b739653bbce6eab7824",
-        "validator_address": "6928BB2AD8142CA2DB18AC01F7042BEB36DB0D0B",
+        "node_id": "02f4dafcdad3a639daafcb62a936019146110a6b",
+        "validator_address": "2132451F9048DA27621988EF40FE4BB090F1684E",
         "p2p_port": 27606,
         "rpc_port": 27607
       },
       {
         "name": "v1",
-        "node_id": "441c32c3038333eec5588a5d919a8225daeaff9f",
-        "validator_address": "8BAAF7C7F25199799630427A3EB3F4F4EF763AE5",
+        "node_id": "fb6df23ad6324ffa73c50041b0ef5af918fd8ed5",
+        "validator_address": "C21EFA40B5AEC1AB82CA0B7C6D309FE0E3524CBA",
         "p2p_port": 27616,
         "rpc_port": 27617
       },
       {
         "name": "v2",
-        "node_id": "9c9e291eb5da2fa95a6b2f594f8e896a93d4fa4d",
-        "validator_address": "DE853C630725CA89D7F2C5DF29420E423272F032",
+        "node_id": "7611b6f104a190e26d17de875978fb8c88950251",
+        "validator_address": "BF926D79EF4243CE68D0B5C9BC2D7E15711331AF",
         "p2p_port": 27626,
         "rpc_port": 27627
       },
       {
         "name": "v3",
-        "node_id": "8a6f86ab24cfbbf2da39dc9b11e02af5f88be864",
-        "validator_address": "5091AA1901FF67C10971A96344772C68706D6B4D",
+        "node_id": "f617e1d7eb50db3ede13be8686d1127f891295b0",
+        "validator_address": "9EC015E2A5C9741BC6F60E26C13C38D139B7FEB7",
         "p2p_port": 27636,
         "rpc_port": 27637
       },
       {
         "name": "v4",
-        "node_id": "8a75836ddfe7520ea8d5c2ee10c78444c0974dbf",
-        "validator_address": "AF2028112DC4273468241335CF9E44F4EC9F9937",
+        "node_id": "6cc6cef8230f5f557b146ee20847fb95d1d613da",
+        "validator_address": "FCC9AC27C25026D08131E7BCCB71544AAEAD9A2D",
         "p2p_port": 27646,
         "rpc_port": 27647
       },
       {
         "name": "v5",
-        "node_id": "23d0d250560b4433c18126347a8b5e353cd073d0",
-        "validator_address": "EC935DDD1F146D6E01E647871365F01D39F3796F",
+        "node_id": "009fda24ba61f3d8f1ec87e3bf4db7cc0e55f891",
+        "validator_address": "BC64A0B34043E460445DA593C04B8893614EBB5A",
         "p2p_port": 27656,
         "rpc_port": 27657
       },
       {
         "name": "v6",
-        "node_id": "5b618ccbe4269bcae9356c44a364d5e95fd40dec",
-        "validator_address": "EF9AB286013A749E8E5FF2A95C9573B0A54248D5",
+        "node_id": "19038a39f9ab9b84ab27c86cd4f792932af20f80",
+        "validator_address": "12716F5EEFC17334964B24534C2E2B8A440FA774",
         "p2p_port": 27666,
         "rpc_port": 27667
       },
       {
         "name": "v7",
-        "node_id": "c7244f821f73d6d3e6816dfee78a4051ebd9b739",
-        "validator_address": "A7A6959729A7D19F14FC6FDF01CDF688ADEDF113",
+        "node_id": "ca798550e48142b568e78124226a0a9afae56d8b",
+        "validator_address": "C6CE5A0088F2A6116AA16D0B00101DAAAE3480FB",
         "p2p_port": 27676,
         "rpc_port": 27677
       },
       {
         "name": "full0",
-        "node_id": "7e3c0aecdfc86286b1084805b4160f559ac8d3e1",
-        "validator_address": "0C049801A3F3BD1D610C0A1C27120690839F5DEE",
+        "node_id": "02058b800164e663e3715fef606a7b642096f900",
+        "validator_address": "CF83A4AFC5E66C7BD2971417ED15070DAC6D99D7",
         "p2p_port": 27686,
         "rpc_port": 27687
       }

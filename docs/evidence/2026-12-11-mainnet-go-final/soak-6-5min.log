@@ -2,15 +2,15 @@
 [devnet] installing cometbft v0.38.27
 [soak] start 5.0 min, 7 nodes
 [soak] restart v0 -> height 56
-[soak] partition v0 rejoined at 71
-[soak] restart v1 -> height 107
-[soak] partition v1 rejoined at 142
-[soak] restart v2 -> height 153
-[soak] partition v2 rejoined at 204
-[soak] restart v3 -> height 211
-[soak] restart v4 -> height 264
-[soak] partition v3 rejoined at 271
-[soak] restart v5 -> height 313
-[soak] PASS samples=52 max_height=324 restarts=6 partitions=4
-[soak] evidence /tmp/svc-final-soak6.json
-[soak] workdir /tmp/svc-final-soak6
+[soak] partition v0 rejoined at 73
+[soak] restart v1 -> height 105
+[soak] partition v1 rejoined at 137
+[soak] restart v2 -> height 156
+[soak] partition v2 rejoined at 211
+[soak] restart v3 -> height 219
+[soak] restart v4 -> height 272
+[soak] partition v3 rejoined at 277
+[soak] restart v5 -> height 326
+[soak] PASS samples=52 max_height=331 restarts=6 partitions=4
+[soak] evidence /tmp/svc-head-soak6.json
+[soak] workdir /tmp/svc-head-soak6

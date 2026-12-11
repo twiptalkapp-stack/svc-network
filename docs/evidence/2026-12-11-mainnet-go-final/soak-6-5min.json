@@ -10,14 +10,14 @@
   "criteria": [
     {
       "details": {
-        "max_height": 324
+        "max_height": 331
       },
       "id": "S1_height",
       "passed": true
     },
     {
       "details": {
-        "max_height": 324
+        "max_height": 331
       },
       "id": "S2_progress",
       "passed": true
@@ -48,70 +48,70 @@
     {
       "details": {
         "app_hashes": {
-          "full0": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v0": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v1": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v2": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v3": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v4": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642",
-          "v5": "C020CC4BCBD69215375C0D19E9133BE866CBCB76AC46A35955E44489A0900642"
+          "full0": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v0": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v1": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v2": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v3": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v4": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F",
+          "v5": "050F4A693CEFCEB676F40D652766AC113D08D95F65AEF6C199C4EE0EC39D3D6F"
         },
         "heights": {
-          "full0": 330,
-          "v0": 330,
-          "v1": 330,
-          "v2": 330,
-          "v3": 330,
-          "v4": 330,
-          "v5": 330
+          "full0": 337,
+          "v0": 338,
+          "v1": 338,
+          "v2": 338,
+          "v3": 338,
+          "v4": 338,
+          "v5": 338
         }
       },
       "id": "S6_convergence",
       "passed": true
     }
   ],
-  "duration_seconds": 304.24,
+  "duration_seconds": 302.99,
   "failures": [],
-  "finished_utc": "2026-12-11T20:03:39Z",
-  "max_height": 324,
+  "finished_utc": "2026-12-11T20:20:21Z",
+  "max_height": 331,
   "min_peers": 5,
   "multi_host": false,
   "partitions": [
     {
-      "app_hash": "6F79F673B1822DFA0847928946D57106AC9FEB739DBAB7F0A3CFF3553E7D33E4",
+      "app_hash": "2ED676B8DF7375CC8C182CC6BF1E4AAE1E5F0EE60F2671A251F49FF6107FA400",
       "height_before": 68,
       "height_while_isolated": 68,
       "node": "v0",
       "ok": true,
-      "rejoined_height": 71,
-      "ts_utc": "2026-12-11T19:59:32Z"
+      "rejoined_height": 73,
+      "ts_utc": "2026-12-11T20:16:15Z"
     },
     {
-      "app_hash": "45F7E97889AEEED8E04E146034239633E5470C70E6412CF4DBCF698BB48BC81B",
-      "height_before": 137,
-      "height_while_isolated": 137,
+      "app_hash": "85EC47221B38300FFE74BF543504E393BA9BE0317983D78007D6E2C772FF8686",
+      "height_before": 134,
+      "height_while_isolated": 134,
       "node": "v1",
       "ok": true,
-      "rejoined_height": 142,
-      "ts_utc": "2026-12-11T20:00:36Z"
+      "rejoined_height": 137,
+      "ts_utc": "2026-12-11T20:17:16Z"
     },
     {
-      "app_hash": "A7997EA0E28A0F9470AFCBA970C742F514CAE676FF69584DC0E327A517D6EF3C",
-      "height_before": 201,
-      "height_while_isolated": 201,
+      "app_hash": "949BF2D578E291722D383C570674C268F5BAA1D02F153029E49B7B1D6718A265",
+      "height_before": 206,
+      "height_while_isolated": 206,
       "node": "v2",
       "ok": true,
-      "rejoined_height": 204,
-      "ts_utc": "2026-12-11T20:01:36Z"
+      "rejoined_height": 211,
+      "ts_utc": "2026-12-11T20:18:19Z"
     },
     {
-      "app_hash": "A9FA085AA22E51BE8EECE4E9BF21163A63D114F5D29C0A121F333B0A53988C90",
-      "height_before": 267,
-      "height_while_isolated": 267,
+      "app_hash": "343B100D9A239A2070A7DE40F8D2CF1E1831B794FE543F37FABB683F6E3EAF66",
+      "height_before": 274,
+      "height_while_isolated": 274,
       "node": "v3",
       "ok": true,
-      "rejoined_height": 271,
-      "ts_utc": "2026-12-11T20:02:37Z"
+      "rejoined_height": 277,
+      "ts_utc": "2026-12-11T20:19:22Z"
     }
   ],
   "restarts": [
@@ -121,52 +121,52 @@
       "rejoined_height": 56,
       "seconds": 2.12,
       "target_height": 56,
-      "ts_utc": "2026-12-11T19:59:20Z"
+      "ts_utc": "2026-12-11T20:16:03Z"
     },
     {
       "node": "v1",
       "ok": true,
-      "rejoined_height": 107,
+      "rejoined_height": 105,
       "seconds": 2.12,
-      "target_height": 107,
-      "ts_utc": "2026-12-11T20:00:08Z"
+      "target_height": 105,
+      "ts_utc": "2026-12-11T20:16:49Z"
     },
     {
       "node": "v2",
       "ok": true,
-      "rejoined_height": 153,
+      "rejoined_height": 156,
       "seconds": 2.12,
-      "target_height": 153,
-      "ts_utc": "2026-12-11T20:00:54Z"
+      "target_height": 156,
+      "ts_utc": "2026-12-11T20:17:36Z"
     },
     {
       "node": "v3",
       "ok": true,
-      "rejoined_height": 211,
+      "rejoined_height": 219,
       "seconds": 2.12,
-      "target_height": 211,
-      "ts_utc": "2026-12-11T20:01:48Z"
+      "target_height": 219,
+      "ts_utc": "2026-12-11T20:18:32Z"
     },
     {
       "node": "v4",
       "ok": true,
-      "rejoined_height": 264,
+      "rejoined_height": 272,
       "seconds": 2.12,
-      "target_height": 264,
-      "ts_utc": "2026-12-11T20:02:35Z"
+      "target_height": 272,
+      "ts_utc": "2026-12-11T20:19:20Z"
     },
     {
       "node": "v5",
       "ok": true,
-      "rejoined_height": 313,
+      "rejoined_height": 326,
       "seconds": 2.12,
-      "target_height": 313,
-      "ts_utc": "2026-12-11T20:03:22Z"
+      "target_height": 326,
+      "ts_utc": "2026-12-11T20:20:08Z"
     }
   ],
   "samples": 52,
   "schema_version": 1,
   "scope": "local-single-host",
-  "started_utc": "2026-12-11T19:58:35Z",
+  "started_utc": "2026-12-11T20:15:18Z",
   "status": "pass"
 }

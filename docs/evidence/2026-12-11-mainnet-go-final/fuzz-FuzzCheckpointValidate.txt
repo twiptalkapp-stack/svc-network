@@ -1,9 +1,9 @@
-fuzz: elapsed: 0s, gathering baseline coverage: 0/207 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 207/207 completed, now fuzzing with 4 workers
-fuzz: elapsed: 3s, execs: 233276 (77736/sec), new interesting: 16 (total: 223)
-fuzz: elapsed: 6s, execs: 487417 (84723/sec), new interesting: 33 (total: 240)
-fuzz: elapsed: 9s, execs: 724223 (78923/sec), new interesting: 34 (total: 241)
-fuzz: elapsed: 10s, execs: 804252 (75211/sec), new interesting: 35 (total: 242)
+fuzz: elapsed: 0s, gathering baseline coverage: 0/242 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 242/242 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 200859 (66937/sec), new interesting: 6 (total: 248)
+fuzz: elapsed: 6s, execs: 478960 (92706/sec), new interesting: 13 (total: 255)
+fuzz: elapsed: 9s, execs: 735414 (85477/sec), new interesting: 19 (total: 261)
+fuzz: elapsed: 10s, execs: 820840 (78326/sec), new interesting: 22 (total: 264)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	10.080s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	10.112s
 EXIT=0

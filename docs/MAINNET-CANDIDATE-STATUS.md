@@ -33,7 +33,7 @@ Focused PRs with their own evidence:
 - Mainnet GO engineering pass (`99f7253`): launch bundle path containment,
   `0600` backups, stderr-only harness logs and scale-safe C13; full evidence in
   `docs/evidence/2026-12-11-mainnet-go-hardening/`. Verdict remains NO-GO.
-- Final hardening candidate (`29689a1`): founder release trust threshold for
+- Final hardening candidate (`6aab5af`): founder release trust threshold for
   mainnet bundles, HTTPS remote and command-backed HSM/TPM/KMS signer adapters,
   external-watermark rollback checks, 1,000-validator deterministic simulation
   and a crash-safe unsigned signer reservation. Fresh evidence in

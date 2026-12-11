@@ -1,9 +1,9 @@
-fuzz: elapsed: 0s, gathering baseline coverage: 0/122 completed
-fuzz: elapsed: 1s, gathering baseline coverage: 122/122 completed, now fuzzing with 4 workers
-fuzz: elapsed: 3s, execs: 21959 (7319/sec), new interesting: 10 (total: 132)
-fuzz: elapsed: 6s, execs: 48378 (8806/sec), new interesting: 25 (total: 147)
-fuzz: elapsed: 9s, execs: 55709 (2444/sec), new interesting: 26 (total: 148)
-fuzz: elapsed: 11s, execs: 57920 (1094/sec), new interesting: 26 (total: 148)
+fuzz: elapsed: 0s, gathering baseline coverage: 0/148 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 148/148 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 21080 (7025/sec), new interesting: 7 (total: 155)
+fuzz: elapsed: 6s, execs: 49319 (9414/sec), new interesting: 14 (total: 162)
+fuzz: elapsed: 9s, execs: 85267 (11981/sec), new interesting: 19 (total: 167)
+fuzz: elapsed: 10s, execs: 95174 (9017/sec), new interesting: 19 (total: 167)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	11.058s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	10.131s
 EXIT=0

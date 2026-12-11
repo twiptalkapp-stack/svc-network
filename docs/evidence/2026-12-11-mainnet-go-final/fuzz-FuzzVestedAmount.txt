@@ -1,9 +1,9 @@
-fuzz: elapsed: 0s, gathering baseline coverage: 0/175 completed
-fuzz: elapsed: 0s, gathering baseline coverage: 175/175 completed, now fuzzing with 4 workers
-fuzz: elapsed: 3s, execs: 154692 (51508/sec), new interesting: 14 (total: 189)
-fuzz: elapsed: 6s, execs: 325753 (57039/sec), new interesting: 18 (total: 193)
-fuzz: elapsed: 9s, execs: 498389 (57570/sec), new interesting: 21 (total: 196)
-fuzz: elapsed: 10s, execs: 548709 (46115/sec), new interesting: 21 (total: 196)
+fuzz: elapsed: 0s, gathering baseline coverage: 0/196 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 196/196 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 160366 (53440/sec), new interesting: 3 (total: 199)
+fuzz: elapsed: 6s, execs: 336113 (58587/sec), new interesting: 8 (total: 204)
+fuzz: elapsed: 9s, execs: 506821 (56883/sec), new interesting: 10 (total: 206)
+fuzz: elapsed: 10s, execs: 562627 (50600/sec), new interesting: 14 (total: 210)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	10.110s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	10.120s
 EXIT=0
