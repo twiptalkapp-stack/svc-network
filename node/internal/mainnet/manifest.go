@@ -13,6 +13,8 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"net/url"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strconv"
@@ -53,8 +55,10 @@ type Validator struct {
 }
 
 type Signer struct {
-	Mode     string `json:"mode"`
-	Endpoint string `json:"endpoint"`
+	Mode              string `json:"mode"`
+	Endpoint          string `json:"endpoint"`
+	ExternalWatermark bool   `json:"external_watermark"`
+	Command           string `json:"command,omitempty"`
 }
 
 type Governance struct {
@@ -270,12 +274,35 @@ func validateValidators(m *Manifest) error {
 		seenKey[v.ConsensusPubKey] = true
 		manifestKeys[v.ConsensusPubKey] = true
 		switch v.Signer.Mode {
-		case "hsm", "remote":
+		case "hsm", "remote", "tpm", "kms":
 		default:
-			return fmt.Errorf("%s.signer.mode must be \"hsm\" or \"remote\"; the file signer is dev-only", prefix)
+			return fmt.Errorf("%s.signer.mode must be hsm, remote, tpm or kms; the file signer is dev-only", prefix)
+		}
+		if !v.Signer.ExternalWatermark {
+			return fmt.Errorf("%s.signer.external_watermark must be true; a signer without an independent watermark cannot detect a restored snapshot", prefix)
 		}
 		if err := placeholder(prefix+".signer.endpoint", v.Signer.Endpoint); err != nil {
 			return err
+		}
+		if v.Signer.Mode == "remote" {
+			u, err := url.Parse(v.Signer.Endpoint)
+			if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+				return fmt.Errorf("%s.signer.endpoint must be a bare https URL without credentials", prefix)
+			}
+			if ip := net.ParseIP(u.Hostname()); ip != nil && (ip.IsLoopback() || ip.IsUnspecified()) {
+				return fmt.Errorf("%s.signer.endpoint must not be loopback or unspecified", prefix)
+			}
+			if strings.EqualFold(u.Hostname(), "localhost") {
+				return fmt.Errorf("%s.signer.endpoint must not be localhost", prefix)
+			}
+		}
+		if v.Signer.Command != "" {
+			if err := placeholder(prefix+".signer.command", v.Signer.Command); err != nil {
+				return err
+			}
+			if !filepath.IsAbs(v.Signer.Command) {
+				return fmt.Errorf("%s.signer.command must be an absolute path", prefix)
+			}
 		}
 	}
 	if m.Staking.Params.Enabled {

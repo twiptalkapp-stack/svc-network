@@ -52,7 +52,7 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
-  svc-launcher verify --bundle DIR
+  svc-launcher verify --bundle DIR [--trust FILE]
   svc-launcher prepare --bundle DIR --home DIR --role bootstrap|join [flags]
   svc-launcher handoff --home DIR --out FILE
   svc-launcher status --home DIR
@@ -63,10 +63,23 @@ func usage() {
 func cmdVerify(args []string) error {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
 	bundle := fs.String("bundle", "", "bundle directory")
+	trustPath := fs.String("trust", "", "founder release trust set (required for mainnet)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	v, err := launch.VerifyBundle(*bundle)
+	var (
+		v   *launch.Verified
+		err error
+	)
+	if *trustPath != "" {
+		trust, terr := launch.LoadReleaseTrust(*trustPath)
+		if terr != nil {
+			return terr
+		}
+		v, err = launch.VerifyBundleWithTrust(*bundle, trust)
+	} else {
+		v, err = launch.VerifyBundle(*bundle)
+	}
 	if err != nil {
 		return err
 	}
@@ -74,7 +87,8 @@ func cmdVerify(args []string) error {
 		"ok": true, "profile": v.Bundle.Profile, "chain_id": v.Bundle.ChainID,
 		"network_id": v.Bundle.NetworkID, "genesis_sha256": v.Bundle.GenesisSHA256,
 		"min_validators": v.Bundle.MinValidators, "digest": v.Digest,
-		"signed": v.Bundle.Signature != nil,
+		"signed":  v.Bundle.Signature != nil || len(v.Bundle.Signatures) > 0,
+		"trusted": v.Trusted, "signers": v.Signers,
 	})
 }
 

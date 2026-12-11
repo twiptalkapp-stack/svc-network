@@ -91,8 +91,27 @@ Advisory blockers, reported but not schema errors:
 - vesting interval different from the devnet 30-day value (the production month
   rule is a founder decision);
 - no signed founder authorization attached;
-- signer modes are declarations only;
+- signer hardware and external watermark support are declarations only;
 - independent review and the physical six-validator test are external gates.
+
+Each validator entry carries a signer declaration:
+
+```json
+{
+  "mode": "remote",
+  "endpoint": "https://signer.example.com",
+  "external_watermark": true,
+  "command": "/usr/local/libexec/svc-hsm-signer"
+}
+```
+
+`mode` must be `hsm`, `remote`, `tpm` or `kms`; the file signer is rejected for
+mainnet. `external_watermark` must be true, because a signer without independent
+monotonic state cannot detect a restored snapshot. A `remote` endpoint must be a
+bare HTTPS URL on a non-loopback host with no embedded credentials. An optional
+`command` must be an absolute path. These are policy checks on declarations.
+They do not prove that the device exists, is correctly configured or has been
+independently validated.
 
 One structural finding is worth calling out: under the approved allocations only
 the treasury bucket is liquid at genesis. A multi-validator genesis therefore

@@ -1,8 +1,9 @@
 # Production signer design and custody gate
 
-Status: interface and guard implemented and locally tested. Hardware integration
-is not implemented. The file signer remains dev-only. This document does not
-claim that a production signer exists.
+Status: interface, guard, remote-signer adapter and command-backed HSM/TPM/KMS
+adapter are implemented and locally tested. No physical HSM, TPM, KMS or remote
+signer has been validated. The file signer remains dev-only. This document does
+not claim that a production signer deployment exists.
 
 ## What is implemented
 
@@ -17,8 +18,18 @@ type Signer interface {
 ```
 
 An HSM, KMS or remote signer adapter implements this interface without importing
-CometBFT. `Guard` wraps a `Signer` with a persisted `(height, round, step)`
-watermark and a two-phase reservation:
+CometBFT. Adapters that keep an independent watermark implement the optional
+`RequestSigner` interface:
+
+```go
+type RequestSigner interface {
+    SignRequest(Request) ([]byte, error)
+    Watermark() (Watermark, error)
+}
+```
+
+`Guard` wraps a `Signer` with a persisted `(height, round, step)` watermark and
+a two-phase reservation:
 
 1. For a new watermark, write a reservation containing the watermark and the
    SHA-256 of the exact sign bytes. fsync the file and the parent directory.
@@ -49,9 +60,12 @@ produced by CometBFT.
 
 ## What is not implemented
 
-- No HSM, KMS, TPM or remote-signer integration is implemented. The `Signer`
-  interface is the integration point; wiring it to real hardware is an external
-  gate.
+- `RemoteSigner` speaks a small HTTPS JSON protocol (`POST /v1/sign`,
+  `GET /v1/watermark`). `CommandSigner` runs a vendor helper with one JSON
+  request on stdin and one JSON response on stdout. Both verify the returned
+  Ed25519 signature and require the device watermark to match the request.
+- No physical HSM, TPM, KMS or remote signer has been validated. The adapters
+  are integration points, not evidence that a device works.
 - The file signer is labelled `file-dev-only`. It loads a plaintext
   `priv_validator_key.json`, holds the key in process memory, and trusts the
   host. It must not hold mainnet value.
@@ -59,11 +73,11 @@ produced by CometBFT.
   key today requires an approved staking change or a coordinated validator
   update. Treat rotation as a founder/engineering decision, not a supported
   ceremony.
-- A rollback of the signer state file (for example restoring a VM snapshot)
-  rolls the watermark back and defeats the guard. Only an HSM with internal
-  monotonic state, or an independently stored append-only record, removes that
-  risk. Until then, operators must not restore a signer host from a snapshot and
-  must verify the watermark before starting.
+- A rollback of the signer state file is detected when the signer implements
+  `RequestSigner`: `NewGuard` compares the local watermark with the device
+  watermark and fails closed on any mismatch. A `FileSigner` has no independent
+  watermark, so restoring its host from a snapshot still defeats the guard.
+  Operators must not restore a file-signer host from a snapshot.
 
 ## Running the guarded remote signer (devnet only)
 
@@ -87,6 +101,31 @@ svc-node signer serve \
   --key /secure/path/priv_validator_key.json \
   --state /secure/path/signer-state.json
 ```
+
+External signer examples:
+
+```bash
+svc-node signer serve \
+  --node tcp://127.0.0.1:26659 \
+  --chain-id <chain-id> --allow-non-devnet \
+  --remote-endpoint https://signer.example.com \
+  --remote-pubkey <base64-ed25519-public-key> \
+  --remote-ca /secure/path/ca.pem \
+  --state /secure/path/signer-state.json
+
+svc-node signer serve \
+  --node tcp://127.0.0.1:26659 \
+  --chain-id <chain-id> --allow-non-devnet \
+  --command /usr/local/libexec/svc-hsm-signer \
+  --command-arg --slot=1 \
+  --command-mode hsm \
+  --remote-pubkey <base64-ed25519-public-key> \
+  --state /secure/path/signer-state.json
+```
+
+The external paths require `--allow-non-devnet` for a non-`svc-local-` chain.
+The flag is an explicit operator statement; it does not create or approve a
+chain identity. The file signer remains restricted to `svc-local-` chains.
 
 Validate configuration without signing:
 
@@ -140,8 +179,9 @@ go test ./internal/signer -count=1 -v
 Covered: signature verification, idempotent retry, equivocation refusal,
 watermark regression, crash recovery from a reservation, corrupt state, chain
 and key mismatch, file permission enforcement, exclusive state locking,
-concurrent same-watermark requests, symlink refusal, and CometBFT vote/proposal
-adapters.
+concurrent same-watermark requests, symlink refusal, CometBFT vote/proposal
+adapters, remote HTTPS signing, command-backed signing, and startup refusal when
+the local watermark and an independent device watermark disagree.
 
 The guard verifies the signature returned by the `Signer` against the exact
 sign bytes and the configured public key before it persists or releases it. It

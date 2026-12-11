@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -330,5 +331,108 @@ func TestBundleRejectsEscapingFilePaths(t *testing.T) {
 	writeBundle(&b)
 	if _, err := VerifyBundle(bundleDir); err == nil || !strings.Contains(err.Error(), "escapes the bundle") {
 		t.Fatalf("symlink escape was not rejected: %v", err)
+	}
+}
+
+func TestReleaseTrustThreshold(t *testing.T) {
+	homeDir := filepath.Join(t.TempDir(), "node")
+	bundleDir, _ := makeBundle(t, homeDir, "svc-local-launch-trust-1")
+	b, err := LoadBundle(bundleDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := b.canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type key struct {
+		id   string
+		pub  ed25519.PublicKey
+		priv ed25519.PrivateKey
+	}
+	var keys []key
+	for i := 0; i < 2; i++ {
+		pub, priv, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		keys = append(keys, key{id: fmt.Sprintf("founder-%d", i+1), pub: pub, priv: priv})
+	}
+	trust := &ReleaseTrustSet{SchemaVersion: 1, Threshold: 2}
+	for _, k := range keys {
+		trust.Keys = append(trust.Keys, ReleaseKey{ID: k.id, PublicKey: base64.StdEncoding.EncodeToString(k.pub)})
+	}
+	for _, k := range keys {
+		b.Signatures = append(b.Signatures, Signature{
+			KeyID: k.id, PublicKey: base64.StdEncoding.EncodeToString(k.pub),
+			Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(k.priv, raw)),
+		})
+	}
+	signers, err := trust.Verify(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(signers) != 2 {
+		t.Fatalf("expected two signers, got %v", signers)
+	}
+
+	b.Signatures = b.Signatures[:1]
+	if _, err := trust.Verify(b); err == nil || !strings.Contains(err.Error(), "threshold") {
+		t.Fatalf("below-threshold release accepted: %v", err)
+	}
+
+	// A duplicate signature from one trusted key counts once.
+	b.Signatures = append(b.Signatures, b.Signatures[0])
+	if _, err := trust.Verify(b); err == nil || !strings.Contains(err.Error(), "threshold") {
+		t.Fatalf("duplicate signer satisfied a two-key threshold: %v", err)
+	}
+
+	b.Signatures = nil
+	b.Signature = &Signature{
+		KeyID: "outsider", PublicKey: base64.StdEncoding.EncodeToString(keys[0].pub),
+		Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(keys[0].priv, raw)),
+	}
+	if _, err := trust.Verify(b); err == nil || !strings.Contains(err.Error(), "threshold") {
+		t.Fatalf("untrusted signer accepted: %v", err)
+	}
+}
+
+func TestReleaseTrustRejectsPlaceholders(t *testing.T) {
+	for _, raw := range []string{
+		`{"schema_version":1,"threshold":1,"keys":[{"id":"REQUIRED_KEY","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,
+		`{"schema_version":1,"threshold":1,"keys":[]}`,
+		`{"schema_version":1,"threshold":2,"keys":[{"id":"k1","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,
+	} {
+		if _, err := DecodeReleaseTrust(strings.NewReader(raw)); err == nil {
+			t.Fatalf("invalid trust set accepted: %s", raw)
+		}
+	}
+}
+
+func TestMainnetBundleRequiresTrust(t *testing.T) {
+	dir := t.TempDir()
+	raw, err := json.MarshalIndent(mainnetTemplate(t), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "mainnet-manifest.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "genesis.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gh, _ := FileSHA256(filepath.Join(dir, "genesis.json"))
+	b := &Bundle{
+		SchemaVersion: BundleSchemaVersion, Profile: "mainnet",
+		ChainID: "svc-mainnet-1", NetworkID: "svc-mainnet-1",
+		GenesisFile: "genesis.json", GenesisSHA256: gh, MinValidators: 4,
+		Signature: &Signature{KeyID: "founder-1", Signature: base64.StdEncoding.EncodeToString(make([]byte, ed25519.SignatureSize))},
+	}
+	raw, _ = json.MarshalIndent(b, "", "  ")
+	if err := os.WriteFile(filepath.Join(dir, "launch-bundle.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := VerifyBundle(dir); err == nil {
+		t.Fatal("mainnet bundle without trust was accepted")
 	}
 }

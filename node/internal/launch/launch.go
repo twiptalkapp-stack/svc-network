@@ -47,6 +47,7 @@ type Bundle struct {
 	Bootstrap         BootstrapPolicy `json:"bootstrap"`
 	Peers             []string        `json:"peers,omitempty"`
 	Signature         *Signature      `json:"signature,omitempty"`
+	Signatures        []Signature     `json:"signatures,omitempty"`
 }
 
 type BootstrapPolicy struct {
@@ -61,9 +62,11 @@ type Signature struct {
 }
 
 type Verified struct {
-	Bundle *Bundle
-	Dir    string
-	Digest string
+	Bundle  *Bundle
+	Dir     string
+	Digest  string
+	Trusted bool
+	Signers []string
 }
 
 type State struct {
@@ -157,6 +160,7 @@ func LoadBundle(dir string) (*Bundle, error) {
 func (b *Bundle) canonical() ([]byte, error) {
 	copy := *b
 	copy.Signature = nil
+	copy.Signatures = nil
 	return json.Marshal(copy)
 }
 
@@ -170,6 +174,17 @@ func (b *Bundle) Digest() (string, error) {
 }
 
 func VerifyBundle(dir string) (*Verified, error) {
+	return verifyBundle(dir, nil)
+}
+
+// VerifyBundleWithTrust verifies a bundle against a founder-approved release
+// trust set. Mainnet bundles are rejected without one; the public key embedded
+// in the bundle is not trusted by itself.
+func VerifyBundleWithTrust(dir string, trust *ReleaseTrustSet) (*Verified, error) {
+	return verifyBundle(dir, trust)
+}
+
+func verifyBundle(dir string, trust *ReleaseTrustSet) (*Verified, error) {
 	b, err := LoadBundle(dir)
 	if err != nil {
 		return nil, err
@@ -209,8 +224,11 @@ func VerifyBundle(dir string) (*Verified, error) {
 		if manifest.ChainID != b.ChainID || manifest.NetworkID != b.NetworkID {
 			return nil, fmt.Errorf("launch bundle chain identity does not match mainnet manifest")
 		}
-		if b.Signature == nil {
+		if b.Signature == nil && len(b.Signatures) == 0 {
 			return nil, fmt.Errorf("mainnet launch bundle must be signed")
+		}
+		if trust == nil {
+			return nil, fmt.Errorf("mainnet launch bundle requires a founder release trust set; use VerifyBundleWithTrust")
 		}
 	}
 	genesisPath, err := bundleFile(dir, b.GenesisFile, "genesis")
@@ -252,7 +270,15 @@ func VerifyBundle(dir string) (*Verified, error) {
 			return nil, err
 		}
 	}
-	if b.Signature != nil {
+	var signers []string
+	trusted := false
+	if b.Profile == "mainnet" {
+		signers, err = trust.Verify(b)
+		if err != nil {
+			return nil, err
+		}
+		trusted = true
+	} else if b.Signature != nil || len(b.Signatures) > 0 {
 		if err := verifySignature(b); err != nil {
 			return nil, err
 		}
@@ -261,7 +287,7 @@ func VerifyBundle(dir string) (*Verified, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Verified{Bundle: b, Dir: dir, Digest: digest}, nil
+	return &Verified{Bundle: b, Dir: dir, Digest: digest, Trusted: trusted, Signers: signers}, nil
 }
 
 func verifyFile(path, want, label string) error {
@@ -309,20 +335,29 @@ func bundleFile(dir, name, label string) (string, error) {
 }
 
 func verifySignature(b *Bundle) error {
-	pub, err := base64.StdEncoding.DecodeString(b.Signature.PublicKey)
-	if err != nil || len(pub) != ed25519.PublicKeySize {
-		return fmt.Errorf("launch bundle signature public key is not base64 ed25519")
+	sigs := b.Signatures
+	if b.Signature != nil {
+		sigs = append(append([]Signature(nil), sigs...), *b.Signature)
 	}
-	sig, err := base64.StdEncoding.DecodeString(b.Signature.Signature)
-	if err != nil || len(sig) != ed25519.SignatureSize {
-		return fmt.Errorf("launch bundle signature is not base64 ed25519")
+	if len(sigs) == 0 {
+		return fmt.Errorf("launch bundle signature is missing")
 	}
 	raw, err := b.canonical()
 	if err != nil {
 		return err
 	}
-	if !ed25519.Verify(pub, raw, sig) {
-		return fmt.Errorf("launch bundle signature verification failed")
+	for _, s := range sigs {
+		pub, err := base64.StdEncoding.DecodeString(s.PublicKey)
+		if err != nil || len(pub) != ed25519.PublicKeySize {
+			return fmt.Errorf("launch bundle signature public key is not base64 ed25519")
+		}
+		sig, err := base64.StdEncoding.DecodeString(s.Signature)
+		if err != nil || len(sig) != ed25519.SignatureSize {
+			return fmt.Errorf("launch bundle signature is not base64 ed25519")
+		}
+		if !ed25519.Verify(pub, raw, sig) {
+			return fmt.Errorf("launch bundle signature verification failed")
+		}
 	}
 	return nil
 }

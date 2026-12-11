@@ -59,13 +59,17 @@ mainnet-manifest.json        # mainnet profile only
     "note": "REQUIRED_LAUNCH_POLICY_NOTE"
   },
   "peers": ["REQUIRED_NODE_ID@REQUIRED_HOST:REQUIRED_PORT"],
-  "signature": {
-    "key_id": "REQUIRED_RELEASE_KEY_ID",
-    "public_key": "REQUIRED_BASE64_ED25519_PUBLIC_KEY",
-    "signature": "REQUIRED_BASE64_ED25519_SIGNATURE"
-  }
+  "signatures": [
+    {
+      "key_id": "REQUIRED_RELEASE_KEY_ID",
+      "signature": "REQUIRED_BASE64_ED25519_SIGNATURE"
+    }
+  ]
 }
 ```
+
+`signature` (one object) is still accepted for older local-sim bundles, but a
+mainnet bundle is verified only against the founder release trust set.
 
 `svc-launcher verify` rejects a mainnet bundle unless:
 
@@ -76,7 +80,31 @@ mainnet-manifest.json        # mainnet profile only
   genesis time, denom, decimals, max supply, allocation set, staking state and
   validator powers must match exactly;
 - genesis and both binary hashes match;
-- the bundle carries a valid Ed25519 signature.
+- the bundle signatures meet the threshold in the founder release trust set.
+  The public key carried inside the bundle is not trusted by itself.
+
+The trust set is a separate founder-governed file:
+
+```json
+{
+  "schema_version": 1,
+  "threshold": 2,
+  "keys": [
+    {"id": "founder-release-1", "public_key": "<base64 ed25519>"},
+    {"id": "founder-release-2", "public_key": "<base64 ed25519>"}
+  ]
+}
+```
+
+Verify with:
+
+```text
+svc-launcher verify --bundle BUNDLE_DIR --trust release-trust.json
+```
+
+`VerifyBundle` refuses a mainnet bundle when no trust set is supplied. The
+threshold, key IDs, holders and revocation process are founder decisions. This
+repository contains no production release key.
 
 The same binding is available offline as:
 
@@ -84,9 +112,9 @@ The same binding is available offline as:
 svc-node mainnet verify-genesis --manifest mainnet-manifest.json --genesis genesis.json
 ```
 
-The signature is over the canonical JSON with the `signature` field removed.
-The release signing key, certificate and publication channel are founder
-decisions. The launcher also supports Authenticode verification through the
+The signature is over the canonical JSON with the `signature` and `signatures`
+fields removed. The release signing key, certificate, threshold and publication
+channel are founder decisions. The launcher also supports Authenticode verification through the
 Windows wrapper, but no production certificate is present in this repository.
 
 ## 3. Bootstrap ceremony

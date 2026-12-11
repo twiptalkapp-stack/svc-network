@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"math/big"
 	"os"
@@ -25,6 +26,13 @@ func stakingTestKey(seed byte) ed25519.PrivateKey {
 		b[i] = seed
 	}
 	return ed25519.NewKeyFromSeed(b)
+}
+
+func stakingTestKeyN(i int) ed25519.PrivateKey {
+	var b [ed25519.SeedSize]byte
+	b[0] = 0x44
+	binary.BigEndian.PutUint64(b[len(b)-8:], uint64(i)+1)
+	return ed25519.NewKeyFromSeed(b[:])
 }
 
 func testParams() StakingParams {
@@ -94,7 +102,7 @@ func newStakingFixture(t *testing.T, validators int, params StakingParams) *stak
 	}
 	sg := &StakingGenesis{Params: params}
 	for i := 0; i < validators; i++ {
-		pub := stakingTestKey(byte(20 + i)).Public().(ed25519.PublicKey)
+		pub := stakingTestKeyN(20 + i).Public().(ed25519.PublicKey)
 		sg.Validators = append(sg.Validators, GenesisValidator{
 			Operator:        AddressFromPublicKey(treasury.Public().(ed25519.PublicKey)),
 			ConsensusPubKey: base64.StdEncoding.EncodeToString(pub),
