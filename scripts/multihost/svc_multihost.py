@@ -222,6 +222,44 @@ def _parse_probe(text: str) -> dict[str, str]:
     return facts
 
 
+KEY_PERMISSIONS = {
+    "home": ("home_perm", "700"),
+    "node_key": ("perm_node_key", "600"),
+    "validator_key": ("perm_validator_key", "600"),
+    "validator_state": ("perm_validator_state", "600"),
+}
+
+
+def key_permission_problems(facts: dict[str, str]) -> list[str]:
+    """Return problems for key/home permissions. Missing values are failures.
+
+    These facts must be re-probed after ``init`` creates the keys; the
+    preflight probe runs before the home exists and reports nothing.
+    """
+    problems = []
+    for key, (fact, want) in KEY_PERMISSIONS.items():
+        val = facts.get(fact, "")
+        if not val:
+            problems.append(f"{key} permission not reported")
+        elif val != want:
+            problems.append(f"{key} perm {val} != {want}")
+    return problems
+
+
+def perm_probe_script(home: str) -> str:
+    """Emit current permissions for the node home and its key files."""
+    return f"""
+set +e
+H={_remote_path_expr(home)}
+emit() {{ printf 'PROBE %s=%s\\n' "$1" "$2"; }}
+emit home_perm "$(stat -c %a "$H" 2>/dev/null)"
+emit perm_node_key "$(stat -c %a "$H/config/node_key.json" 2>/dev/null)"
+emit perm_validator_key "$(stat -c %a "$H/config/priv_validator_key.json" 2>/dev/null)"
+emit perm_validator_state "$(stat -c %a "$H/data/priv_validator_state.json" 2>/dev/null)"
+emit probe_ok 1
+"""
+
+
 def _int(facts: dict[str, str], key: str, default: int = 0) -> int:
     try:
         return int(facts.get(key, "") or default)
@@ -370,6 +408,7 @@ class Orchestrator:
         self.status = "failed"
         self.error = ""
         self.allocations_evidence: dict = {}
+        self.keys_created = False
 
     # ---- setup -----------------------------------------------------------
     def build_hosts(self) -> None:
@@ -703,8 +742,19 @@ class Orchestrator:
         script += 'else\n'
         script += f'  nohup "{host.svc_node}" start --home {shlex.quote(host.home)} >> {shlex.quote(host.home)}/svc-node.log 2>&1 < /dev/null &\n'
         script += 'fi\n'
-        script += f'echo $! > {shlex.quote(host.home)}/svc-node.pid\n'
+        script += 'pid=$!\n'
+        script += f'echo "$pid" > {shlex.quote(host.home)}/svc-node.pid\n'
+        script += 'echo "$pid"\n'
         return script
+
+    def _log_tail(self, host: Host, lines: int = 20) -> str:
+        try:
+            res = host.run(
+                f'tail -n {lines} {shlex.quote(host.home)}/svc-node.log 2>/dev/null || true',
+                timeout=30)
+            return res.out.strip()[-2000:]
+        except Exception:  # noqa: BLE001
+            return ""
 
     def start_nodes(self) -> None:
         ok = True
@@ -720,8 +770,20 @@ class Orchestrator:
                 ok = False
                 host.record("start", False, str(exc))
                 details.append(f"{host.name}: {exc}")
+        if ok:
+            time.sleep(self.args.start_settle)
+            for host in self.hosts:
+                probe = host.run(
+                    f'pid=$(cat {shlex.quote(host.home)}/svc-node.pid 2>/dev/null); '
+                    f'if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo alive; else echo dead; fi',
+                    timeout=30)
+                if probe.out.strip() != "alive":
+                    ok = False
+                    tail = self._log_tail(host)
+                    host.record("start", False, "process exited after launch", log_tail=tail)
+                    details.append(f"{host.name}: process exited after launch; log: {tail}")
         self.add_criterion("H8_start", "Node process launched on every host", ok,
-                           "; ".join(details) if details else "started")
+                           "; ".join(details) if details else "started and still running")
 
     def wait_health(self) -> None:
         deadline = time.time() + self.args.health_timeout
@@ -753,6 +815,18 @@ class Orchestrator:
             if healthy:
                 break
             time.sleep(self.args.poll_interval)
+        for host in self.hosts:
+            entry = last.setdefault(host.name, {})
+            unhealthy = ("error" in entry or entry.get("height", 0) < self.args.min_height
+                         or entry.get("peers", 0) < 1 or entry.get("catching_up")
+                         or not entry.get("network_ok"))
+            if unhealthy:
+                tail = self._log_tail(host)
+                if tail:
+                    entry["log_tail"] = tail
+                host.record("health", False, json.dumps(entry, sort_keys=True), log_tail=tail)
+            else:
+                host.record("health", True, json.dumps(entry, sort_keys=True))
         heights = [v.get("height", 0) for v in last.values() if "height" in v]
         converged = bool(heights) and (max(heights) - min(heights)) <= self.args.height_tolerance
         ok = healthy and converged
@@ -820,16 +894,24 @@ class Orchestrator:
         ok = True
         details = []
         for host in self.hosts:
-            perms = {}
-            for key, fact, want in (("home", "home_perm", "700"), ("node_key", "perm_node_key", "600"),
-                                    ("validator_key", "perm_validator_key", "600"),
-                                    ("validator_state", "perm_validator_state", "600")):
-                val = host.facts.get(fact, "")
-                perms[key] = val
-                if val and val != want:
-                    ok = False
-                    details.append(f"{host.name}: {key} perm {val} != {want}")
-            host.record("key_isolation", ok, json.dumps(perms, sort_keys=True), perms=perms)
+            try:
+                res = host.run(perm_probe_script(host.home), timeout=60)
+                if res.rc != 0:
+                    raise HarnessError(res.err.strip()[:200] or "permission probe failed")
+                host.facts.update(_parse_probe(res.out))
+            except Exception as exc:  # noqa: BLE001
+                ok = False
+                details.append(f"{host.name}: permission probe failed: {exc}")
+                host.record("key_isolation", False, f"permission probe failed: {exc}")
+                continue
+            problems = key_permission_problems(host.facts)
+            perms = {key: host.facts.get(fact, "") for key, (fact, _) in KEY_PERMISSIONS.items()}
+            if problems:
+                ok = False
+                details.extend(f"{host.name}: {p}" for p in problems)
+                host.record("key_isolation", False, "; ".join(problems), perms=perms)
+            else:
+                host.record("key_isolation", True, "ok", perms=perms)
         if self.key_violations:
             ok = False
             details.extend(self.key_violations)
@@ -956,6 +1038,7 @@ class Orchestrator:
                 return self.evidence()
             self.upload_binaries()
             self.init_homes()
+            self.keys_created = True
             self.collect_identities()
             self.build_genesis()
             self.distribute()
@@ -968,10 +1051,11 @@ class Orchestrator:
         except Exception as exc:  # noqa: BLE001
             self.error = str(exc)
             self.status = "failed"
-            try:
-                self.key_isolation_check()
-            except Exception:  # noqa: BLE001
-                pass
+            if self.keys_created:
+                try:
+                    self.key_isolation_check()
+                except Exception:  # noqa: BLE001
+                    pass
         finally:
             if not self.args.preflight_only:
                 try:
@@ -1052,6 +1136,8 @@ def main() -> int:
     ap.add_argument("--height-tolerance", type=int, default=100, help="max height spread across nodes")
     ap.add_argument("--health-timeout", type=int, default=300, help="seconds to wait for health")
     ap.add_argument("--poll-interval", type=float, default=2.0)
+    ap.add_argument("--start-settle", type=float, default=3.0,
+                    help="seconds to wait after launch before checking node liveness")
     ap.add_argument("--restart-check", action="store_true", help="stop one of four and verify rejoin")
     ap.add_argument("--restart-gap", type=float, default=10.0)
     ap.add_argument("--min-disk-mb", type=int, default=512)
@@ -1067,9 +1153,13 @@ def main() -> int:
                     help="fail unless preflight observes at least two distinct machine IDs and non-loopback P2P")
     args = ap.parse_args()
 
+    # The local transport never uses SSH targets, so duplicate "ssh" values in
+    # a one-machine rehearsal must not be rejected as a multi-host mistake.
+    allow_shared_ssh = args.allow_shared_ssh_target or args.transport == "local"
+
     if args.validate_inventory:
         try:
-            inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
+            inv = load_inventory(args.inventory, allow_shared_ssh)
         except (HarnessError, OSError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -1091,7 +1181,7 @@ def main() -> int:
         return 2
 
     try:
-        inv = load_inventory(args.inventory, args.allow_shared_ssh_target)
+        inv = load_inventory(args.inventory, allow_shared_ssh)
         orch = Orchestrator(args, inv)
         ev = orch.run()
     except HarnessError as exc:
