@@ -3,6 +3,12 @@
 This document covers installing, configuring and operating the SVC validator
 supervisor on Windows.
 
+> **No GUI or MSI installer yet.** Installation and operation currently use
+> PowerShell and the command line. A Windows dashboard, installer and
+> background service are planned but not implemented; see
+> [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). Do not expect a graphical
+> installer until that plan ships with evidence.
+
 ## What this package is, and what it is not
 
 `svc-validator.exe` is the native Windows x64 **validator control plane** for
