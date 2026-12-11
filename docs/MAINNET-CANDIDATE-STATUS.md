@@ -8,7 +8,7 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-The review baseline `main` is `2ccc0b8`. The verdict below is unchanged: **NO-GO for
+Current `main` is `421d4bb`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
@@ -27,9 +27,8 @@ Focused PRs with their own evidence:
   (NO-GO).
 - PR #50 (merged): Windows 10/11 and six-independent-operator kits, operations
   matrix, canonical register refresh, and branch-protection evidence.
-- PR #51 (launcher branch; open at review time): local-first launch bundle,
-  Windows/Linux bootstrap wrappers, manifest-bound genesis verification and
-  founder-failover simulation.
+- PR #51 (merged): local-first launch bundle, Windows/Linux bootstrap wrappers,
+  manifest-bound genesis verification and founder-failover simulation.
 
 Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
 anti-rollback, six distinct physical hosts with independent operators, public
@@ -84,6 +83,7 @@ remain required.
 | State restore is a validated copy to a new path; live state is never overwritten | `TestRestore*` |
 | Guarded signer boundary with a monotonic watermark, two-phase reservation and idempotent retry | `go test ./internal/signer -race` |
 | CometBFT `privval` adapter signs canonical vote and proposal bytes | `privval_test.go` |
+| A mainnet launch genesis must match the approved manifest exactly; drift in allocations, supply, staking or validator power is rejected | `TestValidateGenesisDocRejectsAllocationDrift`, `svc-node mainnet verify-genesis` |
 | `svc-node signer status/serve` works end to end with a throwaway local key | manual local CLI run, state file mode 0600 |
 | Fail-closed mainnet manifest with placeholder rejection, approved economics, validator/signer/peer checks and deterministic digest | `go test ./internal/mainnet` |
 | Ed25519 founder authorization threshold with duplicate-key rejection | `TestVerifyAuthorizationThreshold` |
