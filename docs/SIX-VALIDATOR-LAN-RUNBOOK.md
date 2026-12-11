@@ -4,6 +4,12 @@ Status: prepared, not executed. No six-laptop run has happened. This runbook
 does not authorize a public testnet or mainnet. It uses only local binaries, a
 private LAN or WireGuard, and existing laptops.
 
+Windows 10/11 hosts should also use
+`docs/physical/WINDOWS-10-11-VALIDATION-KIT.md` for the exact PowerShell setup,
+evidence collector and W1-W10 observation table. Independent operators and
+signed attestations are defined in
+`docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md`.
+
 The harness can prove that six distinct machine identities answered over SSH and
 that six non-loopback P2P addresses reached one chain. It cannot prove that the
 six machines are physical laptops or that six different people operated them.
