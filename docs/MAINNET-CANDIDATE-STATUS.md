@@ -8,7 +8,7 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `754fd10`. The verdict below is unchanged: **NO-GO for
+Current `main` is `2ccc0b8`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
@@ -16,7 +16,7 @@ Focused PRs with their own evidence:
 
 - PR #44 (merged): removes the fixed 100-validator genesis ceiling and adds
   total voting-power and committed-invariant checks.
-- PR #45 (open): deterministic PoS simulation, large-N coverage and fuzz
+- PR #45 (merged): deterministic PoS simulation, large-N coverage and fuzz
   targets.
 - PR #46 (merged): signer signature verification and key-custody hardening.
 - PR #47 (merged): rejects non-monthly mainnet vesting cadence (exact month
