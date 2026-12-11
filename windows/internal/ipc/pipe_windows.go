@@ -115,14 +115,17 @@ func (s *PipeServer) create(first bool) (windows.Handle, error) {
 		Length:             uint32(unsafe.Sizeof(windows.SecurityAttributes{})),
 		SecurityDescriptor: sd,
 	}
-	flags := uint32(windows.PIPE_ACCESS_DUPLEX | pipeRejectRemoteClients)
+	flags := uint32(windows.PIPE_ACCESS_DUPLEX)
 	if first {
 		flags |= fileFlagFirstPipeInstance
 	}
+	// PIPE_REJECT_REMOTE_CLIENTS belongs in the pipe-mode argument, not the
+	// open-mode argument.
+	pipeMode := uint32(windows.PIPE_TYPE_BYTE | windows.PIPE_READMODE_BYTE | windows.PIPE_WAIT | pipeRejectRemoteClients)
 	return windows.CreateNamedPipe(
 		name,
 		flags,
-		windows.PIPE_TYPE_BYTE|windows.PIPE_READMODE_BYTE|windows.PIPE_WAIT,
+		pipeMode,
 		1,
 		64<<10,
 		64<<10,
