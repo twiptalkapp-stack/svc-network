@@ -36,7 +36,7 @@ run() {
 
 run go-vet go vet ./...
 run go-test go test ./... -count=1
-run simulation go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet' -v -count=1
+run simulation go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet|TestSimulation|TestAcceleratedPoSSimulationLongRun' -v -count=1
 run fuzz-seeds go test ./... -run '^Fuzz' -count=1
 
 for target in FuzzDecodeSignedTx FuzzDecodeState FuzzMigrateStateBytes FuzzValidateStakingParams FuzzVestedAmount; do

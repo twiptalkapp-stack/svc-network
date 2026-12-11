@@ -37,8 +37,8 @@ jobs:
       - name: Unit tests with race detector
         run: cd node && go test ./... -race -count=1
 
-      - name: Deterministic PoS simulation (20 seeds, 16 validators, 150 blocks)
-        run: cd node && go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet' -v -count=1
+      - name: Deterministic PoS, adversarial, restart, migration and long-run simulation
+        run: cd node && go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet|TestSimulation|TestAcceleratedPoSSimulationLongRun' -v -count=1
 
       - name: Fuzz seed corpus
         run: cd node && go test ./... -run '^Fuzz' -count=1

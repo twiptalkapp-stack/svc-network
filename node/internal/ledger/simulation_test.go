@@ -1,9 +1,11 @@
 package ledger
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"math/rand"
@@ -33,7 +35,7 @@ func simActorAt(i int) simActor {
 	return simActor{priv: priv, addr: AddressFromPublicKey(priv.Public().(ed25519.PublicKey))}
 }
 
-func simExecute(t *testing.T, st *State, priv ed25519.PrivateKey, tx *Tx, blockTime int64, consKey ed25519.PrivateKey) *Result {
+func simSign(t *testing.T, st *State, priv ed25519.PrivateKey, tx *Tx, consKey ed25519.PrivateKey) *SignedTx {
 	t.Helper()
 	pub := priv.Public().(ed25519.PublicKey)
 	tx.Sender = AddressFromPublicKey(pub)
@@ -52,11 +54,21 @@ func simExecute(t *testing.T, st *State, priv ed25519.PrivateKey, tx *Tx, blockT
 	if err != nil {
 		t.Fatalf("sign tx: %v", err)
 	}
+	return signed
+}
+
+func simApply(t *testing.T, st *State, signed *SignedTx, blockTime int64) *Result {
+	t.Helper()
 	res, err := st.Execute(signed, blockTime)
 	if err != nil {
 		t.Fatalf("execute tx: %v", err)
 	}
 	return res
+}
+
+func simExecute(t *testing.T, st *State, priv ed25519.PrivateKey, tx *Tx, blockTime int64, consKey ed25519.PrivateKey) *Result {
+	t.Helper()
+	return simApply(t, st, simSign(t, st, priv, tx, consKey), blockTime)
 }
 
 func simSortedValidatorIDs(st *State) []string {
@@ -250,6 +262,19 @@ func runPoSSimulation(t *testing.T, seed int64, validators, blocks int) string {
 		if err := st.CheckInvariants(); err != nil {
 			t.Fatalf("seed %d height %d: %v", seed, h, err)
 		}
+		if h%25 == 0 {
+			b, err := st.CanonicalJSON()
+			if err != nil {
+				t.Fatal(err)
+			}
+			restored, err := decodeState(b)
+			if err != nil {
+				t.Fatalf("seed %d height %d restart: %v", seed, h, err)
+			}
+			if restored.HashHex() != st.HashHex() {
+				t.Fatalf("seed %d height %d restart changed state hash", seed, h)
+			}
+		}
 	}
 	if isZeroAmount(st.Liquid(treasuryAddr)) && len(st.Staking.ActiveSet) == 0 {
 		t.Fatal("simulation reached a degenerate state without any liquid treasury or active validator")
@@ -271,9 +296,229 @@ func TestDeterministicPoSSimulation(t *testing.T) {
 }
 
 func TestPoSSimulationLargeValidatorSet(t *testing.T) {
-	first := runPoSSimulation(t, 99, 64, 60)
-	second := runPoSSimulation(t, 99, 64, 60)
+	for _, n := range []int{64, 200} {
+		n := n
+		t.Run(fmt.Sprintf("%d_validators", n), func(t *testing.T) {
+			first := runPoSSimulation(t, 99, n, 60)
+			second := runPoSSimulation(t, 99, n, 60)
+			if first != second {
+				t.Fatalf("large-set simulation is not deterministic: %s vs %s", first, second)
+			}
+		})
+	}
+}
+
+func TestSimulationRejectsMaliciousTransactions(t *testing.T) {
+	params := testParams()
+	params.MaxValidators = 8
+	f := newStakingFixture(t, 4, params)
+	st := f.state
+	blockTime := st.LastBlockTime + 1
+	st.Height = 2
+	st.LastBlockTime = blockTime
+	actor := simActorAt(0)
+	other := simActorAt(1)
+	if res := simExecute(t, st, f.treasury, &Tx{Type: TxTransfer, To: actor.addr, Amount: "100000000000"}, blockTime, nil); res.Code != CodeOK {
+		t.Fatalf("fund actor: code %d: %s", res.Code, res.Log)
+	}
+	before := st.HashHex()
+	reject := func(name string, signed *SignedTx) {
+		t.Helper()
+		if res := simApply(t, st, signed, blockTime); res.Code == CodeOK {
+			t.Fatalf("%s was accepted", name)
+		}
+	}
+
+	// Wrong chain identity.
+	wrongChain := &Tx{
+		Type: TxTransfer, ChainID: "svc-local-other-1", Sender: actor.addr,
+		PubKey: base64.StdEncoding.EncodeToString(actor.priv.Public().(ed25519.PublicKey)),
+		Nonce:  st.Nonce(actor.addr), To: other.addr, Amount: "1", Fee: "0",
+	}
+	wrongSigned, err := SignTx(wrongChain, actor.priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reject("wrong chain id", wrongSigned)
+
+	reject("overspend", simSign(t, st, actor.priv, &Tx{Type: TxTransfer, To: other.addr, Amount: "999999999999999999999999"}, nil))
+	reject("nonzero fee", simSign(t, st, actor.priv, &Tx{Type: TxTransfer, To: other.addr, Amount: "1", Fee: "1"}, nil))
+	reject("below-min delegation", simSign(t, st, actor.priv, &Tx{Type: TxDelegate, Validator: f.validatorIDs[0], Amount: "1"}, nil))
+
+	// Reuse an existing consensus key. The registration proof is valid, but the
+	// validator address is already registered.
+	existing := stakingTestKey(20)
+	dup := &Tx{
+		Type: TxCreateValidator, ValidatorPubKey: base64.StdEncoding.EncodeToString(existing.Public().(ed25519.PublicKey)),
+		Moniker: "duplicate", CommissionBps: 500, Amount: params.MinSelfBond,
+	}
+	reject("duplicate consensus key", simSign(t, st, actor.priv, dup, existing))
+
+	// A valid proof for key A presented as key B must fail signature verification.
+	consA, consB := simKey(90001), simKey(90002)
+	forged := &Tx{
+		Type: TxCreateValidator, ValidatorPubKey: base64.StdEncoding.EncodeToString(consA.Public().(ed25519.PublicKey)),
+		Moniker: "forged", CommissionBps: 500, Amount: params.MinSelfBond,
+	}
+	if err := SignConsensusRegistration(forged, consA); err != nil {
+		t.Fatal(err)
+	}
+	forged.ValidatorPubKey = base64.StdEncoding.EncodeToString(consB.Public().(ed25519.PublicKey))
+	reject("forged consensus registration", simSign(t, st, actor.priv, forged, nil))
+
+	if after := st.HashHex(); after != before {
+		t.Fatalf("rejected transactions mutated state: %s -> %s", before, after)
+	}
+
+	// A valid transaction commits once; replaying the same signed bytes fails
+	// on the nonce and must not move funds.
+	valid := simSign(t, st, actor.priv, &Tx{Type: TxTransfer, To: other.addr, Amount: "1"}, nil)
+	if res := simApply(t, st, valid, blockTime); res.Code != CodeOK {
+		t.Fatalf("valid transfer: code %d: %s", res.Code, res.Log)
+	}
+	afterFirst := st.HashHex()
+	if res := simApply(t, st, valid, blockTime); res.Code == CodeOK {
+		t.Fatal("replayed transaction was accepted")
+	}
+	if afterReplay := st.HashHex(); afterReplay != afterFirst {
+		t.Fatalf("rejected replay mutated state: %s -> %s", afterFirst, afterReplay)
+	}
+	if err := st.CheckCommittedInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSimulationEquivocationIsSlashedOnce(t *testing.T) {
+	params := testParams()
+	params.MaxValidators = 4
+	f := newStakingFixture(t, 4, params)
+	st := f.state
+	blockTime := st.LastBlockTime + 1
+	st.Height = 2
+	st.LastBlockTime = blockTime
+	id := f.validatorIDs[0]
+	ev := Evidence{Type: EvidenceDuplicateVote, Height: 1, Time: blockTime, ConsensusAddress: id}
+
+	events := st.ProcessMisbehavior([]Evidence{ev}, 2, blockTime)
+	if len(events) == 0 || events[0].Type != "slash" {
+		t.Fatalf("equivocation was not slashed: %+v", events)
+	}
+	burned := st.Staking.Burned
+	if st.Staking.Validators[id].Status != StatusTombstoned {
+		t.Fatalf("equivocating validator status = %q, want tombstoned", st.Staking.Validators[id].Status)
+	}
+
+	// The same evidence must be idempotent and must not slash twice.
+	events = st.ProcessMisbehavior([]Evidence{ev}, 3, blockTime+1)
+	for _, e := range events {
+		if e.Type == "slash" {
+			t.Fatalf("duplicate evidence produced another slash: %+v", e)
+		}
+	}
+	if st.Staking.Burned != burned {
+		t.Fatalf("duplicate evidence changed burned total: %s -> %s", burned, st.Staking.Burned)
+	}
+	if err := st.CheckCommittedInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSimulationStateRoundTrip(t *testing.T) {
+	params := testParams()
+	params.MaxValidators = 4
+	f := newStakingFixture(t, 4, params)
+	st := f.state
+	blockTime := st.LastBlockTime + 1
+	st.Height = 2
+	st.LastBlockTime = blockTime
+	if res := simExecute(t, st, f.treasury, &Tx{Type: TxTransfer, To: simActorAt(0).addr, Amount: "100000000000"}, blockTime, nil); res.Code != CodeOK {
+		t.Fatalf("fund actor: code %d: %s", res.Code, res.Log)
+	}
+	before := st.HashHex()
+	b, err := st.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := decodeState(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restored.HashHex() != before {
+		t.Fatalf("state round-trip changed hash: %s -> %s", before, restored.HashHex())
+	}
+	if err := restored.CheckCommittedInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSimulationStateMigrationIsDeterministic(t *testing.T) {
+	params := testParams()
+	params.MaxValidators = 4
+	f := newStakingFixture(t, 2, params)
+	st := f.state
+	blockTime := st.LastBlockTime + 1
+	st.Height = 2
+	st.LastBlockTime = blockTime
+	if res := simExecute(t, st, f.treasury, &Tx{Type: TxUndelegate, Validator: f.validatorIDs[0], Amount: "10000000"}, blockTime, nil); res.Code != CodeOK {
+		t.Fatalf("create unbonding entry: code %d: %s", res.Code, res.Log)
+	}
+	st.EndBlockStaking(st.Height, blockTime)
+	b, err := st.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["schema_version"] = json.RawMessage("1")
+	var staking map[string]json.RawMessage
+	if err := json.Unmarshal(raw["staking"], &staking); err != nil {
+		t.Fatal(err)
+	}
+	var entries []map[string]json.RawMessage
+	if err := json.Unmarshal(staking["unbonding"], &entries); err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) == 0 {
+		t.Fatal("expected an unbonding entry")
+	}
+	for _, e := range entries {
+		delete(e, "creation_height")
+	}
+	staking["unbonding"], _ = json.Marshal(entries)
+	raw["staking"], _ = json.Marshal(staking)
+	v1, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out1, to1, err := MigrateStateBytes(v1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out2, to2, err := MigrateStateBytes(v1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if to1 != SchemaVersion || to2 != SchemaVersion || !bytes.Equal(out1, out2) {
+		t.Fatalf("migration is not deterministic: versions %d/%d equal=%v", to1, to2, bytes.Equal(out1, out2))
+	}
+	migrated, err := decodeState(out1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(migrated.Staking.Unbonding) != 1 || migrated.Staking.Unbonding[0].CreationHeight != 1 {
+		t.Fatalf("migrated unbonding entry = %+v, want creation_height 1", migrated.Staking.Unbonding)
+	}
+	if err := migrated.CheckCommittedInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAcceleratedPoSSimulationLongRun(t *testing.T) {
+	first := runPoSSimulation(t, 777, 64, 1000)
+	second := runPoSSimulation(t, 777, 64, 1000)
 	if first != second {
-		t.Fatalf("large-set simulation is not deterministic: %s vs %s", first, second)
+		t.Fatalf("long run is not deterministic: %s vs %s", first, second)
 	}
 }

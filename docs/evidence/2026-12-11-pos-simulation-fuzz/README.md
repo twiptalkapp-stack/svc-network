@@ -16,8 +16,19 @@ activated.
   creation, unjail, reward funding, downtime participation and duplicate-vote
   evidence. It asserts `CheckInvariants` after every block and requires the
   final state hash to match when the same seed is replayed.
-- `TestPoSSimulationLargeValidatorSet`: 64 validators, 60 blocks, same
+- `TestPoSSimulationLargeValidatorSet`: 64 and 200 validators, 60 blocks, same
   determinism and invariant checks.
+- `TestSimulationRejectsMaliciousTransactions`: wrong chain ID, overspend,
+  nonzero fee, below-minimum delegation, duplicate consensus key, forged
+  consensus registration and replay are rejected without state mutation.
+- `TestSimulationEquivocationIsSlashedOnce`: duplicate-vote evidence tombstones
+  and slashes once; replaying the same evidence is idempotent.
+- `TestSimulationStateRoundTrip`: canonical encode/decode preserves the state
+  hash and committed invariants.
+- `TestSimulationStateMigrationIsDeterministic`: v1 to v2 migration is
+  byte-identical on replay and sets the conservative creation height.
+- `TestAcceleratedPoSSimulationLongRun`: 1,000-block deterministic run at 64
+  validators, replayed for the same state hash.
 - fuzz seed corpus for all fuzz targets;
 - 5-second fuzz campaigns for transaction, state, migration, staking-parameter,
   vesting, genesis, mainnet manifest, trust-set, checkpoint and light-client

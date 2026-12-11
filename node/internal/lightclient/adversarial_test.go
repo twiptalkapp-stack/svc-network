@@ -32,6 +32,8 @@ func TestVerifyRejectsCheckpointChainMismatchBeforeFetching(t *testing.T) {
 	pol := Policy{
 		ChainID:          "svc-local-other-1",
 		TrustingPeriod:   time.Hour,
+		TrustNumerator:   1,
+		TrustDenominator: 3,
 		CheckpointSHA256: strings.Repeat("ab", 32),
 		MaxHeaders:       10,
 	}
@@ -46,6 +48,8 @@ func TestVerifyRejectsProviderChainMismatchBeforeFetching(t *testing.T) {
 	pol := Policy{
 		ChainID:          cp.ChainID,
 		TrustingPeriod:   time.Hour,
+		TrustNumerator:   1,
+		TrustDenominator: 3,
 		CheckpointSHA256: strings.Repeat("ab", 32),
 		MaxHeaders:       10,
 	}
