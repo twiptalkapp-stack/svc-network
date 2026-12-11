@@ -1,10 +1,48 @@
 # Windows GUI and background service — assessment and implementation plan
 
-Status: **plan only. No GUI, installer, or Windows service exists in this
-repository.** Nothing in this document is implemented or tested. It records the
-current architecture, the gap to a no-PowerShell Windows experience, and a
-sequenced plan with explicit blockers. Do not describe SVC as having a GUI
-until the phases below ship with evidence.
+Status: **Phase 0 contracts and a Phase 1/3 vertical slice are implemented in
+`windows/`. There is still no signed MSI/MSIX, no code signing, and no Windows
+runtime validation in this change.** The existing CLI remains the supported
+production path. Read `windows/README.md` for exact build, test, install and
+limitation details. Do not describe SVC as having a finished consumer Windows
+product until the remaining phases ship with evidence.
+
+## 0. Implementation status (2026-12-11)
+
+Implemented in `windows/` as a Go module:
+
+| Area | What exists | Evidence |
+|---|---|---|
+| Status contract | `status/v1` JSON with truthfulness invariants; unknown values are null plus a reason | `internal/status` unit tests |
+| IPC | One length-prefixed JSON request per connection; 4-byte header; hard size limit; unknown fields rejected | `internal/protocol`, `internal/ipc` tests |
+| Windows IPC | Named pipe `\\.\pipe\svc-validator-v1`; explicit DACL for SYSTEM, Administrators, the service account and Interactive Users, with pipe-instance creation denied to Interactive Users; `PIPE_REJECT_REMOTE_CLIENTS` | Windows-only pipe test is compiled on Linux and configured to run in the Windows CI job; results are pending |
+| Service | `svc-validator-service.exe` hosts a Windows service as `NT SERVICE\SvcValidator`; Manual start; start/stop; graceful shutdown | Cross-compiled; controller/manager logic unit-tested through fakes; SCM host not runtime-tested |
+| Supervisor | Devnet manager starts `svc-node start --home`; testnet manager delegates to `svc-validator.exe --profile testnet ...` | Controller/manager tests with a fake runner |
+| Status collection | Loopback CometBFT JSON-RPC `status`/`net_info`; disk free/total; service start type queried with least privilege | RPC and controller tests |
+| Logs and diagnostics | Redacted log tail and `doctor` output, bounded size | Log/redaction tests |
+| Settings | Administrator-controlled file; dashboard may change only profile and devnet data folder, never binary paths | Settings tests |
+| Consent | Versioned auto-start consent, exact wording hash, default off, malformed record never grants | Consent tests |
+| GUI | Native Win32 window: status rows, profile selector, Start/Stop/Refresh, logs, diagnostics, consent checkbox, plain-language unavailable states | Cross-compiled; dashboard rendering tested on Linux; **window not run on Windows here** |
+| Build/CI | `scripts/build.ps1`, administrator install/uninstall scripts, `windows-gui.yml` Linux cross-build and Windows native test/build jobs | Workflow committed; results depend on CI run |
+
+Not implemented in this change:
+
+- signed MSI/MSIX installer and first-run wizard;
+- Authenticode signing, SmartScreen reputation and updater;
+- per-user pipe ACL (the current DACL admits any interactive user);
+- automatic restart/backoff after a node crash;
+- live log streaming, tray icon, accessibility review;
+- vault lock/unlock UI (deliberately out of scope; keys stay with the node);
+- Windows runtime validation of the window, service install, ACLs, reboot
+  recovery and ARM64;
+- mainnet activation (remains fail-closed).
+
+Technology deviation: the plan below proposed .NET 8 WPF. This slice uses Go
+with direct Win32 calls instead. The repository already builds Go for the node,
+the security-relevant packages are testable on Linux, and the result
+cross-compiles without a Windows toolchain. The trade-off is a smaller widget
+set and more manual Win32 code; a WPF rewrite remains an option if the product
+requires richer UI.
 
 ## 1. What exists today
 
@@ -249,12 +287,36 @@ service may invoke them; it must not fork their behaviour.
 | Update hosting and signing-key custody undecided | Phase 4 cannot complete |
 | Mainnet remains fail-closed and unauthorized | The GUI must ship in a testnet/devnet-only state |
 
-## 8. Why this is not implemented in this change
+## 8. What this change implements, and what it does not
 
-The current change is a dependency remediation plus governance documentation.
-Building the GUI, service and installer requires a Windows build/test
-environment and code signing that are not available here. Implementing it
-without building and testing it would violate the requirement not to claim a
-GUI that does not exist. The plan above is the safe sequence; Phase 0 can start
-immediately because it is contract and threat-model work that can be reviewed
-on Linux.
+This change implements the Phase 0 contracts and a Phase 1/3 vertical slice in
+`windows/`. It does not implement the signed installer, code signing, updater,
+tray, live log streaming, vault UI, automatic crash restart or Windows runtime
+validation. The service and GUI cross-compile for Windows and their
+platform-independent logic is tested on Linux; the Windows-only named-pipe test
+is compiled on Linux and configured to run in the Windows CI job, with results
+pending. No Windows window, service install, ACL, reboot or ARM64 run is
+claimed.
+
+The service stops a supervised devnet child on normal shutdown. A hard service
+crash can still leave a node process behind; a Job Object with kill-on-close is
+follow-up work, along with restart/backoff.
+
+The remaining blockers are unchanged: a Windows runner/VM for runtime and
+installer tests, an Authenticode certificate, and an independent security
+review. Mainnet remains fail-closed. Phase 2 (installer), the remaining parts of
+Phase 3 (tray, accessibility, live logs) and Phase 4 (updates and a
+GUI-initiated elevation flow for auto-start) are still required before a
+non-technical user can install and operate SVC without an administrator or a
+terminal.
+
+Auto-start application is implemented as an administrator command,
+`svc-validator-service.exe --enable-autostart`. It loads the dashboard's
+versioned consent record and refuses unless the record is current, enabled and
+unrevoked. `--disable-autostart` always works. The GUI still does not elevate;
+an administrator must run the command after the user grants consent.
+
+The dashboard also does not initialize a node. It truthfully reports an
+uninitialized data folder and refuses to start. A first-run initialization
+wizard or installer step is still required; it must not be replaced by the
+dashboard generating keys or genesis.

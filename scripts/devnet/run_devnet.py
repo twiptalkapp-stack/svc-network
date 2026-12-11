@@ -332,8 +332,20 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     log(f"installing cometbft {COMETBFT_VERSION}")
     env = os.environ.copy()
     env["GOBIN"] = str(build_dir)
-    run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
-        cwd=build_dir, env=env)
+    # Module proxy and checksum lookups occasionally fail with a stream error
+    # on hosted runners. Retry the same pinned module; a real build error still
+    # fails after the third attempt.
+    for attempt in range(1, 4):
+        proc = run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
+                   cwd=build_dir, env=env, check=False)
+        if proc.returncode == 0:
+            break
+        if attempt == 3:
+            raise CheckFailed(
+                f"go install cometbft failed ({proc.returncode}):\n{proc.stderr[-4000:]}"
+            )
+        log(f"cometbft install attempt {attempt} failed; retrying")
+        time.sleep(5)
     return svc, comet
 
 
@@ -871,12 +883,15 @@ def c12_reproducible(ctx) -> dict:
 
 
 def c13_liveness_threshold(ctx) -> dict:
-    """Two of four validators (50% of power) must not be able to finalise."""
+    """Validators holding more than one third of power must halt finality."""
     svc, comet = ctx["svc"], ctx["comet"]
     validators = ctx["validators"]
     if len(validators) < 4:
         return {"skipped": "needs at least 4 validators"}
-    stopped = validators[2:4]
+    # CometBFT needs strictly more than 2/3 of voting power. With equal power,
+    # stopping n - floor(2n/3) validators leaves at most 2/3 and must stall.
+    stop_count = len(validators) - (2 * len(validators)) // 3
+    stopped = validators[-stop_count:]
     survivors = [n for n in ctx["nodes"] if n not in stopped]
     for n in stopped:
         n.stop()
@@ -895,7 +910,7 @@ def c13_liveness_threshold(ctx) -> dict:
         time.sleep(4.0)
         after = {n.name: n.committed_height() for n in survivors}
         if after != stalled:
-            raise CheckFailed(f"2/4 validators kept finalising: {stalled} -> {after}")
+            raise CheckFailed(f"{stop_count}/{len(validators)} validators stopped but finality continued: {stalled} -> {after}")
     finally:
         for n in stopped:
             n.start(svc, comet)
@@ -910,10 +925,12 @@ def c13_liveness_threshold(ctx) -> dict:
     if len(set(hashes.values())) != 1:
         raise CheckFailed(f"app hash differs after liveness recovery: {hashes}")
     return {"stopped_validators": [n.name for n in stopped],
+            "validator_count": len(validators),
             "stalled_committed_heights": stalled,
             "resumed_height": h,
             "app_hash": hashes[ctx["nodes"][0].name],
-            "rule": "4 validators with equal power need 3 signatures (>2/3); 2 cannot finalise"}
+            "rule": f"{len(validators)} equal-power validators need more than 2/3; "
+                    f"{len(validators) - stop_count} cannot finalise"}
 
 
 def c14_cross_node_replay(ctx) -> dict:
@@ -1093,7 +1110,7 @@ def main() -> int:
                    "A second -trimpath build of svc-node is byte-identical",
                    lambda: c12_reproducible(ctx))
         report.run("C13_liveness_threshold",
-                   "Two of four validators cannot finalise; the chain resumes when they return",
+                   "Validators holding more than one third of power cannot finalise; the chain resumes when they return",
                    lambda: c13_liveness_threshold(ctx))
         report.run("C14_cross_node_replay_and_execution",
                    "A stale nonce is rejected on another node and a fresh transfer executes there",

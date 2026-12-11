@@ -3,7 +3,7 @@
 Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this narrative and the
 register disagree, the register wins.
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token
 economics, real-value transfers or Siviio control.
@@ -19,6 +19,7 @@ economics, real-value transfers or Siviio control.
 | 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity, custody controls, `signer_mode`, `remote_signer_configured`, `key_at_rest` and `hsm`. CometBFT v0.38.27 signer options are evaluated in `docs/VALIDATOR-KEY-CUSTODY.md`. Wallet keys use encrypted scrypt/AES-GCM keystores. An opt-in scrypt/AES-256-GCM vault encrypts the validator key while the node is stopped and `start` refuses a vault without plaintext. Restore rejects unsafe archive members and forces directories to 0700 and key/state files to 0600. CometBFT still reads a plaintext key while running; no remote signer or HSM was tested; rotation is pending (D9). |
 | 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period; it refuses mainnet and public-testnet chain IDs. The live smoke has 11 checks, including max-header and target-height guards. Weak-subjectivity policy and checkpoint distribution remain unresolved founder decisions. |
 | 7. Testnet readiness | partial | Fail-closed mainnet guards, local-only devnet guards, safety scan and Linux/Windows packages exist. Packages contain real `svc-node` and `cometbft` binaries, not only a supervisor. Operational monitoring (`scripts/ops/svc-monitor.py`), a single-node live smoke and an incident/recovery runbook (`docs/INCIDENT-RUNBOOK.md`) now exist. A local soak harness (`scripts/soak/run_soak.py`) completed a 60-minute run plus two 30-minute runs with restarts and partition/rejoin cycles; PR #38 (open draft) records a 120-minute run. Windows runtime smoke, multi-node alerts, incident drills and a reproducible-package CI check exist. The founder installed and ran the Windows x64 package on a physical Windows 10/11 laptop: checksum matched, node initialized, genesis verified, blocks advanced and queries matched the approved design (`docs/evidence/2026-12-09-windows-physical-laptop/`). Windows firewall, reboot/service, ACL custody and multi-host operation remain untested. True multi-host and a live multi-host incident exercise remain incomplete. No public activation. |
+| 8. Windows dashboard and background service | partial (vertical slice, not runtime-validated) | New `windows/` Go module implements a native Win32 dashboard, a `NT SERVICE\SvcValidator` service host, a named-pipe IPC endpoint with an explicit DACL and remote-client rejection, the `status/v1` contract, redacted logs/diagnostics, administrator-only binary paths, versioned auto-start consent, one-click initialization of a disposable local devnet (when the installer enables it), bounded automatic restart with backoff, and log rotation. The installer writes and ACL-restricts `service.json`, including devnet ports. Linux unit/race tests pass; `windows/amd64` and `windows/arm64` cross-compile; the Windows-only pipe tests run in the Windows CI job. Devnet scale evidence covers 6 and 8 validators plus a 6-validator soak (`docs/evidence/2026-12-11-scale-6-8/`). Not implemented: MSI/MSIX, code signing, per-user pipe ACL, Job Object kill-on-close, tray/live logs/accessibility, vault UI, updater, Windows runtime validation. Mainnet remains fail-closed. See `windows/README.md` and `docs/WINDOWS-GUI-PLAN.md`. |
 
 ## Physical Windows laptop run (founder-reported, 2026-12-09)
 
@@ -47,7 +48,9 @@ Completed on physical hardware:
 Outstanding Windows gaps:
 
 - Firewall rules and external network exposure.
-- Reboot recovery, Windows service installation and automatic restart.
+- Reboot recovery and Windows service installation are still not runtime-tested;
+  the service now restarts a crashed devnet node with bounded backoff, but a
+  hard service crash can still leave a node process behind (no Job Object).
 - Windows ACL custody audit (`icacls`); key-vault encrypt/decrypt on Windows.
 - Signed binaries.
 - Multi-host operation and independent operator bootstrap.

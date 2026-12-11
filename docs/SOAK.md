@@ -59,6 +59,12 @@ independent 30-minute runs, and `docs/evidence/2026-12-09-soak-60min/` for the
 60-minute run (352 samples, maximum height 4338, 11 restarts, 5 partitions,
 one app hash). All are local-single-host with `multi_host: false`.
 
+`docs/evidence/2026-12-11-scale-6-8/` adds a 6-validator, 2-minute soak with
+restarts and partitions (34 samples, 2 restarts, 2 partitions, one app hash)
+and 6- and 8-validator devnet runs. The CI workflow repeats these runs. They
+prove the harness and protocol scale past four validators; they do not prove
+multi-host operation.
+
 ## Honest limits
 
 - Loopback only; no firewall, NAT, MTU or real partition.

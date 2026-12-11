@@ -234,6 +234,15 @@ The supervisor refuses a devnet profile whose chain or network ID mentions
 testnet or mainnet, whose RPC is not loopback, or whose seeds are not loopback or
 private.
 
+## Scale beyond four validators
+
+`run_devnet.py --validators N` is not limited to four. On 2026-12-11 the
+15-check harness passed with 6 and 8 validators plus one full node, and a
+6-validator soak completed with restarts and partitions. C13 stops
+`N - floor(2N/3)` validators so finality must halt. Evidence:
+`docs/evidence/2026-12-11-scale-6-8/`. The protocol has no fixed validator
+ceiling; the practical limit is resource and operator coordination.
+
 ## Security rules
 
 - Never commit key files, genesis files with real allocations, or seeds.

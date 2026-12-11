@@ -3,11 +3,31 @@
 This document covers installing, configuring and operating the SVC validator
 supervisor on Windows.
 
-> **No GUI or MSI installer yet.** Installation and operation currently use
-> PowerShell and the command line. A Windows dashboard, installer and
-> background service are planned but not implemented; see
-> [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). Do not expect a graphical
-> installer until that plan ships with evidence.
+> **Dashboard preview.** `windows/` now contains a native Win32 dashboard and a
+> background service, with a named-pipe status/control interface, a one-click
+> disposable local devnet initialization (when enabled by the installer),
+> bounded automatic restart, log rotation and unit tests. It is a
+> **developer/administrator preview**: there is no MSI/MSIX, no code signing,
+> and the window/service install has not been runtime-validated on Windows in
+> this change. See [`../windows/README.md`](../windows/README.md) and
+> [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). After an administrator
+> installs it, ordinary users can open the dashboard from the Start Menu
+> without PowerShell. The existing PowerShell/CLI workflow below remains the
+> supported production path for advanced operators.
+
+Preview installer (administrator PowerShell, from `windows/`):
+
+```powershell
+.\scripts\build.ps1
+.\scripts\install-service.ps1 -StartService -BinDir "C:\Program Files\SVC\svc-validator\bin"
+```
+
+The optional `-DevnetHome` must stay inside
+`%ProgramData%\SVC\Validator\nodes`; the script rejects any other path, invalid
+ports, and duplicate ports before it touches the service. Provisioning is
+enabled unless `-DisableDevnetProvision` is passed. See
+[`../windows/README.md`](../windows/README.md) for the full install and
+first-run sequence.
 
 ## What this package is, and what it is not
 
