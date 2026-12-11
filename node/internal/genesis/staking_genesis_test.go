@@ -28,21 +28,22 @@ func stakingAllocations(t *testing.T, treasury ed25519.PublicKey) []ledger.Genes
 
 func stakingParamsForTest() ledger.StakingParams {
 	return ledger.StakingParams{
-		Enabled:              true,
-		MinSelfBond:          "100000000",
-		MinDelegation:        "10000000",
-		MaxValidators:        2,
-		MinCommissionBps:     100,
-		MaxCommissionBps:     2000,
-		EpochBlocks:          1,
-		UnbondingSeconds:     100,
-		PowerScale:           "100000000",
-		SlashDoubleSignBps:   500,
-		SlashDowntimeBps:     1,
-		JailSeconds:          50,
-		DowntimeWindowBlocks: 10,
-		MaxDowntimeBlocks:    2,
-		SlashDestination:     ledger.SlashDestinationBurn,
+		Enabled:               true,
+		MinSelfBond:           "100000000",
+		MinDelegation:         "10000000",
+		MaxValidators:         2,
+		MinCommissionBps:      100,
+		MaxCommissionBps:      2000,
+		EpochBlocks:           1,
+		UnbondingSeconds:      100,
+		PowerScale:            "100000000",
+		SlashDoubleSignBps:    500,
+		SlashDowntimeBps:      1,
+		JailSeconds:           50,
+		DowntimeWindowBlocks:  10,
+		MaxDowntimeBlocks:     2,
+		SlashDestination:      ledger.SlashDestinationBurn,
+		EvidenceMaxAgeSeconds: 50,
 	}
 }
 

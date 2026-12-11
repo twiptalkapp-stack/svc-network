@@ -118,6 +118,9 @@ func (a *App) CheckTx(_ context.Context, req *abcitypes.RequestCheckTx) (*abcity
 	if a.state == nil {
 		return &abcitypes.ResponseCheckTx{Code: ledger.CodeState, Codespace: Codespace, Log: "application is not initialised"}, nil
 	}
+	if len(req.Tx) > ledger.MaxTxBytes {
+		return &abcitypes.ResponseCheckTx{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: fmt.Sprintf("transaction is %d bytes, limit is %d", len(req.Tx), ledger.MaxTxBytes)}, nil
+	}
 	tx, err := ledger.DecodeSignedTx(req.Tx)
 	if err != nil {
 		return &abcitypes.ResponseCheckTx{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: err.Error()}, nil
@@ -145,11 +148,15 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 	blockEvents := make([]abcitypes.Event, 0)
 	if a.state.StakingEnabled() {
 		blockEvents = append(blockEvents, toEvents(a.state.ProcessDowntime(req.Height, signedValidators(req.DecidedLastCommit), blockTime))...)
-		blockEvents = append(blockEvents, toEvents(a.state.ProcessMisbehavior(evidenceFrom(req.Misbehavior), blockTime))...)
+		blockEvents = append(blockEvents, toEvents(a.state.ProcessMisbehavior(evidenceFrom(req.Misbehavior), req.Height, blockTime))...)
 	}
 
 	results := make([]*abcitypes.ExecTxResult, len(req.Txs))
 	for i, raw := range req.Txs {
+		if len(raw) > ledger.MaxTxBytes {
+			results[i] = &abcitypes.ExecTxResult{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: fmt.Sprintf("transaction is %d bytes, limit is %d", len(raw), ledger.MaxTxBytes)}
+			continue
+		}
 		tx, err := ledger.DecodeSignedTx(raw)
 		if err != nil {
 			results[i] = &abcitypes.ExecTxResult{Code: ledger.CodeInvalidFormat, Codespace: Codespace, Log: err.Error()}
@@ -205,6 +212,7 @@ func evidenceFrom(items []abcitypes.Misbehavior) []ledger.Evidence {
 		out = append(out, ledger.Evidence{
 			Type:             kind,
 			Height:           m.Height,
+			Time:             m.Time.Unix(),
 			ConsensusAddress: strings.ToUpper(hex.EncodeToString(m.Validator.Address)),
 		})
 	}

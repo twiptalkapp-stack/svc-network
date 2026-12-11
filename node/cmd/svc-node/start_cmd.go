@@ -37,6 +37,9 @@ func cmdStart(args []string) error {
 	if err != nil {
 		return err
 	}
+	if meta.Profile != ledger.ProfileDevnet {
+		return fmt.Errorf("refuse to start: node home profile %q is not devnet", meta.Profile)
+	}
 	doc, err := genesis.Load(paths.GenesisFile())
 	if err != nil {
 		return fmt.Errorf("load genesis: %w", err)
@@ -53,6 +56,9 @@ func cmdStart(args []string) error {
 	}
 	if doc.ChainID != meta.ChainID {
 		return fmt.Errorf("genesis chain_id %s does not match node home chain_id %s", doc.ChainID, meta.ChainID)
+	}
+	if gs.NetworkID != meta.NetworkID {
+		return fmt.Errorf("genesis network_id %s does not match node home network_id %s", gs.NetworkID, meta.NetworkID)
 	}
 	sum, err := genesis.FileSHA256(paths.GenesisFile())
 	if err != nil {

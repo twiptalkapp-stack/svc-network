@@ -9,6 +9,18 @@ import (
 	"time"
 )
 
+func TestInitRejectsNonLocalNetworkID(t *testing.T) {
+	for _, id := range []string{"svc-mainnet-1", "svc-testnet-1", "mainnet", ""} {
+		_, err := Init(InitOptions{
+			Home: t.TempDir(), Moniker: "bad", ChainID: "svc-local-home-test-1",
+			NetworkID: id, RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+		})
+		if err == nil {
+			t.Fatalf("network ID %q was accepted", id)
+		}
+	}
+}
+
 func TestInitCreatesSecureHome(t *testing.T) {
 	dir := t.TempDir() + "/node1"
 	info, err := Init(InitOptions{
@@ -26,7 +38,7 @@ func TestInitCreatesSecureHome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"allow_duplicate_ip = true", "proxy_app = \"tcp://127.0.0.1:27658\"", "pex = true"} {
+	for _, want := range []string{"allow_duplicate_ip = true", "proxy_app = \"tcp://127.0.0.1:27658\"", "pex = true", "max_open_connections = 64", "max_tx_bytes = 65536", "max_num_inbound_peers = 16"} {
 		if !strings.Contains(string(cfg), want) {
 			t.Fatalf("config.toml missing %q", want)
 		}

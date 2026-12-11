@@ -1,0 +1,144 @@
+# Mainnet candidate status and GO/NO-GO
+
+Date: 2026-12-10
+Branch: `fix/pos-unbonding-evidence-window`
+Base: `main` at `ebdb0d4`
+Head: local commits `a42c7d1`, `757d987`, `cc6fd63`, `96aaa3c` plus this
+document's commit
+
+## Verdict
+
+**NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The
+remaining gates require an independent auditor, real HSM or remote-signer
+hardware, six distinct physical machines, founder decisions and real-world
+network operations. None of those can be satisfied by code or local tests.
+
+**GO for a private six-laptop testnet rehearsal**, using the devnet profile and
+the file signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. That rehearsal is
+still a disposable test network, not a public testnet or mainnet.
+
+The devnet-only startup refusal is unchanged. No mainnet genesis, chain ID,
+network ID, seed, validator set or economic parameter was created or activated.
+
+## Implemented and locally verified
+
+| Change | Evidence |
+|---|---|
+| Evidence slashing follows stake into unbonding entries created at or after the infraction height | `TestUnbondingStakeIsSlashedForEvidence`, `TestUnbondingCreatedBeforeInfractionIsNotSlashed` |
+| Future, expired and unknown-validator evidence is rejected and not recorded, so it cannot mask valid evidence | `TestExpiredEvidenceIsRejectedAndNotRecorded`, `TestFutureEvidenceIsRejected`, `TestEvidenceForUnknownValidatorIsRejectedAndNotRecorded` |
+| `evidence_max_age_seconds` is required and cannot exceed `unbonding_seconds` | staking parameter tests |
+| Schema v2 adds unbonding creation heights, with a deterministic migration, backup and atomic write | `go test ./internal/ledger -run 'Migrate|Restore'` |
+| State restore is a validated copy to a new path; live state is never overwritten | `TestRestore*` |
+| Guarded signer boundary with a monotonic watermark, two-phase reservation and idempotent retry | `go test ./internal/signer -race` |
+| CometBFT `privval` adapter signs canonical vote and proposal bytes | `privval_test.go` |
+| `svc-node signer status/serve` works end to end with a throwaway local key | manual local CLI run, state file mode 0600 |
+| Fail-closed mainnet manifest with placeholder rejection, approved economics, validator/signer/peer checks and deterministic digest | `go test ./internal/mainnet` |
+| Ed25519 founder authorization threshold with duplicate-key rejection | `TestVerifyAuthorizationThreshold` |
+| Encoded transaction limit of 64 KiB enforced before JSON decode in `CheckTx` and `FinalizeBlock` | `TestOversizedTransactionIsRejected` |
+| Bounded RPC, mempool and P2P defaults in generated config | `TestInitCreatesSecureHome` |
+| Multihost evidence verifier rejects orchestration-only, loopback, duplicate-machine, duplicate-operator, key-transfer, missing-restart and clock-skew evidence | `python3 -m unittest scripts/multihost/test_verify_evidence.py` |
+| Secret-free audit package builder uses tracked files only and refuses tracked key-like names | manual local build, 311 files, no sensitive names |
+| Six-laptop runbook and upgrade/rollback boundaries | docs only; not executed |
+
+Local commands run:
+
+```bash
+cd node
+go build ./...
+go vet ./...
+go test ./... -count=1
+go test ./internal/signer -race -count=1
+cd ..
+bash scripts/check-repo-safety.sh
+python3 -m unittest scripts/multihost/test_verify_evidence.py
+```
+
+All passed at the head commit. Logs are in the conversation record, not committed
+as evidence files.
+
+## Prepared but needs physical or external validation
+
+- Six-validator physical run: `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. The harness,
+  evidence verifier and acceptance criteria exist. No six-laptop run happened.
+- HSM or remote signer: the interface and guard exist, but no hardware adapter
+  exists. `docs/PRODUCTION-SIGNER.md` labels hardware integration as external.
+- Independent review: `docs/AUDIT-PACKAGE.md` and
+  `scripts/audit/make-audit-package.sh` prepare a package. No auditor is engaged
+  and no package was transmitted.
+- Partition, power loss, disk-full and clock-skew drills are described but not
+  executed on physical hosts.
+
+## Blocked by founder decision
+
+No value below is chosen by this work. The decision register remains open.
+
+- Chain ID and network ID (D7).
+- Genesis time (D7).
+- Validator identities, count and operator separation (D2, D7).
+- Staking parameters: minimums, commission bounds, epoch length, active-set cap
+  (D2).
+- Slash fractions, jail duration, evidence window and slash destination (D3).
+- Unbonding period and redelegation policy (D4).
+- Reward source and inflation policy (D5).
+- Fees (D6).
+- Genesis allocation addresses and custody (D8).
+- Signer custody model, backups, holders and rotation policy (D9).
+- Governance rules and treasury/participation authority (D10, D12).
+- Seed and peer identities (D11).
+- Activation authorization and the founder trust set (D7, D10).
+
+One structural finding from the manifest validator: only the treasury bucket is
+liquid at genesis. A multi-validator genesis therefore needs an explicit founder
+decision on how operator self-bonds are funded. The code does not split the
+treasury or participation bucket.
+
+## Blocked by independent auditor or external hardware
+
+- Independent security review of the consensus, slashing, staking and signer
+  paths.
+- Real HSM or remote-signer integration, with attestation and a tested
+  anti-rollback mechanism.
+- Physical six-laptop test with distinct machine identities, non-loopback
+  addresses, separate operators and signed attestation.
+- Public testnet operations: firewall/NAT, cross-site latency, monitoring,
+  incident response and DDoS behaviour.
+
+## Unresolved consensus-critical questions
+
+These are blockers, not passing tests:
+
+1. The v1 to v2 migration marks unknown unbonding creation heights as height 1.
+   That is conservative for evidence but can over-slash old stake. A production
+   upgrade must run with staking disabled or with an approved snapshot.
+2. `evidenceFrom` only forwards CometBFT duplicate-vote evidence. Light-client
+   attack evidence is ignored. Whether that is acceptable is a decision, not a
+   settled safety property.
+3. Slashing a validator that has fully unbonded depends on the validator entry
+   remaining in the registry. The current code does not delete entries, but this
+   must be preserved by any future pruning change and reviewed.
+4. Reward conservation under simultaneous delegation, commission, slashing and
+   unbonding has unit coverage but no independent review.
+5. Signer watermark rollback (VM snapshot restore) defeats the guard. Only an
+   HSM with internal monotonic state, or an independent append-only record,
+   removes this risk.
+6. No validator key rotation transaction exists.
+
+## No-spend and no-CI confirmation
+
+- No paid service, auditor, cloud VM, hosted build or CI workflow was used.
+- No GitHub Actions, workflow dispatch or remote build was invoked.
+- No source, key, secret, user data or audit material was transmitted.
+- No merge, deployment, release, network activation or real-value transaction
+  was performed.
+- No key was created outside throwaway local test homes, and those were deleted.
+
+## Next actions, in order
+
+1. Founder fills the decision register and the mainnet manifest template.
+2. Founder approves or rejects the structural self-bond funding decision.
+3. Run the six-laptop rehearsal and commit verified evidence.
+4. Engage an independent reviewer using the prepared package (separate budget
+   and consent decision).
+5. Integrate a real HSM or remote signer and rehearse backup, restore and
+   rotation.
+6. Re-run this assessment. Only then can the verdict move from NO-GO.

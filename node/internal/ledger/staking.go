@@ -52,6 +52,11 @@ type StakingParams struct {
 	DowntimeWindowBlocks int64  `json:"downtime_window_blocks,omitempty"`
 	MaxDowntimeBlocks    int64  `json:"max_downtime_blocks,omitempty"`
 	SlashDestination     string `json:"slash_destination,omitempty"`
+
+	// EvidenceMaxAgeSeconds bounds how old double-sign evidence may be when it
+	// is processed. It must not exceed UnbondingSeconds, otherwise stake could
+	// finish unbonding before admissible evidence arrives.
+	EvidenceMaxAgeSeconds int64 `json:"evidence_max_age_seconds,omitempty"`
 }
 
 func (p StakingParams) IsZero() bool {
@@ -61,7 +66,7 @@ func (p StakingParams) IsZero() bool {
 		p.EpochBlocks == 0 && p.UnbondingSeconds == 0 && p.PowerScale == "" &&
 		p.SlashDoubleSignBps == 0 && p.SlashDowntimeBps == 0 &&
 		p.JailSeconds == 0 && p.DowntimeWindowBlocks == 0 && p.MaxDowntimeBlocks == 0 &&
-		p.SlashDestination == ""
+		p.SlashDestination == "" && p.EvidenceMaxAgeSeconds == 0
 }
 
 func ValidateStakingParams(p *StakingParams) error {
@@ -114,6 +119,12 @@ func ValidateStakingParams(p *StakingParams) error {
 		if err := validateSlashDestination(p.SlashDestination); err != nil {
 			return err
 		}
+	}
+	if p.EvidenceMaxAgeSeconds <= 0 {
+		return fmt.Errorf("staking evidence_max_age_seconds must be positive when staking is enabled")
+	}
+	if p.UnbondingSeconds < p.EvidenceMaxAgeSeconds {
+		return fmt.Errorf("staking unbonding_seconds (%d) must be at least evidence_max_age_seconds (%d) so pending unbonding remains slashable for the whole evidence window", p.UnbondingSeconds, p.EvidenceMaxAgeSeconds)
 	}
 	return nil
 }
@@ -168,6 +179,10 @@ type UnbondingEntry struct {
 	Validator      string `json:"validator"`
 	Amount         string `json:"amount"`
 	CompletionTime int64  `json:"completion_time"`
+	// CreationHeight records the block at which the stake left the bonded set.
+	// Slashing for an infraction at height H applies only to entries created at
+	// or after H, because those were still bonded at H.
+	CreationHeight int64 `json:"creation_height"`
 }
 
 type StakingState struct {
@@ -218,6 +233,7 @@ type StakingValidatorUpdate struct {
 type Evidence struct {
 	Type             string
 	Height           int64
+	Time             int64
 	ConsensusAddress string
 }
 
@@ -376,12 +392,19 @@ func (s *StakingState) subBonded(amount string) error {
 	return nil
 }
 
-func (s *StakingState) applySlash(v *Validator, bps uint32, accounts map[string]*Account) string {
+// applySlash reduces the validator's bonded stake and every unbonding entry
+// that was still bonded at infractionHeight. The stake removed from the bonded
+// set and the stake removed from pending unbonding are accounted separately:
+// only the bonded part reduces total_bonded. Without the unbonding part a
+// validator could equivocate and then undelegate before evidence is processed,
+// keeping the slashed stake.
+func (s *StakingState) applySlash(v *Validator, bps uint32, infractionHeight int64, accounts map[string]*Account) string {
 	if v == nil || bps == 0 {
 		return "0"
 	}
 	oldBonded := v.Bonded()
 	v.SelfBond = subAmountUnsafe(v.SelfBond, mulBps(v.SelfBond, bps))
+
 	keys := make([]string, 0)
 	for k, d := range s.Delegations {
 		if d.Validator == v.ConsensusAddress {
@@ -397,14 +420,42 @@ func (s *StakingState) applySlash(v *Validator, bps uint32, accounts map[string]
 		}
 	}
 	v.Delegated = s.delegationTotal(v.ConsensusAddress)
+
 	newBonded := v.Bonded()
-	slashed, err := subAmount(oldBonded, newBonded)
-	if err != nil || isZeroAmount(slashed) {
+	bondedSlashed, err := subAmount(oldBonded, newBonded)
+	if err != nil {
+		bondedSlashed = "0"
+	}
+
+	unbondingSlashed := "0"
+	if len(s.Unbonding) > 0 {
+		remaining := make([]*UnbondingEntry, 0, len(s.Unbonding))
+		for _, u := range s.Unbonding {
+			if u.Validator == v.ConsensusAddress && u.CreationHeight >= infractionHeight {
+				cut := mulBps(u.Amount, bps)
+				if !isZeroAmount(cut) {
+					u.Amount = subAmountUnsafe(u.Amount, cut)
+					unbondingSlashed = addAmount(unbondingSlashed, cut)
+				}
+				if isZeroAmount(u.Amount) {
+					continue
+				}
+			}
+			remaining = append(remaining, u)
+		}
+		s.Unbonding = remaining
+	}
+
+	slashed := addAmount(bondedSlashed, unbondingSlashed)
+	if isZeroAmount(slashed) {
 		return "0"
 	}
 	s.TotalSlashed = addAmount(s.TotalSlashed, slashed)
-	if err := s.subBonded(slashed); err != nil {
-		return "0"
+	if !isZeroAmount(bondedSlashed) {
+		// TotalBonded already equals the sum of validator bonds, so a failure
+		// here means the state was inconsistent; the clamped helper keeps the
+		// invariant check, not this path, responsible for reporting it.
+		_ = s.subBonded(bondedSlashed)
 	}
 	switch {
 	case s.Params.SlashDestination == SlashDestinationBurn:
@@ -452,12 +503,12 @@ func (s *StakingState) removeActive(id string) {
 	s.ActiveSet = out
 }
 
-func (s *StakingState) SlashDoubleSign(id string, accounts map[string]*Account) string {
+func (s *StakingState) SlashDoubleSign(id string, infractionHeight int64, accounts map[string]*Account) string {
 	v := s.Validators[id]
 	if v == nil || v.Status == StatusTombstoned {
 		return "0"
 	}
-	slashed := s.applySlash(v, s.Params.SlashDoubleSignBps, accounts)
+	slashed := s.applySlash(v, s.Params.SlashDoubleSignBps, infractionHeight, accounts)
 	v.Status = StatusTombstoned
 	v.JailUntil = math.MaxInt64
 	v.MissedBlocks = 0
@@ -466,12 +517,12 @@ func (s *StakingState) SlashDoubleSign(id string, accounts map[string]*Account) 
 	return slashed
 }
 
-func (s *StakingState) SlashDowntime(id string, blockTime int64, accounts map[string]*Account) string {
+func (s *StakingState) SlashDowntime(id string, infractionHeight int64, blockTime int64, accounts map[string]*Account) string {
 	v := s.Validators[id]
 	if v == nil || v.Status != StatusBonded {
 		return "0"
 	}
-	slashed := s.applySlash(v, s.Params.SlashDowntimeBps, accounts)
+	slashed := s.applySlash(v, s.Params.SlashDowntimeBps, infractionHeight, accounts)
 	v.Status = StatusJailed
 	v.JailUntil = blockTime + s.Params.JailSeconds
 	v.MissedBlocks = 0
@@ -515,7 +566,7 @@ func (s *StakingState) ProcessDowntime(height int64, participation map[string]bo
 		}
 		v.MissedBlocks++
 		if v.MissedBlocks > s.Params.MaxDowntimeBlocks {
-			slashed := s.SlashDowntime(id, blockTime, accounts)
+			slashed := s.SlashDowntime(id, height, blockTime, accounts)
 			events = append(events, Event{Type: "slash", Attributes: [][2]string{
 				{"validator", id}, {"reason", SlashReasonDowntime}, {"amount", slashed},
 			}})
@@ -524,7 +575,12 @@ func (s *StakingState) ProcessDowntime(height int64, participation map[string]bo
 	return events
 }
 
-func (s *StakingState) ProcessMisbehavior(evidence []Evidence, blockTime int64, accounts map[string]*Account) []Event {
+// ProcessMisbehavior applies double-sign evidence. Evidence is rejected unless
+// it names a registered validator, is not from the future, and is no older than
+// the configured evidence window. A rejected item is not recorded as processed,
+// so a valid item with the same key can still be applied later. Evidence is
+// recorded only after every check passes.
+func (s *StakingState) ProcessMisbehavior(evidence []Evidence, currentHeight int64, blockTime int64, accounts map[string]*Account) []Event {
 	if !s.Enabled() {
 		return nil
 	}
@@ -543,18 +599,39 @@ func (s *StakingState) ProcessMisbehavior(evidence []Evidence, blockTime int64, 
 	var events []Event
 	for _, e := range evidence {
 		if e.Type != EvidenceDuplicateVote {
+			events = append(events, Event{Type: "evidence_ignored", Attributes: [][2]string{
+				{"type", e.Type}, {"reason", "unsupported_evidence_type"},
+			}})
 			continue
 		}
 		key := fmt.Sprintf("%s|%d|%s", e.Type, e.Height, e.ConsensusAddress)
 		if s.Evidence[key] {
 			continue
 		}
-		s.Evidence[key] = true
-		v := s.Validators[e.ConsensusAddress]
-		if v == nil {
+		reason := ""
+		switch {
+		case e.Height <= 0 || e.Height > currentHeight:
+			reason = "evidence_height_out_of_range"
+		case e.Time <= 0:
+			reason = "evidence_time_missing"
+		case e.Time > blockTime:
+			reason = "evidence_time_in_future"
+		case blockTime-e.Time > s.Params.EvidenceMaxAgeSeconds:
+			reason = "evidence_expired"
+		case s.Validators[e.ConsensusAddress] == nil:
+			reason = "unknown_validator"
+		}
+		if reason != "" {
+			events = append(events, Event{Type: "evidence_rejected", Attributes: [][2]string{
+				{"validator", e.ConsensusAddress}, {"height", fmt.Sprintf("%d", e.Height)}, {"reason", reason},
+			}})
 			continue
 		}
-		slashed := s.SlashDoubleSign(e.ConsensusAddress, accounts)
+		s.Evidence[key] = true
+		if s.Validators[e.ConsensusAddress].Status == StatusTombstoned {
+			continue
+		}
+		slashed := s.SlashDoubleSign(e.ConsensusAddress, e.Height, accounts)
 		events = append(events, Event{Type: "slash", Attributes: [][2]string{
 			{"validator", e.ConsensusAddress}, {"reason", SlashReasonDoubleSign}, {"amount", slashed}, {"height", fmt.Sprintf("%d", e.Height)},
 		}})
@@ -761,6 +838,15 @@ func (s *StakingState) CheckInvariants() error {
 		if u.CompletionTime <= 0 {
 			return fmt.Errorf("unbonding %d has no completion time", u.ID)
 		}
+		if u.CreationHeight <= 0 {
+			return fmt.Errorf("unbonding %d has no creation height", u.ID)
+		}
+		if s.Validators[u.Validator] == nil {
+			return fmt.Errorf("unbonding %d points at an unknown validator %s", u.ID, u.Validator)
+		}
+		if !ValidAddress(u.Delegator) {
+			return fmt.Errorf("unbonding %d has an invalid delegator", u.ID)
+		}
 	}
 	if s.NextUnbondingID == 0 && len(s.Unbonding) > 0 {
 		return fmt.Errorf("next_unbonding_id is zero but unbonding entries exist")
@@ -788,6 +874,24 @@ func (s *StakingState) CheckInvariants() error {
 		}
 		if s.ActivePower[id] <= 0 {
 			return fmt.Errorf("active validator %s has non-positive power", id)
+		}
+	}
+	for id := range s.ActivePower {
+		if !seenActive[id] {
+			return fmt.Errorf("active power contains %s which is not in the active set", id)
+		}
+	}
+	for id := range s.Removed {
+		if s.Validators[id] == nil {
+			return fmt.Errorf("removed map contains unknown validator %s", id)
+		}
+	}
+	for id, v := range s.Validators {
+		if v.Status == StatusJailed && v.JailUntil <= 0 {
+			return fmt.Errorf("jailed validator %s has no jail expiry", id)
+		}
+		if v.Status == StatusTombstoned && v.JailUntil != math.MaxInt64 {
+			return fmt.Errorf("tombstoned validator %s does not have a permanent jail", id)
 		}
 	}
 	return nil
@@ -861,11 +965,11 @@ func (s *State) ProcessDowntime(height int64, signed map[string]bool, blockTime 
 	return s.Staking.ProcessDowntime(height, signed, blockTime, s.Accounts)
 }
 
-func (s *State) ProcessMisbehavior(evidence []Evidence, blockTime int64) []Event {
+func (s *State) ProcessMisbehavior(evidence []Evidence, height int64, blockTime int64) []Event {
 	if !s.StakingEnabled() {
 		return nil
 	}
-	return s.Staking.ProcessMisbehavior(evidence, blockTime, s.Accounts)
+	return s.Staking.ProcessMisbehavior(evidence, height, blockTime, s.Accounts)
 }
 
 func (s *State) validateAmountFields() error {

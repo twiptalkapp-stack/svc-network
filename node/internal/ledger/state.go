@@ -7,15 +7,17 @@ import (
 	"fmt"
 	"math/big"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 )
 
 const (
-	SchemaVersion = 1
-	Denom         = "asvc"
-	Decimals      = 8
+	// SchemaVersion is the current persisted-state schema. Version 2 added
+	// unbonding creation heights, which evidence slashing needs.
+	SchemaVersion         = 2
+	PreviousSchemaVersion = 1
+	Denom                 = "asvc"
+	Decimals              = 8
 
 	// Approved founder economics, expressed in base units (10^8 per SVC).
 	MaxSupply          = "1000000000000000000" // 10,000,000,000 SVC
@@ -112,6 +114,14 @@ func ValidateGenesis(g *GenesisState) error {
 	if !strings.HasPrefix(g.NetworkID, "svc-local-") {
 		return fmt.Errorf("devnet network_id %q must start with svc-local-", g.NetworkID)
 	}
+	return ValidateGenesisEconomics(g)
+}
+
+// ValidateGenesisEconomics checks the approved supply and allocation rules
+// without asserting a network profile. Devnet genesis uses it through
+// ValidateGenesis; the mainnet manifest validator uses it to reuse exactly the
+// same economics without relaxing the devnet-only startup path.
+func ValidateGenesisEconomics(g *GenesisState) error {
 	if g.Denom != Denom || g.Decimals != Decimals {
 		return fmt.Errorf("denom must be %s with %d decimals", Denom, Decimals)
 	}
@@ -119,6 +129,25 @@ func ValidateGenesis(g *GenesisState) error {
 		return fmt.Errorf("max_supply must be %s base units (10,000,000,000 SVC)", MaxSupply)
 	}
 	if g.GenesisTime <= 0 {
+		return fmt.Errorf("genesis_time_unix is required")
+	}
+	if err := ValidateAllocationSet(g.Allocations, g.GenesisTime, MonthSeconds); err != nil {
+		return err
+	}
+	if g.Staking != nil {
+		if err := ValidateStakingGenesis(g.Staking, g.Allocations); err != nil {
+			return fmt.Errorf("invalid staking genesis: %w", err)
+		}
+	}
+	return nil
+}
+
+// ValidateAllocationSet checks the approved supply, allocation identifiers,
+// kinds, tranche counts and addresses. requireInterval pins the vesting
+// interval when non-zero; zero requires a positive interval and leaves the
+// production month rule to an explicit decision.
+func ValidateAllocationSet(allocs []GenesisAllocation, genesisTime, requireInterval int64) error {
+	if genesisTime <= 0 {
 		return fmt.Errorf("genesis_time_unix is required")
 	}
 	want := map[string]struct {
@@ -134,7 +163,7 @@ func ValidateGenesis(g *GenesisState) error {
 	seen := map[string]bool{}
 	seenAddr := map[string]bool{}
 	sum := "0"
-	for _, a := range g.Allocations {
+	for _, a := range allocs {
 		w, ok := want[a.ID]
 		if !ok {
 			return fmt.Errorf("unexpected allocation id %q", a.ID)
@@ -153,10 +182,14 @@ func ValidateGenesis(g *GenesisState) error {
 			return fmt.Errorf("allocation %s tranches must be %d", a.ID, w.tranches)
 		}
 		if a.Kind == KindVesting {
-			if a.IntervalSeconds != MonthSeconds {
-				return fmt.Errorf("allocation %s interval_seconds must be %d for the devnet policy", a.ID, MonthSeconds)
+			if requireInterval > 0 {
+				if a.IntervalSeconds != requireInterval {
+					return fmt.Errorf("allocation %s interval_seconds must be %d, found %d", a.ID, requireInterval, a.IntervalSeconds)
+				}
+			} else if a.IntervalSeconds <= 0 {
+				return fmt.Errorf("allocation %s interval_seconds must be positive", a.ID)
 			}
-			if a.StartTime != g.GenesisTime {
+			if a.StartTime != genesisTime {
 				return fmt.Errorf("allocation %s start_time must equal genesis_time_unix", a.ID)
 			}
 		}
@@ -179,11 +212,6 @@ func ValidateGenesis(g *GenesisState) error {
 	}
 	if sum != MaxSupply {
 		return fmt.Errorf("allocations sum to %s, expected max supply %s", sum, MaxSupply)
-	}
-	if g.Staking != nil {
-		if err := ValidateStakingGenesis(g.Staking, g.Allocations); err != nil {
-			return fmt.Errorf("invalid staking genesis: %w", err)
-		}
 	}
 	return nil
 }
@@ -518,44 +546,20 @@ func (s *State) Save(path string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := f.Write(b); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return err
-	}
-	if d, err := os.Open(filepath.Dir(path)); err == nil {
-		d.Sync()
-		d.Close()
-	}
-	return nil
+	return writeNewOrAtomic(path, b)
 }
 
-func LoadState(path string) (*State, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
+// decodeState strictly decodes a current-schema state document, rejects
+// trailing data and unknown fields, normalises optional maps and runs the
+// invariant check.
+func decodeState(b []byte) (*State, error) {
 	var s State
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&s); err != nil {
+		return nil, err
+	}
+	if err := ensureNoTrailing(dec); err != nil {
 		return nil, err
 	}
 	if s.SchemaVersion != SchemaVersion {
@@ -585,4 +589,12 @@ func LoadState(path string) (*State, error) {
 		return nil, fmt.Errorf("state invariant check: %w", err)
 	}
 	return &s, nil
+}
+
+func LoadState(path string) (*State, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return decodeState(b)
 }

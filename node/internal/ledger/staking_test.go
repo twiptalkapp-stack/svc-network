@@ -8,9 +8,10 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 const (
@@ -28,21 +29,22 @@ func stakingTestKey(seed byte) ed25519.PrivateKey {
 
 func testParams() StakingParams {
 	return StakingParams{
-		Enabled:              true,
-		MinSelfBond:          "100000000",
-		MinDelegation:        "10000000",
-		MaxValidators:        2,
-		MinCommissionBps:     100,
-		MaxCommissionBps:     2000,
-		EpochBlocks:          1,
-		UnbondingSeconds:     100,
-		PowerScale:           testPowerUnit,
-		SlashDoubleSignBps:   500,
-		SlashDowntimeBps:     1,
-		JailSeconds:          50,
-		DowntimeWindowBlocks: 10,
-		MaxDowntimeBlocks:    2,
-		SlashDestination:     SlashDestinationBurn,
+		Enabled:               true,
+		MinSelfBond:           "100000000",
+		MinDelegation:         "10000000",
+		MaxValidators:         2,
+		MinCommissionBps:      100,
+		MaxCommissionBps:      2000,
+		EpochBlocks:           1,
+		UnbondingSeconds:      100,
+		PowerScale:            testPowerUnit,
+		SlashDoubleSignBps:    500,
+		SlashDowntimeBps:      1,
+		JailSeconds:           50,
+		DowntimeWindowBlocks:  10,
+		MaxDowntimeBlocks:     2,
+		SlashDestination:      SlashDestinationBurn,
+		EvidenceMaxAgeSeconds: 50,
 	}
 }
 
@@ -353,8 +355,8 @@ func TestDoubleSignSlashTombstoneAndReplay(t *testing.T) {
 	id := f.validatorIDs[0]
 	v := f.state.Staking.Validators[id]
 	bondedBefore := v.Bonded()
-	ev := []Evidence{{Type: "duplicate_vote", Height: 7, ConsensusAddress: id}}
-	events := f.state.ProcessMisbehavior(ev, f.state.LastBlockTime+1)
+	ev := []Evidence{{Type: "duplicate_vote", Height: 7, Time: f.state.LastBlockTime, ConsensusAddress: id}}
+	events := f.state.ProcessMisbehavior(ev, 10, f.state.LastBlockTime+1)
 	if len(events) != 1 {
 		t.Fatalf("expected one slash event, got %d", len(events))
 	}
@@ -372,7 +374,7 @@ func TestDoubleSignSlashTombstoneAndReplay(t *testing.T) {
 		t.Fatalf("burned %s, want %s", f.state.Staking.Burned, wantSlash)
 	}
 	// Replaying the same evidence must not slash twice.
-	f.state.ProcessMisbehavior(ev, f.state.LastBlockTime+2)
+	f.state.ProcessMisbehavior(ev, 10, f.state.LastBlockTime+2)
 	if f.state.Staking.TotalSlashed != wantSlash {
 		t.Fatalf("replayed evidence slashed again: %s", f.state.Staking.TotalSlashed)
 	}
@@ -387,7 +389,7 @@ func TestSlashDestinationTreasury(t *testing.T) {
 	f.state.Staking.Params.SlashDestination = SlashDestinationTreasury + f.founderAddr
 	id := f.validatorIDs[0]
 	before := f.state.Liquid(f.founderAddr)
-	f.state.ProcessMisbehavior([]Evidence{{Type: "duplicate_vote", Height: 3, ConsensusAddress: id}}, f.state.LastBlockTime+1)
+	f.state.ProcessMisbehavior([]Evidence{{Type: "duplicate_vote", Height: 3, Time: f.state.LastBlockTime, ConsensusAddress: id}}, 10, f.state.LastBlockTime+1)
 	if cmpAmount(f.state.Liquid(f.founderAddr), before) <= 0 {
 		t.Fatal("treasury destination was not credited")
 	}
@@ -624,7 +626,7 @@ func TestStakingSupplyConservationUnderAllOperations(t *testing.T) {
 	mustApply(t, f.state, alice, &Tx{Type: TxUndelegate, Validator: f.validatorIDs[0], Amount: "400000000"})
 	mustApply(t, f.state, f.treasury, &Tx{Type: TxFundRewards, Amount: "1000000000"})
 	f.state.EndBlockStaking(2, f.state.LastBlockTime+1)
-	f.state.ProcessMisbehavior([]Evidence{{Type: "duplicate_vote", Height: 4, ConsensusAddress: f.validatorIDs[0]}}, f.state.LastBlockTime+1)
+	f.state.ProcessMisbehavior([]Evidence{{Type: "duplicate_vote", Height: 4, Time: f.state.LastBlockTime, ConsensusAddress: f.validatorIDs[0]}}, 10, f.state.LastBlockTime+1)
 	if err := f.state.CheckInvariants(); err != nil {
 		t.Fatal(err)
 	}
@@ -665,20 +667,13 @@ func TestStakingGenesisJSONRoundTrip(t *testing.T) {
 }
 
 func TestStakingStateFileIsPrivate(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows does not enforce POSIX file modes; use an ACL")
-	}
 	f := newStakingFixture(t, 1, testParams())
 	path := filepath.Join(t.TempDir(), "state.json")
 	if err := f.state.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	info, err := os.Stat(path)
-	if err != nil {
+	if err := securefile.VerifyRestricted(path); err != nil {
 		t.Fatal(err)
-	}
-	if info.Mode().Perm()&0o077 != 0 {
-		t.Fatalf("state file mode %04o is readable by group or others", info.Mode().Perm())
 	}
 }
 
