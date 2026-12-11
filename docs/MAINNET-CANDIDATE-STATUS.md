@@ -8,22 +8,27 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `b0f4115`. The verdict below is unchanged: **NO-GO for
+Current `main` is `754fd10`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
-Focused open PRs with green checks and their own evidence:
+Focused PRs with their own evidence:
 
-- PR #44: removes the fixed 100-validator genesis ceiling and adds total
-  voting-power and committed-invariant checks.
-- PR #45: deterministic PoS simulation, large-N coverage and fuzz targets.
-- PR #46: signer signature verification and key-custody hardening.
-- PR #47: rejects non-monthly mainnet vesting cadence (exact month rule remains
-  a founder decision).
-- PR #48: requires an explicit light-client trust level no weaker than 1/3.
-- PR #49: internal adversarial and post-quantum readiness review (NO-GO).
-- PR #50: Windows 10/11 and six-independent-operator kits, operations matrix,
-  canonical register refresh, and branch-protection evidence.
+- PR #44 (merged): removes the fixed 100-validator genesis ceiling and adds
+  total voting-power and committed-invariant checks.
+- PR #45 (open): deterministic PoS simulation, large-N coverage and fuzz
+  targets.
+- PR #46 (merged): signer signature verification and key-custody hardening.
+- PR #47 (merged): rejects non-monthly mainnet vesting cadence (exact month
+  rule remains a founder decision).
+- PR #48 (merged): requires an explicit light-client trust level no weaker
+  than 1/3.
+- PR #49 (merged): internal adversarial and post-quantum readiness review
+  (NO-GO).
+- PR #50 (merged): Windows 10/11 and six-independent-operator kits, operations
+  matrix, canonical register refresh, and branch-protection evidence.
+- PR #51 (open): local-first launch bundle, Windows/Linux bootstrap wrappers
+  and founder-failover simulation.
 
 Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
 anti-rollback, six distinct physical hosts with independent operators, public
