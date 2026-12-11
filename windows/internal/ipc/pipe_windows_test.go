@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/twiptalkapp-stack/svc-network/windows/internal/protocol"
+	"golang.org/x/sys/windows"
 )
 
 type echoHandler struct{}
@@ -25,12 +26,18 @@ func TestPipeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go func() { _ = srv.Serve() }()
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- srv.Serve() }()
 	defer srv.Close()
 
 	var resp protocol.Response
 	deadline := time.Now().Add(3 * time.Second)
 	for {
+		select {
+		case err := <-serveErr:
+			t.Fatalf("pipe server failed: %v", err)
+		default:
+		}
 		resp, err = Call(context.Background(), name, protocol.Request{Version: 1, ID: "1", Op: protocol.OpHello}, 2*time.Second)
 		if err == nil {
 			break
@@ -43,6 +50,19 @@ func TestPipeRoundTrip(t *testing.T) {
 	if !resp.OK {
 		t.Fatalf("unexpected response: %+v", resp)
 	}
+}
+
+func TestPipeServerCanCreateInstance(t *testing.T) {
+	name := fmt.Sprintf(`\\.\pipe\svc-validator-create-%d-%d`, os.Getpid(), time.Now().UnixNano())
+	srv, err := Listen(name, echoHandler{}, 3*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := srv.create(true)
+	if err != nil {
+		t.Fatalf("CreateNamedPipe failed: %v", err)
+	}
+	_ = windows.CloseHandle(h)
 }
 
 func TestPipeDACLIsRestricted(t *testing.T) {
