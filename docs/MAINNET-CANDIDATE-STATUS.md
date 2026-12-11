@@ -8,7 +8,7 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `2ccc0b8`. The verdict below is unchanged: **NO-GO for
+The review baseline `main` is `2ccc0b8`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
@@ -27,8 +27,9 @@ Focused PRs with their own evidence:
   (NO-GO).
 - PR #50 (merged): Windows 10/11 and six-independent-operator kits, operations
   matrix, canonical register refresh, and branch-protection evidence.
-- PR #51 (open): local-first launch bundle, Windows/Linux bootstrap wrappers
-  and founder-failover simulation.
+- PR #51 (launcher branch; open at review time): local-first launch bundle,
+  Windows/Linux bootstrap wrappers, manifest-bound genesis verification and
+  founder-failover simulation.
 
 Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
 anti-rollback, six distinct physical hosts with independent operators, public
