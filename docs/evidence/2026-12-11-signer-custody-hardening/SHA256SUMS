@@ -1,0 +1,6 @@
+4afffb7cc75500842eba1443949b635c943f49d8dc7b04b39f38ee70a35373db  README.md
+f3df0344ed2d0447977c36032a6a3689961cd308fbae550d7505ae2cbf4131ec  ./environment.txt
+437ca50c2646be29c3edae4ac20c09b44d8b58fef634de690bcebb77346dcf90  ./go-test-cmd.txt
+2424296ce1489d4512262f03aedf553801b7cef25a9b94445617c5ea972021f9  ./go-test-keys.txt
+bcd847cbb534afea6bda77327ffae9b9bee8dbc2b8f84d5cc7aa060b8b4db3fd  ./go-test-signer-race.txt
+418a5c17f33c70e99b0cc0a07fce69191489cfedc94164bfa903785777c5bd4b  ./go-vet.txt

@@ -1,0 +1,53 @@
+=== RUN   TestGuardSignsAndPersistsWatermark
+--- PASS: TestGuardSignsAndPersistsWatermark (0.02s)
+=== RUN   TestGuardSameRequestIsIdempotent
+--- PASS: TestGuardSameRequestIsIdempotent (0.01s)
+=== RUN   TestGuardRejectsDifferentPayloadAtSameWatermark
+--- PASS: TestGuardRejectsDifferentPayloadAtSameWatermark (0.01s)
+=== RUN   TestGuardRejectsRegression
+--- PASS: TestGuardRejectsRegression (0.01s)
+=== RUN   TestGuardRecoversReservationAfterCrash
+--- PASS: TestGuardRecoversReservationAfterCrash (0.02s)
+=== RUN   TestGuardRejectsCorruptState
+--- PASS: TestGuardRejectsCorruptState (0.00s)
+=== RUN   TestGuardRejectsChainAndKeyMismatch
+--- PASS: TestGuardRejectsChainAndKeyMismatch (0.01s)
+=== RUN   TestGuardRejectsRequestChainMismatch
+--- PASS: TestGuardRejectsRequestChainMismatch (0.00s)
+=== RUN   TestGuardRejectsSecondProcessOnSameState
+--- PASS: TestGuardRejectsSecondProcessOnSameState (0.01s)
+=== RUN   TestGuardStaleLockFailsClosed
+--- PASS: TestGuardStaleLockFailsClosed (0.01s)
+=== RUN   TestGuardCloseReleasesLockAndRefusesFurtherSigning
+--- PASS: TestGuardCloseReleasesLockAndRefusesFurtherSigning (0.01s)
+=== RUN   TestGuardStateAndLockFilesArePrivate
+--- PASS: TestGuardStateAndLockFilesArePrivate (0.01s)
+=== RUN   TestReleaseStateLockKeepsForeignLock
+--- PASS: TestReleaseStateLockKeepsForeignLock (0.00s)
+=== RUN   TestGuardConcurrentSameWatermarkSignsOnce
+--- PASS: TestGuardConcurrentSameWatermarkSignsOnce (0.01s)
+=== RUN   TestGuardRejectsInvalidRequests
+--- PASS: TestGuardRejectsInvalidRequests (0.00s)
+=== RUN   TestGuardRejectsCorruptStoredSignature
+--- PASS: TestGuardRejectsCorruptStoredSignature (0.01s)
+=== RUN   TestGuardRejectsSymlinkedState
+--- PASS: TestGuardRejectsSymlinkedState (0.01s)
+=== RUN   TestFileSignerSignsAndRejectsLoosePermissions
+--- PASS: TestFileSignerSignsAndRejectsLoosePermissions (0.00s)
+=== RUN   TestFileSignerCloseZeroesKeyAndRejectsUse
+--- PASS: TestFileSignerCloseZeroesKeyAndRejectsUse (0.00s)
+=== RUN   TestGuardRejectsSignatureThatDoesNotVerify
+--- PASS: TestGuardRejectsSignatureThatDoesNotVerify (0.01s)
+=== RUN   TestGuardRejectsStoredSignatureThatDoesNotVerify
+--- PASS: TestGuardRejectsStoredSignatureThatDoesNotVerify (0.01s)
+=== RUN   TestPrivValidatorSignsVoteAndProposal
+--- PASS: TestPrivValidatorSignsVoteAndProposal (0.02s)
+=== RUN   TestPrivValidatorRefusesDoubleSignAtSameHeight
+--- PASS: TestPrivValidatorRefusesDoubleSignAtSameHeight (0.01s)
+=== RUN   TestPrivValidatorRejectsUnsupportedVoteType
+--- PASS: TestPrivValidatorRejectsUnsupportedVoteType (0.00s)
+=== RUN   TestPrivValidatorRejectsChainMismatch
+--- PASS: TestPrivValidatorRejectsChainMismatch (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	1.265s
+EXIT=0

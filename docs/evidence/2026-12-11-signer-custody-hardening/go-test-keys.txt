@@ -1,0 +1,35 @@
+=== RUN   TestLoadConsensusKey
+--- PASS: TestLoadConsensusKey (0.00s)
+=== RUN   TestLoadConsensusRejectsSymlink
+--- PASS: TestLoadConsensusRejectsSymlink (0.00s)
+=== RUN   TestLoadConsensusRejectsLoosePermissions
+--- PASS: TestLoadConsensusRejectsLoosePermissions (0.00s)
+=== RUN   TestLoadConsensusRejectsAddressMismatch
+--- PASS: TestLoadConsensusRejectsAddressMismatch (0.00s)
+=== RUN   TestLoadConsensusRejectsWrongType
+--- PASS: TestLoadConsensusRejectsWrongType (0.00s)
+=== RUN   TestLoadConsensusRejectsInconsistentPrivateKey
+--- PASS: TestLoadConsensusRejectsInconsistentPrivateKey (0.00s)
+=== RUN   TestSaveNewAndLoad
+--- PASS: TestSaveNewAndLoad (0.01s)
+=== RUN   TestLoadRejectsPermissiveMode
+--- PASS: TestLoadRejectsPermissiveMode (0.00s)
+=== RUN   TestLoadRejectsAddressMismatch
+--- PASS: TestLoadRejectsAddressMismatch (0.00s)
+=== RUN   TestLoadRejectsTrailingData
+--- PASS: TestLoadRejectsTrailingData (0.00s)
+=== RUN   TestVaultRoundTripAndPermissions
+--- PASS: TestVaultRoundTripAndPermissions (0.26s)
+=== RUN   TestVaultRejectsWrongPassphrase
+--- PASS: TestVaultRejectsWrongPassphrase (0.23s)
+=== RUN   TestVaultRejectsTamperedMetadata
+--- PASS: TestVaultRejectsTamperedMetadata (0.16s)
+=== RUN   TestVaultNeverOverwrites
+--- PASS: TestVaultNeverOverwrites (0.23s)
+=== RUN   TestVaultRejectsShortPassphrase
+--- PASS: TestVaultRejectsShortPassphrase (0.00s)
+=== RUN   TestRequirePlaintextIfVault
+--- PASS: TestRequirePlaintextIfVault (0.15s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.052s
+EXIT=0

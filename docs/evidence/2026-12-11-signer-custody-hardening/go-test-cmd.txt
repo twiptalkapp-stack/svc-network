@@ -1,0 +1,2 @@
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.473s
+EXIT=0
