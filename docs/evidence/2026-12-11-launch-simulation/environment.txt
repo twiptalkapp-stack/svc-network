@@ -1,0 +1,6 @@
+git_sha: 14f5bd94b981a79a7c7d0fdc67cb780ce8c960d1
+git_dirty: true
+go_version: go version go1.26.12 linux/amd64
+platform: Linux 6.8.0-1055-gke x86_64
+command: python3 scripts/launch/simulate_launch.py
+executed: local loopback simulation only; no physical multi-host or mainnet activation
