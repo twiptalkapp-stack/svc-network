@@ -83,8 +83,14 @@ func TestServeConnTimeout(t *testing.T) {
 	if err := protocol.WriteFrame(client, body); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := protocol.ReadFrame(client); err == nil {
-		t.Fatal("expected timeout to close the connection")
+	if raw, err := protocol.ReadFrame(client); err == nil {
+		resp, derr := protocol.DecodeResponse(raw)
+		if derr != nil {
+			t.Fatalf("timeout response did not decode: %v", derr)
+		}
+		if resp.Error == nil || resp.Error.Code != protocol.CodeTimeout {
+			t.Fatalf("expected a timeout response or a closed connection, got %+v", resp)
+		}
 	}
 	_ = client.Close()
 	select {

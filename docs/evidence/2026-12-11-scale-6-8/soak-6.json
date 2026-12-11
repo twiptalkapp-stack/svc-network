@@ -1,0 +1,122 @@
+{
+  "config": {
+    "minutes": 2.0,
+    "nodes": 7,
+    "partition_every": 60.0,
+    "restart_every": 45.0,
+    "sample_interval": 3.0,
+    "validators": 6
+  },
+  "criteria": [
+    {
+      "details": {
+        "max_height": 136
+      },
+      "id": "S1_height",
+      "passed": true
+    },
+    {
+      "details": {
+        "max_height": 136
+      },
+      "id": "S2_progress",
+      "passed": true
+    },
+    {
+      "details": {
+        "samples": 37
+      },
+      "id": "S3_samples",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 2,
+        "nominal": 2
+      },
+      "id": "S4_restarts",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 2,
+        "nominal": 2
+      },
+      "id": "S5_partitions",
+      "passed": true
+    },
+    {
+      "details": {
+        "app_hashes": {
+          "full0": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v0": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v1": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v2": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v3": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v4": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
+          "v5": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52"
+        },
+        "heights": {
+          "full0": 143,
+          "v0": 143,
+          "v1": 143,
+          "v2": 143,
+          "v3": 143,
+          "v4": 143,
+          "v5": 143
+        }
+      },
+      "id": "S6_convergence",
+      "passed": true
+    }
+  ],
+  "duration_seconds": 127.22,
+  "failures": [],
+  "finished_utc": "2026-12-11T13:26:52Z",
+  "max_height": 136,
+  "min_peers": 5,
+  "multi_host": false,
+  "partitions": [
+    {
+      "app_hash": "D0BFE241FB60416E7456DF28C6275A5ECB32B6FA1B24C5F2556B023A4739C54C",
+      "height_before": 67,
+      "height_while_isolated": 67,
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 71,
+      "ts_utc": "2026-12-11T13:25:41Z"
+    },
+    {
+      "app_hash": "175E58CF2583F03FE8EBC4B537D351E185073F67D1A9E6009A71D44785A11331",
+      "height_before": 136,
+      "height_while_isolated": 136,
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 139,
+      "ts_utc": "2026-12-11T13:26:44Z"
+    }
+  ],
+  "restarts": [
+    {
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 53,
+      "seconds": 2.12,
+      "target_height": 53,
+      "ts_utc": "2026-12-11T13:25:27Z"
+    },
+    {
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 104,
+      "seconds": 2.12,
+      "target_height": 104,
+      "ts_utc": "2026-12-11T13:26:15Z"
+    }
+  ],
+  "samples": 37,
+  "schema_version": 1,
+  "scope": "local-single-host",
+  "started_utc": "2026-12-11T13:24:45Z",
+  "status": "pass"
+}
