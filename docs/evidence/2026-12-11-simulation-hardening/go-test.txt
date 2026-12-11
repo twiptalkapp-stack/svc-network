@@ -1,0 +1,15 @@
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.804s
+?   	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	[no test files]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.213s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.008s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.121s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.009s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.032s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.643s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	23.103s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.040s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.017s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.572s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	2.095s
+EXIT=0

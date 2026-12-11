@@ -1,0 +1,8 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/139 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 139/139 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 19891 (6630/sec), new interesting: 5 (total: 144)
+fuzz: elapsed: 6s, execs: 31663 (3920/sec), new interesting: 7 (total: 146)
+fuzz: elapsed: 6s, execs: 31663 (0/sec), new interesting: 7 (total: 146)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	6.041s
+EXIT=0
