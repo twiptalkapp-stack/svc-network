@@ -1,0 +1,4 @@
+git_sha=e79286ea81154555e1516fda330c7331ec69064c
+go_version=go version go1.26.12 linux/amd64
+date_utc=2026-12-11T15:27:24Z
+fuzztime=5s
