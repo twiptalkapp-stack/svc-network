@@ -3,11 +3,15 @@
 Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this narrative and the
 register disagree, the register wins.
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token
 economics, real-value transfers or Siviio control.
 
+Operations matrix: `docs/OPERATIONS-READINESS.md`. Physical kits are prepared,
+not executed: `docs/physical/WINDOWS-10-11-VALIDATION-KIT.md` and
+`docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md`. Branch protection remains
+inactive; see `docs/GITHUB-BRANCH-PROTECTION.md`.
 ## Workstream status
 
 | Workstream | Status | Evidence / notes |

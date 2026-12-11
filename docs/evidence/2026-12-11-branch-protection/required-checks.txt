@@ -1,0 +1,15 @@
+Secret and safety scan
+Unit tests (Go and Rust)
+Dependency and vulnerability audit
+Multi-node devnet verification
+Ops monitor tests and live smoke
+SSH harness orchestration smoke (single host)
+Key custody and start-guard drill
+Multi-node incident drill
+Light-client smoke (single host)
+Linux and Windows laptop packages
+Reproducible laptop package
+Linux x64 operator package
+Windows x64 build, tests and package
+Multi-node alert and recovery exercise
+Deterministic simulation and fuzz smoke
