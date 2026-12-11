@@ -1,0 +1,17 @@
+?   	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-launcher	[no test files]
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.018s [no tests to run]
+?   	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	[no test files]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.013s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.038s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.007s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.019s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	0.005s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.019s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.010s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.019s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.014s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.004s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.011s [no tests to run]
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	0.003s [no tests to run]
+EXIT=0

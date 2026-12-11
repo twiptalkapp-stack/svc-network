@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `b0f4115` | latest verified code baseline (PR #42 merge). This register update records baseline 15. |
+| `main` | `de9ca75` | latest verified code baseline (PR #52 merge). This register update records baseline 16. |
 | PR #36 evidence directory hardening | merged | `717831c`; rejects symlinked evidence directories; evidence `docs/evidence/2026-12-09-evidence-dir-hardening/` |
 | PR #37 D13 naming disambiguation | merged | `ebdb0d4`; distinguishes decision-register D13 from readiness D13 |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
@@ -60,6 +60,8 @@ custody, this register is the current evidence-based record.
 | PR #49 internal adversarial and post-quantum review | merged | NO-GO verdict, 16 findings, verified properties, governance/upgrade/identity/replay boundaries, PQ options; docs/evidence only; evidence `docs/evidence/2026-12-11-internal-review/` |
 | PR #50 physical kits and branch-protection record | merged | Windows 10/11 kit, six-independent-operator kit, attestation template, read-only PowerShell collector, operations matrix; records branch protection inactive (403, empty rulesets); evidence `docs/evidence/2026-12-11-branch-protection/` |
 | PR #51 local-first launch bundle | merged | `svc-launcher` bundle verification, mainnet genesis-to-manifest binding, Windows/Linux bootstrap wrappers, founder-failover simulation and packages; evidence `docs/evidence/2026-12-11-launch-simulation/` and `docs/evidence/2026-12-11-launch-packages/`; not physical multi-host validation |
+| PR #52 launcher and genesis binding record | merged | `de9ca75` "Record merged launcher and mainnet genesis binding"; docs/evidence only |
+| Mainnet GO engineering pass | this change | `99f7253` on `fix/mainnet-go-hardening-20261211`: launch bundle path containment (F-17), backup `0600` (F-18), stderr-only harness logs (F-19), scale-safe C13 (F-20); vet, unit, race, Rust, 18.1M fuzz executions, 8-validator netns devnet (16/16), 5-minute soak, launch simulation and dependency scan pass; evidence `docs/evidence/2026-12-11-mainnet-go-hardening/`; decision remains MAINNET NO-GO |
 | Physical Windows laptop run | founder-reported | 2026-12-09; package SHA-256 `c116e368...a6d61e0b` matched; `svc-node 0.1.0` and CometBFT `0.38.26`; node `svc-local-laptops-1`; genesis valid, blocks produced, supply/allocation match design; evidence `docs/evidence/2026-12-09-windows-physical-laptop/` |
 | Query/allocation regression tests | recorded | 2026-12-10; CLI and app query paths, transfer/claim validation, three-instance consistency, approved-design and persisted-state tamper tests; evidence `docs/evidence/2026-12-10-query-allocation-regression/` |
 | govulncheck GO-2026-7052 remediation | this change | `golang.org/x/net` v0.60.0 -> v0.65.0 with `x/crypto`, `x/sys`, `x/term`, `x/text`; `govulncheck` 0 called vulnerabilities; evidence `docs/evidence/2026-12-11-dependency-audit/` |
@@ -71,14 +73,16 @@ and dependency/security audit. D4's blocker refers to the decision-register D13,
 not to the readiness D13 row.
 
 Reconciliation note: this register was last canonical at baseline 13
-(`c9143de`, PR #35). PRs #36, #37 and #42 are merged and main is now `421d4bb`.
-PR #38 (multi-host hardening and 120-minute local soak), PR #39 (Windows package
-ABI and CRLF checksum) and PR #43 (Windows dashboard/service preview) remain open
-drafts and are not counted as merged evidence. PRs #44-#51 are merged focused PRs
-with their own evidence and green checks. The founder completed a physical
-Windows 10/11 laptop run and a new query/allocation regression suite was added.
-This update resets the weighted baseline to baseline 15. No public activation,
-parameter value or production deployment is included.
+(`c9143de`, PR #35). PRs #36, #37, #42 and #44-#52 are merged; `main` is now
+`de9ca75` (PR #52). PR #38 (multi-host hardening and 120-minute local soak),
+PR #39 (Windows package ABI and CRLF checksum) and PR #43 (Windows
+dashboard/service preview) remain open drafts and are not counted as merged
+evidence. The mainnet GO engineering pass at `99f7253` adds F-17 to F-21,
+re-runs the full evidence suite and keeps the verdict at MAINNET NO-GO.
+The founder completed a physical Windows 10/11 laptop run and a new
+query/allocation regression suite was added. This update resets the weighted
+baseline to baseline 16. No public activation, parameter value or production
+deployment is included.
 
 Overlap decisions:
 

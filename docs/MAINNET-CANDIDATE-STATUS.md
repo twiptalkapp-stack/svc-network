@@ -8,7 +8,7 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `421d4bb`. The verdict below is unchanged: **NO-GO for
+Current `main` is `de9ca75`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
@@ -29,11 +29,15 @@ Focused PRs with their own evidence:
   matrix, canonical register refresh, and branch-protection evidence.
 - PR #51 (merged): local-first launch bundle, Windows/Linux bootstrap wrappers,
   manifest-bound genesis verification and founder-failover simulation.
+- PR #52 (merged): records the merged launcher and mainnet genesis binding.
+- Mainnet GO engineering pass (`99f7253`): launch bundle path containment,
+  `0600` backups, stderr-only harness logs and scale-safe C13; full evidence in
+  `docs/evidence/2026-12-11-mainnet-go-hardening/`. Verdict remains NO-GO.
 
-Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
+Still blocking GO: founder decisions D1-D13, HSM or remote signer with tested
 anti-rollback, six distinct physical hosts with independent operators, public
-testnet operations, an active branch-protection ruleset, and a signed release
-with independent verification. Branch protection is **not active**; the
+testnet operations, an active branch-protection ruleset, an anchored signed
+release and independent verification. Branch protection is **not active**; the
 automation token receives HTTP 403 and the ruleset list is empty.
 
 The old line "No GitHub Actions ... was invoked" describes the historical

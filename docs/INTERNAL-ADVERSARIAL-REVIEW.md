@@ -50,6 +50,11 @@ available or used.
 | F-14 | No public testnet operations, DDoS exercise, firewall/NAT test or incident response under real load. | High | Open. |
 | F-15 | The repository's main branch protection is not active because the automation token lacks administration permission. The exact ruleset is documented but not applied. | High | Open. An administrator must apply `docs/GITHUB-BRANCH-PROTECTION.md`. |
 | F-16 | No independent external audit. | Medium | Accepted by the founder as not required. This internal review is the substitute; residual risk is recorded. |
+| F-17 | Launch bundle file names were not contained to the bundle. Absolute, parent-traversal and symlink-escape names could make the launcher hash or copy a file outside the bundle. | Medium | Fixed in `99f7253`: `bundleFile` rejects escaping paths before hashing, loading or copying; regression tests cover `../`, absolute, nested traversal and symlink escape. |
+| F-18 | A launcher backup that included validator keys was created with default umask permissions, normally `0644`, so other local users could read it. | High | Fixed in `99f7253`: archives are created `0600` with the platform ACL helper, non-regular files are skipped, and the test checks both archive modes. |
+| F-19 | Harness progress logs went to stdout, so the launch-simulation workflow's `launch-simulation.json` artifact was not valid JSON. | Medium | Fixed in `99f7253`: progress goes to stderr and stdout stays machine-readable. |
+| F-20 | Devnet C13 always stopped two validators, so it only tested the one-third finality threshold for four-validator runs. | Medium | Fixed in `99f7253`: C13 stops `n - floor(2n/3)` equal-power validators and requires the chain to halt and then resume at the same app hash. |
+| F-21 | A launch bundle's Ed25519 signature is verified with a key carried inside the bundle. It proves integrity, not founder authorization. | Medium | Open. `prepare` refuses mainnet, so there is no activation path. The release trust anchor is a founder custody decision under D9. |
 
 ## 3. Verified properties (with evidence)
 
@@ -76,12 +81,17 @@ These are engineering checks, not a production security guarantee.
   and non-adjacent verification, wrong-pin, tampered-block, expired-trust and
   weak-trust rejection are covered. The trust level is now explicit.
 - **Fuzz and simulation.** PR #45 adds deterministic PoS simulation (20 seeds,
-  16 validators, 150 blocks), large-validator-set coverage and fuzz targets for
-  transaction/state/genesis/manifest/checkpoint decoding. PR #44 adds the
-  large-N staking/evidence tests.
+  150 blocks), 64- and 200-validator sets, a deterministic 64-validator ×
+  1000-block long run, and fuzz targets for transaction, state, genesis,
+  manifest, trust-set, checkpoint and light-client policy decoding. The
+  2026-12-11 GO pass ran 10 fuzz targets for 15 seconds each: 18,157,187
+  executions, 0 failures. PR #44 adds the large-N staking/evidence tests.
 - **Partition and recovery.** The devnet harness covers restart/catch-up,
-  one-validator isolation/rejoin, a 2-of-4 no-finality check and app-hash
-  agreement. These are single-host/loopback or netns tests, not physical hosts.
+  one-validator isolation/rejoin, an 8-validator netns run with 80 ms latency
+  and 10% loss, and a liveness check that stops `n - floor(2n/3)` validators.
+  A 5-minute, 6-validator soak completed 6 restarts and 4 partition/rejoin
+  cycles, with all 7 nodes converging on one app hash. These are
+  single-host/loopback or netns tests, not physical hosts.
 - **Reproducibility and scanning.** `-trimpath`, `-buildvcs=false`,
   `CGO_ENABLED=0`, fixed `SOURCE_DATE_EPOCH`, byte-identical rebuild checks,
   `go mod verify` and `govulncheck` are in CI. A real release has not been cut.
@@ -129,3 +139,28 @@ All of the following, with evidence, are required before any GO claim:
    the residual risk.
 
 Until then, the only defensible status is **NO-GO / fail-closed**.
+
+## 6. 2026-12-11 mainnet GO pass
+
+A fresh pass at `99f7253` re-ran vet, unit, race, Rust, dependency and
+repository checks; a 20-seed and 64/200-validator deterministic simulation; a
+64-validator × 1000-block long run; an 8-validator network-namespace devnet with
+80 ms latency and 10% loss; a 5-minute 6-validator soak with 6 restarts and 4
+partitions; the launch/founder-failover simulation; and 10 fuzz targets for
+15 seconds each (18,157,187 executions). All passed. Evidence is in
+`docs/evidence/2026-12-11-mainnet-go-hardening/`.
+
+Draft PR #43 (Windows GUI/service preview, head `c0265f4`) was re-verified in a
+worktree: the `windows/` module passes vet, amd64/arm64 cross-builds and race
+tests. It was not merged. It remains draft and conflicting, has no physical
+Windows GUI/service run, and its named-pipe channel still lets any interactive
+local user control the node. Its devnet scale changes are superseded by the C13
+fix on `main`.
+
+The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-20 and
+added F-21. The blocking failures are F-05/F-06/F-07 (no tested production
+signer or anti-rollback custody), F-13/F-14 (no physical multi-host or public
+operations), F-15 (branch protection inactive), F-21 and the release gate (no
+anchored signed release), F-09 (governance not ledger-integrated), and founder
+decisions D1–D13. None of these can be resolved by inventing parameters or by
+another single-host simulation.

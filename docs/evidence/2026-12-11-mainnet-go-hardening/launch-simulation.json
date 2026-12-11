@@ -1,0 +1,107 @@
+{
+  "harness": "svc-launch-sim",
+  "workdir": "/tmp/svc-launch-sim-5dcyte5j",
+  "checks": [
+    {
+      "name": "bundle_verify",
+      "passed": true,
+      "details": {
+        "chain_id": "svc-local-devnet-1",
+        "digest": "386d165c3ae1bb793e9c8387c1a1fdd4d0a839db9895ee4247714c033162a45b",
+        "genesis_sha256": "767f8ef2c5de3616c5346a0fad4df958d656357b0557c9258b0a8cb6b5a6aa0a",
+        "min_validators": 4,
+        "network_id": "svc-local-devnet-1",
+        "ok": true,
+        "profile": "local-sim",
+        "signed": false
+      }
+    },
+    {
+      "name": "handoff_public_only",
+      "passed": true,
+      "details": {
+        "handoffs": [
+          "v0.json",
+          "v1.json",
+          "v2.json",
+          "v3.json"
+        ]
+      }
+    },
+    {
+      "name": "bootstrap_waits_for_quorum",
+      "passed": true,
+      "details": {
+        "home": "/tmp/svc-launch-sim-5dcyte5j/nodes/node0",
+        "role": "bootstrap",
+        "chain_id": "svc-local-devnet-1",
+        "network_id": "svc-local-devnet-1",
+        "genesis_sha256": "767f8ef2c5de3616c5346a0fad4df958d656357b0557c9258b0a8cb6b5a6aa0a",
+        "bundle_digest": "386d165c3ae1bb793e9c8387c1a1fdd4d0a839db9895ee4247714c033162a45b",
+        "min_validators": 4,
+        "bootstrap_ack": true,
+        "node_id": "12a0185879691d2892ccd20c978dee7a5e9aab1b",
+        "validator_pubkey": "2CBA7F1BA1993D097BB0FF776103393B4C48A1103D501805B6ADCF15014D6A7E",
+        "p2p_endpoint": "12a0185879691d2892ccd20c978dee7a5e9aab1b@127.0.0.2:27606",
+        "height": 0,
+        "quorum_ready": false
+      }
+    },
+    {
+      "name": "single_bootstrap_no_finality",
+      "passed": true,
+      "details": {
+        "height": 0
+      }
+    },
+    {
+      "name": "quorum_finality",
+      "passed": true,
+      "details": {
+        "height": 5,
+        "node_heights": {
+          "v0": 5,
+          "v1": 5,
+          "v2": 5,
+          "v3": 5
+        }
+      }
+    },
+    {
+      "name": "founder_laptop_loss",
+      "passed": true,
+      "details": {
+        "height_at_stop": 5,
+        "stopped_height": 5,
+        "remaining_heights": {
+          "v1": 9,
+          "v2": 9,
+          "v3": 9
+        }
+      }
+    },
+    {
+      "name": "founder_restart_convergence",
+      "passed": true,
+      "details": {
+        "height": 20,
+        "app_hash": "5B9FFF6F6F67CADF579DCDE22F7FD64E004BD2864AEFD37ACA2576F5A0150574"
+      }
+    },
+    {
+      "name": "backup_excludes_secrets",
+      "passed": true,
+      "details": {
+        "path": "/tmp/svc-launch-sim-5dcyte5j/backup.zip",
+        "sha256": "41d6cd03fb15f5671b067d81e1c528806fbecc8d06f5cdfb2e2a46577aa35dc7",
+        "files": 36,
+        "excluded_secrets": 3
+      }
+    }
+  ],
+  "ok": true,
+  "genesis_sha256": "767f8ef2c5de3616c5346a0fad4df958d656357b0557c9258b0a8cb6b5a6aa0a",
+  "bundle_digest": "386d165c3ae1bb793e9c8387c1a1fdd4d0a839db9895ee4247714c033162a45b",
+  "network_dependency": "none: loopback processes and local files only",
+  "executed": "local simulation only; no physical multi-host or mainnet activation"
+}

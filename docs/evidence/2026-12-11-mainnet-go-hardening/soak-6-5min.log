@@ -1,0 +1,16 @@
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+[soak] start 5.0 min, 7 nodes
+[soak] restart v0 -> height 57
+[soak] partition v0 rejoined at 76
+[soak] restart v1 -> height 107
+[soak] partition v1 rejoined at 141
+[soak] restart v2 -> height 158
+[soak] partition v2 rejoined at 208
+[soak] restart v3 -> height 215
+[soak] restart v4 -> height 270
+[soak] partition v3 rejoined at 277
+[soak] restart v5 -> height 318
+[soak] PASS samples=52 max_height=329 restarts=6 partitions=4
+[soak] evidence /tmp/ev2/soak-6-5min.json
+[soak] workdir /tmp/soak-ev2

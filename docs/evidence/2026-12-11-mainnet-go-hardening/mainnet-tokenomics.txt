@@ -1,0 +1,160 @@
+=== RUN   TestApprovedAllocationDesignIsRegressionLocked
+--- PASS: TestApprovedAllocationDesignIsRegressionLocked (0.00s)
+=== RUN   TestApprovedAllocationMutationsAreRejected
+=== RUN   TestApprovedAllocationMutationsAreRejected/max_supply
+=== RUN   TestApprovedAllocationMutationsAreRejected/decimals
+=== RUN   TestApprovedAllocationMutationsAreRejected/denom
+=== RUN   TestApprovedAllocationMutationsAreRejected/profile
+=== RUN   TestApprovedAllocationMutationsAreRejected/chain_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/network_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/genesis_time
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/unknown_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_address
+=== RUN   TestApprovedAllocationMutationsAreRejected/missing_allocation
+=== RUN   TestApprovedAllocationMutationsAreRejected/extra_allocation
+--- PASS: TestApprovedAllocationMutationsAreRejected (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/max_supply (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/decimals (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/denom (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/profile (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/chain_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/network_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/genesis_time (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/unknown_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_address (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/missing_allocation (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/extra_allocation (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.018s
+testing: warning: no tests to run
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.014s [no tests to run]
+=== RUN   TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim
+--- PASS: TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim (0.00s)
+=== RUN   TestApprovedAllocationSumIsExactMaxSupply
+--- PASS: TestApprovedAllocationSumIsExactMaxSupply (0.00s)
+=== RUN   TestApprovedTrancheSchedulesSumExactly
+=== RUN   TestApprovedTrancheSchedulesSumExactly/founder
+=== RUN   TestApprovedTrancheSchedulesSumExactly/other_founders
+--- PASS: TestApprovedTrancheSchedulesSumExactly (0.00s)
+    --- PASS: TestApprovedTrancheSchedulesSumExactly/founder (0.00s)
+    --- PASS: TestApprovedTrancheSchedulesSumExactly/other_founders (0.00s)
+=== RUN   TestSupplyArithmeticAndTranches
+--- PASS: TestSupplyArithmeticAndTranches (0.00s)
+=== RUN   TestVestingClaims
+--- PASS: TestVestingClaims (0.00s)
+=== RUN   TestDeterministicStateHash
+--- PASS: TestDeterministicStateHash (0.00s)
+=== RUN   TestApprovedEconomicsConstants
+--- PASS: TestApprovedEconomicsConstants (0.00s)
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations/128_validators
+=== RUN   TestStakingGenesisSupportsLargeValidatorPopulations/256_validators
+--- PASS: TestStakingGenesisSupportsLargeValidatorPopulations (0.03s)
+    --- PASS: TestStakingGenesisSupportsLargeValidatorPopulations/128_validators (0.01s)
+    --- PASS: TestStakingGenesisSupportsLargeValidatorPopulations/256_validators (0.02s)
+=== RUN   TestStakingParamsRejectUnsafeDurations
+=== RUN   TestStakingParamsRejectUnsafeDurations/unbonding_overflow
+=== RUN   TestStakingParamsRejectUnsafeDurations/jail_overflow
+--- PASS: TestStakingParamsRejectUnsafeDurations (0.00s)
+    --- PASS: TestStakingParamsRejectUnsafeDurations/unbonding_overflow (0.00s)
+    --- PASS: TestStakingParamsRejectUnsafeDurations/jail_overflow (0.00s)
+=== RUN   TestDeterministicPoSSimulation
+=== RUN   TestDeterministicPoSSimulation/seed_01
+=== RUN   TestDeterministicPoSSimulation/seed_02
+=== RUN   TestDeterministicPoSSimulation/seed_03
+=== RUN   TestDeterministicPoSSimulation/seed_04
+=== RUN   TestDeterministicPoSSimulation/seed_05
+=== RUN   TestDeterministicPoSSimulation/seed_06
+=== RUN   TestDeterministicPoSSimulation/seed_07
+=== RUN   TestDeterministicPoSSimulation/seed_08
+=== RUN   TestDeterministicPoSSimulation/seed_09
+=== RUN   TestDeterministicPoSSimulation/seed_10
+=== RUN   TestDeterministicPoSSimulation/seed_11
+=== RUN   TestDeterministicPoSSimulation/seed_12
+=== RUN   TestDeterministicPoSSimulation/seed_13
+=== RUN   TestDeterministicPoSSimulation/seed_14
+=== RUN   TestDeterministicPoSSimulation/seed_15
+=== RUN   TestDeterministicPoSSimulation/seed_16
+=== RUN   TestDeterministicPoSSimulation/seed_17
+=== RUN   TestDeterministicPoSSimulation/seed_18
+=== RUN   TestDeterministicPoSSimulation/seed_19
+=== RUN   TestDeterministicPoSSimulation/seed_20
+--- PASS: TestDeterministicPoSSimulation (4.58s)
+    --- PASS: TestDeterministicPoSSimulation/seed_01 (0.22s)
+    --- PASS: TestDeterministicPoSSimulation/seed_02 (0.25s)
+    --- PASS: TestDeterministicPoSSimulation/seed_03 (0.20s)
+    --- PASS: TestDeterministicPoSSimulation/seed_04 (0.24s)
+    --- PASS: TestDeterministicPoSSimulation/seed_05 (0.30s)
+    --- PASS: TestDeterministicPoSSimulation/seed_06 (0.24s)
+    --- PASS: TestDeterministicPoSSimulation/seed_07 (0.21s)
+    --- PASS: TestDeterministicPoSSimulation/seed_08 (0.21s)
+    --- PASS: TestDeterministicPoSSimulation/seed_09 (0.24s)
+    --- PASS: TestDeterministicPoSSimulation/seed_10 (0.25s)
+    --- PASS: TestDeterministicPoSSimulation/seed_11 (0.22s)
+    --- PASS: TestDeterministicPoSSimulation/seed_12 (0.22s)
+    --- PASS: TestDeterministicPoSSimulation/seed_13 (0.23s)
+    --- PASS: TestDeterministicPoSSimulation/seed_14 (0.22s)
+    --- PASS: TestDeterministicPoSSimulation/seed_15 (0.24s)
+    --- PASS: TestDeterministicPoSSimulation/seed_16 (0.21s)
+    --- PASS: TestDeterministicPoSSimulation/seed_17 (0.22s)
+    --- PASS: TestDeterministicPoSSimulation/seed_18 (0.23s)
+    --- PASS: TestDeterministicPoSSimulation/seed_19 (0.23s)
+    --- PASS: TestDeterministicPoSSimulation/seed_20 (0.21s)
+=== RUN   TestSimulationRejectsMaliciousTransactions
+--- PASS: TestSimulationRejectsMaliciousTransactions (0.00s)
+=== RUN   TestSimulationEquivocationIsSlashedOnce
+--- PASS: TestSimulationEquivocationIsSlashedOnce (0.00s)
+=== RUN   TestSimulationStateRoundTrip
+--- PASS: TestSimulationStateRoundTrip (0.00s)
+=== RUN   TestSimulationStateMigrationIsDeterministic
+--- PASS: TestSimulationStateMigrationIsDeterministic (0.00s)
+=== RUN   TestStakingParamsRejectDefaultsAndPartialConfig
+--- PASS: TestStakingParamsRejectDefaultsAndPartialConfig (0.00s)
+=== RUN   TestStakingGenesisValidation
+--- PASS: TestStakingGenesisValidation (0.00s)
+=== RUN   TestSlashDestinationTreasury
+--- PASS: TestSlashDestinationTreasury (0.00s)
+=== RUN   TestStakingDisabledRejectsStakingTransactions
+--- PASS: TestStakingDisabledRejectsStakingTransactions (0.00s)
+=== RUN   TestStakingDeterministicHashAndPersistence
+--- PASS: TestStakingDeterministicHashAndPersistence (0.00s)
+=== RUN   TestStakingSigningDomainSeparation
+--- PASS: TestStakingSigningDomainSeparation (0.00s)
+=== RUN   TestStakingSupplyConservationUnderAllOperations
+--- PASS: TestStakingSupplyConservationUnderAllOperations (0.00s)
+=== RUN   TestStakingGenesisJSONRoundTrip
+--- PASS: TestStakingGenesisJSONRoundTrip (0.00s)
+=== RUN   TestStakingStateFileIsPrivate
+--- PASS: TestStakingStateFileIsPrivate (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	4.635s
+EXIT=0

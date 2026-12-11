@@ -1,0 +1,430 @@
+{
+  "harness": "svc-local-devnet",
+  "generated_at": "2026-12-11T17:51:25Z",
+  "duration_seconds": 50.3,
+  "workdir": "/tmp/devnet-ev2",
+  "repo_commit": "99f7253ee3cb3ab78ab38a895aa0c11f66a337c8",
+  "git_dirty": false,
+  "platform": {
+    "system": "Linux",
+    "release": "6.8.0-1055-gke",
+    "machine": "x86_64",
+    "python": "3.13.15"
+  },
+  "criteria": [
+    {
+      "id": "C1_shared_genesis_identity",
+      "description": "All nodes serve byte-identical genesis with the same chain/network ID and validator set",
+      "passed": true,
+      "details": {
+        "genesis_sha256": "07db489ccf4b462d95c07f88059b073a70db31859e0f20d8396ae41bdcba6531",
+        "chain_id": "svc-local-devnet-1",
+        "network_id": "svc-local-devnet-1",
+        "validators": 8,
+        "node_ids": [
+          "31fcfe0cdcb41403b610b2f7e6195d65e82092ed",
+          "5d96869e92fb37f0834be736b5169e632f4c77f6",
+          "714c27a53b1e3b36958998a4ef9aee17f26d09f4",
+          "ace018e6eadc4bebd61050bf954d229a7ef31887",
+          "b07accbbba1c38f85357f5b82bbefef6589516f5",
+          "d1eb38d430129ea088b3bde436cb19245faaf7db",
+          "d77d9f5b91623e0feae688b5a294e59ee0bf372f",
+          "ec37fde26ee84a51e4168569a92d2d63ac1ad65b",
+          "efb2ba482dfd45bdcfa7684898384e172c86fcd8"
+        ],
+        "validator_addresses": [
+          "488FD273FFDC58F8BEA6A81EEA493D3E802FB092",
+          "6A1AAC040006E9D96DB5659B34F1381ACA27A8BC",
+          "8B1A97D989956BD9DD1FF7DEE403D9572D1E142F",
+          "ABCCC37F1AF04D648898F4B5BA8A67874EC42494",
+          "C006BE476046213E6A3FB9AB02BAAECBF37D29EC",
+          "CCC36E323DD2573BFA26E6B723EFB4317B1B43C4",
+          "E1135C62B23C50E1036E4CCD1BC564B2D309FB9F",
+          "EEC1CC64A604F962BC044F88DC5E863B7785ADA0"
+        ],
+        "processes": {
+          "v0": 39642,
+          "v1": 39680,
+          "v2": 39718,
+          "v3": 39758,
+          "v4": 39797,
+          "v5": 39838,
+          "v6": 39879,
+          "v7": 39918,
+          "full0": 39961
+        },
+        "consensus_processes": {
+          "v0": 39642,
+          "v1": 39680,
+          "v2": 39718,
+          "v3": 39758,
+          "v4": 39797,
+          "v5": 39838,
+          "v6": 39879,
+          "v7": 39918,
+          "full0": 39961
+        },
+        "distinct_node_keys": 9,
+        "distinct_validator_keys": 8
+      },
+      "seconds": 0.01
+    },
+    {
+      "id": "C2_peer_discovery",
+      "description": "Validators mesh and a full node discovers peers from one seed",
+      "passed": true,
+      "details": {
+        "v0": 8,
+        "v1": 8,
+        "v2": 7,
+        "v3": 8,
+        "v4": 6,
+        "v5": 8,
+        "v6": 8,
+        "v7": 8,
+        "full0": {
+          "peers": 7,
+          "discovered_beyond_seed": 6
+        }
+      },
+      "seconds": 0.02
+    },
+    {
+      "id": "C3_block_sync_and_state_consistency",
+      "description": "All nodes agree on block hash and app hash at a common height and keep advancing",
+      "passed": true,
+      "details": {
+        "height": 7,
+        "block_hash": "75BE25B634EF5BD242D0A17F1D3A266F360508145149586F8E50985B3C9B2DE4",
+        "app_hash": "EF6AF901173024FA69B204971C6A0C0006B4C403388D80E18E49CB0C9CBBAF92",
+        "heights": {
+          "v0": 10,
+          "v1": 10,
+          "v2": 10,
+          "v3": 10,
+          "v4": 10,
+          "v5": 10,
+          "v6": 10,
+          "v7": 10,
+          "full0": 10
+        }
+      },
+      "seconds": 7.55
+    },
+    {
+      "id": "C4_bft_commit_finality",
+      "description": "A commit carries signatures from >2/3 of voting power and links the block chain",
+      "passed": true,
+      "details": {
+        "height": 9,
+        "signed_validators": 8,
+        "signed_power": 80,
+        "total_power": 80,
+        "threshold": ">2/3 voting power"
+      },
+      "seconds": 0.01
+    },
+    {
+      "id": "C5_transaction_validation_and_commit",
+      "description": "A signed transfer commits and balances and supply agree on every node",
+      "passed": true,
+      "details": {
+        "tx_hash": "CD64725D272775D838D729A7264EFFDF2292FBD74CFB211902DA2B4BCD6D9A53",
+        "height": "12",
+        "alice": "1000000000",
+        "treasury": "49999999000000000",
+        "supply": {
+          "bonded": "0",
+          "burned": "0",
+          "circulating": "50000000000000000",
+          "denom": "asvc",
+          "locked": "650000000000000000",
+          "max_supply": "1000000000000000000",
+          "reward_pool": "0",
+          "total_claimed": "0",
+          "total_supply": "1000000000000000000",
+          "unbonding": "0",
+          "vesting_unclaimed": "300000000000000000"
+        }
+      },
+      "seconds": 1.59
+    },
+    {
+      "id": "C6_invalid_transaction_rejection",
+      "description": "Signature, chain ID, nonce, balance, fee, recipient and locked-pool violations are rejected",
+      "passed": true,
+      "details": {
+        "wrong_chain_id": {
+          "code": 6,
+          "log": ""
+        },
+        "overspend": {
+          "code": 4,
+          "log": ""
+        },
+        "zero_amount": {
+          "code": 1,
+          "log": ""
+        },
+        "non_zero_fee": {
+          "code": 9,
+          "log": ""
+        },
+        "bad_recipient": {
+          "code": 1,
+          "log": ""
+        },
+        "replayed_nonce": {
+          "code": 3
+        },
+        "locked_pool_claim": {
+          "code": 7
+        },
+        "tampered_signature": {
+          "code": 2
+        },
+        "malformed_json": {
+          "code": 1
+        }
+      },
+      "seconds": 0.15
+    },
+    {
+      "id": "C7_monthly_vesting_claim",
+      "description": "Exactly one 48-tranche founder tranche is claimable and accounting is enforced",
+      "passed": true,
+      "details": {
+        "tranche_base_units": 5208333333333333,
+        "tx_hash": "4D3E27D55A204305C2EB1D4A8ADE2DB1318208D817D60ABD4AA3BED462FACD8B",
+        "claimed": "5208333333333333",
+        "supply": {
+          "bonded": "0",
+          "burned": "0",
+          "circulating": "55208333333333333",
+          "denom": "asvc",
+          "locked": "650000000000000000",
+          "max_supply": "1000000000000000000",
+          "reward_pool": "0",
+          "total_claimed": "5208333333333333",
+          "total_supply": "1000000000000000000",
+          "unbonding": "0",
+          "vesting_unclaimed": "294791666666666667"
+        },
+        "balances": {
+          "v0": "5208333333333333",
+          "v1": "5208333333333333",
+          "v2": "5208333333333333",
+          "v3": "5208333333333333",
+          "v4": "5208333333333333",
+          "v5": "5208333333333333",
+          "v6": "5208333333333333",
+          "v7": "5208333333333333",
+          "full0": "5208333333333333"
+        }
+      },
+      "seconds": 0.86
+    },
+    {
+      "id": "C8_restart_and_recovery",
+      "description": "A stopped validator restarts from disk, re-syncs and reaches the same app hash",
+      "passed": true,
+      "details": {
+        "stopped_height": 13,
+        "caught_up_height": 19,
+        "app_hash": "2DA02AD9A2046254F78D7AE9A59AF7D6D059D5AED80B61C4249D6EB34446DB60"
+      },
+      "seconds": 7.11
+    },
+    {
+      "id": "C9_partition_and_rejoin",
+      "description": "An isolated validator stalls, the majority finalises, and the node rejoins to the same state",
+      "passed": true,
+      "details": {
+        "isolation": "netns",
+        "height_before": 20,
+        "height_while_isolated": 20,
+        "rejoined_height": 25,
+        "majority_commit_signatures": 7,
+        "app_hash": "4447619AF2A5916093A6A3F2C8CCF893D134739A3E989F864127BE00D732AF4A"
+      },
+      "seconds": 7.7
+    },
+    {
+      "id": "C16_latency_and_loss",
+      "description": "A delayed/lossy validator keeps up, the majority finalises, and the node recovers to the same state",
+      "passed": true,
+      "details": {
+        "delay_ms": 80,
+        "loss_percent": 10.0,
+        "height_before": 25,
+        "height_under_impairment": 29,
+        "recovered_height": 29,
+        "majority_commit_signatures": 8,
+        "app_hash": "599CBB1E45996F72F90659B26C95A9E9315E2D75FF2D418F06AD146AED82898C"
+      },
+      "seconds": 3.65
+    },
+    {
+      "id": "C10_key_safety",
+      "description": "Key files are 0600, homes 0700, genesis holds no keys and logs leak no key material",
+      "passed": true,
+      "details": {
+        "key_files_checked": 24,
+        "log_files_scanned": 9,
+        "genesis_contains_keys": false
+      },
+      "seconds": 0.0
+    },
+    {
+      "id": "C11_repository_secret_scan",
+      "description": "Repository safety scan passes and no key material is tracked in git",
+      "passed": true,
+      "details": {
+        "repo_safety_script": "scripts/check-repo-safety.sh",
+        "tracked_key_files": 0
+      },
+      "seconds": 0.06
+    },
+    {
+      "id": "C12_reproducible_build",
+      "description": "A second -trimpath build of svc-node is byte-identical",
+      "passed": true,
+      "details": {
+        "sha256": "ced8f1060cd8a8ec18e4bfb6f4097b147a11d9f66153b5b82190e9b1570179ba",
+        "reproducible_with_trimpath": true
+      },
+      "seconds": 1.17
+    },
+    {
+      "id": "C13_liveness_threshold",
+      "description": "Validators holding more than one third of power cannot finalise; the chain resumes when they return",
+      "passed": true,
+      "details": {
+        "stopped_validators": [
+          "v5",
+          "v6",
+          "v7"
+        ],
+        "validator_count": 8,
+        "stalled_committed_heights": {
+          "v0": 30,
+          "v1": 30,
+          "v2": 30,
+          "v3": 30,
+          "v4": 30,
+          "full0": 30
+        },
+        "resumed_height": 31,
+        "app_hash": "D57BFEDE251E6E5F3071A7C7100E3D7EF7696BE8ED6664504A0AE51BC5746E42",
+        "rule": "8 equal-power validators need more than 2/3; 5 cannot finalise"
+      },
+      "seconds": 10.46
+    },
+    {
+      "id": "C14_cross_node_replay_and_execution",
+      "description": "A stale nonce is rejected on another node and a fresh transfer executes there",
+      "passed": true,
+      "details": {
+        "stale_nonce_code": 3,
+        "submitted_via": "v2",
+        "tx_hash": "CB6866A2E113613E687B178671364400D9470B3C5FDC8B05FFF3AF2E303ED23D",
+        "height": "33",
+        "bob": "300000000"
+      },
+      "seconds": 0.89
+    },
+    {
+      "id": "C15_genesis_tamper_rejection",
+      "description": "Altered allocations, max supply, chain ID or genesis refuse verification and startup",
+      "passed": true,
+      "details": {
+        "treasury_total": "rejected",
+        "max_supply": "rejected",
+        "chain_id": "rejected",
+        "node_start": "refused"
+      },
+      "seconds": 0.06
+    }
+  ],
+  "metrics": {
+    "network_mode": "netns",
+    "svc_node_sha256": "ced8f1060cd8a8ec18e4bfb6f4097b147a11d9f66153b5b82190e9b1570179ba",
+    "cometbft_sha256": "bba1416ad2c60454d09d5f2c314e8ad773cbf57de70e49c3aec10d0a11d794e8",
+    "svc_node_version": "svc-node 0.1.0 (local devnet prototype)",
+    "cometbft_version": "0.38.26",
+    "go_version": "go version go1.26.12 linux/amd64",
+    "cometbft_module": "v0.38.27",
+    "chain_id": "svc-local-devnet-1",
+    "network_id": "svc-local-devnet-1",
+    "genesis_sha256": "07db489ccf4b462d95c07f88059b073a70db31859e0f20d8396ae41bdcba6531",
+    "genesis_time": "2026-11-10T17:50:40Z",
+    "validators": [
+      {
+        "name": "v0",
+        "node_id": "714c27a53b1e3b36958998a4ef9aee17f26d09f4",
+        "validator_address": "EEC1CC64A604F962BC044F88DC5E863B7785ADA0",
+        "p2p_port": 27606,
+        "rpc_port": 27607
+      },
+      {
+        "name": "v1",
+        "node_id": "5d96869e92fb37f0834be736b5169e632f4c77f6",
+        "validator_address": "8B1A97D989956BD9DD1FF7DEE403D9572D1E142F",
+        "p2p_port": 27616,
+        "rpc_port": 27617
+      },
+      {
+        "name": "v2",
+        "node_id": "ec37fde26ee84a51e4168569a92d2d63ac1ad65b",
+        "validator_address": "6A1AAC040006E9D96DB5659B34F1381ACA27A8BC",
+        "p2p_port": 27626,
+        "rpc_port": 27627
+      },
+      {
+        "name": "v3",
+        "node_id": "b07accbbba1c38f85357f5b82bbefef6589516f5",
+        "validator_address": "CCC36E323DD2573BFA26E6B723EFB4317B1B43C4",
+        "p2p_port": 27636,
+        "rpc_port": 27637
+      },
+      {
+        "name": "v4",
+        "node_id": "efb2ba482dfd45bdcfa7684898384e172c86fcd8",
+        "validator_address": "488FD273FFDC58F8BEA6A81EEA493D3E802FB092",
+        "p2p_port": 27646,
+        "rpc_port": 27647
+      },
+      {
+        "name": "v5",
+        "node_id": "d1eb38d430129ea088b3bde436cb19245faaf7db",
+        "validator_address": "E1135C62B23C50E1036E4CCD1BC564B2D309FB9F",
+        "p2p_port": 27656,
+        "rpc_port": 27657
+      },
+      {
+        "name": "v6",
+        "node_id": "31fcfe0cdcb41403b610b2f7e6195d65e82092ed",
+        "validator_address": "ABCCC37F1AF04D648898F4B5BA8A67874EC42494",
+        "p2p_port": 27666,
+        "rpc_port": 27667
+      },
+      {
+        "name": "v7",
+        "node_id": "d77d9f5b91623e0feae688b5a294e59ee0bf372f",
+        "validator_address": "C006BE476046213E6A3FB9AB02BAAECBF37D29EC",
+        "p2p_port": 27676,
+        "rpc_port": 27677
+      },
+      {
+        "name": "full0",
+        "node_id": "ace018e6eadc4bebd61050bf954d229a7ef31887",
+        "validator_address": "724920B2157D9597EE66BBFBBAD9361EDA99D495",
+        "p2p_port": 27686,
+        "rpc_port": 27687
+      }
+    ]
+  },
+  "passed": true,
+  "local_devnet_only": true,
+  "tokens_have_no_value": true
+}

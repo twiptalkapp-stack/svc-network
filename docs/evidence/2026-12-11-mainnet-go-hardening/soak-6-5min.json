@@ -1,0 +1,172 @@
+{
+  "config": {
+    "minutes": 5.0,
+    "nodes": 7,
+    "partition_every": 60.0,
+    "restart_every": 45.0,
+    "sample_interval": 5.0,
+    "validators": 6
+  },
+  "criteria": [
+    {
+      "details": {
+        "max_height": 329
+      },
+      "id": "S1_height",
+      "passed": true
+    },
+    {
+      "details": {
+        "max_height": 329
+      },
+      "id": "S2_progress",
+      "passed": true
+    },
+    {
+      "details": {
+        "samples": 52
+      },
+      "id": "S3_samples",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 6,
+        "nominal": 6
+      },
+      "id": "S4_restarts",
+      "passed": true
+    },
+    {
+      "details": {
+        "attempted": 4,
+        "nominal": 5
+      },
+      "id": "S5_partitions",
+      "passed": true
+    },
+    {
+      "details": {
+        "app_hashes": {
+          "full0": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v0": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v1": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v2": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v3": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v4": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9",
+          "v5": "BA02D5832E252A127C57B472EB170A7D995B5350796EFDFE43F6802ABFDBCBD9"
+        },
+        "heights": {
+          "full0": 335,
+          "v0": 335,
+          "v1": 335,
+          "v2": 335,
+          "v3": 335,
+          "v4": 335,
+          "v5": 335
+        }
+      },
+      "id": "S6_convergence",
+      "passed": true
+    }
+  ],
+  "duration_seconds": 304.04,
+  "failures": [],
+  "finished_utc": "2026-12-11T17:57:15Z",
+  "max_height": 329,
+  "min_peers": 5,
+  "multi_host": false,
+  "partitions": [
+    {
+      "app_hash": "AD4B55D6AED298FF98BE8489943981DCF1CD550829320D13FCC0B551D43B981E",
+      "height_before": 71,
+      "height_while_isolated": 71,
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 76,
+      "ts_utc": "2026-12-11T17:53:08Z"
+    },
+    {
+      "app_hash": "D86B6ECD409DC3234B781D68F2784DCFA2C7111527241AA14E11004863618462",
+      "height_before": 136,
+      "height_while_isolated": 136,
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 141,
+      "ts_utc": "2026-12-11T17:54:09Z"
+    },
+    {
+      "app_hash": "4685A536A09D39DAAEDD68616295D49F973988FF3DE4A63ED22CCAC5FF1DD48C",
+      "height_before": 205,
+      "height_while_isolated": 205,
+      "node": "v2",
+      "ok": true,
+      "rejoined_height": 208,
+      "ts_utc": "2026-12-11T17:55:12Z"
+    },
+    {
+      "app_hash": "30CEA53BC7CBB5CE7A84CA8C2CBB1523350297DA83FA5C6FCDF53D673403B61F",
+      "height_before": 272,
+      "height_while_isolated": 272,
+      "node": "v3",
+      "ok": true,
+      "rejoined_height": 277,
+      "ts_utc": "2026-12-11T17:56:12Z"
+    }
+  ],
+  "restarts": [
+    {
+      "node": "v0",
+      "ok": true,
+      "rejoined_height": 57,
+      "seconds": 2.12,
+      "target_height": 57,
+      "ts_utc": "2026-12-11T17:52:56Z"
+    },
+    {
+      "node": "v1",
+      "ok": true,
+      "rejoined_height": 107,
+      "seconds": 2.12,
+      "target_height": 107,
+      "ts_utc": "2026-12-11T17:53:42Z"
+    },
+    {
+      "node": "v2",
+      "ok": true,
+      "rejoined_height": 158,
+      "seconds": 2.12,
+      "target_height": 158,
+      "ts_utc": "2026-12-11T17:54:30Z"
+    },
+    {
+      "node": "v3",
+      "ok": true,
+      "rejoined_height": 215,
+      "seconds": 2.12,
+      "target_height": 215,
+      "ts_utc": "2026-12-11T17:55:23Z"
+    },
+    {
+      "node": "v4",
+      "ok": true,
+      "rejoined_height": 270,
+      "seconds": 2.12,
+      "target_height": 270,
+      "ts_utc": "2026-12-11T17:56:10Z"
+    },
+    {
+      "node": "v5",
+      "ok": true,
+      "rejoined_height": 318,
+      "seconds": 2.12,
+      "target_height": 318,
+      "ts_utc": "2026-12-11T17:56:57Z"
+    }
+  ],
+  "samples": 52,
+  "schema_version": 1,
+  "scope": "local-single-host",
+  "started_utc": "2026-12-11T17:52:11Z",
+  "status": "pass"
+}
