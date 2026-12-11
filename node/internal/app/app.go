@@ -178,7 +178,7 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 		}
 		updates = u
 		blockEvents = append(blockEvents, toEvents(endEvents)...)
-		if err := a.state.CheckInvariants(); err != nil {
+		if err := a.state.CheckCommittedInvariants(); err != nil {
 			return nil, fmt.Errorf("staking invariant violation: %w", err)
 		}
 	}

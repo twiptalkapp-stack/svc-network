@@ -32,6 +32,26 @@ const (
 	SlashDestinationTreasury = "treasury:"
 )
 
+// MaxTotalVotingPower is CometBFT v0.38's consensus limit on the sum of
+// validator voting power (types.MaxTotalVotingPower = math.MaxInt64 / 8). It is
+// a consensus-engine resource limit, not a validator-count ceiling.
+const MaxTotalVotingPower int64 = math.MaxInt64 / 8
+
+// maxStakingDurationSeconds bounds operator-supplied durations so that
+// blockTime+duration cannot overflow int64. The bound is far beyond any
+// realistic unbonding or jail period.
+const maxStakingDurationSeconds int64 = math.MaxInt64 / 2
+
+func addSeconds(base, delta int64) int64 {
+	if delta <= 0 {
+		return base
+	}
+	if base > math.MaxInt64-delta {
+		return math.MaxInt64
+	}
+	return base + delta
+}
+
 type StakingParams struct {
 	Enabled bool `json:"enabled"`
 
@@ -100,6 +120,9 @@ func ValidateStakingParams(p *StakingParams) error {
 	if p.UnbondingSeconds <= 0 {
 		return fmt.Errorf("staking unbonding_seconds must be positive")
 	}
+	if p.UnbondingSeconds > maxStakingDurationSeconds {
+		return fmt.Errorf("staking unbonding_seconds must not exceed %d seconds", maxStakingDurationSeconds)
+	}
 	if _, err := parseAmount(p.PowerScale); err != nil || isZeroAmount(p.PowerScale) {
 		return fmt.Errorf("staking power_scale must be a positive base-unit amount")
 	}
@@ -108,6 +131,9 @@ func ValidateStakingParams(p *StakingParams) error {
 	}
 	if p.JailSeconds < 0 {
 		return fmt.Errorf("staking jail_seconds must not be negative")
+	}
+	if p.JailSeconds > maxStakingDurationSeconds {
+		return fmt.Errorf("staking jail_seconds must not exceed %d seconds", maxStakingDurationSeconds)
 	}
 	if p.DowntimeWindowBlocks <= 0 {
 		return fmt.Errorf("staking downtime_window_blocks must be positive")
@@ -524,7 +550,7 @@ func (s *StakingState) SlashDowntime(id string, infractionHeight int64, blockTim
 	}
 	slashed := s.applySlash(v, s.Params.SlashDowntimeBps, infractionHeight, accounts)
 	v.Status = StatusJailed
-	v.JailUntil = blockTime + s.Params.JailSeconds
+	v.JailUntil = addSeconds(blockTime, s.Params.JailSeconds)
 	v.MissedBlocks = 0
 	s.removeActive(id)
 	s.PendingUpdate = true
@@ -859,6 +885,9 @@ func (s *StakingState) CheckInvariants() error {
 	if len(s.ActiveSet) != len(s.ActivePower) {
 		return fmt.Errorf("active set has %d entries but active power has %d", len(s.ActiveSet), len(s.ActivePower))
 	}
+	if len(s.ActiveSet) > s.Params.MaxValidators {
+		return fmt.Errorf("active set has %d entries, more than max_validators %d", len(s.ActiveSet), s.Params.MaxValidators)
+	}
 	seenActive := map[string]bool{}
 	for _, id := range s.ActiveSet {
 		if seenActive[id] {
@@ -881,6 +910,13 @@ func (s *StakingState) CheckInvariants() error {
 			return fmt.Errorf("active power contains %s which is not in the active set", id)
 		}
 	}
+	var totalPower int64
+	for _, power := range s.ActivePower {
+		if power > MaxTotalVotingPower-totalPower {
+			return fmt.Errorf("total active voting power exceeds the consensus limit %d", MaxTotalVotingPower)
+		}
+		totalPower += power
+	}
 	for id := range s.Removed {
 		if s.Validators[id] == nil {
 			return fmt.Errorf("removed map contains unknown validator %s", id)
@@ -892,6 +928,30 @@ func (s *StakingState) CheckInvariants() error {
 		}
 		if v.Status == StatusTombstoned && v.JailUntil != math.MaxInt64 {
 			return fmt.Errorf("tombstoned validator %s does not have a permanent jail", id)
+		}
+	}
+	return nil
+}
+
+// CheckCommittedInvariants adds the checks that are only guaranteed at a block
+// boundary, after EndBlock has recomputed voting power from stake. A delegation
+// can increase stake without an immediate power update, so a mid-block state may
+// legitimately carry power below the stake-derived value; power above it would
+// mean the validator set overstates stake and must be rejected.
+func (s *StakingState) CheckCommittedInvariants() error {
+	if err := s.CheckInvariants(); err != nil {
+		return err
+	}
+	if !s.Enabled() {
+		return nil
+	}
+	for id, power := range s.ActivePower {
+		v := s.Validators[id]
+		if v == nil {
+			return fmt.Errorf("active power contains unknown validator %s", id)
+		}
+		if maxPower := s.validatorPower(v); power > maxPower {
+			return fmt.Errorf("active power %d for %s exceeds the stake-derived power %d", power, id, maxPower)
 		}
 	}
 	return nil
@@ -1070,6 +1130,19 @@ func (s *State) CheckInvariants() error {
 	}
 	if accounted != MaxSupply {
 		return fmt.Errorf("supply conservation failed: accounted %s, max supply %s", accounted, MaxSupply)
+	}
+	return nil
+}
+
+// CheckCommittedInvariants is the fail-closed check for a state that is about
+// to be persisted or was just loaded. It adds the block-boundary voting-power
+// bound to the structural and supply checks.
+func (s *State) CheckCommittedInvariants() error {
+	if err := s.CheckInvariants(); err != nil {
+		return err
+	}
+	if s.Staking != nil {
+		return s.Staking.CheckCommittedInvariants()
 	}
 	return nil
 }

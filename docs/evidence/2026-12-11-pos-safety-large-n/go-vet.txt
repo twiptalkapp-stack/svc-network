@@ -1,0 +1,6 @@
+go version: go version go1.26.12 linux/amd64
+git head: b0f4115b31840c170f09d43c34e7aff811e15fd3
+worktree dirty: 12 files
+
+== go vet ==
+EXIT=0

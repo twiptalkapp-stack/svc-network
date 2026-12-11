@@ -111,7 +111,7 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 		return nil, 0, err
 	}
 	st.SchemaVersion = SchemaVersion
-	if err := st.CheckInvariants(); err != nil {
+	if err := st.CheckCommittedInvariants(); err != nil {
 		return nil, 0, fmt.Errorf("migrated state failed invariant check: %w", err)
 	}
 	out, err := st.CanonicalJSON()
