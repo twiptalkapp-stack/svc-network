@@ -28,6 +28,7 @@ svc-node mainnet digest --manifest mainnet.manifest.json
 svc-node mainnet verify --manifest mainnet.manifest.json --now 2030-01-01T00:00:00Z
 
 # Verify founder signatures over the digest with an approved trust set.
+svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
