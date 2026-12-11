@@ -1,6 +1,6 @@
 # SVC Deliverables Register and Readiness Baseline
 
-Date: 2026-12-10
+Date: 2026-12-11
 Status: canonical register for the SVC Maintenance & Readiness Program.
 Scope: private/disposable testnet engineering. No public testnet, mainnet,
 token, production deployment or Siviio UI work is authorized or included.
@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `ebdb0d4` | latest verified code baseline; PRs #36 and #37 merged. This register update records baseline 14. |
+| `main` | `b0f4115` | latest verified code baseline (PR #42 merge). This register update records baseline 15. |
 | PR #36 evidence directory hardening | merged | `717831c`; rejects symlinked evidence directories; evidence `docs/evidence/2026-12-09-evidence-dir-hardening/` |
 | PR #37 D13 naming disambiguation | merged | `ebdb0d4`; distinguishes decision-register D13 from readiness D13 |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
@@ -51,6 +51,14 @@ custody, this register is the current evidence-based record.
 | 60-minute local soak | recorded | 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash; evidence `docs/evidence/2026-12-09-soak-60min/`; single-host |
 | PR #38 multi-host hardening + 120-minute soak | open draft | head `ca9b8af`; 4 commits, 8 files, +1308/-21; all required CI checks green; not merged because draft; 120-minute single-host soak evidence |
 | PR #39 Windows package ABI + CRLF checksum | open draft | head `5ea925f`; `.github/workflows/devnet.yml`; removes duplicate backup secret-exclusion test and verifies PE headers/CRLF manifests; all 14 required CI checks green; not merged because draft |
+| PR #43 Windows validator dashboard/service preview | open draft | head `c0265f4`; 79 files, +9542/-32; Windows GUI/service preview plus 6/8-validator scale and soak evidence; 21 CI checks green; separate from this programme; not merged |
+| PR #44 PoS safety and validator ceiling | open | head `8833684`; removes the fixed 100-validator genesis limit, adds total voting-power and committed-invariant checks, large-N tests; 14 checks green; evidence `docs/evidence/2026-12-11-pos-safety-large-n/` |
+| PR #45 deterministic simulation and fuzz | open | head `fe96ddb`; 20-seed/150-block PoS simulation, large-N coverage, fuzz targets for tx/state/genesis/manifest/checkpoint/staking/light policy; new `simulation` CI job; 15 checks green; evidence `docs/evidence/2026-12-11-pos-simulation-fuzz/` |
+| PR #46 signer signature verification | open | head `3b6a21f`; verifies every signer signature against sign bytes and public key before persistence/release, verifies stored signatures, rejects symlinked key paths, zeroes file signer; 14 checks green; evidence `docs/evidence/2026-12-11-signer-custody-hardening/` |
+| PR #47 mainnet vesting cadence | open | head `5b838ae`; rejects vesting intervals outside 28-31 days; exact production month rule remains a founder decision; 14 checks green; evidence `docs/evidence/2026-12-11-mainnet-vesting-cadence/` |
+| PR #48 explicit light-client trust level | open | head `16b1acd`; requires caller-supplied trust numerator/denominator, rejects weaker than 1/3, records `trust_level`; 14 checks green including live light-client smoke; evidence `docs/evidence/2026-12-11-light-client-trust-level/` |
+| PR #49 internal adversarial and post-quantum review | open | head `a5248f7`; NO-GO verdict, 16 findings, verified properties, governance/upgrade/identity/replay boundaries, PQ options; docs/evidence only; 14 checks green; evidence `docs/evidence/2026-12-11-internal-review/` |
+| PR #50 physical kits and branch-protection record | open | Windows 10/11 kit, six-independent-operator kit, attestation template, read-only PowerShell collector, operations matrix; records branch protection inactive (403, empty rulesets); evidence `docs/evidence/2026-12-11-branch-protection/`; this register update is part of PR #50 |
 | Physical Windows laptop run | founder-reported | 2026-12-09; package SHA-256 `c116e368...a6d61e0b` matched; `svc-node 0.1.0` and CometBFT `0.38.26`; node `svc-local-laptops-1`; genesis valid, blocks produced, supply/allocation match design; evidence `docs/evidence/2026-12-09-windows-physical-laptop/` |
 | Query/allocation regression tests | recorded | 2026-12-10; CLI and app query paths, transfer/claim validation, three-instance consistency, approved-design and persisted-state tamper tests; evidence `docs/evidence/2026-12-10-query-allocation-regression/` |
 | govulncheck GO-2026-7052 remediation | this change | `golang.org/x/net` v0.60.0 -> v0.65.0 with `x/crypto`, `x/sys`, `x/term`, `x/text`; `govulncheck` 0 called vulnerabilities; evidence `docs/evidence/2026-12-11-dependency-audit/` |
@@ -62,13 +70,14 @@ and dependency/security audit. D4's blocker refers to the decision-register D13,
 not to the readiness D13 row.
 
 Reconciliation note: this register was last canonical at baseline 13
-(`c9143de`, PR #35). PRs #36 and #37 merged and main is now `ebdb0d4`. PR #38
-(multi-host hardening and 120-minute local soak) and PR #39 (Windows package ABI
-and CRLF checksum) are open drafts with all 14 required checks green; they are
-not counted as merged evidence. The founder completed a physical Windows 10/11
-laptop run and a new query/allocation regression suite was added. This update
-resets the weighted baseline to baseline 14. No public activation, parameter
-value or production deployment is included.
+(`c9143de`, PR #35). PRs #36, #37 and #42 are merged and main is now `b0f4115`.
+PR #38 (multi-host hardening and 120-minute local soak), PR #39 (Windows package
+ABI and CRLF checksum) and PR #43 (Windows dashboard/service preview) remain open
+drafts and are not counted as merged evidence. PRs #44-#50 are focused open PRs
+with their own evidence and green checks. The founder completed a physical
+Windows 10/11 laptop run and a new query/allocation regression suite was added.
+This update resets the weighted baseline to baseline 15. No public activation,
+parameter value or production deployment is included.
 
 Overlap decisions:
 
