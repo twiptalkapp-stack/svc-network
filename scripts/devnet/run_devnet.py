@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 IP = shutil.which("ip") or "/usr/sbin/ip"
+TC = shutil.which("tc") or "/usr/sbin/tc"
 REPO = Path(__file__).resolve().parents[2]
 NODE_DIR = REPO / "node"
 COMETBFT_VERSION = "v0.38.27"
@@ -212,6 +213,23 @@ class Node:
             return
         pid = cometbft_child_pid(self.proc.pid)
         os.kill(pid, signal.SIGCONT)
+
+    def impair(self, delay_ms: int, loss_percent: float) -> None:
+        if not self.netns:
+            raise CheckFailed("network impairment requires netns mode")
+        cmd = ["sudo", "-n", IP, "netns", "exec", self.netns,
+               TC, "qdisc", "replace", "dev", self.ns_if, "root", "netem"]
+        if delay_ms > 0:
+            cmd += ["delay", f"{delay_ms}ms"]
+        if loss_percent > 0:
+            cmd += ["loss", f"{loss_percent}%"]
+        run(cmd)
+
+    def clear_impair(self) -> None:
+        if not self.netns:
+            return
+        run(["sudo", "-n", IP, "netns", "exec", self.netns,
+             TC, "qdisc", "del", "dev", self.ns_if, "root"], check=False)
 
     def stop(self, timeout: float = 25.0) -> None:
         if self.proc is None:
@@ -803,6 +821,42 @@ def c9_partition(ctx, skip: bool) -> dict:
             "majority_commit_signatures": len(signed), "app_hash": hashes[victim.name]}
 
 
+def c16_latency_and_loss(ctx, delay_ms: int, loss_percent: float) -> dict:
+    if delay_ms <= 0 and loss_percent <= 0:
+        return {"skipped": "set --latency-ms and/or --loss-percent"}
+    if ctx["network_mode"] != "netns":
+        raise CheckFailed("latency/loss injection requires --network-mode netns")
+    nodes = ctx["nodes"]
+    validators = ctx["validators"]
+    victim = validators[1]
+    others = [n for n in nodes if n is not victim]
+    h0 = victim.committed_height()
+    victim.impair(delay_ms, loss_percent)
+    try:
+        wait_until(lambda: all(n.height() >= h0 + 4 for n in others), 90,
+                   "majority to keep producing under latency/loss")
+        h1 = victim.committed_height()
+        if h1 <= h0:
+            raise CheckFailed(f"impaired validator made no progress: {h0} -> {h1}")
+        h = min(n.height() for n in others) - 1
+        commit = others[0].rpc.commit(h)["commit"]
+        signed = [s for s in commit["signatures"] if int(s["block_id_flag"]) == 2]
+        if len(signed) < 3:
+            raise CheckFailed(f"majority commit has only {len(signed)} signatures under latency/loss")
+    finally:
+        victim.clear_impair()
+    wait_until(lambda: victim.height() >= min(n.height() for n in others) - 1, 120,
+               "impaired validator to catch up after impairment removal")
+    h = min(n.height() for n in nodes) - 1
+    hashes = {n.name: n.rpc.block(h)["block"]["header"]["app_hash"] for n in nodes}
+    if len(set(hashes.values())) != 1:
+        raise CheckFailed(f"app hash differs after latency/loss recovery: {hashes}")
+    return {"delay_ms": delay_ms, "loss_percent": loss_percent,
+            "height_before": h0, "height_under_impairment": h1,
+            "recovered_height": victim.height(),
+            "majority_commit_signatures": len(signed), "app_hash": hashes[victim.name]}
+
+
 def c10_key_safety(ctx) -> dict:
     workdir = ctx["workdir"]
     nodes = ctx["nodes"]
@@ -996,6 +1050,8 @@ def main() -> int:
     parser.add_argument("--keep", action="store_true", help="keep the work directory")
     parser.add_argument("--skip-partition", action="store_true")
     parser.add_argument("--network-mode", choices=["auto", "netns", "loopback"], default="auto")
+    parser.add_argument("--latency-ms", type=int, default=0, help="netns-only one-way delay for C16")
+    parser.add_argument("--loss-percent", type=float, default=0.0, help="netns-only packet loss for C16")
     args = parser.parse_args()
 
     workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="svc-devnet-"))
@@ -1083,6 +1139,9 @@ def main() -> int:
         report.run("C9_partition_and_rejoin",
                    "An isolated validator stalls, the majority finalises, and the node rejoins to the same state",
                    lambda: c9_partition(ctx, args.skip_partition))
+        report.run("C16_latency_and_loss",
+                   "A delayed/lossy validator keeps up, the majority finalises, and the node recovers to the same state",
+                   lambda: c16_latency_and_loss(ctx, args.latency_ms, args.loss_percent))
         report.run("C10_key_safety",
                    "Key files are 0600, homes 0700, genesis holds no keys and logs leak no key material",
                    lambda: c10_key_safety(ctx))

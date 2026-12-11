@@ -188,10 +188,18 @@ and checks:
 | C13 | Two of four validators (50% power) cannot finalise; production resumes when they return |
 | C14 | A stale nonce is rejected on a different node and a fresh transfer executes there |
 | C15 | Altered allocations, max supply, chain ID or genesis are rejected by verification and startup |
+| C16 | A validator with injected delay and packet loss keeps up; the majority finalises; it recovers to the same app hash |
 
 C9 uses real network namespaces by default. If the host cannot create them, the
 harness falls back to `--network-mode loopback`, which freezes the consensus
 process instead, and records the mode in the evidence JSON.
+
+C16 is opt-in and requires `--network-mode netns --latency-ms N --loss-percent P`.
+It applies Linux `tc netem` to one validator's namespace, verifies the majority
+still finalises and the impaired node progresses, then removes the impairment
+and requires all nodes to converge to the same app hash. It is skipped when both
+values are zero. It is real local CometBFT consensus with injected network
+impairment, not a wide-area or physical multi-host test.
 
 The latest recorded run is in `docs/evidence/devnet-evidence-20261209.json`
 (15/15 checks passed, four validators plus one full node, real namespace
