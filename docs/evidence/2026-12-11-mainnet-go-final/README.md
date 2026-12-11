@@ -56,8 +56,9 @@ not activate any network.
 | Rust tests | `cargo test --locked --all-targets` | 22 unit + 14 CLI tests pass | `rust-test.txt` |
 | Dependency scan | `govulncheck ./...` | 0 called vulnerabilities | `govulncheck.txt` |
 | Repository safety | `bash scripts/check-repo-safety.sh` | all 6 checks pass | `repo-safety.txt` |
-| Evidence checksums | `python3 scripts/check-evidence.py` | 186 verified, 4 external, 0 failed | `evidence-check.txt` |
+| Evidence checksums | `python3 scripts/check-evidence.py` | 187 verified, 4 external, 0 failed | `evidence-check.txt` |
 | Windows cross-build | `GOOS=windows GOARCH=amd64/arm64 go build ./...` | exit 0 | `windows-cross-build.txt` |
+| Package reproducibility | `./scripts/test-reproducible-package.sh linux/amd64` and `windows/amd64` | both byte-identical | `package-reproducibility.txt` |
 | Mainnet fail-closed | `svc-node mainnet template`; mainnet/trust/signer tests | exit 0, REQUIRED placeholders only | `mainnet-fail-closed.txt` |
 | Signer/trust tests | signer, manifest, launch, CLI | all pass | `signer-trust.txt` |
 | Tokenomics tests | supply, allocation, tranches, conservation | all pass | `tokenomics.txt` |
