@@ -402,6 +402,7 @@ func TestReleaseTrustRejectsPlaceholders(t *testing.T) {
 		`{"schema_version":1,"threshold":1,"keys":[{"id":"REQUIRED_KEY","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,
 		`{"schema_version":1,"threshold":1,"keys":[]}`,
 		`{"schema_version":1,"threshold":2,"keys":[{"id":"k1","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,
+		`{"schema_version":1,"threshold":2,"keys":[{"id":"k1","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="},{"id":"k2","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,
 	} {
 		if _, err := DecodeReleaseTrust(strings.NewReader(raw)); err == nil {
 			t.Fatalf("invalid trust set accepted: %s", raw)

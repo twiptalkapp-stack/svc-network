@@ -58,6 +58,7 @@ func DecodeReleaseTrust(r io.Reader) (*ReleaseTrustSet, error) {
 		return nil, fmt.Errorf("release trust set must contain between 1 and 32 keys")
 	}
 	seen := map[string]bool{}
+	seenPub := map[string]string{}
 	for _, k := range t.Keys {
 		if err := releasePlaceholder("release key id", k.ID); err != nil {
 			return nil, err
@@ -70,6 +71,10 @@ func DecodeReleaseTrust(r io.Reader) (*ReleaseTrustSet, error) {
 		if err != nil || len(raw) != ed25519.PublicKeySize {
 			return nil, fmt.Errorf("release key %s is not a base64 ed25519 public key", k.ID)
 		}
+		if prev, ok := seenPub[k.PublicKey]; ok {
+			return nil, fmt.Errorf("release keys %q and %q share one public key", prev, k.ID)
+		}
+		seenPub[k.PublicKey] = k.ID
 	}
 	return &t, nil
 }
