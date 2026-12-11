@@ -332,8 +332,20 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     log(f"installing cometbft {COMETBFT_VERSION}")
     env = os.environ.copy()
     env["GOBIN"] = str(build_dir)
-    run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
-        cwd=build_dir, env=env)
+    # Module proxy and checksum lookups occasionally fail with a stream error
+    # on hosted runners. Retry the same pinned module; a real build error still
+    # fails after the third attempt.
+    for attempt in range(1, 4):
+        proc = run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
+                   cwd=build_dir, env=env, check=False)
+        if proc.returncode == 0:
+            break
+        if attempt == 3:
+            raise CheckFailed(
+                f"go install cometbft failed ({proc.returncode}):\n{proc.stderr[-4000:]}"
+            )
+        log(f"cometbft install attempt {attempt} failed; retrying")
+        time.sleep(5)
     return svc, comet
 
 
