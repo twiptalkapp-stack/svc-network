@@ -157,6 +157,11 @@ func (s *PipeServer) Serve() error {
 			return fmt.Errorf("ipc: create named pipe: %w", err)
 		}
 		s.mu.Lock()
+		if s.closed {
+			s.mu.Unlock()
+			_ = windows.CloseHandle(h)
+			return nil
+		}
 		s.handle = h
 		s.mu.Unlock()
 
