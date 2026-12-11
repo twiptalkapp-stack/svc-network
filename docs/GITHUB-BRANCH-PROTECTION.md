@@ -25,7 +25,7 @@ settings an administrator must apply; it does not claim they are active.
 
 ### Required status checks
 
-These contexts run on `pull_request` to `main` from `.github/workflows/devnet.yml`:
+These contexts run on `pull_request` to `main` from `.github/workflows/devnet.yml`, `.github/workflows/ops-alerts.yml` and `.github/workflows/simulation.yml`:
 
 ```
 Secret and safety scan
@@ -41,6 +41,8 @@ Linux and Windows laptop packages
 Reproducible laptop package
 Linux x64 operator package
 Windows x64 build, tests and package
+Multi-node alert and recovery exercise
+Deterministic simulation and fuzz smoke
 ```
 
 Do **not** require the `build-windows-validator` jobs (`Build native Windows
@@ -99,7 +101,9 @@ the repository audit log. Save as `main-ruleset.json`:
           {"context": "Linux and Windows laptop packages"},
           {"context": "Reproducible laptop package"},
           {"context": "Linux x64 operator package"},
-          {"context": "Windows x64 build, tests and package"}
+          {"context": "Windows x64 build, tests and package"},
+          {"context": "Multi-node alert and recovery exercise"},
+          {"context": "Deterministic simulation and fuzz smoke"}
         ]
       }
     }
@@ -145,7 +149,9 @@ gh api -X PUT repos/twiptalkapp-stack/svc-network/branches/main/protection \
       "Linux and Windows laptop packages",
       "Reproducible laptop package",
       "Linux x64 operator package",
-      "Windows x64 build, tests and package"
+      "Windows x64 build, tests and package",
+      "Multi-node alert and recovery exercise",
+      "Deterministic simulation and fuzz smoke"
     ]
   },
   "enforce_admins": false,
@@ -182,6 +188,10 @@ POST /repos/twiptalkapp-stack/svc-network/rulesets
 403 {"message": "Resource not accessible by integration"}
 ```
 
+Current API evidence (2026-12-11): `GET /branches/main/protection` returns
+HTTP 403 and `GET /rulesets` returns HTTP 200 with an empty array. No ruleset is
+active. See `docs/evidence/2026-12-11-branch-protection/`.
+
 To unblock, either:
 
 1. Run the `gh api` command above as a user with **Admin** on the repository
@@ -206,7 +216,8 @@ gh api repos/twiptalkapp-stack/svc-network/rules/branches/main \
 ```
 
 Then open a throwaway pull request that fails one required check and confirm
-GitHub blocks the merge button.
+GitHub blocks the merge button. A second test should confirm a direct push to
+`main` is rejected.
 
 ## Trade-offs
 
