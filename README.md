@@ -53,10 +53,12 @@ backup`, with strict testnet/mainnet separation. See the validation report for
 current artifact status.
 
 - [Install and operate on Windows](docs/INSTALL-WINDOWS.md)
+- [Windows GUI and service plan (planned, not implemented)](docs/WINDOWS-GUI-PLAN.md)
 - [Network profiles and separation](docs/NETWORKS.md)
 - [Key management](docs/KEY-MANAGEMENT.md)
 - [Validation report](docs/VALIDATION-REPORT.md)
 - [Threat and readiness assessment](docs/THREAT-READINESS.md)
+- [GitHub `main` branch protection](docs/GITHUB-BRANCH-PROTECTION.md)
 - [Security policy](SECURITY.md)
 
 ```powershell

@@ -1,0 +1,222 @@
+# GitHub `main` branch protection
+
+Status as of 2026-12-11: **not enabled**. The automation identity used to prepare
+this repository is a GitHub App installation token. It can read repository
+metadata but cannot write repository administration settings, so it cannot
+create a ruleset or classic branch protection. See
+[Blocker](#blocker-and-exact-error) below. This document records the exact
+settings an administrator must apply; it does not claim they are active.
+
+## Required settings for `refs/heads/main`
+
+| Requirement | Setting |
+|---|---|
+| Pull request before merging | Required |
+| Required approvals | 1 |
+| Dismiss stale approvals on new commits | Yes |
+| Require review thread resolution | Yes |
+| Require code-owner review | No (no `CODEOWNERS` file is defined) |
+| Require approval of the most recent push | No |
+| Required status checks | The pull-request CI contexts listed below |
+| Require branches to be up to date before merging | Recommended: yes |
+| Block force pushes | Yes |
+| Block deletions | Yes |
+| Bypass | Repository admins, **pull requests only** (see trade-off) |
+
+### Required status checks
+
+These contexts run on `pull_request` to `main` from `.github/workflows/devnet.yml`:
+
+```
+Secret and safety scan
+Unit tests (Go and Rust)
+Dependency and vulnerability audit
+Multi-node devnet verification
+Ops monitor tests and live smoke
+SSH harness orchestration smoke (single host)
+Key custody and start-guard drill
+Multi-node incident drill
+Light-client smoke (single host)
+Linux and Windows laptop packages
+Reproducible laptop package
+Linux x64 operator package
+Windows x64 build, tests and package
+```
+
+Do **not** require the `build-windows-validator` jobs (`Build native Windows
+x64 package`, `Verify downloaded artifact`). That workflow has no
+`pull_request` trigger, so those contexts never report on a PR and requiring
+them would block every merge.
+
+Note: `Secret and safety scan` is emitted by both workflows under the same
+name. On a PR only the `devnet.yml` instance reports, which is the one the
+required context matches. If the workflows are later split or renamed, update
+the required-check list.
+
+## Ruleset payload (preferred)
+
+Rulesets apply to the branch and, unlike classic protection, are visible in
+the repository audit log. Save as `main-ruleset.json`:
+
+```json
+{
+  "name": "protect-main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/main"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {"type": "deletion"},
+    {"type": "non_fast_forward"},
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {"context": "Secret and safety scan"},
+          {"context": "Unit tests (Go and Rust)"},
+          {"context": "Dependency and vulnerability audit"},
+          {"context": "Multi-node devnet verification"},
+          {"context": "Ops monitor tests and live smoke"},
+          {"context": "SSH harness orchestration smoke (single host)"},
+          {"context": "Key custody and start-guard drill"},
+          {"context": "Multi-node incident drill"},
+          {"context": "Light-client smoke (single host)"},
+          {"context": "Linux and Windows laptop packages"},
+          {"context": "Reproducible laptop package"},
+          {"context": "Linux x64 operator package"},
+          {"context": "Windows x64 build, tests and package"}
+        ]
+      }
+    }
+  ],
+  "bypass_actors": [
+    {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+  ]
+}
+```
+
+Apply it with an administrator token:
+
+```bash
+gh api -X POST repos/twiptalkapp-stack/svc-network/rulesets \
+  --input main-ruleset.json
+```
+
+`actor_id` 5 is the built-in repository **admin** role. `bypass_mode`
+`pull_request` means an admin must still open a pull request, but can merge it
+without a second approver. It does not allow direct pushes, force pushes or
+deletions.
+
+## Classic branch protection alternative
+
+If rulesets are unavailable, the equivalent classic protection is:
+
+```bash
+gh api -X PUT repos/twiptalkapp-stack/svc-network/branches/main/protection \
+  --input - <<'JSON'
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "Secret and safety scan",
+      "Unit tests (Go and Rust)",
+      "Dependency and vulnerability audit",
+      "Multi-node devnet verification",
+      "Ops monitor tests and live smoke",
+      "SSH harness orchestration smoke (single host)",
+      "Key custody and start-guard drill",
+      "Multi-node incident drill",
+      "Light-client smoke (single host)",
+      "Linux and Windows laptop packages",
+      "Reproducible laptop package",
+      "Linux x64 operator package",
+      "Windows x64 build, tests and package"
+    ]
+  },
+  "enforce_admins": false,
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 1,
+    "require_last_push_approval": false
+  },
+  "restrictions": null,
+  "required_linear_history": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "required_conversation_resolution": true
+}
+JSON
+```
+
+`enforce_admins: false` is the classic equivalent of the admin bypass. It is
+needed because the repository has a single owner, who cannot approve their own
+pull request.
+
+## Blocker and exact error
+
+The available token is a GitHub App installation token
+(`x-oauth-scopes` is empty). Repository metadata reports `admin: true`, but the
+installation does not have the `administration: write` permission, so:
+
+```
+GET /repos/twiptalkapp-stack/svc-network/branches/main/protection
+403 {"message": "Resource not accessible by integration"}
+
+POST /repos/twiptalkapp-stack/svc-network/rulesets
+403 {"message": "Resource not accessible by integration"}
+```
+
+To unblock, either:
+
+1. Run the `gh api` command above as a user with **Admin** on the repository
+   and a token carrying `administration: write` (classic PAT `repo` scope, or
+   a GitHub App with `Administration: Read and write`); or
+2. Open **Settings → Rules → Rulesets → New branch ruleset** and reproduce the
+   table above in the UI.
+
+## Verification
+
+After applying, confirm the settings are active:
+
+```bash
+# Rulesets: expect one active ruleset whose conditions include refs/heads/main
+gh api repos/twiptalkapp-stack/svc-network/rulesets \
+  --jq '.[] | {name, enforcement, target}'
+
+# Effective rules for the branch: expect deletion, non_fast_forward,
+# pull_request and required_status_checks
+gh api repos/twiptalkapp-stack/svc-network/rules/branches/main \
+  --jq '.[].type'
+```
+
+Then open a throwaway pull request that fails one required check and confirm
+GitHub blocks the merge button.
+
+## Trade-offs
+
+- **Single owner.** One approval is required, but the admin bypass
+  (`pull_request` mode) lets the owner merge their own pull request. Review is
+  therefore enforced for every other actor, not for the owner. Adding a second
+  maintainer and removing the bypass would make review mandatory for everyone.
+- **Strict up-to-date checks.** `strict_required_status_checks_policy: true`
+  prevents merging a branch that was tested against an older `main`. It means
+  branches must be updated after `main` moves; automation must handle that.
+- **Job renames.** Required contexts are matched by name. Renaming a CI job
+  without updating the ruleset leaves a context permanently missing, which
+  blocks merges. Treat job names as part of the branch-protection contract.

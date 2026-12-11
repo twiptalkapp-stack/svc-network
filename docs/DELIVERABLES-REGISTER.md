@@ -53,6 +53,8 @@ custody, this register is the current evidence-based record.
 | PR #39 Windows package ABI + CRLF checksum | open draft | head `5ea925f`; `.github/workflows/devnet.yml`; removes duplicate backup secret-exclusion test and verifies PE headers/CRLF manifests; all 14 required CI checks green; not merged because draft |
 | Physical Windows laptop run | founder-reported | 2026-12-09; package SHA-256 `c116e368...a6d61e0b` matched; `svc-node 0.1.0` and CometBFT `0.38.26`; node `svc-local-laptops-1`; genesis valid, blocks produced, supply/allocation match design; evidence `docs/evidence/2026-12-09-windows-physical-laptop/` |
 | Query/allocation regression tests | recorded | 2026-12-10; CLI and app query paths, transfer/claim validation, three-instance consistency, approved-design and persisted-state tamper tests; evidence `docs/evidence/2026-12-10-query-allocation-regression/` |
+| govulncheck GO-2026-7052 remediation | this change | `golang.org/x/net` v0.60.0 -> v0.65.0 with `x/crypto`, `x/sys`, `x/term`, `x/text`; `govulncheck` 0 called vulnerabilities; evidence `docs/evidence/2026-12-11-dependency-audit/` |
+| `main` branch protection | blocked | `docs/GITHUB-BRANCH-PROTECTION.md` records exact ruleset/classic settings; not enabled because the automation token is a GitHub App installation token without `administration: write` (403) |
 
 Naming note: the decision register uses **D13** for the light-client trust
 model. The readiness dimensions below use **D13** for CI, build reproducibility
@@ -99,9 +101,20 @@ as verified just because CI built it.
 | D10 | Monitoring, operations and recovery | 7 | IN PROGRESS | 60 | 65 | `scripts/ops/svc-monitor.py` (reachability, network, catching_up, peers, height, progress, spread; JSON + Prometheus textfile + alert command); `scripts/ops/test_svc_monitor.py` 8 tests; live single-node smoke; `scripts/ops/exercise_multinode_alerts.py` A1-A6 alert/recovery exercise (PR #18); `scripts/ops/test-incident-drill.sh` four-validator stop/alert/rejoin drill (PR #22); monitor sampling fix (PR #26); `bootstrap.sh stop --force` for disposable drills; `docs/INCIDENT-RUNBOOK.md`; `svc-node doctor`, logs, backup/restore. Multi-node alerting exercised on one host; no multi-host incident | OpenHands | Multi-host incident exercise; independent operator |
 | D11 | Independent audit preparation | 4 | NOT STARTED (external) | 30 | 0 | Threat model, security review, test inventory exist; no audit package, scope, auditor or report | Founder + OpenHands | Budget/auditor selection; audit scope |
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min and one 60-min run) | 60 | 55 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; 60-min run: 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-60min/`; PR #38 (open draft) records a 120-minute run but is not counted until merged; no multi-hour/72h merged run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
-| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12 with `x/net v0.60.0`; evidence `docs/evidence/2026-12-09-dependency-audit/` | OpenHands | External audit; independent Windows ACL/firewall/reboot verification |
+| D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12, `x/net v0.65.0` after the GO-2026-7052 remediation; evidence `docs/evidence/2026-12-09-dependency-audit/` and `docs/evidence/2026-12-11-dependency-audit/` | OpenHands | External audit; independent Windows ACL/firewall/reboot verification |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED (founder self-run; independent operator open) | 60 | 40 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; founder completed the physical Windows laptop install/init/genesis/start/query path; not tested by an independent operator | OpenHands + founder-assisted operator | Independent operator rehearsal |
 | D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
+
+### Windows GUI/dashboard (planned, not implemented)
+
+The Windows package is CLI and PowerShell only. No GUI, MSI/MSIX installer,
+background Windows service or updater exists, and none is claimed.
+`docs/WINDOWS-GUI-PLAN.md` records the architecture assessment, a five-phase
+plan (contracts, service, installer, dashboard, updates) and blockers: no
+Windows GUI build/test environment here, no Authenticode signing certificate,
+no disposable Windows test VM, and no scheduled security review. The plan keeps
+the CLI for developers, keeps key material inside a privileged service, and
+leaves mainnet fail-closed.
 
 ### Weighted calculation
 
@@ -346,6 +359,7 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
 - `docs/evidence/2026-12-09-package-eaeeb89/` - reproducible package builds and verification.
 - `docs/evidence/2026-12-09-windows-runtime/` - Windows runtime evidence from the package lane.
 - `docs/evidence/2026-12-09-dependency-audit/` - govulncheck before/after, `go mod verify`, vet and tests.
+- `docs/evidence/2026-12-11-dependency-audit/` - GO-2026-7052 remediation, `x/net v0.65.0`, govulncheck 0 called, vet/tests/race.
 - `docs/evidence/2026-12-09-light-client/` - 11/11 live header-chain checks on a 4-validator loopback devnet.
 - `docs/evidence/2026-12-09-key-custody/` - local-file and remote-socket status outputs; no private key material.
 - `docs/evidence/linux-package-20261209.txt` - earlier package evidence.
