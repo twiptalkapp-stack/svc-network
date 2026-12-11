@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -157,6 +158,21 @@ func TestPrepareReuseHomeHandoffAndBackup(t *testing.T) {
 	if strings.Contains(string(raw), "priv_validator_key") || strings.Contains(string(raw), "node_key") {
 		t.Fatal("backup includes private key names")
 	}
+	secretBackup := filepath.Join(t.TempDir(), "backup-secrets.zip")
+	if _, err := Backup(homeDir, secretBackup, true); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" {
+		for _, path := range []string{backup, secretBackup} {
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if perm := info.Mode().Perm(); perm != 0o600 {
+				t.Fatalf("backup %s mode %o, want 600", path, perm)
+			}
+		}
+	}
 }
 
 func TestPrepareRequiresQuorumAck(t *testing.T) {
@@ -269,5 +285,50 @@ func mainnetTemplateValue() any {
 		"seeds": []string{}, "persistent_peers": []string{},
 		"governance": map[string]string{"decision_id": "REQUIRED", "authority": "REQUIRED", "model": "REQUIRED"},
 		"activation": map[string]string{"decision_id": "REQUIRED", "approved_at": "REQUIRED", "notes": "REQUIRED"},
+	}
+}
+
+func TestBundleRejectsEscapingFilePaths(t *testing.T) {
+	homeDir := filepath.Join(t.TempDir(), "node")
+	bundleDir, _ := makeBundle(t, homeDir, "svc-local-launch-escape-1")
+	orig, err := LoadBundle(bundleDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeBundle := func(b *Bundle) {
+		t.Helper()
+		raw, err := json.MarshalIndent(b, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bundleDir, "launch-bundle.json"), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"../outside.json", "/etc/passwd", "sub/../../outside.json"} {
+		b := *orig
+		b.GenesisFile = name
+		writeBundle(&b)
+		if _, err := VerifyBundle(bundleDir); err == nil || !strings.Contains(err.Error(), "path") {
+			t.Fatalf("genesis path %q was not rejected: %v", name, err)
+		}
+	}
+	outside := filepath.Join(t.TempDir(), "outside.json")
+	if err := os.WriteFile(outside, []byte("outside"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(bundleDir, "escape.json")); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := FileSHA256(outside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := *orig
+	b.GenesisFile = "escape.json"
+	b.GenesisSHA256 = sum
+	writeBundle(&b)
+	if _, err := VerifyBundle(bundleDir); err == nil || !strings.Contains(err.Error(), "escapes the bundle") {
+		t.Fatalf("symlink escape was not rejected: %v", err)
 	}
 }

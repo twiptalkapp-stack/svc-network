@@ -27,6 +27,7 @@ import (
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
 
 const BundleSchemaVersion = 1
@@ -212,11 +213,15 @@ func VerifyBundle(dir string) (*Verified, error) {
 			return nil, fmt.Errorf("mainnet launch bundle must be signed")
 		}
 	}
-	if err := verifyFile(filepath.Join(dir, b.GenesisFile), b.GenesisSHA256, "genesis"); err != nil {
+	genesisPath, err := bundleFile(dir, b.GenesisFile, "genesis")
+	if err != nil {
+		return nil, err
+	}
+	if err := verifyFile(genesisPath, b.GenesisSHA256, "genesis"); err != nil {
 		return nil, err
 	}
 	if manifest != nil {
-		doc, err := genesis.Load(filepath.Join(dir, b.GenesisFile))
+		doc, err := genesis.Load(genesisPath)
 		if err != nil {
 			return nil, fmt.Errorf("load genesis for manifest binding: %w", err)
 		}
@@ -225,12 +230,20 @@ func VerifyBundle(dir string) (*Verified, error) {
 		}
 	}
 	if b.NodeBinary != "" {
-		if err := verifyFile(filepath.Join(dir, b.NodeBinary), b.NodeBinarySHA256, "node binary"); err != nil {
+		nodePath, err := bundleFile(dir, b.NodeBinary, "node binary")
+		if err != nil {
+			return nil, err
+		}
+		if err := verifyFile(nodePath, b.NodeBinarySHA256, "node binary"); err != nil {
 			return nil, err
 		}
 	}
 	if b.CometBinary != "" {
-		if err := verifyFile(filepath.Join(dir, b.CometBinary), b.CometBinarySHA256, "comet binary"); err != nil {
+		cometPath, err := bundleFile(dir, b.CometBinary, "comet binary")
+		if err != nil {
+			return nil, err
+		}
+		if err := verifyFile(cometPath, b.CometBinarySHA256, "comet binary"); err != nil {
 			return nil, err
 		}
 	}
@@ -263,6 +276,36 @@ func verifyFile(path, want, label string) error {
 		return fmt.Errorf("%s sha256 mismatch: got %s want %s", label, got, want)
 	}
 	return nil
+}
+
+// bundleFile resolves a bundle-relative file name and rejects absolute,
+// parent-traversal and symlink-escape paths. A name inside the bundle must not
+// be able to reference a file outside it.
+func bundleFile(dir, name, label string) (string, error) {
+	if strings.TrimSpace(name) == "" {
+		return "", fmt.Errorf("%s file name is required", label)
+	}
+	if filepath.IsAbs(name) {
+		return "", fmt.Errorf("%s path must be relative to the bundle", label)
+	}
+	clean := filepath.Clean(name)
+	if clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(os.PathSeparator)) {
+		return "", fmt.Errorf("%s path escapes the bundle", label)
+	}
+	full := filepath.Join(dir, clean)
+	realDir, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", fmt.Errorf("%s: bundle directory: %w", label, err)
+	}
+	realFull, err := filepath.EvalSymlinks(full)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", label, err)
+	}
+	rel, err := filepath.Rel(realDir, realFull)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
+		return "", fmt.Errorf("%s path escapes the bundle", label)
+	}
+	return full, nil
 }
 
 func verifySignature(b *Bundle) error {
@@ -450,7 +493,11 @@ func Prepare(opts PrepareOptions) (*State, error) {
 	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
 		return nil, err
 	}
-	genesisRaw, err := os.ReadFile(filepath.Join(opts.BundleDir, b.GenesisFile))
+	genesisPath, err := bundleFile(opts.BundleDir, b.GenesisFile, "genesis")
+	if err != nil {
+		return nil, err
+	}
+	genesisRaw, err := os.ReadFile(genesisPath)
 	if err != nil {
 		return nil, err
 	}
@@ -579,8 +626,12 @@ func Backup(homePath, out string, includeSecrets bool) (*BackupResult, error) {
 	if out == "" {
 		return nil, fmt.Errorf("backup output is required")
 	}
-	f, err := os.Create(out)
+	f, err := os.OpenFile(out, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
+		return nil, err
+	}
+	if err := securefile.Restrict(out); err != nil {
+		f.Close()
 		return nil, err
 	}
 	defer f.Close()
@@ -596,6 +647,10 @@ func Backup(homePath, out string, includeSecrets bool) (*BackupResult, error) {
 			return nil
 		}
 		if info.Mode()&os.ModeSymlink != 0 {
+			excluded++
+			return nil
+		}
+		if !info.Mode().IsRegular() {
 			excluded++
 			return nil
 		}
