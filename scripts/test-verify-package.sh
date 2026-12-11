@@ -12,7 +12,8 @@ make_pkg() {
   mkdir -p "$dir/pkg/bin"
   printf '#!/bin/sh\necho 0.1.0\n' > "$dir/pkg/bin/svc-node"
   printf '#!/bin/sh\necho v0.38.27\n' > "$dir/pkg/bin/cometbft"
-  chmod +x "$dir/pkg/bin/svc-node" "$dir/pkg/bin/cometbft"
+  printf '#!/bin/sh\necho dev\n' > "$dir/pkg/bin/svc-launcher"
+  chmod +x "$dir/pkg/bin/svc-node" "$dir/pkg/bin/cometbft" "$dir/pkg/bin/svc-launcher"
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
   ( cd "$dir" && tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg && \

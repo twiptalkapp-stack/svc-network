@@ -6,12 +6,13 @@ import (
 	"os"
 	"time"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
 
 func cmdMainnet(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-genesis|verify-authorization")
 	}
 	switch args[0] {
 	case "template":
@@ -25,10 +26,12 @@ func cmdMainnet(args []string) error {
 		return cmdMainnetDigest(args[1:])
 	case "verify":
 		return cmdMainnetVerify(args[1:])
+	case "verify-genesis":
+		return cmdMainnetVerifyGenesis(args[1:])
 	case "verify-authorization":
 		return cmdMainnetVerifyAuthorization(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-genesis|verify-authorization")
 	}
 }
 
@@ -108,6 +111,41 @@ func cmdMainnetVerify(args []string) error {
 		return fmt.Errorf("manifest is structurally valid but not activatable: %d blocker(s)", len(report.Blockers))
 	}
 	return nil
+}
+
+func cmdMainnetVerifyGenesis(args []string) error {
+	fs := newFlagSet("mainnet verify-genesis")
+	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
+	genesisPath := fs.String("genesis", "", "candidate genesis.json (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *manifestPath == "" || *genesisPath == "" {
+		return fmt.Errorf("--manifest and --genesis are required")
+	}
+	m, err := loadManifest(*manifestPath)
+	if err != nil {
+		return err
+	}
+	doc, err := genesis.Load(*genesisPath)
+	if err != nil {
+		return err
+	}
+	if err := mainnet.ValidateGenesisDoc(m, doc); err != nil {
+		return err
+	}
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		return err
+	}
+	sha, err := genesis.FileSHA256(*genesisPath)
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]any{
+		"ok": true, "chain_id": m.ChainID, "manifest_digest": digest,
+		"genesis_sha256": sha, "validators": len(doc.Validators),
+	})
 }
 
 func cmdMainnetVerifyAuthorization(args []string) error {

@@ -13,9 +13,13 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	cmttypes "github.com/cometbft/cometbft/types"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
@@ -342,6 +346,101 @@ func isLoopbackOrUnspecified(host string) bool {
 	}
 	ip := net.ParseIP(h)
 	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
+}
+
+// ValidateGenesisDoc binds a candidate genesis document to an approved
+// manifest. It checks the same approved economics as Validate and then requires
+// the genesis app_state, allocation set, staking state and validator set to
+// match the manifest exactly. It does not enable mainnet startup.
+func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
+	if err := Validate(m); err != nil {
+		return err
+	}
+	if doc == nil {
+		return fmt.Errorf("genesis document is nil")
+	}
+	if doc.ChainID != m.ChainID {
+		return fmt.Errorf("genesis chain_id %q does not match manifest chain_id %q", doc.ChainID, m.ChainID)
+	}
+	genesisTime, err := time.Parse(time.RFC3339, m.GenesisTime)
+	if err != nil {
+		return fmt.Errorf("manifest genesis_time: %w", err)
+	}
+	if doc.GenesisTime.Unix() != genesisTime.Unix() {
+		return fmt.Errorf("genesis time %s does not match manifest genesis_time %s", doc.GenesisTime.UTC().Format(time.RFC3339), m.GenesisTime)
+	}
+	dec := json.NewDecoder(bytes.NewReader(doc.AppState))
+	dec.DisallowUnknownFields()
+	var gs ledger.GenesisState
+	if err := dec.Decode(&gs); err != nil {
+		return fmt.Errorf("decode genesis app_state: %w", err)
+	}
+	if gs.SchemaVersion != ledger.SchemaVersion {
+		return fmt.Errorf("genesis app_state schema_version %d does not match %d", gs.SchemaVersion, ledger.SchemaVersion)
+	}
+	if gs.Profile != "mainnet" {
+		return fmt.Errorf("genesis app_state profile %q is not mainnet", gs.Profile)
+	}
+	if gs.ChainID != m.ChainID || gs.NetworkID != m.NetworkID {
+		return fmt.Errorf("genesis chain_id/network_id do not match the manifest")
+	}
+	if gs.GenesisTime != genesisTime.Unix() {
+		return fmt.Errorf("genesis app_state genesis_time_unix %d does not match manifest %d", gs.GenesisTime, genesisTime.Unix())
+	}
+	if gs.Denom != m.Denom || gs.Decimals != m.Decimals || gs.MaxSupply != m.MaxSupply {
+		return fmt.Errorf("genesis denom, decimals or max_supply do not match the manifest")
+	}
+	if err := ledger.ValidateGenesisEconomics(&gs); err != nil {
+		return fmt.Errorf("invalid genesis economics: %w", err)
+	}
+	if !sameAllocations(gs.Allocations, m.Allocations) {
+		return fmt.Errorf("genesis allocations do not match the manifest allocations")
+	}
+	if !reflect.DeepEqual(gs.Staking, m.Staking) {
+		return fmt.Errorf("genesis staking state does not match the manifest staking state")
+	}
+	return validateGenesisValidators(m, doc)
+}
+
+func sameAllocations(a, b []ledger.GenesisAllocation) bool {
+	left := append([]ledger.GenesisAllocation(nil), a...)
+	right := append([]ledger.GenesisAllocation(nil), b...)
+	sort.Slice(left, func(i, j int) bool { return left[i].ID < left[j].ID })
+	sort.Slice(right, func(i, j int) bool { return right[i].ID < right[j].ID })
+	return reflect.DeepEqual(left, right)
+}
+
+func validateGenesisValidators(m *Manifest, doc *cmttypes.GenesisDoc) error {
+	if m.Staking == nil || !m.Staking.Params.Enabled {
+		return fmt.Errorf("mainnet genesis requires enabled staking")
+	}
+	expected := map[string]int64{}
+	for i := range m.Staking.Validators {
+		sv := &m.Staking.Validators[i]
+		power, err := ledger.PowerForBonded(m.Staking.Params, ledger.GenesisValidatorBonded(sv))
+		if err != nil {
+			return err
+		}
+		cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
+		if err != nil {
+			return err
+		}
+		expected[cons] = power
+	}
+	if len(doc.Validators) != len(expected) {
+		return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
+	}
+	for _, v := range doc.Validators {
+		cons := fmt.Sprintf("%X", v.Address)
+		want, ok := expected[cons]
+		if !ok {
+			return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
+		}
+		if v.Power != want {
+			return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
+		}
+	}
+	return nil
 }
 
 // Digest returns a deterministic SHA-256 over the manifest without the

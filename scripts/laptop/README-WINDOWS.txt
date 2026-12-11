@@ -9,6 +9,7 @@ This package contains real binaries, not a mock:
   bin\svc-node.exe    SVC application + node orchestration
   bin\cometbft.exe    CometBFT consensus node
   bin\svc-wallet.exe  Local SVC wallet address/keystore tool
+  bin\svc-launcher.exe Local launch bundle verifier and home preparer
 
 It contains no keys, no genesis, no chain ID and no official network
 parameters. Nothing is activated by installing it.
@@ -34,12 +35,25 @@ parameters. Nothing is activated by installing it.
    Send the identity JSON (node_id, validator_pubkey, moniker) to the
    coordinator. Never send priv_validator_key.json or node_key.json.
 
-4. Join and start
+4. Verify a launch bundle and prepare the node
 
-   powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1 `
-     -Command join -Home $home -GenesisFile .\genesis.json `
-     -Peers "<node_id>@<host>:26656,..."
-   powershell -ExecutionPolicy Bypass -File .\scripts\bootstrap.ps1 `
-     -Command start -Home $home
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 `
+     -Command verify-package
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 `
+     -Command verify -Bundle C:\SVC\bundle
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 `
+     -Command prepare -Bundle C:\SVC\bundle -Home $home -Role join `
+     -AdvertiseHost <public-ip> -RpcPort 26657 -P2pPort 26656 -AbciPort 26658 `
+     -AckStartWithoutQuorum -Seed "<node_id>@<host>:26656" `
+     -HandoffOut .\handoff.json
+
+5. Start, inspect and back up
+
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 -Command start -Home $home
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 -Command status -Home $home
+   powershell -ExecutionPolicy Bypass -File .\scripts\launch.ps1 -Command backup -Home $home -Out .\backup.zip
+
+The launcher refuses mainnet preparation until a founder-authorized, signed
+mainnet bundle exists. See docs\MAINNET-LAUNCH.md.
 
 Read docs\LAPTOP-VALIDATOR.md and docs\PRIVATE-TESTNET.md before starting.

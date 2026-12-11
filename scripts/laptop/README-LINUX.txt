@@ -5,6 +5,7 @@ This package contains real binaries, not a mock:
   bin/svc-node    SVC application + node orchestration
   bin/cometbft    CometBFT consensus node
   bin/svc-wallet  Local SVC wallet address/keystore tool
+  bin/svc-launcher Local launch bundle verifier and home preparer
 
 It contains no keys, no genesis, no chain ID and no official network
 parameters. Nothing is activated by installing it.
@@ -39,13 +40,22 @@ parameters. Nothing is activated by installing it.
    key and the required allocation keys, then distributes only genesis.json.
    See docs/PRIVATE-TESTNET.md.
 
-5. Join, start and verify
+5. Verify a launch bundle and prepare the node
 
-   svc-node genesis verify --file genesis.json
-   cp genesis.json "$SVC_HOME/config/genesis.json"
-   svc-node config peers --home "$SVC_HOME" --persistent-peers "<node_id>@<host>:26656,..."
+   ./scripts/launch.sh verify --bundle /path/to/bundle
+   ./scripts/launch.sh prepare --bundle /path/to/bundle --home "$SVC_HOME" \
+     --role join --advertise-host <public-ip> --reuse-home \
+     --ack-start-without-quorum --seed "<node_id>@<host>:26656" \
+     --handoff-out ./handoff.json
+
+6. Start, inspect and back up
+
+   ./scripts/launch.sh status --home "$SVC_HOME"
    svc-node start --home "$SVC_HOME"
-   svc-node doctor --home "$SVC_HOME" --rpc tcp://127.0.0.1:26657
+   ./scripts/launch.sh backup --home "$SVC_HOME" --out ./backup.zip
+
+The launcher refuses mainnet preparation until a founder-authorized, signed
+mainnet bundle exists. See docs/MAINNET-LAUNCH.md.
 
 Read docs/LAPTOP-VALIDATOR.md and docs/PRIVATE-TESTNET.md before starting.
 Windows support is cross-compiled and statically checked only; it is not

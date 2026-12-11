@@ -8,6 +8,10 @@ supervisor on Windows.
 > background service are planned but not implemented; see
 > [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). Do not expect a graphical
 > installer until that plan ships with evidence.
+>
+> The local-first mainnet launcher and bootstrap workflow is documented in
+> [`MAINNET-LAUNCH.md`](MAINNET-LAUNCH.md). It is implemented and tested in
+> local simulation only; mainnet preparation remains fail-closed.
 
 ## What this package is, and what it is not
 

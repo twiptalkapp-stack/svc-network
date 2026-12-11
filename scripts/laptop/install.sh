@@ -30,7 +30,7 @@ if [ -f "$SRC/MANIFEST.sha256" ]; then
   }
 fi
 
-for b in svc-node svc-wallet cometbft; do
+for b in svc-node svc-wallet svc-launcher cometbft; do
   if [ -e "$BINDIR/$b" ] && [ "$FORCE" -ne 1 ]; then
     echo "$BINDIR/$b already exists; rerun with --force to upgrade" >&2
     exit 1
@@ -39,6 +39,7 @@ done
 
 install -m 0755 "$SRC/bin/svc-node" "$BINDIR/svc-node"
 install -m 0755 "$SRC/bin/svc-wallet" "$BINDIR/svc-wallet"
+install -m 0755 "$SRC/bin/svc-launcher" "$BINDIR/svc-launcher"
 install -m 0755 "$SRC/bin/cometbft" "$BINDIR/cometbft"
 mkdir -p "$SHAREDIR/docs" "$SHAREDIR/config"
 cp -a "$SRC/docs/." "$SHAREDIR/docs/"
@@ -50,6 +51,7 @@ cp -a "$SRC/MANIFEST.sha256" "$SHAREDIR/MANIFEST.sha256"
 
 "$BINDIR/svc-node" version
 "$BINDIR/svc-wallet" version
+"$BINDIR/svc-launcher" version
 "$BINDIR/cometbft" version
 
 cat <<EOF

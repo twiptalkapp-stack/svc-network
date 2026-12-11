@@ -8,22 +8,28 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `b0f4115`. The verdict below is unchanged: **NO-GO for
+The review baseline `main` is `2ccc0b8`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
-Focused open PRs with green checks and their own evidence:
+Focused PRs with their own evidence:
 
-- PR #44: removes the fixed 100-validator genesis ceiling and adds total
-  voting-power and committed-invariant checks.
-- PR #45: deterministic PoS simulation, large-N coverage and fuzz targets.
-- PR #46: signer signature verification and key-custody hardening.
-- PR #47: rejects non-monthly mainnet vesting cadence (exact month rule remains
-  a founder decision).
-- PR #48: requires an explicit light-client trust level no weaker than 1/3.
-- PR #49: internal adversarial and post-quantum readiness review (NO-GO).
-- PR #50: Windows 10/11 and six-independent-operator kits, operations matrix,
-  canonical register refresh, and branch-protection evidence.
+- PR #44 (merged): removes the fixed 100-validator genesis ceiling and adds
+  total voting-power and committed-invariant checks.
+- PR #45 (merged): deterministic PoS simulation, large-N coverage and fuzz
+  targets.
+- PR #46 (merged): signer signature verification and key-custody hardening.
+- PR #47 (merged): rejects non-monthly mainnet vesting cadence (exact month
+  rule remains a founder decision).
+- PR #48 (merged): requires an explicit light-client trust level no weaker
+  than 1/3.
+- PR #49 (merged): internal adversarial and post-quantum readiness review
+  (NO-GO).
+- PR #50 (merged): Windows 10/11 and six-independent-operator kits, operations
+  matrix, canonical register refresh, and branch-protection evidence.
+- PR #51 (launcher branch; open at review time): local-first launch bundle,
+  Windows/Linux bootstrap wrappers, manifest-bound genesis verification and
+  founder-failover simulation.
 
 Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
 anti-rollback, six distinct physical hosts with independent operators, public
@@ -48,6 +54,24 @@ still a disposable test network, not a public testnet or mainnet.
 
 The devnet-only startup refusal is unchanged. No mainnet genesis, chain ID,
 network ID, seed, validator set or economic parameter was created or activated.
+
+## Local-first launch architecture (2026-12-11)
+
+The founder-laptop launch path is implemented and exercised in local
+simulation. `svc-launcher` verifies a launch bundle (genesis, binaries, chain
+identity, optional Ed25519 signature), prepares a local node home from a
+public handoff, refuses mainnet preparation until a founder-authorized signed
+bundle exists, and creates backups that exclude keys by default. A local
+four-validator run proves that a bootstrap node cannot finalise alone, three
+independent validators can join from handoffs, and the remaining three keep
+finalising after the founder node is stopped. The founder node catches up to
+the same app hash when restarted. See `docs/MAINNET-LAUNCH.md` and
+`docs/evidence/2026-12-11-launch-simulation/`.
+
+This is not a mainnet activation and does not replace the physical Windows
+multi-laptop gate. The founder chain identity, allocation custody, staking
+parameters, signing key, public seeds and explicit activation authorization
+remain required.
 
 ## Implemented and locally verified
 
