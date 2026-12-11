@@ -39,6 +39,7 @@ func (h *Handler) Handle(ctx context.Context, req protocol.Request) (resp protoc
 				"vault_unlock":       false,
 				"auto_start_apply":   false,
 				"genesis_generation": false,
+				"devnet_provision":   true,
 			},
 		})
 	case protocol.OpStatus:
@@ -127,6 +128,20 @@ func (h *Handler) Handle(ctx context.Context, req protocol.Request) (resp protoc
 			"record":       rec,
 			"text_version": consent.TextVersion,
 		})
+	case protocol.OpProvision:
+		var args struct {
+			ChainID string `json:"chain_id"`
+			Moniker string `json:"moniker"`
+		}
+		if err := decodeArgs(req.Args, &args); err != nil {
+			return protocol.Fail(req.ID, protocol.CodeInvalidRequest, err.Error())
+		}
+		summary, err := h.Controller.ProvisionDevnet(ctx, args.ChainID, args.Moniker)
+		if err != nil {
+			return failFromError(req.ID, err)
+		}
+		return protocol.OKResult(req.ID, summary)
+
 	default:
 		return protocol.Fail(req.ID, protocol.CodeInvalidRequest, fmt.Sprintf("unknown operation %q", req.Op))
 	}

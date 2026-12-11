@@ -31,15 +31,16 @@ type Options struct {
 
 // Controller owns settings, the selected manager and the public snapshot.
 type Controller struct {
-	mu         sync.Mutex
-	opts       Options
-	cfg        settings.Settings
-	configured bool
-	configErr  string
-	manager    Manager
-	consent    *consent.Store
-	startedAt  time.Time
-	lastErr    *status.Error
+	mu           sync.Mutex
+	opts         Options
+	cfg          settings.Settings
+	configured   bool
+	configErr    string
+	manager      Manager
+	consent      *consent.Store
+	startedAt    time.Time
+	lastErr      *status.Error
+	provisioning bool
 }
 
 func NewController(opts Options) *Controller {
@@ -196,6 +197,60 @@ func (c *Controller) Stop(ctx context.Context) error {
 	return nil
 }
 
+// ProvisionDevnet initializes a disposable devnet home on explicit request.
+// It refuses an existing home, a running node and a build where provisioning
+// is not enabled by the installer. It never returns key material.
+func (c *Controller) ProvisionDevnet(ctx context.Context, chainID, moniker string) (ProvisionSummary, error) {
+	c.mu.Lock()
+	if c.cfg.Profile == settings.ProfileMainnet {
+		c.mu.Unlock()
+		return ProvisionSummary{}, opErr(protocol.CodeMainnetLocked, "mainnet is fail-closed")
+	}
+	if !c.configured || c.configErr != "" {
+		msg := firstNonEmpty(c.configErr, "service settings are not configured")
+		c.mu.Unlock()
+		return ProvisionSummary{}, opErr(protocol.CodeNotConfigured, "%s", msg)
+	}
+	if !c.cfg.ProvisionAllowed {
+		c.mu.Unlock()
+		return ProvisionSummary{}, opErr(protocol.CodeInvalidRequest, "devnet initialization is not enabled by the installer")
+	}
+	if c.provisioning {
+		c.mu.Unlock()
+		return ProvisionSummary{}, opErr(protocol.CodeAlreadyRunning, "a devnet initialization is already in progress")
+	}
+	if c.manager != nil {
+		rt := c.manager.Runtime(ctx)
+		if rt.State == status.NodeRunning {
+			c.mu.Unlock()
+			return ProvisionSummary{}, opErr(protocol.CodeAlreadyRunning, "stop the node before initializing the data folder")
+		}
+	}
+	cfg := c.cfg
+	c.provisioning = true
+	c.mu.Unlock()
+
+	defer func() {
+		c.mu.Lock()
+		c.provisioning = false
+		c.mu.Unlock()
+	}()
+
+	p := Provisioner{Runner: c.opts.Runner, Clock: c.opts.Clock}
+	summary, err := p.Provision(ctx, cfg.NodeBinary, cfg.DevnetHome, chainID, moniker,
+		cfg.DevnetRPCPort, cfg.DevnetP2PPort, cfg.DevnetABCIPort)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err != nil {
+		c.lastErr = toStatusError(err)
+		return ProvisionSummary{}, err
+	}
+	c.lastErr = nil
+	c.manager = c.buildManager(c.cfg)
+	return summary, nil
+}
+
 func (c *Controller) Logs(ctx context.Context, tail int) (LogResult, error) {
 	c.mu.Lock()
 	mgr := c.manager
@@ -281,13 +336,15 @@ func (c *Controller) Snapshot(ctx context.Context) status.Snapshot {
 	} else {
 		rt := mgr.Runtime(ctx)
 		s.Node = status.Node{
-			State:     rt.State,
-			PID:       rt.PID,
-			Managed:   rt.Managed,
-			StartedAt: rt.StartedAt,
-			ExitCode:  rt.ExitCode,
-			LogPath:   rt.LogPath,
-			Reason:    rt.Reason,
+			State:         rt.State,
+			PID:           rt.PID,
+			Managed:       rt.Managed,
+			StartedAt:     rt.StartedAt,
+			ExitCode:      rt.ExitCode,
+			LogPath:       rt.LogPath,
+			Reason:        rt.Reason,
+			Restarts:      rt.Restarts,
+			NextRestartAt: rt.NextRestartAt,
 		}
 		s.Network.ChainID = rt.ChainID
 		s.Network.NetworkID = rt.NetworkID

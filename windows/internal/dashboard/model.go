@@ -12,11 +12,12 @@ import (
 
 // Settings is the subset of service settings the dashboard renders.
 type Settings struct {
-	Profile     string
-	DevnetHome  string
-	TestnetRoot string
-	Configured  bool
-	ConfigErr   string
+	Profile          string
+	DevnetHome       string
+	TestnetRoot      string
+	Configured       bool
+	ConfigErr        string
+	ProvisionAllowed bool
 }
 
 // Model is the latest data received from the service.
@@ -49,6 +50,7 @@ type View struct {
 	CanStart        bool
 	CanStop         bool
 	CanConfigure    bool
+	CanProvision    bool
 	StatusSummary   string
 	LogText         string
 	DiagnosticsText string
@@ -119,6 +121,7 @@ func Build(m Model) View {
 	}
 
 	v.CanStart, v.CanStop, v.CanConfigure, v.StartReason = controls(s, m.Settings)
+	v.CanProvision = canProvision(s, m.Settings)
 	v.StatusSummary = nodeSummary(s)
 	if len(m.Logs) > 0 {
 		v.LogText = strings.Join(m.Logs, "\n")
@@ -195,12 +198,25 @@ func controls(s *status.Snapshot, cfg Settings) (canStart, canStop, canConfigure
 	case status.NodeUnknown:
 		return false, false, false, "The node state is unknown. Refresh and check the service and node logs before starting."
 	case status.NodeNotInitialized:
-		return false, false, true, "This data folder is not an initialized SVC devnet node. The dashboard does not create keys or genesis; initialize it with the advanced CLI or an official installer."
+		if cfg.ProvisionAllowed && s.Profile == "devnet" {
+			return false, false, true, "This data folder is not initialized. Press Initialize local devnet to create a disposable devnet with locally generated keys."
+		}
+		return false, false, true, "This data folder is not an initialized SVC devnet node. The dashboard does not create keys or genesis; initialize it with the SVC Setup installer or the advanced CLI."
 	case status.NodeNotConfigured:
 		return false, false, true, "Choose a profile and apply the selection. The data folder and binary paths are administrator-controlled."
 	default:
 		return false, false, false, "Wait for the node state to settle, then refresh."
 	}
+}
+
+func canProvision(s *status.Snapshot, cfg Settings) bool {
+	if s == nil || !cfg.ProvisionAllowed {
+		return false
+	}
+	if s.Profile != "devnet" || s.Mainnet.Available {
+		return false
+	}
+	return s.Node.State == status.NodeNotInitialized
 }
 
 func heightText(h *int64) string {

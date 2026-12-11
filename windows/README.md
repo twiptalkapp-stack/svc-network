@@ -28,14 +28,24 @@ Can:
   validator address when the local RPC endpoint returns them;
 - show disk free/total space for the data volume;
 - start and stop a node supervised by the service;
+- initialize a disposable **local devnet** data folder when the installer
+  enabled it: the service generates validator and allocation keys locally,
+  writes them under the administrator-protected data folder, builds and
+  verifies genesis, and never returns key material over the pipe;
 - tail redacted logs and run the existing `doctor` command;
 - select the devnet or testnet profile (the devnet data folder must stay under
   the administrator-controlled `nodes` directory);
 - record and revoke explicit consent for auto-start.
 
+The service restarts a crashed devnet node with bounded exponential backoff
+(2s, 4s, 8s ... capped at 60s, five attempts by default) and rotates
+`node-*.log` files, keeping the newest 20. A node stopped from the dashboard is
+never restarted automatically.
+
 Cannot, by design in this milestone:
 
-- create keys, genesis, chain IDs, seeds or network parameters;
+- create mainnet keys, a live genesis, public testnet genesis, chain IDs, seeds
+  or network parameters;
 - read, export or display validator private keys or passphrases;
 - unlock a vault or report a vault as unlocked;
 - enable mainnet or bypass `SVC_MAINNET_ACK`;
@@ -116,6 +126,21 @@ GOOS=windows GOARCH=amd64 go test -c -o /tmp/ipc.test.exe ./internal/ipc
 The last command proves the Windows-only named-pipe tests compile. The Windows
 CI job runs the unit tests natively, including the pipe test.
 
+## First run (ordinary user, no PowerShell)
+
+1. Open **SVC Validator** from the Start Menu.
+2. If the data folder is empty, press **Initialize local devnet**. Confirm the
+   prompt. The service creates a disposable `svc-local-gui-1` chain with local
+   keys under `%ProgramData%\SVC\Validator\nodes\devnet`, builds genesis and
+   verifies it. This button is only enabled when the installer allowed it.
+3. Press **Start**. Wait for the node state to become Running.
+4. Press **Refresh** to see height and peers, **View logs** for redacted logs,
+   and **Diagnostics** for the node `doctor` output.
+5. Press **Stop** before closing the dashboard for a clean shutdown.
+
+The local devnet has no value, no peers outside this machine and no relation to
+mainnet. Do not use it for real funds.
+
 ## Install (administrator, once)
 
 There is no MSI/MSIX yet. An administrator installs the service and Start Menu
@@ -145,9 +170,17 @@ running executable can be replaced.
    `SERVICE_SID_TYPE_UNRESTRICTED`, Manual start, and no elevation at runtime;
 3. sets `%ProgramData%\SVC\Validator` to SYSTEM/Administrators/service-account
    full control only;
-4. grants the service account read/execute on the install directory and Users
+4. writes `service.json` with the devnet ports (27657 RPC, 27656 P2P, 27658
+   ABCI) and, unless `-DisableDevnetProvision` is passed, enables the
+   dashboard's **Initialize local devnet** action; the file is ACL-restricted
+   to SYSTEM, Administrators and the service account;
+5. grants the service account read/execute on the install directory and Users
    read/execute on the install directory;
-5. creates a Start Menu shortcut.
+6. creates a Start Menu shortcut.
+
+Re-running install preserves an existing `service.json` profile and data-folder
+choice, updates the provisioning flag and ports from the command line, and
+refuses to overwrite an existing service.
 
 The service start type is Manual. Auto-start is only enabled after the user
 records consent in the dashboard **and** an administrator changes the service
@@ -211,20 +244,13 @@ Not implemented in this slice:
 - consent is machine-wide, not attributed to a Windows user. An administrator
   should confirm with the intended user before applying auto-start; per-user
   consent and a per-user pipe ACL are follow-up work;
-- service restart/backoff and crash-loop protection (the node is supervised
-  while the service runs, but a crash is reported, not automatically restarted).
-  Shutdown waits for an in-flight request, so a long testnet start/stop can
-  exceed the SCM stop window; request cancellation is a follow-up;
-- a hard service crash can leave a node process behind. Normal service shutdown
-  attempts a process-tree stop; a Windows Job Object with kill-on-close is not
-  implemented yet;
-- the service is Manual by default. After a reboot an administrator must start
-  it again unless auto-start consent was recorded and applied; the GUI never
-  elevates or starts the Windows service itself;
-- first-run node initialization: the dashboard and service never create keys or
-  genesis. An administrator must initialize the devnet data folder with the
-  existing node CLI/installer once, or point the service at an initialized
-  devnet home. This is the largest remaining gap for a non-technical user;
+- service crash-loop protection is bounded automatic restart with backoff;
+  Windows Job Objects with kill-on-close are still not implemented, so a hard
+  service crash can leave a node process behind. Shutdown waits for an in-flight
+  request, so a long testnet start/stop can exceed the SCM stop window;
+- first-run initialization is implemented for a disposable local devnet only.
+  Public testnet and mainnet still require verified official parameters,
+  keys and genesis from a separate founder-authorized process;
 - live log streaming (the GUI loads a tail on demand);
 - testnet end-to-end setup: testnet mode delegates to the existing Rust
   supervisor root, and the installer does not modify that separate tree. An
@@ -246,15 +272,16 @@ Not implemented in this slice:
 Recommended next steps, in order:
 
 1. Run the Windows CI job and a manual Windows 10/11 test: build, install,
-   open the window, start/stop a devnet node, read logs, run diagnostics,
-   uninstall, reinstall, reboot.
+   open the window, initialize a local devnet, start/stop it, read logs, run
+   diagnostics, kill the node to observe one automatic restart, uninstall,
+   reinstall, reboot.
 2. Add a Windows integration test that starts a real local devnet and asserts
    status transitions over the pipe.
 3. Add per-user or per-install SID to the pipe DACL and a test that a second
    standard user is denied.
 4. Build a WiX v4 MSI/MSIX that performs the copy, ACL and service registration
    with the same logic, then sign it.
-5. Add crash-loop backoff, log rotation/retention, and a tray icon.
+5. Add a tray icon, notifications and per-monitor DPI layout tuning.
 
 Do not claim Windows runtime validation, code signing, an installer or mainnet
 support until the corresponding item above is completed with evidence.

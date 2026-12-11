@@ -70,6 +70,34 @@ func TestSigningStateIsNeverInferred(t *testing.T) {
 	}
 }
 
+func TestNotInitializedOffersProvisioningWhenInstallerEnabledIt(t *testing.T) {
+	s := &status.Snapshot{
+		Profile:   "devnet",
+		Node:      status.Node{State: status.NodeNotInitialized},
+		Chain:     status.Chain{},
+		Validator: status.Validator{SigningState: status.SigningUnknown},
+		Mainnet:   status.Mainnet{Available: false},
+	}
+	v := Build(Model{Status: s, Settings: Settings{Configured: true, Profile: "devnet", ProvisionAllowed: true}})
+	if !v.CanProvision {
+		t.Fatal("provisioning should be offered when the installer enabled it")
+	}
+	if !strings.Contains(v.StartReason, "Initialize local devnet") {
+		t.Fatalf("missing provisioning hint: %s", v.StartReason)
+	}
+	if v.CanStart {
+		t.Fatal("start must stay disabled until initialization completes")
+	}
+
+	disabled := Build(Model{Status: s, Settings: Settings{Configured: true, Profile: "devnet"}})
+	if disabled.CanProvision {
+		t.Fatal("provisioning must stay disabled when the installer did not enable it")
+	}
+	if !strings.Contains(disabled.StartReason, "advanced CLI") {
+		t.Fatalf("missing CLI hint: %s", disabled.StartReason)
+	}
+}
+
 func TestNotInitializedExplainsNoKeyGeneration(t *testing.T) {
 	s := &status.Snapshot{
 		Profile:   "devnet",

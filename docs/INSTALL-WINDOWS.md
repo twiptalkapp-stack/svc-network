@@ -4,10 +4,12 @@ This document covers installing, configuring and operating the SVC validator
 supervisor on Windows.
 
 > **Dashboard preview.** `windows/` now contains a native Win32 dashboard and a
-> background service, with a named-pipe status/control interface and unit
-> tests. It is a **developer/administrator preview**: there is no MSI/MSIX, no
-> code signing, and the window/service install has not been runtime-validated on
-> Windows in this change. See [`../windows/README.md`](../windows/README.md) and
+> background service, with a named-pipe status/control interface, a one-click
+> disposable local devnet initialization (when enabled by the installer),
+> bounded automatic restart, log rotation and unit tests. It is a
+> **developer/administrator preview**: there is no MSI/MSIX, no code signing,
+> and the window/service install has not been runtime-validated on Windows in
+> this change. See [`../windows/README.md`](../windows/README.md) and
 > [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). After an administrator
 > installs it, ordinary users can open the dashboard from the Start Menu
 > without PowerShell. The existing PowerShell/CLI workflow below remains the

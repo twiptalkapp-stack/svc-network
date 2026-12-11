@@ -79,13 +79,15 @@ type Network struct {
 
 // Node describes the supervised node process.
 type Node struct {
-	State     string `json:"state"`
-	PID       int    `json:"pid,omitempty"`
-	Managed   bool   `json:"managed"`
-	StartedAt string `json:"started_at,omitempty"`
-	ExitCode  *int   `json:"exit_code,omitempty"`
-	LogPath   string `json:"log_path,omitempty"`
-	Reason    string `json:"reason,omitempty"`
+	State         string `json:"state"`
+	PID           int    `json:"pid,omitempty"`
+	Managed       bool   `json:"managed"`
+	StartedAt     string `json:"started_at,omitempty"`
+	ExitCode      *int   `json:"exit_code,omitempty"`
+	LogPath       string `json:"log_path,omitempty"`
+	Reason        string `json:"reason,omitempty"`
+	Restarts      int    `json:"restarts,omitempty"`
+	NextRestartAt string `json:"next_restart_at,omitempty"`
 }
 
 // Chain describes consensus-visible values. Every numeric field is null when
@@ -189,6 +191,12 @@ func Validate(s Snapshot) error {
 	}
 	if s.Validator.SigningState != SigningUnknown {
 		return fmt.Errorf("status: signing state must be %q in this milestone", SigningUnknown)
+	}
+	if s.Node.Restarts < 0 {
+		return fmt.Errorf("status: restart count cannot be negative")
+	}
+	if s.Node.State == NodeRunning && s.Node.NextRestartAt != "" {
+		return fmt.Errorf("status: a running node cannot have a scheduled restart")
 	}
 	return nil
 }

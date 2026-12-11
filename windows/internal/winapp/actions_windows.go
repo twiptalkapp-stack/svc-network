@@ -65,6 +65,41 @@ func (w *window) stop() {
 	})
 }
 
+func (w *window) provisionDevnet() {
+	v := w.currentView()
+	if !v.CanProvision {
+		messageBox(w.hwnd, "This data folder cannot be initialized from the dashboard. Check the profile and installer settings.", "Cannot initialize", mbIconError)
+		return
+	}
+	text := "Initialize a disposable local devnet?\n\n" +
+		"This creates new validator and allocation keys inside the administrator-protected data folder. " +
+		"The keys are never displayed, exported or sent over the local pipe. The chain ID will be svc-local-gui-1 " +
+		"and the tokens have no value. This cannot overwrite an existing node home."
+	r := messageBox(w.hwnd, text, "Initialize local devnet", mbYesNo|mbIconQuestion)
+	if r != idYes {
+		return
+	}
+	w.actionAsync(protocol.OpProvision, map[string]string{"chain_id": "svc-local-gui-1", "moniker": "svc-gui"}, func(resp protocol.Response) {
+		var summary service.ProvisionSummary
+		if err := json.Unmarshal(resp.Result, &summary); err != nil {
+			w.setError("The service returned an invalid initialization result: " + err.Error())
+			return
+		}
+		w.mu.Lock()
+		w.model.Logs = []string{
+			"Local devnet initialized.",
+			"  chain: " + summary.ChainID,
+			"  validator: " + summary.ValidatorAddress,
+			"  genesis sha256: " + summary.GenesisSHA256,
+			"  allocation pools: " + fmt.Sprint(summary.Allocations),
+			"  key files created: " + fmt.Sprint(summary.KeysCreated),
+			"Keys stay in the administrator-protected data folder. Press Start to run the node.",
+		}
+		w.showDiagnostics = false
+		w.mu.Unlock()
+	})
+}
+
 func (w *window) loadLogs() {
 	w.mu.Lock()
 	w.showDiagnostics = false
@@ -209,11 +244,12 @@ func (w *window) refreshAsync() {
 			var view service.SettingsView
 			if err := json.Unmarshal(sresp.Result, &view); err == nil {
 				m.Settings = dashboard.Settings{
-					Profile:     view.Settings.Profile,
-					DevnetHome:  view.Settings.DevnetHome,
-					TestnetRoot: view.Settings.TestnetRoot,
-					Configured:  view.Configured,
-					ConfigErr:   view.ConfigErr,
+					Profile:          view.Settings.Profile,
+					DevnetHome:       view.Settings.DevnetHome,
+					TestnetRoot:      view.Settings.TestnetRoot,
+					Configured:       view.Configured,
+					ConfigErr:        view.ConfigErr,
+					ProvisionAllowed: view.Settings.ProvisionAllowed,
 				}
 			}
 		}
@@ -278,6 +314,7 @@ func (w *window) applyModel() {
 	enableWindow(w.controls[idStop], v.CanStop)
 	enableWindow(w.controls[idApply], v.CanConfigure)
 	enableWindow(w.controls[idProfile], v.CanConfigure)
+	enableWindow(w.controls[idProvision], v.CanProvision)
 	reachable := m.Status != nil
 	enableWindow(w.controls[idLogs], reachable)
 	enableWindow(w.controls[idDiag], reachable)

@@ -38,6 +38,19 @@ type Settings struct {
 	SupervisorBinary string `json:"supervisor_binary"`
 	TestnetRoot      string `json:"testnet_root"`
 	RPCEndpoint      string `json:"rpc_endpoint,omitempty"`
+
+	// ProvisionAllowed lets the dashboard ask the service to initialize a new
+	// disposable devnet home. Only the installer writes it; IPC never can.
+	ProvisionAllowed bool `json:"provision_allowed"`
+	DevnetRPCPort    int  `json:"devnet_rpc_port,omitempty"`
+	DevnetP2PPort    int  `json:"devnet_p2p_port,omitempty"`
+	DevnetABCIPort   int  `json:"devnet_abci_port,omitempty"`
+
+	// AutoRestart restarts a crashed devnet node with bounded backoff. A node
+	// the user stopped is never restarted.
+	AutoRestart  bool `json:"auto_restart"`
+	MaxRestarts  int  `json:"max_restarts,omitempty"`
+	LogRetention int  `json:"log_retention,omitempty"`
 }
 
 // Paths describes the fixed installation locations.
@@ -56,6 +69,12 @@ func Defaults(p Paths) Settings {
 		NodeBinary:       filepath.Join(p.ExeDir, "svc-node.exe"),
 		SupervisorBinary: filepath.Join(p.ExeDir, "svc-validator.exe"),
 		TestnetRoot:      filepath.Join(filepath.Dir(p.Base), "svc-validator"),
+		DevnetRPCPort:    27657,
+		DevnetP2PPort:    27656,
+		DevnetABCIPort:   27658,
+		AutoRestart:      true,
+		MaxRestarts:      5,
+		LogRetention:     20,
 	}
 }
 
@@ -131,6 +150,24 @@ func (s Settings) Validate(p Paths) error {
 	}
 	if s.RPCEndpoint != "" && !IsLoopbackEndpoint(s.RPCEndpoint) {
 		return errors.New("settings: rpc_endpoint must be a loopback address")
+	}
+	for name, port := range map[string]int{
+		"devnet_rpc_port":  s.DevnetRPCPort,
+		"devnet_p2p_port":  s.DevnetP2PPort,
+		"devnet_abci_port": s.DevnetABCIPort,
+	} {
+		if port < 1 || port > 65535 {
+			return fmt.Errorf("settings: %s must be between 1 and 65535", name)
+		}
+	}
+	if s.DevnetRPCPort == s.DevnetP2PPort || s.DevnetRPCPort == s.DevnetABCIPort || s.DevnetP2PPort == s.DevnetABCIPort {
+		return errors.New("settings: devnet ports must be distinct")
+	}
+	if s.MaxRestarts < 0 {
+		return errors.New("settings: max_restarts cannot be negative")
+	}
+	if s.LogRetention < 1 {
+		return errors.New("settings: log_retention must be at least 1")
 	}
 	return nil
 }

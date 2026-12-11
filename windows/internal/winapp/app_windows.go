@@ -19,14 +19,15 @@ import (
 )
 
 const (
-	idProfile = 1001
-	idApply   = 1002
-	idStart   = 1003
-	idStop    = 1004
-	idRefresh = 1005
-	idLogs    = 1006
-	idDiag    = 1007
-	idConsent = 1008
+	idProfile   = 1001
+	idApply     = 1002
+	idStart     = 1003
+	idStop      = 1004
+	idRefresh   = 1005
+	idLogs      = 1006
+	idDiag      = 1007
+	idConsent   = 1008
+	idProvision = 1009
 
 	idSummary   = 1100
 	idService   = 1101
@@ -169,6 +170,7 @@ func (w *window) createControls() {
 	w.controls[idRefresh] = w.button(idRefresh, "Refresh", 240, 48, 100, 32)
 	w.controls[idLogs] = w.button(idLogs, "View logs", 350, 48, 110, 32)
 	w.controls[idDiag] = w.button(idDiag, "Diagnostics", 470, 48, 130, 32)
+	w.controls[idProvision] = w.button(idProvision, "Initialize local devnet", 610, 48, 180, 32)
 
 	w.controls[idConsent] = createWindowEx(0, "BUTTON", "Allow background service auto-start (records consent; an administrator applies it)",
 		wsChild|wsVisible|wsTabStop|bsAutoCheckbox, 20, 88, 700, 24, h, idConsent, inst)
@@ -295,6 +297,10 @@ func (w *window) onCommand(id, code int) {
 	case idConsent:
 		if code == bnClicked {
 			w.toggleConsent()
+		}
+	case idProvision:
+		if code == bnClicked {
+			w.provisionDevnet()
 		}
 	case idProfile:
 		if code == cbnSelChange {

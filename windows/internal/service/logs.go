@@ -89,3 +89,49 @@ func truncateText(s string, max int) string {
 	}
 	return s[:max] + "\n... (output truncated)"
 }
+
+// rotateLogs removes the oldest node-*.log files beyond keep. A missing
+// directory is not an error. Rotation is best-effort; a failure to remove one
+// old log must not stop the node from starting.
+func rotateLogs(dir string, keep int) (int, error) {
+	if keep < 1 {
+		keep = 20
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	type logFile struct {
+		path string
+		mod  int64
+	}
+	var files []logFile
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		if !strings.HasPrefix(name, "node-") || !strings.HasSuffix(name, ".log") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		files = append(files, logFile{path: filepath.Join(dir, name), mod: info.ModTime().UnixNano()})
+	}
+	if len(files) <= keep {
+		return 0, nil
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].mod < files[j].mod })
+	removed := 0
+	for _, f := range files[:len(files)-keep] {
+		if err := os.Remove(f.path); err == nil {
+			removed++
+		}
+	}
+	return removed, nil
+}

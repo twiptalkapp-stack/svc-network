@@ -78,9 +78,12 @@ type PipeServer struct {
 	timeout time.Duration
 	dacl    string
 
-	mu     sync.Mutex
-	handle windows.Handle
-	closed bool
+	mu      sync.Mutex
+	handle  windows.Handle
+	closed  bool
+	started bool
+	done    chan struct{}
+	once    sync.Once
 }
 
 // Listen validates the endpoint and returns a server. The pipe itself is
@@ -97,7 +100,7 @@ func Listen(name string, h Handler, timeout time.Duration) (*PipeServer, error) 
 	if _, err := windows.SecurityDescriptorFromString(dacl); err != nil {
 		return nil, fmt.Errorf("ipc: invalid pipe DACL: %w", err)
 	}
-	return &PipeServer{name: name, handler: h, timeout: timeout, dacl: dacl}, nil
+	return &PipeServer{name: name, handler: h, timeout: timeout, dacl: dacl, done: make(chan struct{})}, nil
 }
 
 func (s *PipeServer) Name() string { return s.name }
@@ -136,6 +139,10 @@ func (s *PipeServer) create(first bool) (windows.Handle, error) {
 
 // Serve blocks until Close is called.
 func (s *PipeServer) Serve() error {
+	defer s.once.Do(func() { close(s.done) })
+	s.mu.Lock()
+	s.started = true
+	s.mu.Unlock()
 	first := true
 	for {
 		s.mu.Lock()
@@ -192,15 +199,40 @@ func (s *PipeServer) Serve() error {
 	}
 }
 
-// Close unblocks Serve and releases the pipe instance.
+// Close unblocks Serve and releases the pipe instance. Closing a handle with a
+// pending synchronous ConnectNamedPipe blocks, so wake the accept with a
+// throwaway local client and let Serve close its own handle.
 func (s *PipeServer) Close() error {
 	s.mu.Lock()
+	if s.closed {
+		started := s.started
+		s.mu.Unlock()
+		if started {
+			<-s.done
+		}
+		return nil
+	}
 	s.closed = true
+	started := s.started
 	h := s.handle
-	s.handle = 0
 	s.mu.Unlock()
+	if !started {
+		return nil
+	}
 	if h != 0 {
-		return windows.CloseHandle(h)
+		go func() {
+			f, err := dial(context.Background(), s.name)
+			if err == nil {
+				_ = f.Close()
+			}
+		}()
+	}
+	select {
+	case <-s.done:
+	case <-time.After(5 * time.Second):
+		if h != 0 {
+			return windows.CloseHandle(h)
+		}
 	}
 	return nil
 }

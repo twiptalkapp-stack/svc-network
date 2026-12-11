@@ -99,6 +99,53 @@ func newTestController(t *testing.T, env testEnv, runner Runner, rpc RPC, startT
 	})
 }
 
+func TestControllerProvisionDevnetRespectsInstallerGate(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "Validator")
+	paths := settings.Paths{Base: base, ExeDir: filepath.Join(base, "bin")}
+	if err := os.MkdirAll(paths.ExeDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	home := filepath.Join(base, "nodes", "devnet")
+	bin := filepath.Join(paths.ExeDir, "svc-node.exe")
+	if err := os.WriteFile(bin, []byte("fake binary"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg := settings.Defaults(paths)
+	cfg.DevnetHome = home
+	cfg.NodeBinary = bin
+	cfg.ProvisionAllowed = false
+	settingsPath := filepath.Join(base, "service.json")
+	if err := settings.Save(settingsPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	env := testEnv{paths: paths, settingsPath: settingsPath, consentPath: filepath.Join(base, "c.json"), logsDir: filepath.Join(base, "logs"), home: home, bin: bin}
+	c := newTestController(t, env, &scriptRunner{}, nil, "")
+	if _, err := c.ProvisionDevnet(context.Background(), "svc-local-test-1", "svc-gui"); err == nil {
+		t.Fatal("provisioning must be refused when the installer did not enable it")
+	}
+
+	cfg.ProvisionAllowed = true
+	if err := settings.Save(settingsPath, cfg); err != nil {
+		t.Fatal(err)
+	}
+	c = newTestController(t, env, &scriptRunner{}, nil, "")
+	sum, err := c.ProvisionDevnet(context.Background(), "svc-local-test-1", "svc-gui")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.ChainID != "svc-local-test-1" || sum.ValidatorAddress != "SVCVAL" {
+		t.Fatalf("unexpected summary: %+v", sum)
+	}
+}
+
+func TestControllerProvisionDevnetRejectsMainnet(t *testing.T) {
+	env := setupDevnet(t)
+	c := newTestController(t, env, &scriptRunner{}, nil, "")
+	if _, err := c.ProvisionDevnet(context.Background(), "svc-mainnet-1", "svc-gui"); err == nil {
+		t.Fatal("mainnet provisioning must be refused")
+	}
+}
+
 func TestControllerSnapshotStopped(t *testing.T) {
 	env := setupDevnet(t)
 	c := newTestController(t, env, nil, nil, "")

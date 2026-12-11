@@ -35,20 +35,22 @@ const (
 	OpSettingsSet = "settings.set"
 	OpConsentGet  = "consent.get"
 	OpConsentSet  = "consent.set"
+	OpProvision   = "provision.devnet"
 )
 
 // Error codes returned by the service. They are stable identifiers; the
 // human-readable Message may change.
 const (
-	CodeInvalidRequest = "invalid_request"
-	CodeNotConfigured  = "not_configured"
-	CodeMainnetLocked  = "mainnet_locked"
-	CodeAlreadyRunning = "already_running"
-	CodeNotRunning     = "not_running"
-	CodeBinaryMissing  = "binary_missing"
-	CodeNotInitialized = "not_initialized"
-	CodeTimeout        = "timeout"
-	CodeInternal       = "internal"
+	CodeInvalidRequest     = "invalid_request"
+	CodeNotConfigured      = "not_configured"
+	CodeMainnetLocked      = "mainnet_locked"
+	CodeAlreadyRunning     = "already_running"
+	CodeNotRunning         = "not_running"
+	CodeBinaryMissing      = "binary_missing"
+	CodeNotInitialized     = "not_initialized"
+	CodeAlreadyInitialized = "already_initialized"
+	CodeTimeout            = "timeout"
+	CodeInternal           = "internal"
 )
 
 // Request is a single dashboard-to-service call.

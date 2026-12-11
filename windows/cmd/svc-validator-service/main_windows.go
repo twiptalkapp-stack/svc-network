@@ -38,6 +38,11 @@ func main() {
 	disableAutoStart := flag.Bool("disable-autostart", false, "set the service to manual start (administrator)")
 	printPaths := flag.Bool("print-paths", false, "print resolved paths and exit")
 	showVersion := flag.Bool("version", false, "print version and exit")
+	disableProvision := flag.Bool("disable-devnet-provision", false, "do not let the dashboard initialize a disposable local devnet")
+	devnetHome := flag.String("devnet-home", "", "devnet data folder (default: %ProgramData%\\SVC\\Validator\\nodes\\devnet)")
+	rpcPort := flag.Int("devnet-rpc-port", 27657, "local devnet CometBFT RPC port")
+	p2pPort := flag.Int("devnet-p2p-port", 27656, "local devnet CometBFT P2P port")
+	abciPort := flag.Int("devnet-abci-port", 27658, "local devnet ABCI port")
 	_ = flag.Bool("service", false, "run as a Windows service (used by the service manager)")
 	flag.Parse()
 
@@ -49,7 +54,13 @@ func main() {
 		printResolvedPaths()
 		return
 	case *install:
-		if err := installService(); err != nil {
+		if err := installService(installOptions{
+			EnableProvision: !*disableProvision,
+			DevnetHome:      *devnetHome,
+			RPCPort:         *rpcPort,
+			P2PPort:         *p2pPort,
+			ABCIPort:        *abciPort,
+		}); err != nil {
 			fatal(err)
 		}
 		return

@@ -60,6 +60,8 @@ type Runtime struct {
 	ExitCode         *int
 	LogPath          string
 	Reason           string
+	Restarts         int
+	NextRestartAt    string
 	ChainID          string
 	NetworkID        string
 	RPCEndpoint      string

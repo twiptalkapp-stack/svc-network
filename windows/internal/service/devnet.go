@@ -41,15 +41,40 @@ type DevnetManager struct {
 	meta      devnetMeta
 	endpoint  string
 	stopping  bool
+
+	autoRestart  bool
+	maxRestarts  int
+	restarts     int
+	restartTimer *time.Timer
+	nextRestart  time.Time
+	restarting   bool
 }
 
 func NewDevnetManager(cfg settings.Settings, paths settings.Paths, runner Runner, rpc RPC, logsDir string) *DevnetManager {
-	m := &DevnetManager{cfg: cfg, paths: paths, runner: runner, rpc: rpc, logsDir: logsDir}
+	m := &DevnetManager{
+		cfg: cfg, paths: paths, runner: runner, rpc: rpc, logsDir: logsDir,
+		autoRestart: cfg.AutoRestart, maxRestarts: cfg.MaxRestarts,
+	}
 	if meta, err := loadDevnetMeta(cfg.DevnetHome); err == nil {
 		m.meta = meta
 		m.endpoint = deriveEndpoint(cfg, meta)
 	}
 	return m
+}
+
+// restartDelay is the bounded exponential backoff between automatic restarts.
+func restartDelay(attempt int) time.Duration {
+	if attempt < 1 {
+		attempt = 1
+	}
+	if attempt > 6 {
+		attempt = 6
+	}
+	d := 2 * time.Second << uint(attempt-1)
+	if d > 60*time.Second {
+		d = 60 * time.Second
+	}
+	return d
 }
 
 func loadDevnetMeta(home string) (devnetMeta, error) {
@@ -113,7 +138,19 @@ func (m *DevnetManager) runningLocked() bool {
 }
 
 func (m *DevnetManager) Start(ctx context.Context) error {
+	return m.start(ctx, false)
+}
+
+func (m *DevnetManager) start(ctx context.Context, automatic bool) error {
 	m.mu.Lock()
+	if !automatic {
+		if m.restartTimer != nil {
+			m.restartTimer.Stop()
+			m.restartTimer = nil
+		}
+		m.restarts = 0
+		m.nextRestart = time.Time{}
+	}
 	if m.runningLocked() {
 		pid := m.pid
 		m.mu.Unlock()
@@ -137,6 +174,7 @@ func (m *DevnetManager) Start(ctx context.Context) error {
 		m.mu.Unlock()
 		return opErr(protocol.CodeInternal, "cannot create log directory: %v", err)
 	}
+	_, _ = rotateLogs(m.logsDir, m.cfg.LogRetention)
 	logPath := filepath.Join(m.logsDir, "node-"+time.Now().UTC().Format("20060102T150405Z")+".log")
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -184,6 +222,9 @@ func (m *DevnetManager) Start(ctx context.Context) error {
 		}
 		m.proc = nil
 		close(done)
+		if !m.stopping {
+			m.scheduleRestartLocked()
+		}
 		m.mu.Unlock()
 	}()
 
@@ -202,9 +243,55 @@ func (m *DevnetManager) Start(ctx context.Context) error {
 	}
 }
 
+// scheduleRestartLocked schedules one bounded automatic restart. The caller
+// must hold m.mu.
+func (m *DevnetManager) scheduleRestartLocked() {
+	if !m.autoRestart || m.stopping || m.restartTimer != nil {
+		return
+	}
+	if m.restarts >= m.maxRestarts {
+		if m.lastErr == "" {
+			m.lastErr = "automatic restart limit reached; the node is stopped"
+		} else if !strings.Contains(m.lastErr, "restart limit reached") {
+			m.lastErr += "; automatic restart limit reached"
+		}
+		return
+	}
+	m.restarts++
+	delay := restartDelay(m.restarts)
+	m.nextRestart = time.Now().Add(delay)
+	m.restartTimer = time.AfterFunc(delay, m.autoStart)
+}
+
+func (m *DevnetManager) autoStart() {
+	m.mu.Lock()
+	if m.stopping || m.runningLocked() {
+		m.mu.Unlock()
+		return
+	}
+	m.restartTimer = nil
+	m.nextRestart = time.Time{}
+	m.restarting = true
+	m.mu.Unlock()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_ = m.start(ctx, true)
+
+	m.mu.Lock()
+	m.restarting = false
+	m.mu.Unlock()
+}
+
 func (m *DevnetManager) Stop(ctx context.Context) error {
 	m.mu.Lock()
+	if m.restartTimer != nil {
+		m.restartTimer.Stop()
+		m.restartTimer = nil
+	}
+	m.nextRestart = time.Time{}
 	if !m.runningLocked() {
+		m.stopping = true
 		m.mu.Unlock()
 		return nil
 	}
@@ -249,6 +336,13 @@ func (m *DevnetManager) Runtime(ctx context.Context) Runtime {
 		ChainID:     m.meta.ChainID,
 		NetworkID:   m.meta.NetworkID,
 		RPCEndpoint: m.endpoint,
+		Restarts:    m.restarts,
+	}
+	if !m.nextRestart.IsZero() {
+		rt.NextRestartAt = m.nextRestart.Format(time.RFC3339)
+		if rt.Reason == "" {
+			rt.Reason = "automatic restart scheduled at " + rt.NextRestartAt
+		}
 	}
 	if running {
 		rt.State = status.NodeRunning

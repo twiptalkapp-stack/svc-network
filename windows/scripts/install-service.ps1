@@ -4,6 +4,11 @@ param(
     [string]$SourceDir = (Join-Path $PSScriptRoot "..\dist"),
     [string]$InstallDir = (Join-Path $env:ProgramFiles "SVC\Validator"),
     [string]$BinDir = "",
+    [string]$DevnetHome = "",
+    [int]$DevnetRPCPort = 27657,
+    [int]$DevnetP2PPort = 27656,
+    [int]$DevnetABCIPort = 27658,
+    [switch]$DisableDevnetProvision,
     [switch]$StartService
 )
 
@@ -32,7 +37,15 @@ if ($BinDir) {
 }
 
 $installedService = Join-Path $InstallDir "svc-validator-service.exe"
-& $installedService --install
+$installArgs = @("--install")
+if ($DisableDevnetProvision) { $installArgs += "--disable-devnet-provision" }
+if ($DevnetHome) { $installArgs += @("--devnet-home", $DevnetHome) }
+$installArgs += @(
+    "--devnet-rpc-port", "$DevnetRPCPort",
+    "--devnet-p2p-port", "$DevnetP2PPort",
+    "--devnet-abci-port", "$DevnetABCIPort"
+)
+& $installedService @installArgs
 if ($LASTEXITCODE -ne 0) { throw "Service installation failed" }
 
 # The service SID is derived from the service name. Grant it read/execute on
