@@ -1,0 +1,130 @@
+# Internal adversarial review — 2026-12-11
+
+Status: internal engineering review, not an independent external audit. The
+founder has not required a paid external audit. This document records what was
+reviewed, what was fixed, and what remains unproven. It is not a launch
+announcement.
+
+**Verdict: NO-GO for mainnet.** Mainnet remains fail-closed. No mainnet chain
+ID, genesis, seed, validator set, custody model, release or value-bearing
+transaction is created or activated by this review.
+
+## 1. Scope and method
+
+Reviewed on `main` plus the focused open PR branches:
+
+- consensus safety: double-sign guard, watermark, evidence window, slashing,
+  unbonding, active-set selection and finality threshold;
+- staking parameter validation and validator admission;
+- genesis supply and allocation invariants;
+- signer/key custody, plaintext exposure, symlink handling and recovery;
+- transaction replay, chain-ID binding and cross-node nonce handling;
+- light-client header verification and trust parameters;
+- governance and upgrade boundaries;
+- fuzz/property, simulation, partition/restart and reproducibility tests;
+- branch-protection and operational readiness.
+
+Method: line-by-line review of the Go and Python paths, adversarial test
+additions, `go vet`, unit tests, race tests, fuzz seeds, the deterministic
+simulation, the local devnet harness and the existing evidence bundles. No HSM,
+remote signer, public testnet, mainnet or physical multi-host system was
+available or used.
+
+## 2. Findings and status
+
+| ID | Finding | Severity | Status |
+|---|---|---|---|
+| F-01 | The light client called CometBFT `VerifyNonAdjacent` with an implicit 1/3 trust level. The caller could not see or change a security-critical parameter. | High | Fixed in PR #48: trust numerator/denominator are required, must be at least 1/3, and are recorded in the result. |
+| F-02 | The signer guard persisted and returned a signature without verifying it against the request bytes and public key. A faulty or malicious signer adapter could poison the watermark. | High | Fixed in PR #46: every returned signature is verified before persistence/release, and stored signatures are verified on retry. |
+| F-03 | A mainnet manifest accepted any positive vesting interval, including one second, although the approved allocation is 48/24 monthly tranches. | Medium | Fixed in PR #47: intervals outside the 28-31 day calendar-month range are rejected. The exact production month length remains a founder decision. |
+| F-04 | An arbitrary hardcoded validator ceiling could prevent permissionless admission. | High if present | None found. `max_validators` is an explicit caller-supplied active-set cap with no hardcoded upper bound; it is a protocol/resource parameter, not an admission allowlist. PR #44 records the audit and parameter validation. |
+| F-05 | The file signer holds a plaintext ed25519 key in process memory while running. `Close` zeroing is best-effort. | High | Open. The file signer is devnet-only. A production HSM or remote signer with internal monotonic state is required. |
+| F-06 | Restoring a VM snapshot can roll the signer watermark back and defeat double-sign protection. | Critical | Open. Only HSM-backed monotonic state or an independent append-only record removes this risk. |
+| F-07 | No HSM, TPM, KMS or remote-signer adapter exists or has been tested. | Critical | Open. The manifest can declare `hsm`/`remote`, but the declaration is not verified by hardware. |
+| F-08 | No validator key rotation transaction or custody ceremony exists. | High | Open. Key rotation and backup holders are founder decisions under D9. |
+| F-09 | Governance is a disabled library, not ledger-integrated. No proposal, vote, deposit, timelock or execution path exists. | High for governance claims | Open by design. D10/D12 remain unresolved; no governance parameter is invented. |
+| F-10 | No post-quantum signature scheme is implemented or tested in consensus. | Medium (long-term) | Open. See `docs/POST-QUANTUM-READINESS.md`. Changing the scheme is consensus/address-breaking and requires a founder decision. |
+| F-11 | The exact production vesting month rule (30 days versus calendar months) is not decided. | Medium | Open founder decision. The code rejects non-monthly cadences but does not choose the exact rule. |
+| F-12 | Weak-subjectivity period, light-client trust level and checkpoint distribution are not approved. | High for light-client security | Open. The CLI requires explicit values and rejects weaker than 1/3; distribution remains out of band. |
+| F-13 | No real multi-host, partition, latency, packet-loss, power-loss or disk-full run has been executed. CI loopback and netns runs are not physical validation. | Critical | Open. The six-operator kit is prepared, not executed. |
+| F-14 | No public testnet operations, DDoS exercise, firewall/NAT test or incident response under real load. | High | Open. |
+| F-15 | The repository's main branch protection is not active because the automation token lacks administration permission. The exact ruleset is documented but not applied. | High | Open. An administrator must apply `docs/GITHUB-BRANCH-PROTECTION.md`. |
+| F-16 | No independent external audit. | Medium | Accepted by the founder as not required. This internal review is the substitute; residual risk is recorded. |
+
+## 3. Verified properties (with evidence)
+
+These are engineering checks, not a production security guarantee.
+
+- **Supply and allocation.** `MaxSupply` is exactly 10,000,000,000 SVC with 8
+  decimals. Treasury is 500,000,000 liquid; founder is 2,500,000,000 over 48
+  tranches; other founders are 500,000,000 over 24 tranches; participation is
+  6,500,000,000 locked. The four IDs, totals, kinds, tranche counts, unique
+  addresses and sum are regression-locked in `node/internal/genesis` and
+  `node/internal/ledger`. The mainnet manifest uses the same validator.
+- **Staking parameter validation.** `ValidateStakingParams` rejects missing,
+  zero, negative, out-of-range and inconsistent values. It has no default
+  economic values. `max_validators` is explicit and has no hardcoded ceiling.
+- **Consensus safety.** The guard uses a persisted monotonic
+  `(height, round, step)` watermark, two-phase reservation and idempotent retry.
+  It refuses equivocation and regression, verifies signatures, and rejects
+  chain/key mismatches. Race tests cover concurrent same-watermark requests.
+- **Replay protection.** Transactions bind chain ID, sender, nonce, type and
+  payload. A stale nonce is rejected across nodes (devnet C14). A node refuses a
+  chain-ID mismatch at start.
+- **Light client.** Checkpoint pinning, genesis pinning, adjacent, full-chain
+  and non-adjacent verification, wrong-pin, tampered-block, expired-trust and
+  weak-trust rejection are covered. The trust level is now explicit.
+- **Fuzz and simulation.** PR #45 adds deterministic PoS simulation (20 seeds,
+  16 validators, 150 blocks), large-validator-set coverage and fuzz targets for
+  transaction/state/genesis/manifest/checkpoint decoding. PR #44 adds the
+  large-N staking/evidence tests.
+- **Partition and recovery.** The devnet harness covers restart/catch-up,
+  one-validator isolation/rejoin, a 2-of-4 no-finality check and app-hash
+  agreement. These are single-host/loopback or netns tests, not physical hosts.
+- **Reproducibility and scanning.** `-trimpath`, `-buildvcs=false`,
+  `CGO_ENABLED=0`, fixed `SOURCE_DATE_EPOCH`, byte-identical rebuild checks,
+  `go mod verify` and `govulncheck` are in CI. A real release has not been cut.
+
+## 4. Governance, upgrades and chain identity
+
+- **Governance.** `node/internal/governance` implements strict parameter
+  parsing with no defaults, tally and lifecycle. It is disabled and not wired
+  into the ledger. Activating it requires D10/D12 values and a new genesis hash.
+- **Upgrades.** State schema v2 adds unbonding creation heights. Migration is
+  versioned, strict, deterministic, backs up the original and writes atomically.
+  `state rollback` only writes a validated copy to a new path. After a validator
+  signs a later height, rollback is unsafe; the documented action is
+  forward-fix. There is no on-chain upgrade signalling or coordinated-upgrade
+  protocol.
+- **Chain identity.** No mainnet chain ID, network ID, genesis time, seed or
+  validator set is chosen. The mainnet manifest rejects placeholders, devnet
+  identities, loopback peers and missing founder authorization. The genesis
+  hash is pinned out of band.
+- **Replay.** The transaction signature domain includes the chain ID. Cross-node
+  stale-nonce replay is tested. Governance transactions, if added, must reuse
+  the same envelope and domain.
+- **Light client.** The checkpoint hash is the root of trust. The trusting
+  period, trust level and distribution method are caller-supplied; no default
+  is approved. Only `svc-local-*` chains are accepted.
+
+## 5. What would change the verdict
+
+All of the following, with evidence, are required before any GO claim:
+
+1. Founder decisions D2-D13: chain ID, genesis, staking/slashing/unbonding,
+   fees/rewards, allocation addresses, custody, governance, seeds and
+   activation authority.
+2. A production HSM or remote signer with tested anti-rollback, backup, restore
+   and rotation; no plaintext production key.
+3. Six independent operators on distinct physical Windows 10/11 or Linux hosts,
+   non-loopback addresses, partition/latency/loss/power-loss/disk-full drills,
+   signed evidence and independent verification.
+4. A public testnet exercise with real firewall/NAT, monitoring, incident
+   response and DDoS behaviour.
+5. Branch protection active with required checks, review and no force pushes.
+6. A reproducible signed release with SBOM/checksums and dependency scan
+   evidence.
+7. Resolution of every open finding above, or an explicit founder acceptance of
+   the residual risk.
+
+Until then, the only defensible status is **NO-GO / fail-closed**.
