@@ -3,11 +3,15 @@
 This document covers installing, configuring and operating the SVC validator
 supervisor on Windows.
 
-> **No GUI or MSI installer yet.** Installation and operation currently use
-> PowerShell and the command line. A Windows dashboard, installer and
-> background service are planned but not implemented; see
-> [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). Do not expect a graphical
-> installer until that plan ships with evidence.
+> **Dashboard preview.** `windows/` now contains a native Win32 dashboard and a
+> background service, with a named-pipe status/control interface and unit
+> tests. It is a **developer/administrator preview**: there is no MSI/MSIX, no
+> code signing, and the window/service install has not been runtime-validated on
+> Windows in this change. See [`../windows/README.md`](../windows/README.md) and
+> [`WINDOWS-GUI-PLAN.md`](WINDOWS-GUI-PLAN.md). After an administrator
+> installs it, ordinary users can open the dashboard from the Start Menu
+> without PowerShell. The existing PowerShell/CLI workflow below remains the
+> supported production path for advanced operators.
 
 ## What this package is, and what it is not
 
