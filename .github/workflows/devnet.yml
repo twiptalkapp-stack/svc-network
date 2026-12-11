@@ -265,6 +265,12 @@ jobs:
           cd node
           go vet ./...
           go test ./... -count=1
+      - name: Build and smoke-test the Windows launcher
+        shell: pwsh
+        run: |
+          cd node
+          go build -trimpath -buildvcs=false -o "$env:RUNNER_TEMP\svc-launcher.exe" ./cmd/svc-launcher
+          & "$env:RUNNER_TEMP\svc-launcher.exe" version
       - name: Windows consensus-node runtime smoke
         shell: pwsh
         run: ./scripts/laptop/test-windows-smoke.ps1
