@@ -142,3 +142,11 @@ watermark regression, crash recovery from a reservation, corrupt state, chain
 and key mismatch, file permission enforcement, exclusive state locking,
 concurrent same-watermark requests, symlink refusal, and CometBFT vote/proposal
 adapters.
+
+The guard verifies the signature returned by the `Signer` against the exact
+sign bytes and the configured public key before it persists or releases it. It
+also verifies a stored signature before returning it after a retry. A signer
+adapter that returns a well-formed but invalid signature therefore fails closed
+instead of poisoning the watermark. `FileSigner.Close` zeroes the in-memory
+private key on a clean signer shutdown; this is best-effort and does not replace
+an HSM.

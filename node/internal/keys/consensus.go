@@ -17,9 +17,15 @@ import (
 // private key. It is used only to prove possession of a consensus key during
 // validator registration.
 func LoadConsensus(path string) (ed25519.PrivateKey, error) {
-	info, err := os.Stat(path)
+	info, err := os.Lstat(path)
 	if err != nil {
 		return nil, err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("consensus key path %s is a symlink; use a regular file", path)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("consensus key path %s is not a regular file", path)
 	}
 	if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
 		return nil, fmt.Errorf("consensus key file %s is readable by group or others (mode %04o); run: chmod 600 %s", path, info.Mode().Perm(), path)
