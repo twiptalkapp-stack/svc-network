@@ -1,0 +1,68 @@
+name: simulation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.26.12"
+
+jobs:
+  simulation:
+    name: Deterministic simulation and fuzz smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+
+      - name: Unit tests with race detector
+        run: cd node && go test ./... -race -count=1
+
+      - name: Deterministic PoS simulation (20 seeds, 16 validators, 150 blocks)
+        run: cd node && go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet' -v -count=1
+
+      - name: Fuzz seed corpus
+        run: cd node && go test ./... -run '^Fuzz' -count=1
+
+      - name: Short fuzz campaigns
+        run: |
+          cd node
+          for target in FuzzDecodeSignedTx FuzzDecodeState FuzzMigrateStateBytes FuzzValidateStakingParams FuzzVestedAmount; do
+            go test ./internal/ledger -run=^$ -fuzz="^${target}$" -fuzztime=10s
+          done
+          go test ./internal/genesis -run=^$ -fuzz='^FuzzAppState$' -fuzztime=10s
+          go test ./internal/mainnet -run=^$ -fuzz='^FuzzDecodeManifest$' -fuzztime=10s
+          go test ./internal/mainnet -run=^$ -fuzz='^FuzzDecodeTrustSet$' -fuzztime=10s
+          go test ./internal/checkpoint -run=^$ -fuzz='^FuzzCheckpointValidate$' -fuzztime=10s
+          go test ./internal/lightclient -run=^$ -fuzz='^FuzzPolicyValidate$' -fuzztime=10s
+
+      - name: Reproduce evidence script
+        run: |
+          FUZZTIME=5s ./scripts/sim/run-simulations.sh "$RUNNER_TEMP/simulation-evidence"
+
+      - name: Upload simulation evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: simulation-evidence
+          path: ${{ runner.temp }}/simulation-evidence
+          if-no-files-found: error
+          retention-days: 14
