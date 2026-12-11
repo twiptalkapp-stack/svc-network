@@ -96,6 +96,8 @@ def main() -> int:
                         "--checkpoint-sha256", pin,
                         "--rpc", rpc,
                         "--trusting-period", "24h",
+                        "--trust-numerator", "1",
+                        "--trust-denominator", "3",
                         "--target-height", str(target),
                         "--json"] + extra)
 
@@ -148,9 +150,19 @@ def main() -> int:
 
         expired = run([str(svc), "light", "verify",
                        "--checkpoint", str(cp_path), "--checkpoint-sha256", cp_sha,
-                       "--rpc", rpc, "--trusting-period", "1ns", "--target-height", "10", "--json"])
+                       "--rpc", rpc, "--trusting-period", "1ns",
+                       "--trust-numerator", "1", "--trust-denominator", "3",
+                       "--target-height", "10", "--json"])
         record("expired_trust_rejected", expired.returncode != 0 and "expired" in expired.stderr,
                expired.stderr.strip().splitlines()[-1] if expired.stderr.strip() else "no stderr")
+
+        weak = run([str(svc), "light", "verify",
+                    "--checkpoint", str(cp_path), "--checkpoint-sha256", cp_sha,
+                    "--rpc", rpc, "--trusting-period", "24h",
+                    "--trust-numerator", "1", "--trust-denominator", "4",
+                    "--target-height", "10", "--json"])
+        record("weak_trust_rejected", weak.returncode != 0 and "1/3" in weak.stderr,
+               weak.stderr.strip().splitlines()[-1] if weak.stderr.strip() else "no stderr")
 
         for label, chain in (("mainnet_refused", "svc-mainnet-1"), ("public_testnet_refused", "svc-testnet-1")):
             forged = json.loads(cp_path.read_text())
