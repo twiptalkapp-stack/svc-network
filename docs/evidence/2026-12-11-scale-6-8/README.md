@@ -35,15 +35,15 @@ python3 scripts/soak/run_soak.py \
 |---|---|---|
 | `devnet-6.json` | 42.4s | 15/15 criteria passed |
 | `devnet-8.json` | 44.5s | 15/15 criteria passed |
-| `soak-6.json` | 127.2s | 6/6 criteria passed, 2 restarts, 2 partitions, 37 samples |
+| `soak-6.json` | 128.8s | 6/6 criteria passed, 2 restarts, 2 partitions, 34 samples |
 
 C13 stops `n - floor(2n/3)` validators so the survivors hold at most two
 thirds of voting power. For 6 validators that is 2 stopped; for 8 it is 3.
 Finality halted, then resumed after the stopped validators restarted and
 caught up, with identical app hashes on every node.
 
-The soak run reached height 136, restarted `v0` and `v1`, partitioned and
-rejoined both, and ended with all seven nodes at height 143 and one app hash.
+The soak run reached height 134, restarted `v0` and `v1`, partitioned and
+rejoined both, and ended with all seven nodes at height 142 and one app hash.
 
 ## What remains
 

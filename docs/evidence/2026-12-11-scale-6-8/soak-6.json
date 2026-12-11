@@ -10,21 +10,21 @@
   "criteria": [
     {
       "details": {
-        "max_height": 136
+        "max_height": 134
       },
       "id": "S1_height",
       "passed": true
     },
     {
       "details": {
-        "max_height": 136
+        "max_height": 134
       },
       "id": "S2_progress",
       "passed": true
     },
     {
       "details": {
-        "samples": 37
+        "samples": 34
       },
       "id": "S3_samples",
       "passed": true
@@ -48,75 +48,75 @@
     {
       "details": {
         "app_hashes": {
-          "full0": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v0": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v1": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v2": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v3": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v4": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52",
-          "v5": "82A76D6F90073A19A93E4AC758CB12B27ACC1C808B8E475586CC81FEEC66DC52"
+          "full0": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v0": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v1": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v2": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v3": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v4": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6",
+          "v5": "757CF009627940FBA7DA4BBD79EE4B6F6853CE725004C229076C155269A27CD6"
         },
         "heights": {
-          "full0": 143,
-          "v0": 143,
-          "v1": 143,
-          "v2": 143,
-          "v3": 143,
-          "v4": 143,
-          "v5": 143
+          "full0": 142,
+          "v0": 142,
+          "v1": 142,
+          "v2": 142,
+          "v3": 142,
+          "v4": 142,
+          "v5": 142
         }
       },
       "id": "S6_convergence",
       "passed": true
     }
   ],
-  "duration_seconds": 127.22,
+  "duration_seconds": 128.76,
   "failures": [],
-  "finished_utc": "2026-12-11T13:26:52Z",
-  "max_height": 136,
+  "finished_utc": "2026-12-11T13:39:01Z",
+  "max_height": 134,
   "min_peers": 5,
   "multi_host": false,
   "partitions": [
     {
-      "app_hash": "D0BFE241FB60416E7456DF28C6275A5ECB32B6FA1B24C5F2556B023A4739C54C",
-      "height_before": 67,
-      "height_while_isolated": 67,
+      "app_hash": "CEB91A34154DF7CE7469A1990E4B7D1D522C3298DAD37564394A95DC6C802EE3",
+      "height_before": 68,
+      "height_while_isolated": 68,
       "node": "v0",
       "ok": true,
-      "rejoined_height": 71,
-      "ts_utc": "2026-12-11T13:25:41Z"
+      "rejoined_height": 73,
+      "ts_utc": "2026-12-11T13:37:50Z"
     },
     {
-      "app_hash": "175E58CF2583F03FE8EBC4B537D351E185073F67D1A9E6009A71D44785A11331",
-      "height_before": 136,
-      "height_while_isolated": 136,
+      "app_hash": "F8D84812EBF2E200203FDD7359A55E2ED7B306BE57C063ED5296EDCB3D3CE34A",
+      "height_before": 134,
+      "height_while_isolated": 134,
       "node": "v1",
       "ok": true,
       "rejoined_height": 139,
-      "ts_utc": "2026-12-11T13:26:44Z"
+      "ts_utc": "2026-12-11T13:38:53Z"
     }
   ],
   "restarts": [
     {
       "node": "v0",
       "ok": true,
-      "rejoined_height": 53,
-      "seconds": 2.12,
+      "rejoined_height": 55,
+      "seconds": 6.14,
       "target_height": 53,
-      "ts_utc": "2026-12-11T13:25:27Z"
+      "ts_utc": "2026-12-11T13:37:35Z"
     },
     {
       "node": "v1",
       "ok": true,
-      "rejoined_height": 104,
-      "seconds": 2.12,
-      "target_height": 104,
-      "ts_utc": "2026-12-11T13:26:15Z"
+      "rejoined_height": 103,
+      "seconds": 6.14,
+      "target_height": 101,
+      "ts_utc": "2026-12-11T13:38:22Z"
     }
   ],
-  "samples": 37,
+  "samples": 34,
   "schema_version": 1,
   "scope": "local-single-host",
-  "started_utc": "2026-12-11T13:24:45Z",
+  "started_utc": "2026-12-11T13:36:53Z",
   "status": "pass"
 }
