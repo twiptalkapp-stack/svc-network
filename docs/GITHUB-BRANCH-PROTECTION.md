@@ -43,6 +43,7 @@ Linux x64 operator package
 Windows x64 build, tests and package
 Multi-node alert and recovery exercise
 Deterministic simulation and fuzz smoke
+Local-first launch and founder-failover simulation
 ```
 
 Do **not** require the `build-windows-validator` jobs (`Build native Windows
@@ -103,7 +104,8 @@ the repository audit log. Save as `main-ruleset.json`:
           {"context": "Linux x64 operator package"},
           {"context": "Windows x64 build, tests and package"},
           {"context": "Multi-node alert and recovery exercise"},
-          {"context": "Deterministic simulation and fuzz smoke"}
+          {"context": "Deterministic simulation and fuzz smoke"},
+          {"context": "Local-first launch and founder-failover simulation"}
         ]
       }
     }
@@ -151,7 +153,8 @@ gh api -X PUT repos/twiptalkapp-stack/svc-network/branches/main/protection \
       "Linux x64 operator package",
       "Windows x64 build, tests and package",
       "Multi-node alert and recovery exercise",
-      "Deterministic simulation and fuzz smoke"
+      "Deterministic simulation and fuzz smoke",
+      "Local-first launch and founder-failover simulation"
     ]
   },
   "enforce_admins": false,
