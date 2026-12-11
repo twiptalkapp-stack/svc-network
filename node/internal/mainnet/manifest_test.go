@@ -155,6 +155,25 @@ func TestValidateAcceptsPositiveProductionVestingInterval(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsNonMonthlyVestingInterval(t *testing.T) {
+	for _, interval := range []int64{1, 24 * 60 * 60, 27 * 24 * 60 * 60, 32 * 24 * 60 * 60} {
+		m := testManifest()
+		m.Allocations[1].IntervalSeconds = interval
+		m.Allocations[2].IntervalSeconds = interval
+		if err := Validate(m); err == nil {
+			t.Fatalf("non-monthly vesting interval %d seconds was accepted", interval)
+		}
+	}
+	for _, interval := range []int64{28 * 24 * 60 * 60, 30 * 24 * 60 * 60, 31 * 24 * 60 * 60} {
+		m := testManifest()
+		m.Allocations[1].IntervalSeconds = interval
+		m.Allocations[2].IntervalSeconds = interval
+		if err := Validate(m); err != nil {
+			t.Fatalf("monthly vesting interval %d seconds was rejected: %v", interval, err)
+		}
+	}
+}
+
 func TestValidateRejectsFileSigner(t *testing.T) {
 	m := testManifest()
 	m.Validators[0].Signer.Mode = "file"

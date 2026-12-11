@@ -50,7 +50,8 @@ Out of scope for the current build:
    `svc-node keys address` never print private key material. `keys generate`
    prints only the public address, path and type.
 4. **Strict parsing.** Key and keystore files reject unknown fields and trailing
-   data. A tampered public field fails AES-GCM authentication.
+   data. A tampered public field fails AES-GCM authentication. Consensus key
+   loading rejects symlinks and non-regular files before reading the key.
 5. **No overwrite.** Key and keystore creation uses `O_EXCL`. Backups refuse to
    overwrite an existing destination.
 6. **Fail-closed networks.** Wallet creation rejects mainnet and non-`svc-local-*`

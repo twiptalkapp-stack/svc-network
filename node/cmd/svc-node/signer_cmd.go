@@ -80,6 +80,7 @@ func cmdSignerServe(args []string) error {
 		return err
 	}
 	defer guard.Close()
+	defer key.Close()
 	pv, err := signer.NewPrivValidator(guard, *chainID)
 	if err != nil {
 		return err

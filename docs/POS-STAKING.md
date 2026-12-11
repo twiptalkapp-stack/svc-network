@@ -18,6 +18,14 @@ validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
   fallback reward rate, minimum stake, epoch length, commission bound,
   unbonding period, slash fraction, validator cap, power scale or evidence
   window.
+- There is no fixed validator-count ceiling. `max_validators` is an explicit
+  protocol parameter chosen by the founder; admission is otherwise bounded only
+  by the consensus engine's total voting power limit
+  (`MaxTotalVotingPower = math.MaxInt64 / 8`) and host resources. Genesis
+  construction accepts validator sets of any size that satisfy those limits.
+- `unbonding_seconds` and `jail_seconds` are bounded to prevent integer
+  overflow in `blockTime+duration`; time arithmetic also saturates at
+  `math.MaxInt64` rather than wrapping.
 - Staking transactions are rejected with ABCI code 7 when staking is disabled.
 - The module never mints. Rewards come only from an explicitly funded reward
   pool; slashed funds are burned or credited to an explicitly configured
@@ -112,6 +120,9 @@ tests. It verifies:
 - `validator.delegated` equals the sum of its delegation records;
 - `total_bonded` equals the sum of all validator bonds;
 - active-set entries exist, are bonded, and have positive power;
+- the active set does not exceed `max_validators`;
+- total active voting power does not exceed the CometBFT consensus limit
+  (`MaxTotalVotingPower`);
 - unbonding IDs are unique and monotonic, name a registered validator, and
   carry a positive creation height;
 - `active_power` keys exactly match `active_set` and `removed` keys name
@@ -121,6 +132,12 @@ tests. It verifies:
 - evidence and delegation keys are consistent;
 - supply conservation:
   `liquid + vesting_unclaimed + locked + bonded + unbonding + reward_pool + burned == max_supply`.
+
+`State.CheckCommittedInvariants` adds a block-boundary check used when state is
+created, migrated, loaded or committed: every active validator's power must not
+exceed the power derived from its current stake. A delegation may increase
+stake before the next epoch, so committed power may be lower than the current
+stake-derived value, but it must never be higher.
 
 ## Genesis configuration
 

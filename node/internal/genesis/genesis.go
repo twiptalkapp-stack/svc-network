@@ -49,8 +49,11 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 	if stakingEnabled && len(opts.Validators) != 0 {
 		return nil, fmt.Errorf("staking genesis derives the validator set; do not also pass --validator or --validator-home")
 	}
-	if !stakingEnabled && (len(opts.Validators) == 0 || len(opts.Validators) > 100) {
-		return nil, fmt.Errorf("need between 1 and 100 validators, got %d", len(opts.Validators))
+	// There is deliberately no fixed validator-count ceiling here. Admission is
+	// bounded by the protocol parameters, the consensus engine's total voting
+	// power limit and the host's resources, not by an arbitrary constant.
+	if !stakingEnabled && len(opts.Validators) == 0 {
+		return nil, fmt.Errorf("need at least one validator")
 	}
 	gs := ledger.GenesisState{
 		SchemaVersion: ledger.SchemaVersion,
@@ -90,8 +93,8 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 	} else {
 		validators = opts.Validators
 	}
-	if len(validators) == 0 || len(validators) > 100 {
-		return nil, fmt.Errorf("need between 1 and 100 validators, got %d", len(validators))
+	if len(validators) == 0 {
+		return nil, fmt.Errorf("need at least one validator")
 	}
 	vals := make([]cmttypes.GenesisValidator, 0, len(validators))
 	seenKeys := map[string]bool{}

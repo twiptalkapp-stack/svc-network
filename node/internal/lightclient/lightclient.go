@@ -14,10 +14,12 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"os"
 	"strings"
 	"time"
 
+	cmtmath "github.com/cometbft/cometbft/libs/math"
 	"github.com/cometbft/cometbft/light"
 	lightprovider "github.com/cometbft/cometbft/light/provider"
 	"github.com/cometbft/cometbft/types"
@@ -35,6 +37,8 @@ const (
 type Policy struct {
 	ChainID          string
 	TrustingPeriod   time.Duration
+	TrustNumerator   int64
+	TrustDenominator int64
 	CheckpointSHA256 string
 	MaxClockDrift    time.Duration
 	MaxHeaders       int
@@ -46,6 +50,15 @@ func (p Policy) Validate() error {
 	}
 	if p.TrustingPeriod <= 0 {
 		return fmt.Errorf("trusting_period must be greater than zero")
+	}
+	if p.TrustNumerator <= 0 || p.TrustDenominator <= 0 {
+		return fmt.Errorf("trust_numerator and trust_denominator must be positive")
+	}
+	if p.TrustNumerator >= p.TrustDenominator {
+		return fmt.Errorf("trust_numerator must be less than trust_denominator")
+	}
+	if p.TrustNumerator > math.MaxInt64/3 || p.TrustNumerator*3 < p.TrustDenominator {
+		return fmt.Errorf("trust level %d/%d is weaker than the 1/3 light-client safety floor", p.TrustNumerator, p.TrustDenominator)
 	}
 	if !isHex64(p.CheckpointSHA256) {
 		return fmt.Errorf("checkpoint_sha256 is not a 32-byte hex hash")
@@ -89,6 +102,7 @@ type Result struct {
 	TargetValidatorSetHash string `json:"target_validator_set_hash"`
 	HeadersVerified        int    `json:"headers_verified"`
 	TrustingPeriod         string `json:"trusting_period"`
+	TrustLevel             string `json:"trust_level"`
 	MaxClockDrift          string `json:"max_clock_drift"`
 	VerifiedAt             string `json:"verified_at"`
 }
@@ -145,7 +159,7 @@ func Verify(ctx context.Context, p lightprovider.Provider, cp checkpoint.Checkpo
 			return Result{}, err
 		}
 	default:
-		if err := light.VerifyNonAdjacent(trusted.SignedHeader, trusted.ValidatorSet, target.SignedHeader, target.ValidatorSet, pol.TrustingPeriod, now, pol.MaxClockDrift, light.DefaultTrustLevel); err != nil {
+		if err := light.VerifyNonAdjacent(trusted.SignedHeader, trusted.ValidatorSet, target.SignedHeader, target.ValidatorSet, pol.TrustingPeriod, now, pol.MaxClockDrift, cmtmath.Fraction{Numerator: uint64(pol.TrustNumerator), Denominator: uint64(pol.TrustDenominator)}); err != nil {
 			return Result{}, fmt.Errorf("non-adjacent verification: %w", err)
 		}
 	}
@@ -161,6 +175,7 @@ func Verify(ctx context.Context, p lightprovider.Provider, cp checkpoint.Checkpo
 		TargetValidatorSetHash: fmt.Sprintf("%X", target.ValidatorSet.Hash()),
 		HeadersVerified:        verified,
 		TrustingPeriod:         pol.TrustingPeriod.String(),
+		TrustLevel:             fmt.Sprintf("%d/%d", pol.TrustNumerator, pol.TrustDenominator),
 		MaxClockDrift:          pol.MaxClockDrift.String(),
 		VerifiedAt:             now.UTC().Format(time.RFC3339),
 	}, nil

@@ -12,6 +12,10 @@ func v1StateJSON(t *testing.T) []byte {
 	f := newStakingFixture(t, 1, testParams())
 	f.state.Height = 1
 	mustApply(t, f.state, f.treasury, &Tx{Type: TxUndelegate, Validator: f.validatorIDs[0], Amount: "1000000000"})
+	// Persist a block-boundary state: EndBlock recomputes voting power from the
+	// reduced stake before the state file is written.
+	f.state.Height = 2
+	f.state.EndBlockStaking(2, f.state.LastBlockTime+1)
 	b, err := f.state.CanonicalJSON()
 	if err != nil {
 		t.Fatal(err)

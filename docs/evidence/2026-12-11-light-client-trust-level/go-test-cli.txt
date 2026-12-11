@@ -1,0 +1,5 @@
+=== RUN   TestLightVerifyRequiresExplicitTrustLevel
+--- PASS: TestLightVerifyRequiresExplicitTrustLevel (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.014s
+EXIT=0

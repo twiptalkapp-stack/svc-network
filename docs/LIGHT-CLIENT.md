@@ -20,8 +20,8 @@ whose file hash you pin out of band.
    - `adjacent` for target = checkpoint + 1 (`light.VerifyAdjacent`);
    - `full-chain` for every header from checkpoint + 1 to target
      (`light.VerifyAdjacent` per step, capped by `--max-headers`);
-   - `non-adjacent` for one jump (`light.VerifyNonAdjacent`, CometBFT default
-     1/3 trust level).
+   - `non-adjacent` for one jump (`light.VerifyNonAdjacent`, using the
+     caller-supplied trust level, which must be at least 1/3);
 6. Prints text or JSON (`--json`) with the verified heights, hashes, mode and
    header count.
 
@@ -29,9 +29,10 @@ whose file hash you pin out of band.
 
 - It does not create trust. A checkpoint is public data; trust comes from
   distributing its hash out of band and pinning it.
-- It does not choose a weak-subjectivity or trusting period. There is no
-  default: `--trusting-period` is required and recorded in the result. SVC has
-  no founder-approved value yet (D13).
+- It does not choose a weak-subjectivity period or a trust level. There are no
+  defaults: `--trusting-period`, `--trust-numerator` and `--trust-denominator`
+  are required and recorded in the result. The trust level must be at least
+  1/3; SVC has no founder-approved values yet (D13).
 - It does not verify a public testnet or mainnet. Only `svc-local-*` chain IDs
   are accepted; `svc-mainnet-*` and `svc-testnet-*` are refused.
 - It does not store light-client state or serve proofs to other processes.
@@ -49,7 +50,8 @@ CP_SHA=$(sha256sum /tmp/checkpoint.json | cut -d' ' -f1)
 svc-node light verify \
   --checkpoint /tmp/checkpoint.json --checkpoint-sha256 "$CP_SHA" \
   --rpc http://127.0.0.1:27607 \
-  --trusting-period 24h --target-height 10 --json
+  --trusting-period 24h --trust-numerator 1 --trust-denominator 3 \
+  --target-height 10 --json
 
 # Full header chain instead of one non-adjacent jump.
 svc-node light verify ... --full-chain --max-headers 1000
@@ -66,6 +68,8 @@ Flags:
 | `--checkpoint-sha256` | Pinned file hash (required, no default) |
 | `--rpc` | CometBFT RPC endpoint (required) |
 | `--trusting-period` | Weak-subjectivity period (required, > 0, no default) |
+| `--trust-numerator` | Trust threshold numerator (required, > 0, no default) |
+| `--trust-denominator` | Trust threshold denominator (required, > numerator, no default) |
 | `--target-height` | Target height, default latest |
 | `--full-chain` | Verify every header instead of one jump |
 | `--max-headers` | Full-chain resource cap, default 1000 |
@@ -87,11 +91,11 @@ guarantee.
 ## Evidence
 
 `docs/evidence/2026-12-09-light-client/` records a live 4-validator loopback
-run with nine checks:
+run covering:
 
 - checkpoint creation and pinning;
 - non-adjacent, full-chain and adjacent verification;
-- wrong pin, tampered block hash and expired trust rejection;
+- wrong pin, tampered block hash, expired trust and weak-trust rejection;
 - mainnet and public-testnet chain-ID refusal.
 
 The run is single-host and local-only. It does not validate multi-host
@@ -99,7 +103,8 @@ operation or a public network.
 
 ## Limits
 
-- CometBFT v0.38.27 light verification, default trust level 1/3.
+- CometBFT v0.38.27 light verification with an explicit caller-supplied trust
+  level of at least 1/3.
 - The RPC provider is trusted for availability, not for truth: signatures and
   hashes are checked locally.
 - No HSM or remote-signer involvement; no key is read by this command.

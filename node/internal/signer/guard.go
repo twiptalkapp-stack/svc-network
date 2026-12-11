@@ -235,6 +235,9 @@ func (g *Guard) SignConsensus(req Request) ([]byte, error) {
 			if err != nil {
 				return nil, fmt.Errorf("%w: stored signature is corrupt", ErrState)
 			}
+			if !ed25519.Verify(g.pub, req.SignBytes, sig) {
+				return nil, fmt.Errorf("%w: stored signature does not verify", ErrState)
+			}
 			return sig, nil
 		}
 		// A reservation exists but the signature was never persisted. Signing
@@ -264,6 +267,9 @@ func (g *Guard) SignConsensus(req Request) ([]byte, error) {
 	}
 	if len(sig) != ed25519.SignatureSize {
 		return nil, fmt.Errorf("%w: signer returned an invalid signature", ErrState)
+	}
+	if !ed25519.Verify(g.pub, req.SignBytes, sig) {
+		return nil, fmt.Errorf("%w: signer returned a signature that does not verify", ErrState)
 	}
 	next := g.state
 	next.Signature = base64.StdEncoding.EncodeToString(sig)
