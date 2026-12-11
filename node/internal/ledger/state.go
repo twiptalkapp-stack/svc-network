@@ -425,6 +425,82 @@ func (s *State) initStaking(g *StakingGenesis) error {
 	return st.CheckInvariants()
 }
 
+// validateApprovedAllocations rejects a persisted state whose allocation
+// design differs from the approved founder economics. Genesis validation
+// already enforces this, but a state file could be edited or corrupted after
+// commit; supply conservation alone would not catch a same-sum swap between
+// pools or a changed vesting schedule.
+func (s *State) validateApprovedAllocations() error {
+	want := map[string]struct {
+		total    string
+		kind     string
+		tranches uint64
+	}{
+		"treasury":      {TreasuryTotal, KindLiquid, 0},
+		"founder":       {FounderTotal, KindVesting, FounderTranches},
+		"founders":      {FoundersTotal, KindVesting, FoundersTranches},
+		"participation": {ParticipationTotal, KindLocked, 0},
+	}
+	if len(s.Allocations) != len(want) {
+		return fmt.Errorf("state has %d allocations, expected %d", len(s.Allocations), len(want))
+	}
+	var vestingStart int64
+	vestingSeen := 0
+	totalClaimed := "0"
+	for id, a := range s.Allocations {
+		if a == nil {
+			return fmt.Errorf("allocation %q is nil", id)
+		}
+		if a.ID != id {
+			return fmt.Errorf("allocation map key %q does not match id %q", id, a.ID)
+		}
+		w, ok := want[id]
+		if !ok {
+			return fmt.Errorf("unexpected allocation id %q", id)
+		}
+		if a.Total != w.total {
+			return fmt.Errorf("allocation %s total must be %s, found %s", id, w.total, a.Total)
+		}
+		if a.Kind != w.kind {
+			return fmt.Errorf("allocation %s kind must be %s, found %s", id, w.kind, a.Kind)
+		}
+		if a.Tranches != w.tranches {
+			return fmt.Errorf("allocation %s tranches must be %d, found %d", id, w.tranches, a.Tranches)
+		}
+		if a.Kind == KindVesting {
+			if a.IntervalSeconds != MonthSeconds {
+				return fmt.Errorf("allocation %s interval_seconds must be %d, found %d", id, MonthSeconds, a.IntervalSeconds)
+			}
+			if a.StartTime <= 0 {
+				return fmt.Errorf("allocation %s start_time must be positive", id)
+			}
+			if a.StartTime > s.LastBlockTime {
+				return fmt.Errorf("allocation %s start_time %d is after the last block time %d", id, a.StartTime, s.LastBlockTime)
+			}
+			if vestingSeen == 0 {
+				vestingStart = a.StartTime
+			} else if a.StartTime != vestingStart {
+				return fmt.Errorf("vesting allocations must share one start_time")
+			}
+			vestingSeen++
+		}
+		if _, err := parseAmount(a.Total); err != nil {
+			return fmt.Errorf("allocation %s total: %w", id, err)
+		}
+		if _, err := parseAmount(a.Claimed); err != nil {
+			return fmt.Errorf("allocation %s claimed: %w", id, err)
+		}
+		if cmpAmount(a.Claimed, a.Total) > 0 {
+			return fmt.Errorf("allocation %s claimed %s exceeds total %s", id, a.Claimed, a.Total)
+		}
+		totalClaimed = addAmount(totalClaimed, a.Claimed)
+	}
+	if totalClaimed != s.TotalClaimed {
+		return fmt.Errorf("total_claimed %s does not match allocation claims %s", s.TotalClaimed, totalClaimed)
+	}
+	return nil
+}
+
 func (s *State) Liquid(address string) string {
 	if a, ok := s.Accounts[address]; ok {
 		return a.Liquid

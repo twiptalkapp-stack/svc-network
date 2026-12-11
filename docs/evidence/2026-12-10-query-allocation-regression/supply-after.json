@@ -1,0 +1,13 @@
+{
+  "bonded": "0",
+  "burned": "0",
+  "circulating": "50000000000000000",
+  "denom": "asvc",
+  "locked": "650000000000000000",
+  "max_supply": "1000000000000000000",
+  "reward_pool": "0",
+  "total_claimed": "0",
+  "total_supply": "1000000000000000000",
+  "unbonding": "0",
+  "vesting_unclaimed": "300000000000000000"
+}
