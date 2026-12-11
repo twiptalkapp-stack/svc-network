@@ -72,6 +72,9 @@ mainnet-manifest.json        # mainnet profile only
 - the mainnet manifest passes `mainnet.Validate` and matches the bundle chain
   and network IDs;
 - the manifest contains no `REQUIRED`, placeholder or template values;
+- the genesis app state is bound to the manifest: chain ID, network ID,
+  genesis time, denom, decimals, max supply, allocation set, staking state and
+  validator powers must match exactly;
 - genesis and both binary hashes match;
 - the bundle carries a valid Ed25519 signature.
 

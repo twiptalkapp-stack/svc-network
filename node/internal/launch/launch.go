@@ -24,6 +24,7 @@ import (
 	"github.com/cometbft/cometbft/p2p"
 	"github.com/cometbft/cometbft/privval"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
@@ -189,21 +190,22 @@ func VerifyBundle(dir string) (*Verified, error) {
 	if b.MinValidators <= 0 {
 		return nil, fmt.Errorf("launch bundle min_validators must be positive")
 	}
+	var manifest *mainnet.Manifest
 	if b.Profile == "mainnet" {
 		mpath := filepath.Join(dir, "mainnet-manifest.json")
 		f, err := os.Open(mpath)
 		if err != nil {
 			return nil, fmt.Errorf("mainnet bundle requires mainnet-manifest.json: %w", err)
 		}
-		m, err := mainnet.Decode(f)
+		manifest, err = mainnet.Decode(f)
 		f.Close()
 		if err != nil {
 			return nil, err
 		}
-		if err := mainnet.Validate(m); err != nil {
+		if err := mainnet.Validate(manifest); err != nil {
 			return nil, fmt.Errorf("mainnet manifest: %w", err)
 		}
-		if m.ChainID != b.ChainID || m.NetworkID != b.NetworkID {
+		if manifest.ChainID != b.ChainID || manifest.NetworkID != b.NetworkID {
 			return nil, fmt.Errorf("launch bundle chain identity does not match mainnet manifest")
 		}
 		if b.Signature == nil {
@@ -212,6 +214,15 @@ func VerifyBundle(dir string) (*Verified, error) {
 	}
 	if err := verifyFile(filepath.Join(dir, b.GenesisFile), b.GenesisSHA256, "genesis"); err != nil {
 		return nil, err
+	}
+	if manifest != nil {
+		doc, err := genesis.Load(filepath.Join(dir, b.GenesisFile))
+		if err != nil {
+			return nil, fmt.Errorf("load genesis for manifest binding: %w", err)
+		}
+		if err := mainnet.ValidateGenesisDoc(manifest, doc); err != nil {
+			return nil, fmt.Errorf("genesis does not match mainnet manifest: %w", err)
+		}
 	}
 	if b.NodeBinary != "" {
 		if err := verifyFile(filepath.Join(dir, b.NodeBinary), b.NodeBinarySHA256, "node binary"); err != nil {

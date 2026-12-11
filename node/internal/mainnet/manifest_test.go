@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	cmttypes "github.com/cometbft/cometbft/types"
+
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
 
@@ -76,6 +78,35 @@ func TestValidateAcceptsCompleteCandidate(t *testing.T) {
 	m := testManifest()
 	if err := Validate(m); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestValidateGenesisDocRejectsAllocationDrift(t *testing.T) {
+	m := testManifest()
+	gs := ledger.GenesisState{
+		SchemaVersion: ledger.SchemaVersion,
+		Profile:       "mainnet",
+		ChainID:       m.ChainID,
+		NetworkID:     m.NetworkID,
+		Denom:         m.Denom,
+		Decimals:      m.Decimals,
+		MaxSupply:     m.MaxSupply,
+		GenesisTime:   1893456000,
+		Allocations:   append([]ledger.GenesisAllocation(nil), m.Allocations...),
+		Staking:       m.Staking,
+	}
+	gs.Allocations[0].Address = testAddr(9)
+	app, err := json.Marshal(gs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := &cmttypes.GenesisDoc{
+		ChainID:     m.ChainID,
+		GenesisTime: time.Unix(1893456000, 0).UTC(),
+		AppState:    app,
+	}
+	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "allocations") {
+		t.Fatalf("allocation drift accepted: %v", err)
 	}
 }
 
