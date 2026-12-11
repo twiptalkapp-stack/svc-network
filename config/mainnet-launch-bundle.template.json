@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "profile": "mainnet",
+  "chain_id": "REQUIRED_MAINNET_CHAIN_ID",
+  "network_id": "REQUIRED_MAINNET_NETWORK_ID",
+  "genesis_file": "genesis.json",
+  "genesis_sha256": "REQUIRED_SHA256",
+  "node_binary": "svc-node.exe",
+  "node_binary_sha256": "REQUIRED_SHA256",
+  "comet_binary": "cometbft.exe",
+  "comet_binary_sha256": "REQUIRED_SHA256",
+  "min_validators": 0,
+  "bootstrap": {
+    "allow_single_validator": false,
+    "note": "REQUIRED_LAUNCH_POLICY_NOTE"
+  },
+  "peers": [
+    "REQUIRED_NODE_ID@REQUIRED_HOST:REQUIRED_PORT"
+  ],
+  "signature": {
+    "key_id": "REQUIRED_RELEASE_KEY_ID",
+    "public_key": "REQUIRED_BASE64_ED25519_PUBLIC_KEY",
+    "signature": "REQUIRED_BASE64_ED25519_SIGNATURE"
+  }
+}

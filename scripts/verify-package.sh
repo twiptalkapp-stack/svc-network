@@ -99,8 +99,9 @@ done < <(find "$root" -type f -name '*.exe' -print)
 ran=""
 if [ "$(uname -s)" = "Linux" ] && [ -x "$root/bin/svc-node" ]; then
   "$root/bin/svc-node" version >/dev/null
+  "$root/bin/svc-launcher" version >/dev/null
   "$root/bin/cometbft" version >/dev/null
-  ran="svc-node,cometbft"
+  ran="svc-node,svc-launcher,cometbft"
 fi
 
 if [ "$JSON" = 1 ]; then
