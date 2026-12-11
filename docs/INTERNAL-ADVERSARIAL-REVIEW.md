@@ -37,7 +37,7 @@ available or used.
 | F-01 | The light client called CometBFT `VerifyNonAdjacent` with an implicit 1/3 trust level. The caller could not see or change a security-critical parameter. | High | Fixed in PR #48: trust numerator/denominator are required, must be at least 1/3, and are recorded in the result. |
 | F-02 | The signer guard persisted and returned a signature without verifying it against the request bytes and public key. A faulty or malicious signer adapter could poison the watermark. | High | Fixed in PR #46: every returned signature is verified before persistence/release, and stored signatures are verified on retry. |
 | F-03 | A mainnet manifest accepted any positive vesting interval, including one second, although the approved allocation is 48/24 monthly tranches. | Medium | Fixed in PR #47: intervals outside the 28-31 day calendar-month range are rejected. The exact production month length remains a founder decision. |
-| F-04 | An arbitrary hardcoded validator ceiling could prevent permissionless admission. | High if present | None found. `max_validators` is an explicit caller-supplied active-set cap with no hardcoded upper bound; it is a protocol/resource parameter, not an admission allowlist. PR #44 records the audit and parameter validation. |
+| F-04 | Genesis `Build` rejected more than 100 validators, an arbitrary fixed ceiling that would block permissionless admission. | High | Found on `main` and fixed in PR #44: the fixed 100 is removed; admission is bounded by explicit protocol parameters, the consensus engine's total voting-power limit and host resources. `max_validators` remains an explicit caller-supplied active-set cap, not an allowlist. |
 | F-05 | The file signer holds a plaintext ed25519 key in process memory while running. `Close` zeroing is best-effort. | High | Open. The file signer is devnet-only. A production HSM or remote signer with internal monotonic state is required. |
 | F-06 | Restoring a VM snapshot can roll the signer watermark back and defeat double-sign protection. | Critical | Open. Only HSM-backed monotonic state or an independent append-only record removes this risk. |
 | F-07 | No HSM, TPM, KMS or remote-signer adapter exists or has been tested. | Critical | Open. The manifest can declare `hsm`/`remote`, but the declaration is not verified by hardware. |
@@ -63,7 +63,8 @@ These are engineering checks, not a production security guarantee.
   `node/internal/ledger`. The mainnet manifest uses the same validator.
 - **Staking parameter validation.** `ValidateStakingParams` rejects missing,
   zero, negative, out-of-range and inconsistent values. It has no default
-  economic values. `max_validators` is explicit and has no hardcoded ceiling.
+  economic values. `max_validators` is explicit and has no hardcoded upper
+  bound; PR #44 removes the separate fixed 100-validator genesis limit.
 - **Consensus safety.** The guard uses a persisted monotonic
   `(height, round, step)` watermark, two-phase reservation and idempotent retry.
   It refuses equivocation and regression, verifies signatures, and rejects
