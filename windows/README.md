@@ -158,7 +158,12 @@ cd windows
 `cometbft.exe` from an existing SVC package into the install directory so the
 service can find them. Without it, the dashboard truthfully reports the node
 binary as missing; an administrator can copy the binaries or edit
-`%ProgramData%\SVC\Validator\service.json`.
+`service.json`.
+
+`-DevnetHome` is optional and must stay inside
+`%ProgramData%\SVC\Validator\nodes`; the installer rejects any other path. The
+three devnet ports must be distinct and between 1 and 65535. Provisioning is
+enabled unless `-DisableDevnetProvision` is passed.
 
 If you are reinstalling, stop the existing `SvcValidator` service first so the
 running executable can be replaced.

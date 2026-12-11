@@ -15,6 +15,20 @@ supervisor on Windows.
 > without PowerShell. The existing PowerShell/CLI workflow below remains the
 > supported production path for advanced operators.
 
+Preview installer (administrator PowerShell, from `windows/`):
+
+```powershell
+.\scripts\build.ps1
+.\scripts\install-service.ps1 -StartService -BinDir "C:\Program Files\SVC\svc-validator\bin"
+```
+
+The optional `-DevnetHome` must stay inside
+`%ProgramData%\SVC\Validator\nodes`; the script rejects any other path, invalid
+ports, and duplicate ports before it touches the service. Provisioning is
+enabled unless `-DisableDevnetProvision` is passed. See
+[`../windows/README.md`](../windows/README.md) for the full install and
+first-run sequence.
+
 ## What this package is, and what it is not
 
 `svc-validator.exe` is the native Windows x64 **validator control plane** for

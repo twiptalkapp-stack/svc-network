@@ -25,6 +25,21 @@ if (-not $BinDir) {
     if (Test-Path (Join-Path $candidate "svc-node.exe")) { $BinDir = $candidate }
 }
 
+if ($DevnetHome) {
+    $nodesRoot = [System.IO.Path]::GetFullPath((Join-Path $env:ProgramData "SVC\Validator\nodes"))
+    $DevnetHome = [System.IO.Path]::GetFullPath($DevnetHome)
+    $prefix = $nodesRoot.TrimEnd('\') + '\'
+    if (-not $DevnetHome.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "DevnetHome must stay inside $nodesRoot (got $DevnetHome)"
+    }
+}
+foreach ($port in @($DevnetRPCPort, $DevnetP2PPort, $DevnetABCIPort)) {
+    if ($port -lt 1 -or $port -gt 65535) { throw "Devnet ports must be between 1 and 65535" }
+}
+if (($DevnetRPCPort -eq $DevnetP2PPort) -or ($DevnetRPCPort -eq $DevnetABCIPort) -or ($DevnetP2PPort -eq $DevnetABCIPort)) {
+    throw "Devnet ports must be distinct"
+}
+
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Copy-Item $serviceExe, $guiExe -Destination $InstallDir -Force
 if ($BinDir) {
