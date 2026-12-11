@@ -163,6 +163,9 @@ func Validate(m *Manifest) error {
 	if err := ledger.ValidateAllocationSet(m.Allocations, genesisTime.Unix(), 0); err != nil {
 		return fmt.Errorf("invalid allocations: %w", err)
 	}
+	if err := validateVestingCadence(m.Allocations); err != nil {
+		return err
+	}
 	if m.Staking == nil {
 		return fmt.Errorf("staking genesis is required for a mainnet candidate; PoS parameters are a founder decision")
 	}
@@ -206,6 +209,26 @@ func Validate(m *Manifest) error {
 		}
 		if m.Authorization.DecisionID != m.Activation.DecisionID {
 			return fmt.Errorf("authorization.decision_id does not match activation.decision_id")
+		}
+	}
+	return nil
+}
+
+const (
+	minVestingMonthSeconds = 28 * 24 * 60 * 60
+	maxVestingMonthSeconds = 31 * 24 * 60 * 60
+)
+
+// validateVestingCadence rejects intervals that cannot represent the approved
+// monthly tranche schedule. The exact month length remains a founder decision;
+// the devnet uses 30 days and Assess reports any other value as an advisory.
+func validateVestingCadence(allocs []ledger.GenesisAllocation) error {
+	for _, a := range allocs {
+		if a.Kind != ledger.KindVesting {
+			continue
+		}
+		if a.IntervalSeconds < minVestingMonthSeconds || a.IntervalSeconds > maxVestingMonthSeconds {
+			return fmt.Errorf("allocation %s vesting interval %d seconds is outside the 28-31 day monthly cadence; the exact production month rule is a founder decision", a.ID, a.IntervalSeconds)
 		}
 	}
 	return nil

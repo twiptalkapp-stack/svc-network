@@ -1,0 +1,43 @@
+=== RUN   TestTemplateFailsClosed
+--- PASS: TestTemplateFailsClosed (0.00s)
+=== RUN   TestValidateAcceptsCompleteCandidate
+--- PASS: TestValidateAcceptsCompleteCandidate (0.00s)
+=== RUN   TestValidateRejectsPlaceholders
+--- PASS: TestValidateRejectsPlaceholders (0.00s)
+=== RUN   TestValidateRejectsDevnetIdentity
+--- PASS: TestValidateRejectsDevnetIdentity (0.00s)
+=== RUN   TestValidateRejectsApprovalAfterGenesis
+--- PASS: TestValidateRejectsApprovalAfterGenesis (0.00s)
+=== RUN   TestAssessFlagsApprovalInTheFuture
+--- PASS: TestAssessFlagsApprovalInTheFuture (0.00s)
+=== RUN   TestValidateRejectsDevnetNetworkID
+--- PASS: TestValidateRejectsDevnetNetworkID (0.00s)
+=== RUN   TestValidateAcceptsPositiveProductionVestingInterval
+--- PASS: TestValidateAcceptsPositiveProductionVestingInterval (0.00s)
+=== RUN   TestValidateRejectsNonMonthlyVestingInterval
+--- PASS: TestValidateRejectsNonMonthlyVestingInterval (0.00s)
+=== RUN   TestValidateRejectsFileSigner
+--- PASS: TestValidateRejectsFileSigner (0.00s)
+=== RUN   TestValidateRejectsDuplicateKeysAndOperators
+--- PASS: TestValidateRejectsDuplicateKeysAndOperators (0.00s)
+=== RUN   TestValidateRejectsLoopbackPeer
+--- PASS: TestValidateRejectsLoopbackPeer (0.00s)
+=== RUN   TestValidateRejectsAllLoopbackAndUnspecifiedPeerForms
+--- PASS: TestValidateRejectsAllLoopbackAndUnspecifiedPeerForms (0.00s)
+=== RUN   TestValidateRejectsModifiedEconomics
+--- PASS: TestValidateRejectsModifiedEconomics (0.00s)
+=== RUN   TestValidateRequiresStakingGenesis
+--- PASS: TestValidateRequiresStakingGenesis (0.00s)
+=== RUN   TestAssessRecordsExternalGates
+--- PASS: TestAssessRecordsExternalGates (0.00s)
+=== RUN   TestAssessWithVerifiedAuthorizationDropsUnverifiedBlocker
+--- PASS: TestAssessWithVerifiedAuthorizationDropsUnverifiedBlocker (0.00s)
+=== RUN   TestDigestIsDeterministicAndIgnoresAuthorization
+--- PASS: TestDigestIsDeterministicAndIgnoresAuthorization (0.00s)
+=== RUN   TestVerifyAuthorizationThreshold
+--- PASS: TestVerifyAuthorizationThreshold (0.00s)
+=== RUN   TestDecodeRejectsUnknownFieldsAndTrailingData
+--- PASS: TestDecodeRejectsUnknownFieldsAndTrailingData (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.009s
+EXIT=0

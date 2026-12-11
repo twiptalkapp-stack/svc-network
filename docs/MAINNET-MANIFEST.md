@@ -68,7 +68,8 @@ Hard failures, all fail closed:
 - denom, decimals and maximum supply must match the approved economics exactly;
 - the four approved allocations must match their IDs, totals, kinds, tranche
   counts and unique valid addresses, and must sum to 10,000,000,000 SVC;
-- vesting allocations must have a positive interval and start at genesis;
+- vesting allocations must have a 28-31 day monthly cadence and start at
+  genesis; the exact production month length remains a founder decision;
 - staking genesis is required and must pass the same staking validator used by
   devnet genesis;
 - validators must have unique base64 ed25519 consensus keys, unique valid
