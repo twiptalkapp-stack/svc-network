@@ -1,6 +1,6 @@
 # Local-first launcher package evidence
 
-Commit: `eb74d90468a6d7c8ae8c0937fe29a6477fd5638d`
+Commit: `2bb865e908afee27751a60fba6d36daea9bd3136`
 
 Commands:
 
@@ -13,8 +13,8 @@ Commands:
 Observed archive hashes:
 
 ```text
-b157e156f3d84f60f83938c90230936ce5d52816baae001d140590fedb07f9e0  svc-laptop-0.1.0-linux-amd64.tar.gz
-edc0b0c8bc0da47d8e8918c1f94385e964db97dc3beaabbf64114cbb1dd029e8  svc-laptop-0.1.0-windows-amd64.zip
+3953143ed92df4a50746c2e91df0b2928e03c78cfd1cbf255d4ddd56ae2ac447  svc-laptop-0.1.0-linux-amd64.tar.gz
+730156870c17878ba944c9f6e0a0cb0701a3235d9d086e8cc818a25e284af9e3  svc-laptop-0.1.0-windows-amd64.zip
 ```
 
 Verifier results:
