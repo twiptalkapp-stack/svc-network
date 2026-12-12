@@ -110,6 +110,34 @@ func TestValidateGenesisDocRejectsAllocationDrift(t *testing.T) {
 	}
 }
 
+func TestValidateGenesisDocRejectsTrailingAppState(t *testing.T) {
+	m := testManifest()
+	gs := ledger.GenesisState{
+		SchemaVersion: ledger.SchemaVersion,
+		Profile:       "mainnet",
+		ChainID:       m.ChainID,
+		NetworkID:     m.NetworkID,
+		Denom:         m.Denom,
+		Decimals:      m.Decimals,
+		MaxSupply:     m.MaxSupply,
+		GenesisTime:   1893456000,
+		Staking:       m.Staking,
+	}
+	app, err := json.Marshal(gs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app = append(app, []byte(`{}`)...)
+	doc := &cmttypes.GenesisDoc{
+		ChainID:     m.ChainID,
+		GenesisTime: time.Unix(1893456000, 0).UTC(),
+		AppState:    app,
+	}
+	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "trailing") {
+		t.Fatalf("trailing genesis app_state data was accepted: %v", err)
+	}
+}
+
 func TestValidateRejectsPlaceholders(t *testing.T) {
 	m := testManifest()
 	m.ChainID = "REQUIRED_MAINNET_CHAIN_ID"
@@ -223,6 +251,43 @@ func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m.Validators[1].Operator = m.Validators[0].Operator
 	if err := Validate(m); err == nil {
 		t.Fatal("duplicate operator was accepted")
+	}
+}
+
+func TestValidateRejectsNonCanonicalDuplicateConsensusKey(t *testing.T) {
+	m := testManifest()
+	canonical := base64.StdEncoding.EncodeToString(make([]byte, ed25519.PublicKeySize))
+	nonCanonical := canonical[:len(canonical)-2] + "B="
+	m.Validators[0].ConsensusPubKey = canonical
+	m.Validators[1].ConsensusPubKey = nonCanonical
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "reuses a consensus public key") {
+		t.Fatalf("non-canonical duplicate consensus key was accepted: %v", err)
+	}
+}
+
+func TestValidateGenesisValidatorsRejectsDuplicateAddress(t *testing.T) {
+	m := testManifest()
+	m.Staking = &ledger.StakingGenesis{
+		Params: ledger.StakingParams{Enabled: true, PowerScale: "1"},
+		Validators: []ledger.GenesisValidator{
+			{Operator: testAddr(0x10), ConsensusPubKey: testPubKey(0x40), Moniker: "v1", SelfBond: "1"},
+			{Operator: testAddr(0x11), ConsensusPubKey: testPubKey(0x41), Moniker: "v2", SelfBond: "1"},
+		},
+	}
+	cons, err := ledger.ConsensusAddressFromB64(testPubKey(0x40))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := hex.DecodeString(cons)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := &cmttypes.GenesisDoc{Validators: []cmttypes.GenesisValidator{
+		{Address: raw, Power: 1},
+		{Address: raw, Power: 1},
+	}}
+	if err := validateGenesisValidators(m, doc); err == nil || !strings.Contains(err.Error(), "duplicated") {
+		t.Fatalf("duplicate genesis validator address was accepted: %v", err)
 	}
 }
 
