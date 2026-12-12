@@ -1,0 +1,425 @@
+package ledger
+
+import (
+	"crypto/ed25519"
+	"strings"
+	"testing"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/governance"
+)
+
+const testGovernanceDecision = "TEST-D10-D12"
+
+func testGovernanceParams(outcome governance.DepositOutcome) governance.Params {
+	return governance.Params{
+		Enabled: true, Denom: Denom, MinDeposit: "1000000000",
+		VotingPeriodBlocks: 5, TimelockBlocks: 3,
+		QuorumBps: 3340, PassThresholdBps: 5000, VetoThresholdBps: 3340,
+		MaxOpenProposals: 5, DepositOutcome: outcome,
+	}
+}
+
+type governanceFixture struct {
+	state    *State
+	genesis  *GenesisState
+	treasury ed25519.PrivateKey
+	voter    ed25519.PrivateKey
+}
+
+func newGovernanceFixture(t *testing.T, outcome governance.DepositOutcome) *governanceFixture {
+	t.Helper()
+	base := newStakingFixture(t, 1, testParams())
+	params := testGovernanceParams(outcome)
+	hash, err := GovernanceParamsHash(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	treasuryAddr := ""
+	for _, a := range base.genesis.Allocations {
+		if a.ID == "treasury" {
+			treasuryAddr = a.Address
+		}
+	}
+	if treasuryAddr == "" {
+		t.Fatal("treasury allocation missing")
+	}
+	base.genesis.Governance = &GovernanceGenesis{
+		Enabled: true, Params: &params,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
+		TreasuryAddress: treasuryAddr,
+	}
+	st, err := newStateWithApprovals(base.genesis, map[string]bool{testGovernanceDecision: true})
+	if err != nil {
+		t.Fatalf("governance state: %v", err)
+	}
+	voter := stakingTestKey(77)
+	return &governanceFixture{state: st, genesis: base.genesis, treasury: base.treasury, voter: voter}
+}
+
+func (f *governanceFixture) fundVoter(t *testing.T, amount string) string {
+	t.Helper()
+	st := f.state
+	treasuryPub := f.treasury.Public().(ed25519.PublicKey)
+	voterPub := f.voter.Public().(ed25519.PublicKey)
+	tx := newTx(st, treasuryPub, TxTransfer, AddressFromPublicKey(voterPub), amount, st.Nonce(AddressFromPublicKey(treasuryPub)))
+	signed := sign(t, f.treasury, tx)
+	res, err := st.Execute(signed, st.LastBlockTime)
+	if err != nil || res.Code != CodeOK {
+		t.Fatalf("fund voter: code=%d err=%v log=%s", res.Code, err, res.Log)
+	}
+	return AddressFromPublicKey(voterPub)
+}
+
+func (f *governanceFixture) submit(t *testing.T, proposer ed25519.PrivateKey, deposit string) uint64 {
+	t.Helper()
+	st := f.state
+	pub := proposer.Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxGovSubmitProposal, "", deposit, st.Nonce(AddressFromPublicKey(pub)))
+	tx.Title = "test proposal"
+	tx.Summary = "governance integration test"
+	tx.PayloadKind = govTextPayloadKind
+	tx.PayloadHash = strings.Repeat("ab", 32)
+	signed := sign(t, proposer, tx)
+	res, err := st.Execute(signed, st.LastBlockTime)
+	if err != nil || res.Code != CodeOK {
+		t.Fatalf("submit: code=%d err=%v log=%s", res.Code, err, res.Log)
+	}
+	return uint64(len(st.Governance.Proposals))
+}
+
+func (f *governanceFixture) vote(t *testing.T, voter ed25519.PrivateKey, id uint64, option string) *Result {
+	t.Helper()
+	st := f.state
+	pub := voter.Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxGovVote, "", "0", st.Nonce(AddressFromPublicKey(pub)))
+	tx.ProposalID = id
+	tx.Option = option
+	signed := sign(t, voter, tx)
+	res, err := st.Execute(signed, st.LastBlockTime)
+	if err != nil {
+		t.Fatalf("vote: %v", err)
+	}
+	return res
+}
+
+func TestGovernanceGenesisRequiresApprovedAuthorization(t *testing.T) {
+	params := testGovernanceParams(governance.DepositRefund)
+	hash, err := GovernanceParamsHash(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	g := &GovernanceGenesis{
+		Enabled: true, Params: &params,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
+		TreasuryAddress: treasury,
+	}
+	if err := ValidateGovernanceGenesis(g); err == nil || !strings.Contains(err.Error(), "not approved by this build") {
+		t.Fatalf("production validation accepted an unapproved decision: %v", err)
+	}
+	if err := validateGovernanceGenesisWithApprovals(g, map[string]bool{testGovernanceDecision: true}); err != nil {
+		t.Fatalf("approved decision rejected: %v", err)
+	}
+	bad := *g
+	bad.Authorization = &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: strings.Repeat("00", 32)}
+	if err := validateGovernanceGenesisWithApprovals(&bad, map[string]bool{testGovernanceDecision: true}); err == nil {
+		t.Fatal("parameter hash mismatch accepted")
+	}
+	bad = *g
+	bad.TreasuryAddress = "not-an-address"
+	if err := validateGovernanceGenesisWithApprovals(&bad, map[string]bool{testGovernanceDecision: true}); err == nil {
+		t.Fatal("invalid treasury address accepted")
+	}
+	disabled := &GovernanceGenesis{Enabled: false, Params: &params}
+	if err := ValidateGovernanceGenesis(disabled); err == nil {
+		t.Fatal("disabled governance with parameters accepted")
+	}
+}
+
+func TestGovernanceRequiresEnabledStaking(t *testing.T) {
+	base := newStakingFixture(t, 1, testParams())
+	params := testGovernanceParams(governance.DepositRefund)
+	hash, _ := GovernanceParamsHash(params)
+	base.genesis.Staking = nil
+	base.genesis.Governance = &GovernanceGenesis{
+		Enabled: true, Params: &params,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
+		TreasuryAddress: base.genesis.Allocations[0].Address,
+	}
+	if _, err := newStateWithApprovals(base.genesis, map[string]bool{testGovernanceDecision: true}); err == nil {
+		t.Fatal("governance without staking was accepted")
+	}
+}
+
+func TestGovernanceProposalLifecycle(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	st.Height = 10
+	deposit := "1000000000"
+	proposer := f.fundVoter(t, "5000000000")
+	before := st.Liquid(proposer)
+	if before != "5000000000" {
+		t.Fatalf("voter liquid = %s", before)
+	}
+
+	id := f.submit(t, f.voter, deposit)
+	if st.Liquid(proposer) != "4000000000" {
+		t.Fatalf("deposit was not debited: %s", st.Liquid(proposer))
+	}
+	if st.Liquid(GovernanceEscrowAddress()) != deposit {
+		t.Fatalf("escrow account = %s", st.Liquid(GovernanceEscrowAddress()))
+	}
+	p := st.Governance.Proposals[id]
+	end := p.VotingEndHeight
+	if p.Status != GovStatusVoting || end != 15 {
+		t.Fatalf("proposal = %+v", p)
+	}
+	if p.Snapshot[proposer] != "" {
+		t.Fatal("unbonded proposer must not have voting power")
+	}
+	treasuryAddr := AddressFromPublicKey(f.treasury.Public().(ed25519.PublicKey))
+	if p.Snapshot[treasuryAddr] == "" {
+		t.Fatal("validator operator is missing from the snapshot")
+	}
+
+	st.Height = 11
+	res := f.vote(t, f.treasury, id, "yes")
+	if res.Code != CodeOK {
+		t.Fatalf("vote code = %d log = %s", res.Code, res.Log)
+	}
+	if res := f.vote(t, f.treasury, id, "no"); res.Code != CodeNotAllowed {
+		t.Fatalf("double vote code = %d", res.Code)
+	}
+	if res := f.vote(t, f.voter, id, "yes"); res.Code != CodeNotAllowed {
+		t.Fatalf("non-snapshot voter code = %d", res.Code)
+	}
+
+	if _, err := st.EndBlockGovernance(int64(end)); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != GovStatusVoting {
+		t.Fatalf("proposal finalized before the voting window closed: %s", p.Status)
+	}
+	if _, err := st.EndBlockGovernance(int64(end) + 1); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != GovStatusPassed || p.TimelockEndHeight != end+1+3 {
+		t.Fatalf("proposal after finalize = %+v", p)
+	}
+	if _, err := st.EndBlockGovernance(int64(p.TimelockEndHeight) - 1); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != GovStatusPassed {
+		t.Fatalf("proposal executed before the timelock: %s", p.Status)
+	}
+	if _, err := st.EndBlockGovernance(int64(p.TimelockEndHeight)); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != GovStatusExecuted || p.ExecutionHeight != p.TimelockEndHeight || !st.Governance.Executed[id] {
+		t.Fatalf("proposal after execution = %+v executed=%v", p, st.Governance.Executed[id])
+	}
+	if st.Liquid(proposer) != before {
+		t.Fatalf("deposit was not refunded: %s", st.Liquid(proposer))
+	}
+	if st.Liquid(GovernanceEscrowAddress()) != "0" {
+		t.Fatalf("escrow not cleared: %s", st.Liquid(GovernanceEscrowAddress()))
+	}
+	if err := st.CheckCommittedInvariants(); err != nil {
+		t.Fatalf("invariants: %v", err)
+	}
+	if _, err := st.EndBlockGovernance(int64(p.ExecutionHeight) + 5); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status != GovStatusExecuted {
+		t.Fatal("executed proposal changed status on a later block")
+	}
+}
+
+func TestGovernanceEscrowOutcomes(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		outcome governance.DepositOutcome
+		check   func(t *testing.T, f *governanceFixture, proposer, treasury string, deposit string)
+	}{
+		{"refund", governance.DepositRefund, func(t *testing.T, f *governanceFixture, proposer, treasury, deposit string) {
+			if got := f.state.Liquid(proposer); got != "5000000000" {
+				t.Fatalf("refund balance = %s", got)
+			}
+		}},
+		{"burn", governance.DepositBurn, func(t *testing.T, f *governanceFixture, proposer, treasury, deposit string) {
+			if got := f.state.Liquid(proposer); got != "4000000000" {
+				t.Fatalf("proposer balance = %s", got)
+			}
+			if got := f.state.Liquid(GovernanceBurnAddress()); got != deposit {
+				t.Fatalf("burn address = %s", got)
+			}
+		}},
+		{"treasury", governance.DepositTreasury, func(t *testing.T, f *governanceFixture, proposer, treasury, deposit string) {
+			if got := f.state.Liquid(proposer); got != "4000000000" {
+				t.Fatalf("proposer balance = %s", got)
+			}
+			if got := f.state.Liquid(treasury); got == "0" {
+				t.Fatal("treasury did not receive the deposit")
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newGovernanceFixture(t, tc.outcome)
+			st := f.state
+			st.Height = 10
+			proposer := f.fundVoter(t, "5000000000")
+			id := f.submit(t, f.voter, "1000000000")
+			st.Height = 11
+			if res := f.vote(t, f.treasury, id, "no"); res.Code != CodeOK {
+				t.Fatalf("vote code = %d log = %s", res.Code, res.Log)
+			}
+			end := st.Governance.Proposals[id].VotingEndHeight
+			if _, err := st.EndBlockGovernance(int64(end) + 1); err != nil {
+				t.Fatal(err)
+			}
+			if st.Governance.Proposals[id].Status != GovStatusRejected {
+				t.Fatalf("status = %s", st.Governance.Proposals[id].Status)
+			}
+			if st.Liquid(GovernanceEscrowAddress()) != "0" {
+				t.Fatalf("escrow not cleared: %s", st.Liquid(GovernanceEscrowAddress()))
+			}
+			treasury := AddressFromPublicKey(f.treasury.Public().(ed25519.PublicKey))
+			tc.check(t, f, proposer, treasury, "1000000000")
+			if err := st.CheckCommittedInvariants(); err != nil {
+				t.Fatalf("invariants: %v", err)
+			}
+		})
+	}
+}
+
+func TestGovernanceSnapshotBlocksFlashStake(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	st.Height = 10
+	f.fundVoter(t, "5000000000")
+	id := f.submit(t, f.voter, "1000000000")
+
+	voterAddr := AddressFromPublicKey(f.voter.Public().(ed25519.PublicKey))
+	validator := ""
+	for _, v := range st.Staking.Validators {
+		validator = v.ConsensusAddress
+	}
+	tx := newTx(st, f.voter.Public().(ed25519.PublicKey), TxDelegate, "", "1000000000", st.Nonce(voterAddr))
+	tx.Validator = validator
+	if res, err := st.Execute(sign(t, f.voter, tx), st.LastBlockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("delegate: code=%d err=%v log=%s", res.Code, err, res.Log)
+	}
+	st.Height = 11
+	if res := f.vote(t, f.voter, id, "yes"); res.Code != CodeNotAllowed {
+		t.Fatalf("flash-staked voter code = %d, want %d", res.Code, CodeNotAllowed)
+	}
+}
+
+func TestGovernanceRejectsUnapprovedStateOnLoad(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Height = 10
+	f.fundVoter(t, "5000000000")
+	f.submit(t, f.voter, "1000000000")
+	b, err := f.state.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decodeState(b); err == nil {
+		t.Fatal("state with unapproved governance loaded in production mode")
+	}
+	restored, err := decodeStateWithApprovals(b, map[string]bool{testGovernanceDecision: true})
+	if err != nil {
+		t.Fatalf("approved state did not load: %v", err)
+	}
+	if restored.Governance == nil || !restored.GovernanceEnabled() {
+		t.Fatal("governance state was lost on load")
+	}
+	if restored.HashHex() != f.state.HashHex() {
+		t.Fatal("governance state hash changed on load")
+	}
+}
+
+func TestGovernanceDeterministicAcrossNodes(t *testing.T) {
+	run := func() string {
+		f := newGovernanceFixture(t, governance.DepositRefund)
+		st := f.state
+		st.Height = 10
+		f.fundVoter(t, "5000000000")
+		id := f.submit(t, f.voter, "1000000000")
+		st.Height = 11
+		f.vote(t, f.treasury, id, "yes")
+		end := st.Governance.Proposals[id].VotingEndHeight
+		if _, err := st.EndBlockGovernance(int64(end) + 1); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := st.EndBlockGovernance(int64(st.Governance.Proposals[id].TimelockEndHeight)); err != nil {
+			t.Fatal(err)
+		}
+		return st.HashHex()
+	}
+	if a, b := run(), run(); a != b {
+		t.Fatalf("governance state hash differs across identical runs: %s != %s", a, b)
+	}
+}
+
+func TestGovernanceInvariantsRejectEscrowMismatch(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Height = 10
+	f.fundVoter(t, "5000000000")
+	id := f.submit(t, f.voter, "1000000000")
+	f.state.Governance.Escrow[id] = "1"
+	if err := f.state.CheckCommittedInvariants(); err == nil {
+		t.Fatal("escrow mismatch was accepted")
+	}
+}
+
+func TestGovernanceRejectsNonTextProposal(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	st.Height = 10
+	f.fundVoter(t, "5000000000")
+	pub := f.voter.Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxGovSubmitProposal, "", "1000000000", st.Nonce(AddressFromPublicKey(pub)))
+	tx.Title = "parameter change"
+	tx.PayloadKind = "parameter_change"
+	tx.PayloadHash = strings.Repeat("ab", 32)
+	res, err := st.Execute(sign(t, f.voter, tx), st.LastBlockTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Code != CodeNotAllowed {
+		t.Fatalf("non-text proposal code = %d", res.Code)
+	}
+}
+
+func TestDisabledGovernanceStateRejectsAuthorization(t *testing.T) {
+	g := &GovernanceState{
+		Params:        governance.Params{},
+		Authorization: GovernanceAuthorization{DecisionID: "D10"},
+	}
+	if err := g.CheckInvariants(&State{}); err == nil {
+		t.Fatal("disabled governance state with authorization was accepted")
+	}
+}
+
+func TestGovernanceInvariantsRejectInvalidVotePower(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Height = 10
+	f.fundVoter(t, "5000000000")
+	id := f.submit(t, f.voter, "1000000000")
+	f.state.Governance.Proposals[id].YesPower = "not-an-amount"
+	if err := f.state.CheckCommittedInvariants(); err == nil {
+		t.Fatal("invalid vote power was accepted")
+	}
+}
+
+func TestGovernanceInvariantsRejectTimelockOnVotingProposal(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Height = 10
+	f.fundVoter(t, "5000000000")
+	id := f.submit(t, f.voter, "1000000000")
+	f.state.Governance.Proposals[id].TimelockEndHeight = 99
+	if err := f.state.CheckCommittedInvariants(); err == nil {
+		t.Fatal("voting proposal with a timelock end was accepted")
+	}
+}

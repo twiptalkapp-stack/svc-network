@@ -9,6 +9,8 @@ import (
 	"os"
 	"sort"
 	"strings"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/governance"
 )
 
 const (
@@ -51,21 +53,21 @@ type GenesisAllocation struct {
 	StartTime       int64  `json:"start_time,omitempty"`
 }
 
-// GovernanceGenesis is the reserved genesis gate. This build accepts only an
-// absent or explicitly disabled block; enabling governance needs D10/D12
-// values and the ledger state/transaction path that are not implemented yet.
+// GovernanceGenesis is the genesis gate for governance. Enabling it requires
+// an explicit D10/D12 parameter set, a valid treasury address and a founder
+// authorization decision whose approved parameter hash matches. The production
+// build carries no approved decision IDs, so enabled governance stays rejected.
 type GovernanceGenesis struct {
-	Enabled bool `json:"enabled"`
+	Enabled         bool                     `json:"enabled"`
+	Params          *governance.Params       `json:"params,omitempty"`
+	Authorization   *GovernanceAuthorization `json:"authorization,omitempty"`
+	TreasuryAddress string                   `json:"treasury_address,omitempty"`
 }
 
+// ValidateGovernanceGenesis is fail-closed in production: no authorization
+// decision is approved by this build.
 func ValidateGovernanceGenesis(g *GovernanceGenesis) error {
-	if g == nil {
-		return nil
-	}
-	if g.Enabled {
-		return fmt.Errorf("governance.enabled=true is not supported: D10/D12 parameters and the ledger execution path are not approved")
-	}
-	return nil
+	return validateGovernanceGenesisWithApprovals(g, ApprovedGovernanceDecisions)
 }
 
 // GenesisState is the app_state section of the SVC genesis document.
@@ -114,9 +116,14 @@ type State struct {
 	Accounts      map[string]*Account    `json:"accounts"`
 	Allocations   map[string]*Allocation `json:"allocations"`
 	Staking       *StakingState          `json:"staking,omitempty"`
+	Governance    *GovernanceState       `json:"governance,omitempty"`
 }
 
 func ValidateGenesis(g *GenesisState) error {
+	return validateGenesisWithApprovals(g, ApprovedGovernanceDecisions)
+}
+
+func validateGenesisWithApprovals(g *GenesisState, approved map[string]bool) error {
 	if g.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("unsupported app_state schema_version %d", g.SchemaVersion)
 	}
@@ -132,7 +139,7 @@ func ValidateGenesis(g *GenesisState) error {
 	if !strings.HasPrefix(g.NetworkID, "svc-local-") {
 		return fmt.Errorf("devnet network_id %q must start with svc-local-", g.NetworkID)
 	}
-	return ValidateGenesisEconomics(g)
+	return validateGenesisEconomicsWithApprovals(g, approved)
 }
 
 // ValidateGenesisEconomics checks the approved supply and allocation rules
@@ -140,6 +147,10 @@ func ValidateGenesis(g *GenesisState) error {
 // ValidateGenesis; the mainnet manifest validator uses it to reuse exactly the
 // same economics without relaxing the devnet-only startup path.
 func ValidateGenesisEconomics(g *GenesisState) error {
+	return validateGenesisEconomicsWithApprovals(g, ApprovedGovernanceDecisions)
+}
+
+func validateGenesisEconomicsWithApprovals(g *GenesisState, approved map[string]bool) error {
 	if g.Denom != Denom || g.Decimals != Decimals {
 		return fmt.Errorf("denom must be %s with %d decimals", Denom, Decimals)
 	}
@@ -149,8 +160,13 @@ func ValidateGenesisEconomics(g *GenesisState) error {
 	if g.GenesisTime <= 0 {
 		return fmt.Errorf("genesis_time_unix is required")
 	}
-	if err := ValidateGovernanceGenesis(g.Governance); err != nil {
+	if err := validateGovernanceGenesisWithApprovals(g.Governance, approved); err != nil {
 		return err
+	}
+	if g.Governance != nil && g.Governance.Enabled {
+		if g.Staking == nil || !g.Staking.Params.Enabled {
+			return fmt.Errorf("enabled governance requires enabled staking for its voting-power snapshot")
+		}
 	}
 	if err := ValidateAllocationSet(g.Allocations, g.GenesisTime, MonthSeconds); err != nil {
 		return err
@@ -337,7 +353,11 @@ func ValidateStakingGenesis(sg *StakingGenesis, allocations []GenesisAllocation)
 }
 
 func NewState(g *GenesisState) (*State, error) {
-	if err := ValidateGenesis(g); err != nil {
+	return newStateWithApprovals(g, ApprovedGovernanceDecisions)
+}
+
+func newStateWithApprovals(g *GenesisState, approved map[string]bool) (*State, error) {
+	if err := validateGenesisWithApprovals(g, approved); err != nil {
 		return nil, err
 	}
 	st := &State{
@@ -375,6 +395,11 @@ func NewState(g *GenesisState) (*State, error) {
 		if err := st.initStaking(g.Staking); err != nil {
 			return nil, err
 		}
+	}
+	if g.Governance != nil && g.Governance.Enabled {
+		st.Governance = newGovernanceState(g.Governance)
+		st.ensureAccount(GovernanceEscrowAddress())
+		st.ensureAccount(GovernanceBurnAddress())
 	}
 	if err := st.CheckCommittedInvariants(); err != nil {
 		return nil, fmt.Errorf("genesis invariant check: %w", err)
@@ -662,6 +687,10 @@ func (s *State) Save(path string) error {
 // trailing data and unknown fields, normalises optional maps and runs the
 // invariant check.
 func decodeState(b []byte) (*State, error) {
+	return decodeStateWithApprovals(b, ApprovedGovernanceDecisions)
+}
+
+func decodeStateWithApprovals(b []byte, approved map[string]bool) (*State, error) {
 	var s State
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
@@ -676,6 +705,28 @@ func decodeState(b []byte) (*State, error) {
 	}
 	if s.Accounts == nil || s.Allocations == nil {
 		return nil, fmt.Errorf("state is missing accounts or allocations")
+	}
+	if s.Governance != nil && s.Governance.Params.Enabled {
+		if approved == nil || !approved[s.Governance.Authorization.DecisionID] {
+			return nil, fmt.Errorf("governance is enabled without an approved authorization decision")
+		}
+		if s.Governance.Proposals == nil {
+			s.Governance.Proposals = map[uint64]*GovernanceProposal{}
+		}
+		if s.Governance.Votes == nil {
+			s.Governance.Votes = map[uint64]map[string]*GovernanceVote{}
+		}
+		if s.Governance.Escrow == nil {
+			s.Governance.Escrow = map[uint64]string{}
+		}
+		if s.Governance.Executed == nil {
+			s.Governance.Executed = map[uint64]bool{}
+		}
+		for id, votes := range s.Governance.Votes {
+			if votes == nil {
+				s.Governance.Votes[id] = map[string]*GovernanceVote{}
+			}
+		}
 	}
 	if s.Staking != nil {
 		if s.Staking.Validators == nil {

@@ -42,10 +42,10 @@ available or used.
 | F-06 | Restoring a VM snapshot can roll the signer watermark back and defeat double-sign protection. | Critical | Mitigated in code in `29689a1`: an external signer watermark is required, checked at startup and before/after every signature, and an unsigned crash reservation is resumed safely. Physical HSM/TPM/KMS anti-rollback is still unvalidated. |
 | F-07 | No HSM, TPM, KMS or remote-signer adapter exists or has been tested. | Critical | Partially fixed in `29689a1`: HTTPS remote and command-backed HSM/TPM/KMS adapters exist with signature and watermark checks. No physical device or vendor helper was tested. |
 | F-08 | No validator key rotation transaction or custody ceremony exists. | High | Open. Key rotation and backup holders are founder decisions under D9. |
-| F-09 | Governance is a disabled library, not ledger-integrated. No proposal, vote, deposit, timelock or execution path exists. | High for governance claims | Open by design. D10/D12 remain unresolved; no governance parameter is invented. |
-| F-10 | No post-quantum signature scheme is implemented or tested in consensus. | Medium (long-term) | Open. See `docs/POST-QUANTUM-READINESS.md`. Changing the scheme is consensus/address-breaking and requires a founder decision. |
-| F-11 | The exact production vesting month rule (30 days versus calendar months) is not decided. | Medium | Open founder decision. The code rejects non-monthly cadences but does not choose the exact rule. |
-| F-12 | Weak-subjectivity period, light-client trust level and checkpoint distribution are not approved. | High for light-client security | Open. The CLI requires explicit values and rejects weaker than 1/3; distribution remains out of band. |
+| F-09 | Governance activation is unapproved; an enabled ledger path could create monetary or upgrade authority without founder values. | High for governance claims | Partially fixed in PR #54: proposal, vote, deposit escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state exist behind an empty approval set. Activation remains open by design; D10/D12 values are unresolved. |
+| F-10 | No post-quantum signature scheme is implemented or tested in consensus. | Medium (long-term) | Open by design. PR #54 adds an isolated algorithm registry and a phased plan in `docs/POST-QUANTUM-READINESS.md`; no consensus/address code is wired. Changing the scheme requires a founder decision. |
+| F-11 | The exact production vesting month rule (30 days versus calendar months) is not decided. | Medium | Open founder decision. PR #54 computes and tests both fixed-30-day and calendar-month UTC schedules but does not choose a rule. |
+| F-12 | Weak-subjectivity period, light-client trust level and checkpoint distribution are not approved. | High for light-client security | Partially fixed in PR #54: the CLI requires trusting period, trust level and checkpoint maximum age, and supports a publisher threshold. Approved values, publisher keys and distribution remain open. |
 | F-13 | No real multi-host, partition, latency, packet-loss, power-loss or disk-full run has been executed. CI loopback and netns runs are not physical validation. | Critical | Open. The six-operator kit is prepared, not executed. |
 | F-14 | No public testnet operations, DDoS exercise, firewall/NAT test or incident response under real load. | High | Open. |
 | F-15 | The repository's main branch protection is not active because the automation token lacks administration permission. The exact ruleset is documented but not applied. | High | Open. An administrator must apply `docs/GITHUB-BRANCH-PROTECTION.md`. |
@@ -165,6 +165,6 @@ preview.
 The verdict is unchanged: **MAINNET NO-GO**. The pass fixed F-17 to F-24. The
 blocking failures are F-13/F-14 (no physical multi-host or public operations),
 F-15 (branch protection inactive), F-07 (no physical HSM/TPM/KMS validation),
-F-21's founder key custody (D9), F-09 (governance not ledger-integrated), and
+F-21's founder key custody (D9), F-09 (governance activation unapproved), and
 founder decisions D1–D13. None of these can be resolved by inventing parameters
 or by another single-host simulation.

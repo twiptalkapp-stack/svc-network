@@ -88,9 +88,20 @@ The output is captured in `docs/evidence/2026-12-09-local-checkpoint/`.
 - A real light-client verifier that follows the CometBFT skipping/header chain
   from a pinned checkpoint. The current `svc-node light verify` path does this
   for local chains.
-- Weak-subjectivity period and checkpoint freshness policy (D13). Options and
-  the exact founder approval are in
+- Weak-subjectivity period and checkpoint freshness policy (D13). The verifier
+  now requires an explicit maximum age and supports a publisher threshold with
+  detached Ed25519 signatures, but no period, freshness value, publisher key or
+  custody model is approved. Options and the exact founder approval are in
   `docs/MAINNET-GO-DECISION-PACKAGES.md`.
-- Signed checkpoint distribution and a trusted publisher key.
+- Signed checkpoint distribution and a trusted publisher key. The verification
+  and signing primitives exist; distribution, key custody and an independent
+  publisher do not.
 - A Siviio-side consumer of this format. That is separate product work and is
   outside this repository.
+
+## Trust-policy evidence
+
+`docs/evidence/2026-12-12-light-client/summary.json` records a live local run
+with an explicit checkpoint maximum age and adversarial checks for stale
+checkpoints, wrong pins, tampered blocks, expired trust, weak trust and
+mainnet/public-testnet chain IDs.

@@ -1099,6 +1099,11 @@ func (s *State) CheckInvariants() error {
 			return err
 		}
 	}
+	if s.Governance != nil {
+		if err := s.Governance.CheckInvariants(s); err != nil {
+			return err
+		}
+	}
 	liquid := "0"
 	for _, acc := range s.Accounts {
 		liquid = addAmount(liquid, acc.Liquid)

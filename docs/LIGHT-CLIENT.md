@@ -15,24 +15,30 @@ whose file hash you pin out of band.
 3. Fetches the trusted light block at the checkpoint height and proves it
    matches the checkpoint: height, block hash, app hash, validator-set hash and
    timestamp.
-4. Rejects an expired checkpoint under the caller-supplied trusting period.
-5. Verifies the target header:
+4. Rejects an expired checkpoint under the caller-supplied trusting period and
+   a checkpoint older than `--checkpoint-max-age` or created in the future.
+5. If `--publisher-threshold` is set, requires that many distinct trusted
+   publisher signatures over the canonical checkpoint hash. Publisher keys are
+   supplied out of band with `--publisher-keys`; signatures come from
+   `--checkpoint-signatures`.
+6. Verifies the target header:
    - `adjacent` for target = checkpoint + 1 (`light.VerifyAdjacent`);
    - `full-chain` for every header from checkpoint + 1 to target
      (`light.VerifyAdjacent` per step, capped by `--max-headers`);
    - `non-adjacent` for one jump (`light.VerifyNonAdjacent`, using the
      caller-supplied trust level, which must be at least 1/3);
-6. Prints text or JSON (`--json`) with the verified heights, hashes, mode and
-   header count.
+7. Prints text or JSON (`--json`) with the verified heights, hashes, mode,
+   header count, checkpoint maximum age and publisher threshold.
 
 ## What it does not do
 
 - It does not create trust. A checkpoint is public data; trust comes from
   distributing its hash out of band and pinning it.
-- It does not choose a weak-subjectivity period or a trust level. There are no
-  defaults: `--trusting-period`, `--trust-numerator` and `--trust-denominator`
-  are required and recorded in the result. The trust level must be at least
-  1/3; SVC has no founder-approved values yet (D13).
+- It does not choose a weak-subjectivity period, trust level, checkpoint
+  maximum age or publisher set. There are no defaults: `--trusting-period`,
+  `--trust-numerator`, `--trust-denominator` and `--checkpoint-max-age` are
+  required and recorded in the result. The trust level must be at least 1/3.
+  SVC has no founder-approved values yet (D13).
 - It does not verify a public testnet or mainnet. Only `svc-local-*` chain IDs
   are accepted; `svc-mainnet-*` and `svc-testnet-*` are refused.
 - It does not store light-client state or serve proofs to other processes.
@@ -51,6 +57,7 @@ svc-node light verify \
   --checkpoint /tmp/checkpoint.json --checkpoint-sha256 "$CP_SHA" \
   --rpc http://127.0.0.1:27607 \
   --trusting-period 24h --trust-numerator 1 --trust-denominator 3 \
+  --checkpoint-max-age 168h \
   --target-height 10 --json
 
 # Full header chain instead of one non-adjacent jump.
@@ -58,7 +65,15 @@ svc-node light verify ... --full-chain --max-headers 1000
 
 # Also pin a local genesis file.
 svc-node light verify ... --genesis /tmp/svc/genesis.json
+
+# Require two independent publisher signatures.
+svc-node light verify ... \
+  --publisher-threshold 2 \
+  --publisher-keys "pub-a=$PUB_A_BASE64,pub-b=$PUB_B_BASE64" \
+  --checkpoint-signatures /tmp/checkpoint-signatures.json
 ```
+
+The signatures file is JSON: `{"signatures":[{"key_id":"pub-a","signature":"<base64>"}]}`.
 
 Flags:
 
@@ -70,6 +85,10 @@ Flags:
 | `--trusting-period` | Weak-subjectivity period (required, > 0, no default) |
 | `--trust-numerator` | Trust threshold numerator (required, > 0, no default) |
 | `--trust-denominator` | Trust threshold denominator (required, > numerator, no default) |
+| `--checkpoint-max-age` | Maximum checkpoint age, e.g. `168h` (required, > 0, no default) |
+| `--publisher-threshold` | Minimum distinct trusted publisher signatures (default 0, disabled) |
+| `--publisher-keys` | Comma-separated `keyid=base64-ed25519-pubkey` trust anchors |
+| `--checkpoint-signatures` | JSON file with detached publisher signatures; requires a positive `--publisher-threshold` |
 | `--target-height` | Target height, default latest |
 | `--full-chain` | Verify every header instead of one jump |
 | `--max-headers` | Full-chain resource cap, default 1000 |
@@ -97,6 +116,10 @@ run covering:
 - non-adjacent, full-chain and adjacent verification;
 - wrong pin, tampered block hash, expired trust and weak-trust rejection;
 - mainnet and public-testnet chain-ID refusal.
+
+`docs/evidence/2026-12-12-light-client/summary.json` repeats the live run after
+the freshness and publisher-policy change and adds a stale-checkpoint rejection
+check. All 13 checks pass.
 
 The run is single-host and local-only. It does not validate multi-host
 operation or a public network.

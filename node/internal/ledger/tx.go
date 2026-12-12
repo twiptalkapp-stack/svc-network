@@ -310,8 +310,8 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	default:
 		return fail(CodeUnknownType, "unsupported transaction type %q", tx.Type)
 	}
-	if IsGovernanceTx(tx.Type) {
-		return fail(CodeNotAllowed, "governance is disabled in this build; D10/D12 parameters are not approved")
+	if IsGovernanceTx(tx.Type) && !s.GovernanceEnabled() {
+		return fail(CodeNotAllowed, "governance is disabled in this build; D10/D12 parameters and an approved authorization are required")
 	}
 	if tx.ChainID != s.ChainID {
 		return fail(CodeChainID, "chain_id %q does not match network chain_id %q", tx.ChainID, s.ChainID)
@@ -331,9 +331,9 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	if _, err := parseAmount(tx.Amount); err != nil {
 		return fail(CodeInvalidFormat, "%v", err)
 	}
-	if tx.Type == TxUnjail {
+	if tx.Type == TxUnjail || tx.Type == TxGovVote {
 		if tx.Amount != "0" {
-			return fail(CodeInvalidFormat, "unjail must use amount \"0\"")
+			return fail(CodeInvalidFormat, "%s must use amount \"0\"", tx.Type)
 		}
 	} else if isZeroAmount(tx.Amount) {
 		return fail(CodeInvalidFormat, "amount must be greater than zero")
@@ -342,6 +342,10 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	case TxTransfer, TxClaim:
 		if !ValidAddress(tx.To) {
 			return fail(CodeInvalidFormat, "recipient is not a valid SVC address")
+		}
+	case TxGovSubmitProposal, TxGovVote:
+		if res := s.validateGovernance(tx); res.Code != CodeOK {
+			return res
 		}
 	}
 	if _, res := verifySignature(tx); res != nil {
@@ -359,6 +363,8 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 		if cmpAmount(s.Liquid(tx.Sender), tx.Amount) < 0 {
 			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
 		}
+	case TxGovSubmitProposal, TxGovVote:
+		return OK()
 	case TxClaim:
 		alloc := s.vestingAllocationByAddress(tx.Sender)
 		if alloc == nil {
@@ -500,6 +506,17 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 	from := s.ensureAccount(tx.Sender)
 	if IsStakingTx(tx.Type) {
 		res, err := s.executeStaking(tx, from, blockTime)
+		if err != nil {
+			return fail(CodeState, "%v", err), nil
+		}
+		if res.Code == CodeOK {
+			from.Nonce++
+			s.TxCount++
+		}
+		return res, nil
+	}
+	if IsGovernanceTx(tx.Type) {
+		res, err := s.executeGovernance(tx, from)
 		if err != nil {
 			return fail(CodeState, "%v", err), nil
 		}
