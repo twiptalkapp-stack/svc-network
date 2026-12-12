@@ -32,7 +32,7 @@ func cmdInit(args []string) error {
 	abciPort := fs.Int("abci-port", 27658, "ABCI app listen port")
 	peers := fs.String("persistent-peers", "", "comma separated nodeid@host:port")
 	seeds := fs.String("seeds", "", "comma separated nodeid@host:port")
-	timeoutCommit := fs.Duration("timeout-commit", 500*time.Millisecond, "devnet commit timeout")
+	timeoutCommit := fs.Duration("timeout-commit", 0, "commit timeout (default: 500ms devnet, 1s mainnet)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}

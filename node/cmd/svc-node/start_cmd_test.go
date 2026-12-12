@@ -91,6 +91,25 @@ func writeMainnetHome(t *testing.T) (string, *mainnet.Manifest) {
 	return dir, m
 }
 
+func TestInitMainnetDefaultCommitTimeout(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "mainnet")
+	if err := cmdInit([]string{
+		"--home", dir, "--profile", "mainnet",
+		"--chain-id", "svc-mainnet-init-test-1", "--network-id", "svc-mainnet-init-test",
+		"--remote-signer", "tcp://127.0.0.1:26659", "--p2p-host", "203.0.113.10",
+		"--rpc-port", "28657", "--p2p-port", "28656", "--abci-port", "28658",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := os.ReadFile(home.New(dir).ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(cfg), `timeout_commit = "1s"`) {
+		t.Fatalf("mainnet default commit timeout is not 1s:\n%s", cfg)
+	}
+}
+
 func TestLoadStartInputsMainnetSuccess(t *testing.T) {
 	dir, _ := writeMainnetHome(t)
 	inputs, err := loadStartInputs(dir, true)
