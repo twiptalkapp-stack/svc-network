@@ -29,6 +29,6 @@ func CurrentStatus() IntegrationStatus {
 			"independent review and private-testnet dry run with real parameters",
 		},
 		TransactionTypes: []string{"gov_submit_proposal", "gov_vote"},
-		Note:             "ledger state, deposit escrow, bonded-stake snapshot, tally and timelock execution exist; genesis rejects enabled governance until an approved authorization decision and matching parameter hash are recorded",
+		Note:             "ledger state, deposit escrow, bonded-stake snapshot, tally and timelock execution exist; genesis, state load, migration and invariants reject enabled governance until an immutable approval binds the exact parameters and treasury address",
 	}
 }

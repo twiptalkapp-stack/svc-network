@@ -2,9 +2,10 @@ package ledger
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
+	"hash"
 	"math"
 	"sort"
 	"strings"
@@ -23,12 +24,23 @@ const (
 )
 
 // GovernanceAuthorization binds an enabled governance configuration to a
-// founder decision and the exact parameter set that decision approved. The
-// production build carries no approved decision IDs, so enabled governance is
-// rejected until a future change records an approved authorization.
+// founder decision and the canonical approval hash of the exact parameter set
+// and treasury address that decision approved. The production build carries no
+// approved decisions, so enabled governance is rejected until a reviewed change
+// records an approval.
 type GovernanceAuthorization struct {
-	DecisionID   string `json:"decision_id"`
-	ParamsSHA256 string `json:"params_sha256"`
+	DecisionID     string `json:"decision_id"`
+	ApprovalSHA256 string `json:"approval_sha256"`
+}
+
+// GovernanceApproval is a reviewed founder authorization. It binds the decision
+// ID to the canonical parameter hash and the exact treasury address. The
+// registry is built by approvedGovernanceDecisions, not by a mutable global.
+type GovernanceApproval struct {
+	DecisionID      string `json:"decision_id"`
+	ParamsSHA256    string `json:"params_sha256"`
+	TreasuryAddress string `json:"treasury_address"`
+	ApprovalSHA256  string `json:"approval_sha256"`
 }
 
 type GovernanceProposal struct {
@@ -75,10 +87,13 @@ type GovernanceState struct {
 	Executed        map[uint64]bool                       `json:"executed"`
 }
 
-// ApprovedGovernanceDecisions is intentionally empty. An enabled governance
-// configuration is fail-closed until a reviewed change records the founder's
-// approved D10/D12 decision and parameter hash here.
-var ApprovedGovernanceDecisions = map[string]bool{}
+// approvedGovernanceDecisions returns this build's immutable approval registry.
+// Production builds approve no decision. The function returns a fresh map on
+// every call and there is no package-level registry to mutate at runtime;
+// recording a founder approval requires a reviewed code change here.
+func approvedGovernanceDecisions() map[string]GovernanceApproval {
+	return map[string]GovernanceApproval{}
+}
 
 func moduleAddress(label string) string {
 	sum := sha256.Sum256([]byte(label))
@@ -95,17 +110,131 @@ func GovernanceEscrowAddress() string { return moduleAddress("svc-governance-esc
 // invariant.
 func GovernanceBurnAddress() string { return moduleAddress("svc-governance-burn") }
 
+func writeCanonicalString(h hash.Hash, value string) {
+	var n [8]byte
+	binary.BigEndian.PutUint64(n[:], uint64(len(value)))
+	h.Write(n[:])
+	h.Write([]byte(value))
+}
+
+func writeCanonicalUint64(h hash.Hash, value uint64) {
+	var n [8]byte
+	binary.BigEndian.PutUint64(n[:], value)
+	h.Write(n[:])
+}
+
+func writeCanonicalBool(h hash.Hash, value bool) {
+	if value {
+		h.Write([]byte{1})
+		return
+	}
+	h.Write([]byte{0})
+}
+
 // GovernanceParamsHash is the canonical SHA-256 of the explicit parameter set.
+// Fields are length-prefixed so distinct parameter sets cannot collide by
+// concatenation.
 func GovernanceParamsHash(p governance.Params) (string, error) {
-	b, err := json.Marshal(p)
+	h := sha256.New()
+	writeCanonicalString(h, "svc-governance-params-v1")
+	writeCanonicalBool(h, p.Enabled)
+	writeCanonicalString(h, p.Denom)
+	writeCanonicalString(h, p.MinDeposit)
+	writeCanonicalUint64(h, p.VotingPeriodBlocks)
+	writeCanonicalUint64(h, p.TimelockBlocks)
+	writeCanonicalUint64(h, uint64(p.QuorumBps))
+	writeCanonicalUint64(h, uint64(p.PassThresholdBps))
+	writeCanonicalUint64(h, uint64(p.VetoThresholdBps))
+	writeCanonicalUint64(h, uint64(p.MaxOpenProposals))
+	writeCanonicalString(h, string(p.DepositOutcome))
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// GovernanceApprovalHash binds the decision ID, exact governance parameters and
+// treasury address into one canonical hash. A decision ID alone is not an
+// authorization.
+func GovernanceApprovalHash(decisionID string, p governance.Params, treasury string) (string, error) {
+	paramsHash, err := GovernanceParamsHash(p)
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
+	h := sha256.New()
+	writeCanonicalString(h, "svc-governance-approval-v1")
+	writeCanonicalString(h, decisionID)
+	writeCanonicalString(h, paramsHash)
+	writeCanonicalString(h, treasury)
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func validateGovernanceGenesisWithApprovals(g *GovernanceGenesis, approved map[string]bool) error {
+func newGovernanceApproval(decisionID string, p governance.Params, treasury string) (GovernanceApproval, error) {
+	if strings.TrimSpace(decisionID) == "" {
+		return GovernanceApproval{}, fmt.Errorf("decision_id is required")
+	}
+	if err := p.Validate(); err != nil {
+		return GovernanceApproval{}, err
+	}
+	if !p.Enabled {
+		return GovernanceApproval{}, fmt.Errorf("an approval requires enabled governance parameters")
+	}
+	if !ValidAddress(treasury) {
+		return GovernanceApproval{}, fmt.Errorf("treasury_address is not a valid SVC address")
+	}
+	paramsHash, err := GovernanceParamsHash(p)
+	if err != nil {
+		return GovernanceApproval{}, err
+	}
+	approvalHash, err := GovernanceApprovalHash(decisionID, p, treasury)
+	if err != nil {
+		return GovernanceApproval{}, err
+	}
+	return GovernanceApproval{
+		DecisionID: decisionID, ParamsSHA256: paramsHash,
+		TreasuryAddress: treasury, ApprovalSHA256: approvalHash,
+	}, nil
+}
+
+func lookupGovernanceApproval(approved map[string]GovernanceApproval, decisionID string) (GovernanceApproval, error) {
+	if strings.TrimSpace(decisionID) == "" {
+		return GovernanceApproval{}, fmt.Errorf("authorization.decision_id is required")
+	}
+	if approved == nil {
+		return GovernanceApproval{}, fmt.Errorf("authorization decision %q is not approved by this build", decisionID)
+	}
+	approval, ok := approved[decisionID]
+	if !ok {
+		return GovernanceApproval{}, fmt.Errorf("authorization decision %q is not approved by this build", decisionID)
+	}
+	return approval, nil
+}
+
+func verifyGovernanceApproval(decisionID string, approval GovernanceApproval, p governance.Params, treasury, authorizationHash string) error {
+	if approval.DecisionID != decisionID {
+		return fmt.Errorf("approval record decision_id %q does not match %q", approval.DecisionID, decisionID)
+	}
+	paramsHash, err := GovernanceParamsHash(p)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(approval.ParamsSHA256, paramsHash) {
+		return fmt.Errorf("approved parameter hash does not match the supplied governance parameters")
+	}
+	if approval.TreasuryAddress != treasury {
+		return fmt.Errorf("treasury address %q does not match the approved treasury address", treasury)
+	}
+	approvalHash, err := GovernanceApprovalHash(decisionID, p, treasury)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(approval.ApprovalSHA256, approvalHash) {
+		return fmt.Errorf("approval record hash does not bind the approved parameters and treasury address")
+	}
+	if !strings.EqualFold(authorizationHash, approvalHash) {
+		return fmt.Errorf("authorization approval hash does not match the approved decision")
+	}
+	return nil
+}
+
+func validateGovernanceGenesisWithApprovals(g *GovernanceGenesis, approved map[string]GovernanceApproval) error {
 	if g == nil {
 		return nil
 	}
@@ -127,21 +256,15 @@ func validateGovernanceGenesisWithApprovals(g *GovernanceGenesis, approved map[s
 	if g.Authorization == nil {
 		return fmt.Errorf("governance.enabled=true is not supported: governance.authorization is required")
 	}
-	if strings.TrimSpace(g.Authorization.DecisionID) == "" {
-		return fmt.Errorf("governance.enabled=true is not supported: authorization.decision_id is required")
+	if !ValidAddress(g.TreasuryAddress) {
+		return fmt.Errorf("governance.enabled=true is not supported: treasury_address is not a valid SVC address")
 	}
-	if approved == nil || !approved[g.Authorization.DecisionID] {
-		return fmt.Errorf("governance.enabled=true is not supported: authorization decision %q is not approved by this build", g.Authorization.DecisionID)
-	}
-	want, err := GovernanceParamsHash(*g.Params)
+	approval, err := lookupGovernanceApproval(approved, g.Authorization.DecisionID)
 	if err != nil {
 		return fmt.Errorf("governance.enabled=true is not supported: %w", err)
 	}
-	if !strings.EqualFold(g.Authorization.ParamsSHA256, want) {
-		return fmt.Errorf("governance.enabled=true is not supported: authorization.params_sha256 does not match the supplied parameters")
-	}
-	if !ValidAddress(g.TreasuryAddress) {
-		return fmt.Errorf("governance.enabled=true is not supported: treasury_address is not a valid SVC address")
+	if err := verifyGovernanceApproval(g.Authorization.DecisionID, approval, *g.Params, g.TreasuryAddress, g.Authorization.ApprovalSHA256); err != nil {
+		return fmt.Errorf("governance.enabled=true is not supported: %w", err)
 	}
 	return nil
 }
@@ -164,6 +287,13 @@ func (s *State) GovernanceEnabled() bool {
 }
 
 func (g *GovernanceState) CheckInvariants(s *State) error {
+	return g.CheckInvariantsWithApprovals(s, approvedGovernanceDecisions())
+}
+
+// CheckInvariantsWithApprovals re-verifies the enabled governance state against
+// the immutable approval registry. This catches runtime mutation of the
+// parameters, treasury address or authorization after genesis or load.
+func (g *GovernanceState) CheckInvariantsWithApprovals(s *State, approved map[string]GovernanceApproval) error {
 	if g == nil {
 		return nil
 	}
@@ -174,7 +304,7 @@ func (g *GovernanceState) CheckInvariants(s *State) error {
 		if len(g.Proposals) != 0 || len(g.Votes) != 0 || len(g.Escrow) != 0 || len(g.Executed) != 0 {
 			return fmt.Errorf("disabled governance state must be empty")
 		}
-		if g.Authorization.DecisionID != "" || g.Authorization.ParamsSHA256 != "" || g.TreasuryAddress != "" {
+		if g.Authorization.DecisionID != "" || g.Authorization.ApprovalSHA256 != "" || g.TreasuryAddress != "" {
 			return fmt.Errorf("disabled governance state must not carry authorization or treasury")
 		}
 		return nil
@@ -185,15 +315,15 @@ func (g *GovernanceState) CheckInvariants(s *State) error {
 	if strings.TrimSpace(g.Authorization.DecisionID) == "" {
 		return fmt.Errorf("governance authorization decision is missing")
 	}
-	want, err := GovernanceParamsHash(g.Params)
+	if !ValidAddress(g.TreasuryAddress) {
+		return fmt.Errorf("governance treasury address is invalid")
+	}
+	approval, err := lookupGovernanceApproval(approved, g.Authorization.DecisionID)
 	if err != nil {
 		return err
 	}
-	if !strings.EqualFold(g.Authorization.ParamsSHA256, want) {
-		return fmt.Errorf("governance authorization parameter hash does not match state params")
-	}
-	if !ValidAddress(g.TreasuryAddress) {
-		return fmt.Errorf("governance treasury address is invalid")
+	if err := verifyGovernanceApproval(g.Authorization.DecisionID, approval, g.Params, g.TreasuryAddress, g.Authorization.ApprovalSHA256); err != nil {
+		return fmt.Errorf("governance authorization: %w", err)
 	}
 	if g.NextProposalID == 0 {
 		return fmt.Errorf("governance next_proposal_id must be greater than zero")

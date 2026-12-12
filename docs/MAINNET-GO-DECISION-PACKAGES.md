@@ -115,8 +115,9 @@ address-breaking. The full phased plan is in `docs/POST-QUANTUM-READINESS.md`.
 The ledger state, transaction, escrow, snapshot, tally and timelock path is
 implemented behind an approval gate, but governance cannot be enabled until the
 founder supplies every value below. No value is inferred. Genesis and state load
-reject `enabled=true` unless `ApprovedGovernanceDecisions` contains the recorded
-decision ID and the exact parameter hash matches.
+reject `enabled=true` unless the immutable build approval registry binds the
+recorded decision ID to a canonical hash of the exact parameters and treasury
+address.
 
 | Required value | Why it matters |
 |---|---|
@@ -130,7 +131,7 @@ decision ID and the exact parameter hash matches.
 
 **Decision required:** approve the full governance parameter set and execution
 authority. Until then `governance.enabled=true` is rejected, every governance
-transaction fails closed, and `ApprovedGovernanceDecisions` stays empty.
+transaction fails closed, and the approval registry stays empty.
 
 ## 5. Activation package
 

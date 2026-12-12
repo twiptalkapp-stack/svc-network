@@ -17,8 +17,9 @@ Current engineering advances, none of which activate mainnet:
 
 - Governance ledger state, transaction, deposit escrow, bonded-stake snapshot,
   tally, timelock and text-proposal execution path implemented behind an empty
-  `ApprovedGovernanceDecisions` set. Genesis and state load reject
-  `enabled=true` without an approved decision and matching parameter hash.
+  approval registry. Genesis, state load, migration and invariants reject
+  `enabled=true` without an approval that binds the exact parameters and
+  treasury address.
 - Light-client verification requires an explicit checkpoint maximum age and
   supports an explicit publisher threshold with detached Ed25519 signatures.
   Stale, weak-trust, wrong-pin and tampered-checkpoint cases are tested.

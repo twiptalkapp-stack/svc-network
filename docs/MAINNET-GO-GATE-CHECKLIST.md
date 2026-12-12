@@ -33,7 +33,7 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 | Release trust and signer code | DONE | `29689a1`, `6aab5af`; unit/race/fuzz CI | Founder keys, custody ceremony and physical HSM remain open |
 | Light-client verification code | DONE | `node/internal/lightclient`, `node/internal/checkpoint/trust.go`, adversarial tests, light-client CI job | Trusting period, trust level and checkpoint maximum age are explicit; optional publisher threshold with detached Ed25519 signatures; approved policy values and publisher keys remain open |
 | Tokenomics invariants | DONE | `node/internal/genesis/approved_design_test.go`, ledger tests | 10B SVC, 8 decimals, 500M treasury, 2.5B founder/48, 500M other founders/24, 6.5B participation locked |
-| Governance ledger integration behind approval gate | DONE (activation blocked) | `node/internal/ledger/governance.go`, `governance_integration_test.go`, `node/internal/app/app.go` | Proposal, vote, escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state; genesis and state load reject `enabled=true` without an approved decision and matching parameter hash |
+| Governance ledger integration behind approval gate | DONE (activation blocked) | `node/internal/ledger/governance.go`, `governance_integration_test.go`, `node/internal/app/app.go` | Proposal, vote, escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state; genesis, state load, migration and invariants reject `enabled=true` without an immutable approval that binds the exact parameters and treasury address |
 | Repository safety scan | DONE | `Secret and safety scan` CI job; `scripts/check-repo-safety.sh` | Mainnet defaults remain fail-closed |
 
 ## Open software and protocol gates

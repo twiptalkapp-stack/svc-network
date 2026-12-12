@@ -1,10 +1,11 @@
 # Governance ledger integration — implemented behind an approval gate
 
 Status: **ledger state and transaction path implemented; activation blocked**.
-Governance remains disabled in every production path. Genesis rejects
-`governance.enabled=true` unless a reviewed build records the founder's D10/D12
-decision ID and the exact parameter hash in `ApprovedGovernanceDecisions`, which
-is intentionally empty. No deposit, quorum, threshold, voting period, timelock,
+Governance remains disabled in every production path. Genesis, state load,
+migration and invariants reject `governance.enabled=true` unless a reviewed
+build records an immutable approval that binds the founder's D10/D12 decision
+ID to a canonical hash of the exact governance parameters and treasury address.
+The production registry is intentionally empty. No deposit, quorum, threshold, voting period, timelock,
 treasury or execution-authority value is chosen by this work.
 
 D10 and D12 remain open. This document records what is implemented and what is
@@ -36,7 +37,7 @@ Implemented and tested:
 
 Activation is blocked:
 
-- `ApprovedGovernanceDecisions` is empty, so production genesis cannot enable
+- The immutable approval registry is empty, so production genesis cannot enable
   governance.
 - No production parameter values, treasury address or decision ID are recorded.
 - Proposal execution is text-only: it marks the proposal executed and settles
@@ -91,7 +92,7 @@ Implemented rules:
 ```
 GovernanceState
   params              Params (validated; no defaults)
-  authorization       decision_id, params_sha256
+  authorization       decision_id, approval_sha256
   treasury_address    approved SVC address
   next_proposal_id    uint64, starts at 1
   proposals           map[uint64]Proposal
@@ -173,9 +174,13 @@ genesis.app_state.governance.enabled=false -> disabled, all fields empty
 genesis.app_state.governance.enabled=true  -> rejected unless:
   - params validate and params.enabled=true
   - staking is enabled
-  - authorization.decision_id is in ApprovedGovernanceDecisions
-  - authorization.params_sha256 matches the canonical params hash
+  - the immutable build approval registry contains authorization.decision_id
+  - the approval record binds the decision ID to the canonical parameter hash
+    and the exact treasury address
+  - authorization.approval_sha256 matches the canonical hash of those exact
+    parameters and treasury address
   - treasury_address is a valid SVC address
+  - state load, migration and committed invariants re-check the same binding
 ```
 
 The same approval gate is applied when loading state from disk. A state file
@@ -211,8 +216,15 @@ Implemented tests include:
 
 - disabled rejection for submit and vote, including nonce and state-hash checks
   (`node/internal/ledger/governance_gate_test.go`);
-- genesis approval gate, parameter-hash mismatch, invalid treasury address and
+- genesis approval gate, parameter-hash mismatch, treasury substitution,
+  self-supplied approval-hash rejection, invalid treasury address and
   disabled-with-parameters rejection (`governance_integration_test.go`);
+- state load rejects substituted parameters and treasury addresses;
+- v1 migration rejects unapproved, parameter-substituted and
+  treasury-substituted state, and accepts a valid approved state;
+- runtime mutation of parameters, treasury or authorization fails committed
+  invariants; the approval registry cannot be mutated at runtime; and the
+  approval hash changes with either parameters or treasury;
 - proposal submit, deposit debit, snapshot, vote, double-vote rejection,
   non-snapshot voter rejection, finalize, timelock boundary and execution;
 - refund, burn and treasury deposit outcomes; the same terminal rule applies to
@@ -249,8 +261,9 @@ go test ./internal/ledger -run 'TestGovernance' -count=1   PASS
 ## 12. Activation checklist
 
 1. Founder records D10/D12 values in `docs/DECISION-REGISTER.md`.
-2. A reviewed change records the decision ID and exact parameter hash in
-   `ApprovedGovernanceDecisions`.
+2. A reviewed change records an immutable approval that binds the decision ID
+   to the exact parameter hash and treasury address in
+   `approvedGovernanceDecisions()`.
 3. Governance genesis sets every field explicitly and a valid treasury address.
 4. Ledger state, tx types, escrow and execution pass the test plan.
 5. Supply and escrow invariants pass under fuzzing and restart.

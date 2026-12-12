@@ -40,6 +40,9 @@ func TestTrustPolicyValidate(t *testing.T) {
 			p.TrustedPublishers["publisher-a"] = base64.StdEncoding.EncodeToString([]byte("short"))
 		},
 		"empty id": func(p *TrustPolicy) { p.TrustedPublishers[""] = p.TrustedPublishers["publisher-a"] },
+		"duplicate public key": func(p *TrustPolicy) {
+			p.TrustedPublishers["publisher-b"] = p.TrustedPublishers["publisher-a"]
+		},
 	} {
 		p := valid
 		p.TrustedPublishers = map[string]string{}
@@ -50,6 +53,15 @@ func TestTrustPolicyValidate(t *testing.T) {
 		if err := p.Validate(); err == nil {
 			t.Fatalf("%s was accepted", name)
 		}
+	}
+}
+
+func TestTrustPolicyRejectsOneKeyUnderTwoPublisherIDs(t *testing.T) {
+	_, trusted := trustKeys(t, 1)
+	trusted["publisher-b"] = trusted["publisher-a"]
+	p := TrustPolicy{MaxAge: 7 * 24 * time.Hour, TrustedPublishers: trusted, PublisherThreshold: 2}
+	if err := p.Validate(); err == nil || !strings.Contains(err.Error(), "share the same public key") {
+		t.Fatalf("one key under two publisher IDs satisfied a threshold of 2: %v", err)
 	}
 }
 

@@ -2,6 +2,8 @@ package ledger
 
 import (
 	"crypto/ed25519"
+	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,20 +22,33 @@ func testGovernanceParams(outcome governance.DepositOutcome) governance.Params {
 }
 
 type governanceFixture struct {
-	state    *State
-	genesis  *GenesisState
-	treasury ed25519.PrivateKey
-	voter    ed25519.PrivateKey
+	state     *State
+	genesis   *GenesisState
+	treasury  ed25519.PrivateKey
+	voter     ed25519.PrivateKey
+	approvals map[string]GovernanceApproval
+}
+
+func testGovernanceApprovals(t *testing.T, params governance.Params, treasury string) map[string]GovernanceApproval {
+	t.Helper()
+	approval, err := newGovernanceApproval(testGovernanceDecision, params, treasury)
+	if err != nil {
+		t.Fatalf("build approval: %v", err)
+	}
+	return map[string]GovernanceApproval{testGovernanceDecision: approval}
+}
+
+func (f *governanceFixture) checkCommittedInvariants(t *testing.T) {
+	t.Helper()
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err != nil {
+		t.Fatalf("invariants: %v", err)
+	}
 }
 
 func newGovernanceFixture(t *testing.T, outcome governance.DepositOutcome) *governanceFixture {
 	t.Helper()
 	base := newStakingFixture(t, 1, testParams())
 	params := testGovernanceParams(outcome)
-	hash, err := GovernanceParamsHash(params)
-	if err != nil {
-		t.Fatal(err)
-	}
 	treasuryAddr := ""
 	for _, a := range base.genesis.Allocations {
 		if a.ID == "treasury" {
@@ -43,17 +58,19 @@ func newGovernanceFixture(t *testing.T, outcome governance.DepositOutcome) *gove
 	if treasuryAddr == "" {
 		t.Fatal("treasury allocation missing")
 	}
+	approvals := testGovernanceApprovals(t, params, treasuryAddr)
+	approval := approvals[testGovernanceDecision]
 	base.genesis.Governance = &GovernanceGenesis{
 		Enabled: true, Params: &params,
-		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: approval.ApprovalSHA256},
 		TreasuryAddress: treasuryAddr,
 	}
-	st, err := newStateWithApprovals(base.genesis, map[string]bool{testGovernanceDecision: true})
+	st, err := newStateWithApprovals(base.genesis, approvals)
 	if err != nil {
 		t.Fatalf("governance state: %v", err)
 	}
 	voter := stakingTestKey(77)
-	return &governanceFixture{state: st, genesis: base.genesis, treasury: base.treasury, voter: voter}
+	return &governanceFixture{state: st, genesis: base.genesis, treasury: base.treasury, voter: voter, approvals: approvals}
 }
 
 func (f *governanceFixture) fundVoter(t *testing.T, amount string) string {
@@ -104,32 +121,47 @@ func (f *governanceFixture) vote(t *testing.T, voter ed25519.PrivateKey, id uint
 
 func TestGovernanceGenesisRequiresApprovedAuthorization(t *testing.T) {
 	params := testGovernanceParams(governance.DepositRefund)
-	hash, err := GovernanceParamsHash(params)
-	if err != nil {
-		t.Fatal(err)
-	}
 	treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	approvals := testGovernanceApprovals(t, params, treasury)
+	approval := approvals[testGovernanceDecision]
 	g := &GovernanceGenesis{
 		Enabled: true, Params: &params,
-		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: approval.ApprovalSHA256},
 		TreasuryAddress: treasury,
 	}
 	if err := ValidateGovernanceGenesis(g); err == nil || !strings.Contains(err.Error(), "not approved by this build") {
 		t.Fatalf("production validation accepted an unapproved decision: %v", err)
 	}
-	if err := validateGovernanceGenesisWithApprovals(g, map[string]bool{testGovernanceDecision: true}); err != nil {
+	if err := validateGovernanceGenesisWithApprovals(g, approvals); err != nil {
 		t.Fatalf("approved decision rejected: %v", err)
 	}
+
 	bad := *g
-	bad.Authorization = &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: strings.Repeat("00", 32)}
-	if err := validateGovernanceGenesisWithApprovals(&bad, map[string]bool{testGovernanceDecision: true}); err == nil {
-		t.Fatal("parameter hash mismatch accepted")
+	badParams := params
+	badParams.QuorumBps = 1
+	bad.Params = &badParams
+	if err := validateGovernanceGenesisWithApprovals(&bad, approvals); err == nil || !strings.Contains(err.Error(), "approved parameter hash") {
+		t.Fatalf("mismatched governance parameters accepted: %v", err)
 	}
+
+	bad = *g
+	bad.TreasuryAddress = AddressFromPublicKey(stakingTestKey(2).Public().(ed25519.PublicKey))
+	if err := validateGovernanceGenesisWithApprovals(&bad, approvals); err == nil || !strings.Contains(err.Error(), "approved treasury address") {
+		t.Fatalf("treasury substitution accepted: %v", err)
+	}
+
+	bad = *g
+	bad.Authorization = &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: strings.Repeat("00", 32)}
+	if err := validateGovernanceGenesisWithApprovals(&bad, approvals); err == nil || !strings.Contains(err.Error(), "authorization approval hash") {
+		t.Fatalf("self-supplied approval hash accepted: %v", err)
+	}
+
 	bad = *g
 	bad.TreasuryAddress = "not-an-address"
-	if err := validateGovernanceGenesisWithApprovals(&bad, map[string]bool{testGovernanceDecision: true}); err == nil {
+	if err := validateGovernanceGenesisWithApprovals(&bad, approvals); err == nil {
 		t.Fatal("invalid treasury address accepted")
 	}
+
 	disabled := &GovernanceGenesis{Enabled: false, Params: &params}
 	if err := ValidateGovernanceGenesis(disabled); err == nil {
 		t.Fatal("disabled governance with parameters accepted")
@@ -139,14 +171,15 @@ func TestGovernanceGenesisRequiresApprovedAuthorization(t *testing.T) {
 func TestGovernanceRequiresEnabledStaking(t *testing.T) {
 	base := newStakingFixture(t, 1, testParams())
 	params := testGovernanceParams(governance.DepositRefund)
-	hash, _ := GovernanceParamsHash(params)
+	treasury := base.genesis.Allocations[0].Address
+	approvals := testGovernanceApprovals(t, params, treasury)
 	base.genesis.Staking = nil
 	base.genesis.Governance = &GovernanceGenesis{
 		Enabled: true, Params: &params,
-		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ParamsSHA256: hash},
-		TreasuryAddress: base.genesis.Allocations[0].Address,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: approvals[testGovernanceDecision].ApprovalSHA256},
+		TreasuryAddress: treasury,
 	}
-	if _, err := newStateWithApprovals(base.genesis, map[string]bool{testGovernanceDecision: true}); err == nil {
+	if _, err := newStateWithApprovals(base.genesis, approvals); err == nil {
 		t.Fatal("governance without staking was accepted")
 	}
 }
@@ -224,7 +257,7 @@ func TestGovernanceProposalLifecycle(t *testing.T) {
 	if st.Liquid(GovernanceEscrowAddress()) != "0" {
 		t.Fatalf("escrow not cleared: %s", st.Liquid(GovernanceEscrowAddress()))
 	}
-	if err := st.CheckCommittedInvariants(); err != nil {
+	if err := st.checkCommittedInvariantsWithApprovals(f.approvals); err != nil {
 		t.Fatalf("invariants: %v", err)
 	}
 	if _, err := st.EndBlockGovernance(int64(p.ExecutionHeight) + 5); err != nil {
@@ -285,7 +318,7 @@ func TestGovernanceEscrowOutcomes(t *testing.T) {
 			}
 			treasury := AddressFromPublicKey(f.treasury.Public().(ed25519.PublicKey))
 			tc.check(t, f, proposer, treasury, "1000000000")
-			if err := st.CheckCommittedInvariants(); err != nil {
+			if err := st.checkCommittedInvariantsWithApprovals(f.approvals); err != nil {
 				t.Fatalf("invariants: %v", err)
 			}
 		})
@@ -327,7 +360,7 @@ func TestGovernanceRejectsUnapprovedStateOnLoad(t *testing.T) {
 	if _, err := decodeState(b); err == nil {
 		t.Fatal("state with unapproved governance loaded in production mode")
 	}
-	restored, err := decodeStateWithApprovals(b, map[string]bool{testGovernanceDecision: true})
+	restored, err := decodeStateWithApprovals(b, f.approvals)
 	if err != nil {
 		t.Fatalf("approved state did not load: %v", err)
 	}
@@ -336,6 +369,163 @@ func TestGovernanceRejectsUnapprovedStateOnLoad(t *testing.T) {
 	}
 	if restored.HashHex() != f.state.HashHex() {
 		t.Fatal("governance state hash changed on load")
+	}
+
+	badParams := mutateGovernanceStateJSON(t, b, func(gov map[string]any) {
+		gov["params"].(map[string]any)["quorum_bps"] = float64(1)
+	})
+	if _, err := decodeStateWithApprovals(badParams, f.approvals); err == nil {
+		t.Fatal("state with substituted governance parameters loaded")
+	}
+
+	badTreasury := mutateGovernanceStateJSON(t, b, func(gov map[string]any) {
+		gov["treasury_address"] = AddressFromPublicKey(stakingTestKey(2).Public().(ed25519.PublicKey))
+	})
+	if _, err := decodeStateWithApprovals(badTreasury, f.approvals); err == nil {
+		t.Fatal("state with a substituted treasury address loaded")
+	}
+}
+
+func mutateGovernanceStateJSON(t *testing.T, b []byte, mutate func(gov map[string]any)) []byte {
+	t.Helper()
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	gov, ok := raw["governance"].(map[string]any)
+	if !ok {
+		t.Fatal("governance section missing")
+	}
+	mutate(gov)
+	out, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func stateJSONAtSchemaVersion(t *testing.T, b []byte, version int) []byte {
+	t.Helper()
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatal(err)
+	}
+	raw["schema_version"] = json.RawMessage(strconv.Itoa(version))
+	out, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestGovernanceMigrationBindsApproval(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	b, err := f.state.CanonicalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v1 := stateJSONAtSchemaVersion(t, b, PreviousSchemaVersion)
+	if _, _, err := MigrateStateBytes(v1); err == nil {
+		t.Fatal("production migration accepted enabled governance without an approval")
+	}
+	out, version, err := migrateStateBytesWithApprovals(v1, f.approvals)
+	if err != nil {
+		t.Fatalf("approved migration failed: %v", err)
+	}
+	if version != SchemaVersion {
+		t.Fatalf("migrated version %d, want %d", version, SchemaVersion)
+	}
+	if _, err := decodeStateWithApprovals(out, f.approvals); err != nil {
+		t.Fatalf("migrated state failed the approval gate: %v", err)
+	}
+
+	badParams := mutateGovernanceStateJSON(t, v1, func(gov map[string]any) {
+		gov["params"].(map[string]any)["quorum_bps"] = float64(1)
+	})
+	if _, _, err := migrateStateBytesWithApprovals(badParams, f.approvals); err == nil {
+		t.Fatal("migration accepted substituted governance parameters")
+	}
+
+	badTreasury := mutateGovernanceStateJSON(t, v1, func(gov map[string]any) {
+		gov["treasury_address"] = AddressFromPublicKey(stakingTestKey(2).Public().(ed25519.PublicKey))
+	})
+	if _, _, err := migrateStateBytesWithApprovals(badTreasury, f.approvals); err == nil {
+		t.Fatal("migration accepted a substituted treasury address")
+	}
+}
+
+func TestGovernanceRejectsRuntimeMutation(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.checkCommittedInvariants(t)
+	originalTreasury := f.state.Governance.TreasuryAddress
+
+	f.state.Governance.Params.QuorumBps = 1
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
+		t.Fatal("runtime parameter mutation was accepted")
+	}
+	f.state.Governance.Params = testGovernanceParams(governance.DepositRefund)
+
+	f.state.Governance.TreasuryAddress = AddressFromPublicKey(stakingTestKey(2).Public().(ed25519.PublicKey))
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
+		t.Fatal("runtime treasury mutation was accepted")
+	}
+	f.state.Governance.TreasuryAddress = originalTreasury
+
+	f.state.Governance.Authorization.ApprovalSHA256 = strings.Repeat("00", 32)
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
+		t.Fatal("runtime authorization mutation was accepted")
+	}
+}
+
+func TestGovernanceApprovalRegistryIsImmutable(t *testing.T) {
+	first := approvedGovernanceDecisions()
+	if len(first) != 0 {
+		t.Fatalf("production approval registry has %d entries, want 0", len(first))
+	}
+	params := testGovernanceParams(governance.DepositRefund)
+	treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	approval, err := newGovernanceApproval(testGovernanceDecision, params, treasury)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first[testGovernanceDecision] = approval
+	second := approvedGovernanceDecisions()
+	if len(second) != 0 {
+		t.Fatal("mutating a returned approval map changed the registry")
+	}
+	g := &GovernanceGenesis{
+		Enabled: true, Params: &params,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: approval.ApprovalSHA256},
+		TreasuryAddress: treasury,
+	}
+	if err := ValidateGovernanceGenesis(g); err == nil {
+		t.Fatal("production validation accepted an approval added at runtime")
+	}
+}
+
+func TestGovernanceApprovalHashBindsParamsAndTreasury(t *testing.T) {
+	params := testGovernanceParams(governance.DepositRefund)
+	treasuryA := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	treasuryB := AddressFromPublicKey(stakingTestKey(2).Public().(ed25519.PublicKey))
+	hashA, err := GovernanceApprovalHash(testGovernanceDecision, params, treasuryA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hashB, err := GovernanceApprovalHash(testGovernanceDecision, params, treasuryB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hashA == hashB {
+		t.Fatal("approval hash does not bind the treasury address")
+	}
+	changed := params
+	changed.QuorumBps = 1
+	hashC, err := GovernanceApprovalHash(testGovernanceDecision, changed, treasuryA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hashA == hashC {
+		t.Fatal("approval hash does not bind the governance parameters")
 	}
 }
 
@@ -368,7 +558,7 @@ func TestGovernanceInvariantsRejectEscrowMismatch(t *testing.T) {
 	f.fundVoter(t, "5000000000")
 	id := f.submit(t, f.voter, "1000000000")
 	f.state.Governance.Escrow[id] = "1"
-	if err := f.state.CheckCommittedInvariants(); err == nil {
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
 		t.Fatal("escrow mismatch was accepted")
 	}
 }
@@ -408,7 +598,7 @@ func TestGovernanceInvariantsRejectInvalidVotePower(t *testing.T) {
 	f.fundVoter(t, "5000000000")
 	id := f.submit(t, f.voter, "1000000000")
 	f.state.Governance.Proposals[id].YesPower = "not-an-amount"
-	if err := f.state.CheckCommittedInvariants(); err == nil {
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
 		t.Fatal("invalid vote power was accepted")
 	}
 }
@@ -419,7 +609,7 @@ func TestGovernanceInvariantsRejectTimelockOnVotingProposal(t *testing.T) {
 	f.fundVoter(t, "5000000000")
 	id := f.submit(t, f.voter, "1000000000")
 	f.state.Governance.Proposals[id].TimelockEndHeight = 99
-	if err := f.state.CheckCommittedInvariants(); err == nil {
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil {
 		t.Fatal("voting proposal with a timelock end was accepted")
 	}
 }

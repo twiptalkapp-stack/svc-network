@@ -40,6 +40,7 @@ func (p TrustPolicy) Validate() error {
 	if len(p.TrustedPublishers) < p.PublisherThreshold {
 		return fmt.Errorf("trusted_publishers has %d keys, fewer than publisher_threshold %d", len(p.TrustedPublishers), p.PublisherThreshold)
 	}
+	seen := map[string]string{}
 	for id, key := range p.TrustedPublishers {
 		if strings.TrimSpace(id) == "" || len(id) > 64 {
 			return fmt.Errorf("publisher key id %q is invalid", id)
@@ -48,6 +49,10 @@ func (p TrustPolicy) Validate() error {
 		if err != nil || len(raw) != ed25519.PublicKeySize {
 			return fmt.Errorf("publisher %q key is not a base64 ed25519 public key", id)
 		}
+		if prev, ok := seen[string(raw)]; ok {
+			return fmt.Errorf("publishers %q and %q share the same public key", prev, id)
+		}
+		seen[string(raw)] = id
 	}
 	return nil
 }

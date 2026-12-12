@@ -2,9 +2,10 @@
 
 Status: parameter-gated library, validation, tally, lifecycle and ledger state
 path implemented and tested. Governance is **disabled by default**. Genesis and
-state load reject `governance.enabled=true` unless `ApprovedGovernanceDecisions`
-contains the recorded D10/D12 decision ID and the exact parameter hash matches;
-that set is intentionally empty. No economic or governance parameter values are
+state load reject `governance.enabled=true` unless the immutable build approval
+registry binds the recorded D10/D12 decision ID to a canonical hash of the exact
+governance parameters and treasury address; that registry is intentionally
+empty. No economic or governance parameter values are
 chosen. D10 and D12 remain unresolved.
 
 This is not an activated governance system. The ledger can create a text

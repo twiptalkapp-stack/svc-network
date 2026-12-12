@@ -55,8 +55,8 @@ type GenesisAllocation struct {
 
 // GovernanceGenesis is the genesis gate for governance. Enabling it requires
 // an explicit D10/D12 parameter set, a valid treasury address and a founder
-// authorization decision whose approved parameter hash matches. The production
-// build carries no approved decision IDs, so enabled governance stays rejected.
+// authorization whose canonical approval hash binds both. The production build
+// approves no decisions, so enabled governance stays rejected.
 type GovernanceGenesis struct {
 	Enabled         bool                     `json:"enabled"`
 	Params          *governance.Params       `json:"params,omitempty"`
@@ -67,7 +67,7 @@ type GovernanceGenesis struct {
 // ValidateGovernanceGenesis is fail-closed in production: no authorization
 // decision is approved by this build.
 func ValidateGovernanceGenesis(g *GovernanceGenesis) error {
-	return validateGovernanceGenesisWithApprovals(g, ApprovedGovernanceDecisions)
+	return validateGovernanceGenesisWithApprovals(g, approvedGovernanceDecisions())
 }
 
 // GenesisState is the app_state section of the SVC genesis document.
@@ -120,10 +120,10 @@ type State struct {
 }
 
 func ValidateGenesis(g *GenesisState) error {
-	return validateGenesisWithApprovals(g, ApprovedGovernanceDecisions)
+	return validateGenesisWithApprovals(g, approvedGovernanceDecisions())
 }
 
-func validateGenesisWithApprovals(g *GenesisState, approved map[string]bool) error {
+func validateGenesisWithApprovals(g *GenesisState, approved map[string]GovernanceApproval) error {
 	if g.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("unsupported app_state schema_version %d", g.SchemaVersion)
 	}
@@ -147,10 +147,10 @@ func validateGenesisWithApprovals(g *GenesisState, approved map[string]bool) err
 // ValidateGenesis; the mainnet manifest validator uses it to reuse exactly the
 // same economics without relaxing the devnet-only startup path.
 func ValidateGenesisEconomics(g *GenesisState) error {
-	return validateGenesisEconomicsWithApprovals(g, ApprovedGovernanceDecisions)
+	return validateGenesisEconomicsWithApprovals(g, approvedGovernanceDecisions())
 }
 
-func validateGenesisEconomicsWithApprovals(g *GenesisState, approved map[string]bool) error {
+func validateGenesisEconomicsWithApprovals(g *GenesisState, approved map[string]GovernanceApproval) error {
 	if g.Denom != Denom || g.Decimals != Decimals {
 		return fmt.Errorf("denom must be %s with %d decimals", Denom, Decimals)
 	}
@@ -353,10 +353,10 @@ func ValidateStakingGenesis(sg *StakingGenesis, allocations []GenesisAllocation)
 }
 
 func NewState(g *GenesisState) (*State, error) {
-	return newStateWithApprovals(g, ApprovedGovernanceDecisions)
+	return newStateWithApprovals(g, approvedGovernanceDecisions())
 }
 
-func newStateWithApprovals(g *GenesisState, approved map[string]bool) (*State, error) {
+func newStateWithApprovals(g *GenesisState, approved map[string]GovernanceApproval) (*State, error) {
 	if err := validateGenesisWithApprovals(g, approved); err != nil {
 		return nil, err
 	}
@@ -401,7 +401,7 @@ func newStateWithApprovals(g *GenesisState, approved map[string]bool) (*State, e
 		st.ensureAccount(GovernanceEscrowAddress())
 		st.ensureAccount(GovernanceBurnAddress())
 	}
-	if err := st.CheckCommittedInvariants(); err != nil {
+	if err := st.checkCommittedInvariantsWithApprovals(approved); err != nil {
 		return nil, fmt.Errorf("genesis invariant check: %w", err)
 	}
 	return st, nil
@@ -687,10 +687,10 @@ func (s *State) Save(path string) error {
 // trailing data and unknown fields, normalises optional maps and runs the
 // invariant check.
 func decodeState(b []byte) (*State, error) {
-	return decodeStateWithApprovals(b, ApprovedGovernanceDecisions)
+	return decodeStateWithApprovals(b, approvedGovernanceDecisions())
 }
 
-func decodeStateWithApprovals(b []byte, approved map[string]bool) (*State, error) {
+func decodeStateWithApprovals(b []byte, approved map[string]GovernanceApproval) (*State, error) {
 	var s State
 	dec := json.NewDecoder(strings.NewReader(string(b)))
 	dec.DisallowUnknownFields()
@@ -707,8 +707,12 @@ func decodeStateWithApprovals(b []byte, approved map[string]bool) (*State, error
 		return nil, fmt.Errorf("state is missing accounts or allocations")
 	}
 	if s.Governance != nil && s.Governance.Params.Enabled {
-		if approved == nil || !approved[s.Governance.Authorization.DecisionID] {
-			return nil, fmt.Errorf("governance is enabled without an approved authorization decision")
+		approval, err := lookupGovernanceApproval(approved, s.Governance.Authorization.DecisionID)
+		if err != nil {
+			return nil, fmt.Errorf("governance is enabled without an approved authorization: %w", err)
+		}
+		if err := verifyGovernanceApproval(s.Governance.Authorization.DecisionID, approval, s.Governance.Params, s.Governance.TreasuryAddress, s.Governance.Authorization.ApprovalSHA256); err != nil {
+			return nil, fmt.Errorf("governance is enabled without an approved authorization: %w", err)
 		}
 		if s.Governance.Proposals == nil {
 			s.Governance.Proposals = map[uint64]*GovernanceProposal{}
@@ -745,7 +749,7 @@ func decodeStateWithApprovals(b []byte, approved map[string]bool) (*State, error
 			s.Staking.Evidence = map[string]bool{}
 		}
 	}
-	if err := s.CheckCommittedInvariants(); err != nil {
+	if err := s.checkCommittedInvariantsWithApprovals(approved); err != nil {
 		return nil, fmt.Errorf("state invariant check: %w", err)
 	}
 	return &s, nil

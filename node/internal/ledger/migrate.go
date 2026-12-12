@@ -35,6 +35,10 @@ type MigrationResult struct {
 // upgrade must migrate while staking is disabled or with an approved
 // snapshot, because over-slashing old unbonding stake is not recoverable.
 func MigrateStateBytes(b []byte) ([]byte, int, error) {
+	return migrateStateBytesWithApprovals(b, approvedGovernanceDecisions())
+}
+
+func migrateStateBytesWithApprovals(b []byte, approved map[string]GovernanceApproval) ([]byte, int, error) {
 	var probe struct {
 		SchemaVersion int `json:"schema_version"`
 	}
@@ -42,7 +46,7 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 		return nil, 0, fmt.Errorf("decode state schema_version: %w", err)
 	}
 	if probe.SchemaVersion == SchemaVersion {
-		if _, err := decodeState(b); err != nil {
+		if _, err := decodeStateWithApprovals(b, approved); err != nil {
 			return nil, 0, fmt.Errorf("current-schema state is invalid: %w", err)
 		}
 		return b, SchemaVersion, nil
@@ -111,14 +115,14 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 		return nil, 0, err
 	}
 	st.SchemaVersion = SchemaVersion
-	if err := st.CheckCommittedInvariants(); err != nil {
+	if err := st.checkCommittedInvariantsWithApprovals(approved); err != nil {
 		return nil, 0, fmt.Errorf("migrated state failed invariant check: %w", err)
 	}
 	out, err := st.CanonicalJSON()
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err := decodeState(out); err != nil {
+	if _, err := decodeStateWithApprovals(out, approved); err != nil {
 		return nil, 0, fmt.Errorf("migrated state failed approval gate: %w", err)
 	}
 	return out, SchemaVersion, nil
@@ -128,6 +132,10 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 // schema. A previous-schema document is migrated in memory so operators can
 // inspect and verify a backup before running the writing migration.
 func VerifyStateBytes(b []byte) (*State, int, error) {
+	return verifyStateBytesWithApprovals(b, approvedGovernanceDecisions())
+}
+
+func verifyStateBytesWithApprovals(b []byte, approved map[string]GovernanceApproval) (*State, int, error) {
 	var probe struct {
 		SchemaVersion int `json:"schema_version"`
 	}
@@ -136,14 +144,14 @@ func VerifyStateBytes(b []byte) (*State, int, error) {
 	}
 	switch probe.SchemaVersion {
 	case SchemaVersion:
-		st, err := decodeState(b)
+		st, err := decodeStateWithApprovals(b, approved)
 		return st, SchemaVersion, err
 	case PreviousSchemaVersion:
-		migrated, _, err := MigrateStateBytes(b)
+		migrated, _, err := migrateStateBytesWithApprovals(b, approved)
 		if err != nil {
 			return nil, 0, err
 		}
-		st, err := decodeState(migrated)
+		st, err := decodeStateWithApprovals(migrated, approved)
 		return st, PreviousSchemaVersion, err
 	default:
 		return nil, 0, fmt.Errorf("state schema_version %d is not supported", probe.SchemaVersion)

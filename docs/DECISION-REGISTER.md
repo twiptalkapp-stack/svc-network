@@ -212,8 +212,9 @@ current workstream matrix.
 - **Implemented behind an approval gate, not approved:** deterministic
   proposal, vote, deposit escrow, bonded-stake snapshot, tally, timelock and
   text-proposal execution state. Genesis and state load reject `enabled=true`
-  unless `ApprovedGovernanceDecisions` contains the recorded decision ID and the
-  exact parameter hash matches; that set is empty. Execution cannot change
+  unless the immutable build approval registry binds the recorded decision ID to
+  a canonical hash of the exact parameters and treasury address; that registry
+  is empty. Execution cannot change
   parameters or spend treasury funds.
 - **Approval needed:** proposal deposit, quorum, pass threshold, timelock, veto
   authority, deposit outcome, and which parameters are governance-controlled.
