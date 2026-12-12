@@ -410,6 +410,9 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if doc == nil {
 		return fmt.Errorf("genesis document is nil")
 	}
+	if doc.InitialHeight != 1 {
+		return fmt.Errorf("genesis initial_height must be 1, found %d", doc.InitialHeight)
+	}
 	if doc.ChainID != m.ChainID {
 		return fmt.Errorf("genesis chain_id %q does not match manifest chain_id %q", doc.ChainID, m.ChainID)
 	}

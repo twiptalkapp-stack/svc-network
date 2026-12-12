@@ -177,6 +177,18 @@ func TestWriteGenesisWritesSHA256Sidecar(t *testing.T) {
 	}
 }
 
+func TestValidateGenesisDocRejectsInitialHeightDrift(t *testing.T) {
+	m := testMainnetManifest(t)
+	doc, err := BuildGenesis(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.InitialHeight = 2
+	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "initial_height") {
+		t.Fatalf("initial height drift accepted: %v", err)
+	}
+}
+
 func TestValidateGenesisDocRejectsConsensusParamDrift(t *testing.T) {
 	m := testMainnetManifest(t)
 	doc, err := BuildGenesis(m)

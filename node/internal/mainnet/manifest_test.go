@@ -102,9 +102,10 @@ func TestValidateGenesisDocRejectsAllocationDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := &cmttypes.GenesisDoc{
-		ChainID:     m.ChainID,
-		GenesisTime: time.Unix(1893456000, 0).UTC(),
-		AppState:    app,
+		ChainID:       m.ChainID,
+		GenesisTime:   time.Unix(1893456000, 0).UTC(),
+		InitialHeight: 1,
+		AppState:      app,
 	}
 	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "allocations") {
 		t.Fatalf("allocation drift accepted: %v", err)
@@ -130,9 +131,10 @@ func TestValidateGenesisDocRejectsTrailingAppState(t *testing.T) {
 	}
 	app = append(app, []byte(`{}`)...)
 	doc := &cmttypes.GenesisDoc{
-		ChainID:     m.ChainID,
-		GenesisTime: time.Unix(1893456000, 0).UTC(),
-		AppState:    app,
+		ChainID:       m.ChainID,
+		GenesisTime:   time.Unix(1893456000, 0).UTC(),
+		InitialHeight: 1,
+		AppState:      app,
 	}
 	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "trailing") {
 		t.Fatalf("trailing genesis app_state data was accepted: %v", err)
