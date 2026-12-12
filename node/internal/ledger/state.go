@@ -233,6 +233,9 @@ func ValidateAllocationSet(allocs []GenesisAllocation, genesisTime, requireInter
 		if !ValidAddress(a.Address) {
 			return fmt.Errorf("allocation %s address %q is not a valid SVC address", a.ID, a.Address)
 		}
+		if a.Address == GovernanceEscrowAddress() {
+			return fmt.Errorf("allocation %s must not use the governance escrow address", a.ID)
+		}
 		if seenAddr[a.Address] {
 			return fmt.Errorf("allocation %s reuses address %s", a.ID, a.Address)
 		}
@@ -505,6 +508,7 @@ func (s *State) validateApprovedAllocations() error {
 	var vestingStart int64
 	vestingSeen := 0
 	totalClaimed := "0"
+	seenAddr := map[string]bool{}
 	for id, a := range s.Allocations {
 		if a == nil {
 			return fmt.Errorf("allocation %q is nil", id)
@@ -516,6 +520,16 @@ func (s *State) validateApprovedAllocations() error {
 		if !ok {
 			return fmt.Errorf("unexpected allocation id %q", id)
 		}
+		if !ValidAddress(a.Address) {
+			return fmt.Errorf("allocation %s address %q is not a valid SVC address", id, a.Address)
+		}
+		if a.Address == GovernanceEscrowAddress() {
+			return fmt.Errorf("allocation %s must not use the governance escrow address", id)
+		}
+		if seenAddr[a.Address] {
+			return fmt.Errorf("allocation %s reuses address %s", id, a.Address)
+		}
+		seenAddr[a.Address] = true
 		if a.Total != w.total {
 			return fmt.Errorf("allocation %s total must be %s, found %s", id, w.total, a.Total)
 		}

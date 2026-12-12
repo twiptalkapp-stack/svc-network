@@ -119,6 +119,23 @@ func (f *governanceFixture) vote(t *testing.T, voter ed25519.PrivateKey, id uint
 	return res
 }
 
+func TestGovernanceRejectsEscrowSlashDestination(t *testing.T) {
+	p := testParams()
+	for _, dest := range []string{
+		SlashDestinationTreasury + GovernanceEscrowAddress(),
+		SlashDestinationTreasury + GovernanceBurnAddress(),
+	} {
+		p.SlashDestination = dest
+		if err := ValidateStakingParams(&p); err == nil {
+			t.Fatalf("slash destination %q was accepted", dest)
+		}
+	}
+	p.SlashDestination = SlashDestinationTreasury + AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	if err := ValidateStakingParams(&p); err != nil {
+		t.Fatalf("valid treasury slash destination was rejected: %v", err)
+	}
+}
+
 func TestGovernanceGenesisRequiresApprovedAuthorization(t *testing.T) {
 	params := testGovernanceParams(governance.DepositRefund)
 	treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
@@ -714,5 +731,25 @@ func TestGovernanceRejectsEscrowTreasury(t *testing.T) {
 	f.state.Governance.TreasuryAddress = GovernanceEscrowAddress()
 	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil || !strings.Contains(err.Error(), "must not be the governance escrow address") {
 		t.Fatalf("invariants accepted the escrow address as treasury: %v", err)
+	}
+}
+
+func TestGovernanceRejectsEscrowAllocation(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	for i := range f.genesis.Allocations {
+		if f.genesis.Allocations[i].ID == "treasury" {
+			f.genesis.Allocations[i].Address = GovernanceEscrowAddress()
+		}
+	}
+	if err := ValidateAllocationSet(f.genesis.Allocations, f.genesis.GenesisTime, MonthSeconds); err == nil || !strings.Contains(err.Error(), "must not use the governance escrow address") {
+		t.Fatalf("allocation set accepted the escrow address: %v", err)
+	}
+}
+
+func TestGovernanceRejectsEscrowAllocationInCommittedState(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Allocations["treasury"].Address = GovernanceEscrowAddress()
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil || !strings.Contains(err.Error(), "must not use the governance escrow address") {
+		t.Fatalf("committed state accepted the escrow allocation address: %v", err)
 	}
 }

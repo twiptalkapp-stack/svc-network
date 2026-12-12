@@ -58,10 +58,11 @@ available or used.
 | F-24 | Two release-trust key IDs sharing one public key could satisfy a multi-key threshold with one signature. | Medium | Partially fixed in `6aab5af`: duplicate public keys were rejected at decode time by comparing encoded strings. Non-canonical base64 could encode the same key, and verification counted key IDs. Fixed in the 2026-12-12 escrow/trust hardening follow-up: `DecodeReleaseTrust` compares decoded bytes and `ReleaseTrustSet.Verify` counts distinct raw public keys. Regression tests `TestReleaseTrustRejectsDuplicatePublicKeys` and `TestReleaseTrustVerifyCountsDistinctPublicKeys`. |
 | F-25 | Governance approval was `map[string]bool`: a decision ID plus a self-supplied parameter hash was enough. An approved decision ID could enable arbitrary quorum, pass, veto and timelock values, and substitute an attacker treasury address. | High (activation-blocking) | Fixed in this change: the approval registry is immutable and each record binds the decision ID to a canonical hash of the exact parameters and treasury address. Genesis validation, state load, migration and committed invariants all compare against that approval. Regression tests cover mismatched parameters, treasury substitution, genesis, state load, v1 migration, runtime mutation and registry immutability. |
 | F-26 | Checkpoint publisher trust counted distinct key IDs, not distinct public keys. One key registered under two IDs could satisfy a publisher threshold of two. | Medium | Fixed in this change: duplicate publisher public keys are rejected by `TrustPolicy.Validate`, with a regression test. Publisher threshold values and keys remain a D13 founder decision. This fix is limited to `checkpoint.TrustPolicy`; it is separate from the mainnet founder and release trust sets. |
-| F-27 | The governance escrow was a normal liquid account with no transfer guard. Once governance is enabled, any funded user could send one base unit to the publicly derivable escrow address. The transfer passed `CheckTx` and `Execute`, then every node failed the exact escrow-balance invariant in `FinalizeBlock`, halting the chain permanently. | High latent; Critical on activation | Fixed in the 2026-12-12 escrow/trust hardening follow-up: `TxTransfer` and `TxClaim` reject the escrow destination, and an approved treasury cannot equal the escrow address. Regression tests `TestGovernanceRejectsTransferToEscrow`, `TestGovernanceRejectsClaimToEscrow`, `TestGovernanceEscrowSurplusWouldHaltInvariants` and `TestGovernanceRejectsEscrowTreasury`. |
+| F-27 | The governance escrow was a normal liquid account with no transfer guard. Once governance is enabled, any funded user could send one base unit to the publicly derivable escrow address. The transfer passed `CheckTx` and `Execute`, then every node failed the exact escrow-balance invariant in `FinalizeBlock`, halting the chain permanently. | High latent; Critical on activation | Fixed in the 2026-12-12 escrow/trust hardening follow-up: `TxTransfer` and `TxClaim` reject the escrow destination; an approved treasury cannot equal the escrow address; genesis and persisted-state allocation validation reject the escrow address. Regression tests `TestGovernanceRejectsTransferToEscrow`, `TestGovernanceRejectsClaimToEscrow`, `TestGovernanceEscrowSurplusWouldHaltInvariants`, `TestGovernanceRejectsEscrowTreasury`, `TestGovernanceRejectsEscrowAllocation` and `TestGovernanceRejectsEscrowAllocationInCommittedState`. |
 | F-28 | Mainnet founder authorization counted distinct key IDs. One public key registered under two IDs could satisfy a multi-key founder threshold. | Medium | Fixed in the 2026-12-12 escrow/trust hardening follow-up: `DecodeTrustSet` rejects duplicate raw public keys and `VerifyAuthorization` counts distinct raw public keys. Regression tests `TestDecodeTrustSetRejectsDuplicatePublicKeys` and `TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs`. |
 | F-29 | Release-trust duplicate detection compared base64 strings, so non-canonical encodings of one key bypassed it; verification also counted key IDs. | Medium | Fixed in the 2026-12-12 escrow/trust hardening follow-up: decode compares decoded bytes and verification counts distinct raw public keys. Regression tests `TestReleaseTrustRejectsDuplicatePublicKeys` and `TestReleaseTrustVerifyCountsDistinctPublicKeys`. |
 | F-30 | The candidate status and internal review claimed duplicate-public-key rejection for the mainnet founder and release trust sets before the code covered it, and conflated that claim with the separate checkpoint publisher fix. | Medium (evidence integrity) | Corrected in the 2026-12-12 escrow/trust hardening follow-up. The checkpoint publisher duplicate-key fix (F-26) is separate from the mainnet founder (F-28) and release (F-29) trust sets. |
+| F-31 | Mainnet genesis verification decoded `app_state` without checking for trailing JSON, and validator-set comparison did not reject duplicate genesis validator addresses or bind manifest operators to staking genesis. A genesis document could carry hidden trailing data, duplicate one validator and omit another, or describe a different operator than the bonded staking record. | Medium (defense in depth) | Fixed in the 2026-12-12 integration hardening follow-up: `ValidateGenesisDoc` rejects trailing `app_state`; `validateGenesisValidators` rejects duplicate and missing addresses; `validateValidators` compares decoded consensus keys and requires manifest operators to match staking genesis. Regression tests `TestValidateGenesisDocRejectsTrailingAppState`, `TestValidateGenesisValidatorsRejectsDuplicateAddress` and `TestValidateRejectsNonCanonicalDuplicateConsensusKey`. |
 | F-22 | A crash after an unsigned signer reservation made the guard reject its own restart because the external device was one step behind. | Medium | Fixed in `29689a1`: an unsigned reservation may resume when the device is not ahead; a device ahead still indicates local rollback and is rejected. Test `TestGuardResumesUnsignedReservationWithExternalBehind`. |
 | F-23 | The simulation fixture reused consensus keys above 255 validators, so a 1,000-validator run could not start. | Low (test only) | Fixed in `29689a1`: validator fixture keys are unique by index; `TestPoSSimulationLargeValidatorSet/1000_validators` passes. |
 
@@ -176,3 +177,54 @@ protection inactive), F-07 (no physical HSM/TPM/KMS validation), F-21's founder
 key custody (D9), F-09 (governance activation unapproved), and founder decisions
 D1–D13. None of these can be resolved by inventing parameters or by another
 single-host simulation.
+
+## 7. 2026-12-12 independent review follow-up
+
+Two fresh-context independent review conversations were run after the internal
+F-17 to F-30 pass. They are recorded in
+`docs/evidence/2026-12-12-independent-review/`.
+
+Review 1 at integrated head `00a6ce1` confirmed H-1, P-1 and P-2 fixed and the
+checkpoint publisher duplicate-key fix real. It returned REQUEST CHANGES for:
+
+- **N-1 (Medium).** `validateSlashDestination` accepted
+  `treasury:<governance escrow>` as the staking slash destination. A later slash
+  credited the escrow without a matching deposit, so
+  `GovernanceState.CheckInvariants` failed in `FinalizeBlock` and every node
+  halted. This is latent while governance is disabled but would be
+  deterministic after activation.
+- **N-2 (Low).** `DecodeSignedTx` used `json.Decoder.More()`, which accepted a
+  trailing `]` or `}`. It now requires a second decode to return `io.EOF`.
+- **N-3 (Low).** Devnet `genesis.Validate` did not bind the genesis time or
+  reject duplicate/missing validators, and `genesis.AppState` accepted trailing
+  bytes. The `Validate`/`AppState` parts are fixed; `app.InitChain` still does
+  not bind `req.Time` or `req.Validators`, which is a defense-in-depth residual
+  because the supported `svc-node start` path validates the file first.
+- **N-4 (Low, founder decision).** The manifest accepts any positive vesting
+  interval, while the genesis verifier requires exactly 30 days. A founder
+  choice of 28, 29 or 31 days cannot pass `verify-genesis` without a code
+  change. This fails closed; no value was chosen.
+- **N-5 (Low, evidence).** The integration hardening bundle records a PR #58
+  branch commit rather than the integration commit. The node tree is identical;
+  the traceability file now records both heads and this distinction.
+- **N-6 (Low/Medium, release process).** The Windows preview is a separate Go
+  module, is not covered by the root `go test ./...`, is not in the required
+  checks, is unsigned and its pipe grants interactive-user access. Mainnet is
+  rejected by the preview. Do not promote it without required checks, signing
+  and reproducibility.
+
+Review 2 at PR #58 head `53bbe97` verified N-1, N-2 and the `genesis.Validate`
+part of N-3 fixed, found no regressions in the touched paths, and returned
+APPROVE. It confirmed N-4, N-5 and N-6 remain open and did not require a founder
+value.
+
+Regression tests: `TestGovernanceRejectsEscrowSlashDestination`,
+`TestDecodeRejectsTrailingData`, `TestValidateRejectsDuplicateGenesisValidator`,
+`TestValidateBindsGenesisTimeAndAppStateTrailingData`. Evidence:
+`docs/evidence/2026-12-12-independent-review-followup/`.
+
+The independent review is complete for the software candidate, but it is a
+simulation review, not a signed third-party audit. MAINNET remains **NO-GO**.
+Physical multi-host, power-loss, disk-full, firewall/NAT, DDoS, public-testnet,
+HSM/TPM/KMS custody, branch protection, governance activation and the physical
+six-validator test remain outstanding.

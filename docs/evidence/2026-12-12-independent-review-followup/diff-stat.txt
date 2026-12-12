@@ -1,0 +1,7 @@
+ node/internal/genesis/genesis.go                   | 18 ++++++
+ node/internal/genesis/staking_genesis_test.go      | 66 ++++++++++++++++++++++
+ .../internal/ledger/governance_integration_test.go | 17 ++++++
+ node/internal/ledger/ledger_test.go                | 11 +++-
+ node/internal/ledger/staking.go                    |  6 ++
+ node/internal/ledger/tx.go                         |  4 +-
+ 6 files changed, 119 insertions(+), 3 deletions(-)

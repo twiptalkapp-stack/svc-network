@@ -1,0 +1,10 @@
+=== RUN   TestReleaseTrustRejectsDuplicatePublicKeys
+=== RUN   TestReleaseTrustRejectsDuplicatePublicKeys/canonical
+=== RUN   TestReleaseTrustRejectsDuplicatePublicKeys/non-canonical_base64
+--- PASS: TestReleaseTrustRejectsDuplicatePublicKeys (0.00s)
+    --- PASS: TestReleaseTrustRejectsDuplicatePublicKeys/canonical (0.00s)
+    --- PASS: TestReleaseTrustRejectsDuplicatePublicKeys/non-canonical_base64 (0.00s)
+=== RUN   TestReleaseTrustVerifyCountsDistinctPublicKeys
+--- PASS: TestReleaseTrustVerifyCountsDistinctPublicKeys (0.01s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.023s
