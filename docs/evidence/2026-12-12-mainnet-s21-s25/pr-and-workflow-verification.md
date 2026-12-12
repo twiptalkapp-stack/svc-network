@@ -3,16 +3,16 @@
 Date: 2026-12-12
 Repository: `twiptalkapp-stack/svc-network`
 Verification method: GitHub REST API through authenticated `gh`/`curl`, plus
-local Git object inspection. The API was available for the historical heads
-below. It is not available for the local follow-up head
-`282dac943f4387828863bb52e0b0a9343e7c9f8e` because that branch has not been
-pushed.
+local Git object inspection. The follow-up branch is pushed as PR #59; exact
+head `45eeb9c7758214fbefcfe2196d9599357526a712` has five successful workflow
+runs and 19/19 successful check-runs.
 
 ## Pull requests
 
 | PR | Head | Base | State | Exact-head result |
 |---|---|---|---|---|
 | #43 Windows preview | `c0265f4e1236ad869f0cdd11437f0cae75a15b54` | `main` | OPEN, draft, `mergeStateStatus=DIRTY` | Separate Windows preview. Not part of the protocol release candidate |
+| #59 S21-S25 follow-up | `45eeb9c7758214fbefcfe2196d9599357526a712` | `fix/mainnet-genesis-allocation-hardening` (`6b65903`) | OPEN, draft, clean | Devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 check-runs success |
 | #55 | `652a1b6be0e4d56ccd8177b3f0be58baa6e84235` | `main` | OPEN | Devnet `48956871384` success |
 | #56 | `0fcae0cc673a809111d6c0fc869238b3151380cd` | `main` | OPEN, draft | Devnet `48964207561` success |
 | #57 | `728ca18fc8513c23c14295fae7f3cf50bf744bfe` | `fix/gov-approval-binding` | OPEN, draft | Devnet `48975794041`, simulation `48975796633`, launch `48975799117`, ops `48975801876`, Windows build `48975804481` all success |
@@ -24,8 +24,13 @@ node release.
 
 ## Exact-head workflow records
 
+PR #59 exact head `45eeb9c` was dispatched on 2026-12-12 and all five workflows
+completed successfully. The GitHub PR status rollup API returned empty despite
+the check suites being attached to PR #59; the check-run API and check-suite
+API both report 19/19 success, so the evidence uses those APIs.
+
 Re-verified on 2026-12-12 through `gh run view` and
-`GET /repos/.../commits/<sha>/check-runs`. All six run IDs below report
+`GET /repos/.../commits/<sha>/check-runs`. All six historical run IDs below report
 `status=completed`, `conclusion=success` and the exact `headSha` shown.
 `6b65903` has 14/14 successful check-runs; `d0be53f` has 20/20.
 
@@ -101,18 +106,17 @@ test/comment-only relative to the production code approved at `786e14c`.
   `node/internal/app/initchain_test.go:TestInitChainAcceptsMainnetProfileWithFeePolicy`
   exercises the mainnet profile plus fee policy through `InitChain`.
 
-`a7f77e5` itself has no remote exact-head CI because the branch was not pushed.
-`282dac9` adds the state-machine `InitialHeight == 1` gate and regression tests;
-it is also local-only. The local vet/full/race evidence for `282dac9` is in
-`logs/` and `sim/` in this directory. The integration `d0be53f` workflow
-records do not cover `282dac9`; they cover the earlier PR #58 stack and the
-PR #43 merge.
+`a7f77e5` itself has no separate remote run; it is an ancestor of the tested
+PR #59 head. `282dac9` adds the state-machine `InitialHeight == 1` gate and
+regression tests. The local vet/full/race evidence for `282dac9` is in `logs/`
+and `sim/`. The integration `d0be53f` workflow records do not cover this
+follow-up; they cover the earlier PR #58 stack and the PR #43 merge.
 
-## Limitation
+## Exact-head coverage
 
-The S21-S25 implementation head is local
-`282dac943f4387828863bb52e0b0a9343e7c9f8e`. Its exact-head local evidence is in
-this directory (`logs/` and `sim/`). There is no remote GitHub Actions run for
-`d3856de`, `60ad3b1`, `a7f77e5`, `786e14c`, `bbbac5c` or `282dac9`; no live CI
-is claimed. The remote workflow records above prove the historical PR #58 and
-integration heads only.
+The S21-S25 code head is `282dac943f4387828863bb52e0b0a9343e7c9f8e`; PR #59
+publishes it with a docs/evidence-only final commit at
+`45eeb9c7758214fbefcfe2196d9599357526a712`. The exact pushed head passed all
+five workflows and 19/19 check-runs. No separate remote run exists for the
+intermediate ancestors `d3856de`, `60ad3b1`, `a7f77e5`, `786e14c`, `bbbac5c`
+or `282dac9`; they are covered by ancestry, not by separate runs.

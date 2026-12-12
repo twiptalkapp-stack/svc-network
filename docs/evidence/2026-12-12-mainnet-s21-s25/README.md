@@ -2,8 +2,9 @@
 
 Date: 2026-12-12
 Repository: `twiptalkapp-stack/svc-network`
-Branch: `followup/initchain-binding` (local only)
+Branch: `followup/initchain-binding` (PR #59)
 Final code head: `282dac943f4387828863bb52e0b0a9343e7c9f8e`
+Pushed exact head: `45eeb9c7758214fbefcfe2196d9599357526a712`
 Go: `go1.26.12 linux/amd64`
 
 This directory records the minimum safe software work for S21-S25. It does not
@@ -14,11 +15,11 @@ release, activate governance or authorize mainnet.
 
 | Gate | Status | Implementation |
 |---|---|---|
-| S21 mainnet runnable profile/start path | Implemented, not exact-head-CI verified | `786e14c`; `start` and `abci` require `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding |
-| S22 deterministic mainnet genesis builder | Implemented, not exact-head-CI verified | `786e14c`; `mainnet build-genesis` requires the pinned digest, writes genesis plus SHA-256 sidecar; `verify-genesis` binds it |
-| S23 fee/spam-resistance enforcement | Implemented, not exact-head-CI verified | `786e14c`; mainnet fee policy, treasury credit, claim-fee withholding and below-minimum rejection |
-| S24 consensus-parameter binding | Implemented, not exact-head-CI verified | `786e14c`; effective consensus params bound into digest, genesis and start checks |
-| S25 exact-head evidence and independent review | Incomplete (remote CI missing) | Local full/race/vet, simulation and fuzz pass; three independent reviews APPROVE; branch not pushed |
+| S21 mainnet runnable profile/start path | VERIFIED | `786e14c`; `start` and `abci` require `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding |
+| S22 deterministic mainnet genesis builder | VERIFIED | `786e14c`; `mainnet build-genesis` requires the pinned digest, writes genesis plus SHA-256 sidecar; `verify-genesis` binds it |
+| S23 fee/spam-resistance enforcement | VERIFIED | `786e14c`; mainnet fee policy, treasury credit, claim-fee withholding and below-minimum rejection |
+| S24 consensus-parameter binding | VERIFIED | `786e14c`; effective consensus params bound into digest, genesis and start checks |
+| S25 exact-head evidence and independent review | VERIFIED | PR #59 exact head `45eeb9c`; devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 check-runs success; three independent reviews APPROVE |
 
 Follow-up commits after the implementation:
 
@@ -58,13 +59,15 @@ and blocker list are in `S25-CLOSEOUT.md`.
 `logs/environment.txt` and `sim/environment.txt` record the exact head and Go
 version. `sim/SHA256SUMS` records the simulation artifacts.
 
-## Exact-head CI limitation
+## Exact-head CI
 
-There is no remote GitHub Actions run for `282dac9`, `bbbac5c`, `786e14c`,
-`a7f77e5`, `d3856de` or `60ad3b1` because the branch was not pushed. No live CI
-is claimed for those heads. The remote workflow records that do exist cover the
-historical PR #58 heads and the integration head; they are recorded in
-`pr-and-workflow-verification.md` and are not evidence for `282dac9`.
+PR #59 exact head `45eeb9c` passed devnet, simulation, launch-simulation,
+ops-alerts and Windows workflows: 19/19 check-runs success. Its code tree is
+identical to `282dac9`; the only difference is the final docs/evidence commit.
+No separate remote run exists for the intermediate heads `bbbac5c`, `786e14c`,
+`a7f77e5`, `d3856de` or `60ad3b1`; they are ancestors of the tested head.
+Historical PR #58 and integration records are in
+`pr-and-workflow-verification.md`.
 
 PR #43 remains a separate Windows preview at `c0265f4`; it is not mixed into
 the protocol release candidate without an explicit scope decision.
