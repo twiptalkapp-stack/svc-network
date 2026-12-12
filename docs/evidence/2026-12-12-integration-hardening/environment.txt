@@ -1,0 +1,2 @@
+go version go1.26.12 linux/amd64
+Linux runtime-fpgihxcuaaloskvd-86ddc4fbc7-nkcqb 6.8.0-1055-gke #61-Ubuntu SMP Tue May 26 22:57:42 UTC 2026 x86_64 GNU/Linux
