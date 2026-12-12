@@ -311,7 +311,8 @@ func bundleFile(dir, name, label string) (string, error) {
 	if strings.TrimSpace(name) == "" {
 		return "", fmt.Errorf("%s file name is required", label)
 	}
-	if filepath.IsAbs(name) {
+	if filepath.IsAbs(name) || filepath.VolumeName(name) != "" ||
+		strings.HasPrefix(name, "/") || strings.HasPrefix(name, "\\") {
 		return "", fmt.Errorf("%s path must be relative to the bundle", label)
 	}
 	clean := filepath.Clean(name)
