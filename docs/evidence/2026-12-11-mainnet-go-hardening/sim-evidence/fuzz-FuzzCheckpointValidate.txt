@@ -1,0 +1,11 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/2 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 2/2 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 223663 (74537/sec), new interesting: 135 (total: 137)
+fuzz: elapsed: 6s, execs: 434700 (70338/sec), new interesting: 180 (total: 182)
+fuzz: elapsed: 9s, execs: 632335 (65882/sec), new interesting: 188 (total: 190)
+fuzz: elapsed: 12s, execs: 881525 (83082/sec), new interesting: 204 (total: 206)
+fuzz: elapsed: 15s, execs: 1130350 (82927/sec), new interesting: 219 (total: 221)
+fuzz: elapsed: 15s, execs: 1130350 (0/sec), new interesting: 219 (total: 221)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	15.119s
+EXIT=0

@@ -296,11 +296,14 @@ func TestDeterministicPoSSimulation(t *testing.T) {
 }
 
 func TestPoSSimulationLargeValidatorSet(t *testing.T) {
-	for _, n := range []int{64, 200} {
-		n := n
+	for _, tc := range []struct {
+		validators int
+		blocks     int
+	}{{64, 60}, {200, 60}, {1000, 20}} {
+		n, blocks := tc.validators, tc.blocks
 		t.Run(fmt.Sprintf("%d_validators", n), func(t *testing.T) {
-			first := runPoSSimulation(t, 99, n, 60)
-			second := runPoSSimulation(t, 99, n, 60)
+			first := runPoSSimulation(t, 99, n, blocks)
+			second := runPoSSimulation(t, 99, n, blocks)
 			if first != second {
 				t.Fatalf("large-set simulation is not deterministic: %s vs %s", first, second)
 			}
@@ -347,7 +350,7 @@ func TestSimulationRejectsMaliciousTransactions(t *testing.T) {
 
 	// Reuse an existing consensus key. The registration proof is valid, but the
 	// validator address is already registered.
-	existing := stakingTestKey(20)
+	existing := stakingTestKeyN(20)
 	dup := &Tx{
 		Type: TxCreateValidator, ValidatorPubKey: base64.StdEncoding.EncodeToString(existing.Public().(ed25519.PublicKey)),
 		Moniker: "duplicate", CommissionBps: 500, Amount: params.MinSelfBond,

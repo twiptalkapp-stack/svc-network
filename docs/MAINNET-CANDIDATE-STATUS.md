@@ -8,7 +8,7 @@ document's commit
 
 ## 2026-12-11 update (current baseline)
 
-Current `main` is `421d4bb`. The verdict below is unchanged: **NO-GO for
+Current `main` is `de9ca75`. The verdict below is unchanged: **NO-GO for
 mainnet**. This section supersedes the old branch/head metadata for current
 status only; the historical snapshot is kept below.
 
@@ -29,12 +29,24 @@ Focused PRs with their own evidence:
   matrix, canonical register refresh, and branch-protection evidence.
 - PR #51 (merged): local-first launch bundle, Windows/Linux bootstrap wrappers,
   manifest-bound genesis verification and founder-failover simulation.
+- PR #52 (merged): records the merged launcher and mainnet genesis binding.
+- Mainnet GO engineering pass (`99f7253`): launch bundle path containment,
+  `0600` backups, stderr-only harness logs and scale-safe C13; full evidence in
+  `docs/evidence/2026-12-11-mainnet-go-hardening/`. Verdict remains NO-GO.
+- Final hardening candidate (`6aab5af`): founder release trust threshold for
+  mainnet bundles, HTTPS remote and command-backed HSM/TPM/KMS signer adapters,
+  external-watermark rollback checks, 1,000-validator deterministic simulation
+  and a crash-safe unsigned signer reservation. Fresh evidence in
+  `docs/evidence/2026-12-11-mainnet-go-final/`: 16/16 devnet criteria, 5-minute
+  soak with 6 restarts and 4 partitions, 8/8 launch checks, 3,088,525 fuzz
+  executions and all Go/Rust/race/vet checks pass. Verdict remains NO-GO.
 
-Still blocking GO: founder decisions D2-D12, HSM or remote signer with tested
-anti-rollback, six distinct physical hosts with independent operators, public
-testnet operations, an active branch-protection ruleset, and a signed release
-with independent verification. Branch protection is **not active**; the
-automation token receives HTTP 403 and the ruleset list is empty.
+Still blocking GO: founder decisions D1-D13, a physically tested HSM/TPM/KMS or
+remote signer with anti-rollback, six distinct physical hosts with independent
+operators, public testnet operations, an active branch-protection ruleset, an
+anchored signed release and independent verification. Branch protection is
+**not active**; the automation token receives HTTP 403 and the ruleset list is
+empty.
 
 The old line "No GitHub Actions ... was invoked" describes the historical
 snapshot below, not the current PRs. Current PRs use CI and their check results
@@ -113,8 +125,10 @@ as evidence files.
 
 - Six-validator physical run: `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. The harness,
   evidence verifier and acceptance criteria exist. No six-laptop run happened.
-- HSM or remote signer: the interface and guard exist, but no hardware adapter
-  exists. `docs/PRODUCTION-SIGNER.md` labels hardware integration as external.
+- HSM or remote signer: HTTPS remote and command-backed HSM/TPM/KMS adapters
+  exist and enforce an external watermark. No physical device, vendor helper or
+  anti-rollback hardware was tested. `docs/PRODUCTION-SIGNER.md` labels
+  physical hardware validation as external.
 - Independent review: `docs/AUDIT-PACKAGE.md` and
   `scripts/audit/make-audit-package.sh` prepare a package. No auditor is engaged
   and no package was transmitted.
@@ -171,9 +185,10 @@ These are blockers, not passing tests:
    must be preserved by any future pruning change and reviewed.
 4. Reward conservation under simultaneous delegation, commission, slashing and
    unbonding has unit coverage but no independent review.
-5. Signer watermark rollback (VM snapshot restore) defeats the guard. Only an
-   HSM with internal monotonic state, or an independent append-only record,
-   removes this risk.
+5. Signer watermark rollback (VM snapshot restore) is mitigated in code by
+   requiring an external signer watermark, but the physical device's
+   anti-rollback behaviour is unproven. Only a tested HSM/TPM/KMS or an
+   independent append-only record removes this risk.
 6. No validator key rotation transaction exists.
 
 ## No-spend and no-CI confirmation

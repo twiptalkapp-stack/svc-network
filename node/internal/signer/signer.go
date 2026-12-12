@@ -67,3 +67,20 @@ type Signer interface {
 	// Mode is a short, non-secret label such as "file-dev-only" or "hsm".
 	Mode() string
 }
+
+// Watermark is the highest (height, round, step) an external signer reports.
+// It must advance atomically with the signature and must not regress when the
+// local watermark file is restored from an older snapshot.
+type Watermark struct {
+	Height int64 `json:"height"`
+	Round  int32 `json:"round"`
+	Step   Step  `json:"step"`
+}
+
+// RequestSigner is implemented by HSM, KMS, TPM and remote signer adapters.
+// The guard uses SignRequest instead of Sign so the external device can bind
+// the signature to the consensus position and keep an independent watermark.
+type RequestSigner interface {
+	SignRequest(Request) ([]byte, error)
+	Watermark() (Watermark, error)
+}

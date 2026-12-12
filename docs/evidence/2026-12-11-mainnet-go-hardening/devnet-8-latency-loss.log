@@ -1,0 +1,21 @@
+[devnet] network isolation mode: netns
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+[devnet] nodes started: {'v0': 1, 'v1': 1, 'v2': 1, 'v3': 1, 'v4': 1, 'v5': 1, 'v6': 1, 'v7': 1, 'full0': 1}
+[devnet] PASS C1_shared_genesis_identity: All nodes serve byte-identical genesis with the same chain/network ID and validator set
+[devnet] PASS C2_peer_discovery: Validators mesh and a full node discovers peers from one seed
+[devnet] PASS C3_block_sync_and_state_consistency: All nodes agree on block hash and app hash at a common height and keep advancing
+[devnet] PASS C4_bft_commit_finality: A commit carries signatures from >2/3 of voting power and links the block chain
+[devnet] PASS C5_transaction_validation_and_commit: A signed transfer commits and balances and supply agree on every node
+[devnet] PASS C6_invalid_transaction_rejection: Signature, chain ID, nonce, balance, fee, recipient and locked-pool violations are rejected
+[devnet] PASS C7_monthly_vesting_claim: Exactly one 48-tranche founder tranche is claimable and accounting is enforced
+[devnet] PASS C8_restart_and_recovery: A stopped validator restarts from disk, re-syncs and reaches the same app hash
+[devnet] PASS C9_partition_and_rejoin: An isolated validator stalls, the majority finalises, and the node rejoins to the same state
+[devnet] PASS C16_latency_and_loss: A delayed/lossy validator keeps up, the majority finalises, and the node recovers to the same state
+[devnet] PASS C10_key_safety: Key files are 0600, homes 0700, genesis holds no keys and logs leak no key material
+[devnet] PASS C11_repository_secret_scan: Repository safety scan passes and no key material is tracked in git
+[devnet] PASS C12_reproducible_build: A second -trimpath build of svc-node is byte-identical
+[devnet] PASS C13_liveness_threshold: Validators holding more than one third of power cannot finalise; the chain resumes when they return
+[devnet] PASS C14_cross_node_replay_and_execution: A stale nonce is rejected on another node and a fresh transfer executes there
+[devnet] PASS C15_genesis_tamper_rejection: Altered allocations, max supply, chain ID or genesis refuse verification and startup
+[devnet] evidence written to /tmp/ev2/devnet-8-latency-loss.json

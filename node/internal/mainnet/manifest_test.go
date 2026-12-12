@@ -39,7 +39,7 @@ func testManifest() *Manifest {
 			Name:            fmt.Sprintf("validator-%d", i+1),
 			Operator:        testAddr(byte(0x10 + i)),
 			ConsensusPubKey: testPubKey(byte(0x40 + i)),
-			Signer:          Signer{Mode: "hsm", Endpoint: fmt.Sprintf("pkcs11:token=svc-%d", i+1)},
+			Signer:          Signer{Mode: "remote", Endpoint: fmt.Sprintf("https://signer-%d.example.com", i+1), ExternalWatermark: true},
 		})
 	}
 	return &Manifest{
@@ -409,4 +409,37 @@ func mustJSON(t *testing.T, v any) []byte {
 		t.Fatal(err)
 	}
 	return b
+}
+
+func TestValidateRequiresExternalWatermark(t *testing.T) {
+	m := testManifest()
+	m.Validators[0].Signer.ExternalWatermark = false
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "external_watermark") {
+		t.Fatalf("signer without external watermark accepted: %v", err)
+	}
+}
+
+func TestValidateRemoteSignerPolicy(t *testing.T) {
+	for _, endpoint := range []string{
+		"http://signer.example.com",
+		"https://127.0.0.1:8443",
+		"https://localhost:8443",
+		"https://user:pass@signer.example.com",
+	} {
+		m := testManifest()
+		m.Validators[0].Signer.Endpoint = endpoint
+		if err := Validate(m); err == nil {
+			t.Fatalf("unsafe remote signer endpoint %q accepted", endpoint)
+		}
+	}
+	m := testManifest()
+	m.Validators[0].Signer.Mode = "hsm"
+	m.Validators[0].Signer.Endpoint = "pkcs11:token=svc-1"
+	if err := Validate(m); err != nil {
+		t.Fatalf("valid HSM signer rejected: %v", err)
+	}
+	m.Validators[0].Signer.Command = "relative/helper"
+	if err := Validate(m); err == nil {
+		t.Fatal("relative HSM command accepted")
+	}
 }

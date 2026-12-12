@@ -82,6 +82,28 @@ func NewGuard(s Signer, statePath, chainID string) (*Guard, error) {
 		_ = g.Close()
 		return nil, err
 	}
+	if rs, ok := s.(RequestSigner); ok {
+		wm, err := rs.Watermark()
+		if err != nil {
+			_ = g.Close()
+			return nil, fmt.Errorf("%w: read external signer watermark: %v", ErrState, err)
+		}
+		c := compareHRS(wm.Height, wm.Round, wm.Step, g.state.Height, g.state.Round, g.state.Step)
+		// An unsigned reservation means the process crashed between reserving the
+		// watermark and persisting the signature. The device may still be at the
+		// previous watermark, so only a device that is ahead is a rollback.
+		if g.state.Reserved && g.state.Signature == "" {
+			if c > 0 {
+				_ = g.Close()
+				return nil, fmt.Errorf("%w: external signer watermark h=%d r=%d %s is ahead of unsigned reservation h=%d r=%d %s; the local state was restored from an older snapshot",
+					ErrRegression, wm.Height, wm.Round, wm.Step, g.state.Height, g.state.Round, g.state.Step)
+			}
+		} else if c != 0 {
+			_ = g.Close()
+			return nil, fmt.Errorf("%w: external signer watermark h=%d r=%d %s does not match local state h=%d r=%d %s; a restored snapshot or rolled-back device must be resolved before signing",
+				ErrRegression, wm.Height, wm.Round, wm.Step, g.state.Height, g.state.Round, g.state.Step)
+		}
+	}
 	return g, nil
 }
 
@@ -261,7 +283,7 @@ func (g *Guard) SignConsensus(req Request) ([]byte, error) {
 		g.state = next
 	}
 
-	sig, err := g.signer.Sign(req.SignBytes)
+	sig, err := g.sign(req)
 	if err != nil {
 		return nil, fmt.Errorf("signer: %w", err)
 	}
@@ -281,6 +303,33 @@ func (g *Guard) SignConsensus(req Request) ([]byte, error) {
 		return nil, err
 	}
 	g.state = next
+	return sig, nil
+}
+
+func (g *Guard) sign(req Request) ([]byte, error) {
+	rs, ok := g.signer.(RequestSigner)
+	if !ok {
+		return g.signer.Sign(req.SignBytes)
+	}
+	wm, err := rs.Watermark()
+	if err != nil {
+		return nil, fmt.Errorf("%w: read external signer watermark: %v", ErrState, err)
+	}
+	switch compareHRS(wm.Height, wm.Round, wm.Step, req.Height, req.Round, req.Step) {
+	case 1:
+		return nil, fmt.Errorf("%w: external signer is ahead at h=%d r=%d %s; the local state was restored from an older snapshot", ErrRegression, wm.Height, wm.Round, wm.Step)
+	}
+	sig, err := rs.SignRequest(req)
+	if err != nil {
+		return nil, err
+	}
+	after, err := rs.Watermark()
+	if err != nil {
+		return nil, fmt.Errorf("%w: read external signer watermark after signing: %v", ErrState, err)
+	}
+	if compareHRS(after.Height, after.Round, after.Step, req.Height, req.Round, req.Step) != 0 {
+		return nil, fmt.Errorf("%w: external signer watermark h=%d r=%d %s did not advance to the request", ErrState, after.Height, after.Round, after.Step)
+	}
 	return sig, nil
 }
 

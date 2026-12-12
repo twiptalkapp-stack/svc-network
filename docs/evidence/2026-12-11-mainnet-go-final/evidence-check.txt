@@ -1,0 +1,8 @@
+external docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: /tmp/deploy-50c1f80/svc-laptop-0.1.0-linux-amd64.tar.gz
+external docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: /tmp/deploy-50c1f80/svc-laptop-0.1.0-windows-amd64.zip
+skip docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: external artifacts only
+external docs/evidence/2026-12-09-packages/SHA256SUMS: /tmp/pkgtest3/svc-laptop-0.1.0-linux-amd64.tar.gz
+external docs/evidence/2026-12-09-packages/SHA256SUMS: /tmp/pkgtest3/svc-laptop-0.1.0-windows-amd64.zip
+skip docs/evidence/2026-12-09-packages/SHA256SUMS: external artifacts only
+evidence checksums: 187 verified, 4 external, 0 failed
+EVIDENCE CHECKSUM CHECK PASSED
