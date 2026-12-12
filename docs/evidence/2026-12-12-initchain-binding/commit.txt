@@ -1,0 +1,18 @@
+a7f77e55549b339a2cbc75ebf1c1ae06249a0be1
+6b659039658835a3e1e03a00026409a56a322785
+openhands <openhands@all-hands.dev>
+2026-12-12 14:34:07 +0000
+fix: bind InitChain genesis time and staking validator set
+
+Close the remaining N-3 direct-start gap: InitChain now rejects a
+genesis time that differs from app_state and, when staking is enabled,
+requires the consensus validator updates to match the staking genesis
+addresses and powers exactly. Extract the shared consensus power
+derivation so genesis.Validate and InitChain cannot drift.
+
+Add regression tests for time mismatch, missing/extra/wrong-power and
+invalid or duplicate validator updates. No founder decision value
+changed; governance stays disabled and mainnet remains NO-GO.
+
+Co-authored-by: openhands <openhands@all-hands.dev>
+

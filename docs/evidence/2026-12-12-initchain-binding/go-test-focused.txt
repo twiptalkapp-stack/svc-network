@@ -1,0 +1,19 @@
+=== RUN   TestInitChainRejectsWrongChainID
+--- PASS: TestInitChainRejectsWrongChainID (0.00s)
+=== RUN   TestInitChainAcceptsMatchingStakingValidators
+--- PASS: TestInitChainAcceptsMatchingStakingValidators (0.01s)
+=== RUN   TestInitChainRejectsGenesisTimeMismatch
+--- PASS: TestInitChainRejectsGenesisTimeMismatch (0.00s)
+=== RUN   TestInitChainRejectsValidatorPowerMismatch
+--- PASS: TestInitChainRejectsValidatorPowerMismatch (0.00s)
+=== RUN   TestInitChainRejectsMissingValidatorUpdate
+--- PASS: TestInitChainRejectsMissingValidatorUpdate (0.00s)
+=== RUN   TestInitChainRejectsUnexpectedValidatorUpdate
+--- PASS: TestInitChainRejectsUnexpectedValidatorUpdate (0.00s)
+=== RUN   TestInitChainRejectsInvalidValidatorPublicKey
+--- PASS: TestInitChainRejectsInvalidValidatorPublicKey (0.00s)
+=== RUN   TestValidateInitChainValidatorsRejectsDuplicate
+--- PASS: TestValidateInitChainValidatorsRejectsDuplicate (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.021s
+test_exit=0

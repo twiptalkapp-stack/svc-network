@@ -15,6 +15,18 @@ is kept below.
 
 Current engineering advances, none of which activate mainnet:
 
+- The Low N-3 residual is closed in a local follow-up commit
+  `a7f77e5` (parent `6b65903`): `App.InitChain` now binds the ABCI genesis time
+  and, when staking is enabled, the consensus validator set to `app_state`. A
+  fresh-context independent review approved the delta. The branch is not
+  pushed, so exact-head CI is still outstanding. Evidence:
+  `docs/evidence/2026-12-12-initchain-binding/`.
+- The launch-minimum A/B assessment and the canonical 25-gate software
+  register are in `docs/MAINNET-LAUNCH-MINIMUM.md` and
+  `docs/MAINNET-GO-GATE-CHECKLIST.md`. The measured software readiness is
+  20/25 = 80.0%; the four incomplete software gates are the mainnet runnable
+  profile/start path, mainnet genesis builder, fee/spam-resistance enforcement
+  and consensus-parameter binding, plus exact-head CI for `a7f77e5`.
 - Governance ledger state, transaction, deposit escrow, bonded-stake snapshot,
   tally, timelock and text-proposal execution path implemented behind an empty
   approval registry. Genesis, state load, migration and invariants reject

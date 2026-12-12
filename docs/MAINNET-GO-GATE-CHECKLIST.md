@@ -5,24 +5,92 @@ Baseline: PR #57 head `728ca18fc8513c23c14295fae7f3cf50bf744bfe` plus
 PR #58 head `53bbe97da0edd77d65413a615dfa9686f8d1cd00`, against `main` at
 `302a1d0e741277706c35633ef7961db37c446154`. The isolated integration
 candidate `integration/mainnet-go-2026-12-12` also contains the resolved merge
-of PR #43 and carries the same node tree as PR #58.
+of PR #43 and carries the same node tree as PR #58. The local N-3 follow-up is
+`a7f77e55549b339a2cbc75ebf1c1ae06249a0be1`; it is not pushed and has no
+exact-head CI. The minimal protocol release candidate excludes the PR #43
+Windows preview.
 Verdict: **MAINNET NO-GO**
 
 This checklist separates evidence that exists from decisions and physical work
 that does not. `DONE` means the software or evidence gate is closed, not that
 mainnet may be activated. Mainnet activation still requires explicit founder
 authorization after every blocking gate is satisfied. The founder decision
-options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
+options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`. The launch-minimum A/B
+assessment is in `docs/MAINNET-LAUNCH-MINIMUM.md`.
+
+## Canonical software-only gate register
+
+This is the single canonical software-only register for the launch-minimum
+Mainnet release. The detailed tables below are supporting evidence. If they
+disagree with this section, this section wins.
+
+Fixed denominator: **25 software-only launch-minimum gates**. Optional
+post-launch features (PQ migration, Windows dashboard, governance activation,
+public light-client distribution, legacy migration, advanced dashboards) are
+excluded and classified `B` in `docs/MAINNET-LAUNCH-MINIMUM.md`.
+
+| ID | Software-only gate | Status | Evidence |
+|---|---|---|---|
+| S01 | CI, build and dependency gate | VERIFIED | `main` `302a1d0` push runs `48949605148/48949605151/48949605154/48949605149/48949604992`; `6b65903` 14/14 check-runs success |
+| S02 | Linux/Windows package reproducibility | VERIFIED | `docs/evidence/2026-12-11-mainnet-go-final/package-reproducibility.txt`; `6b65903` `Reproducible laptop package` success |
+| S03 | Deterministic PoS and fuzz simulation | VERIFIED | `6b65903` simulation `48980639904`; integration `d0be53f` simulation `48980692476` |
+| S04 | Local devnet and recovery | VERIFIED | `6b65903` devnet `48980638104`; integration `d0be53f` devnet `48980688168` |
+| S05 | Launch bundle and founder failover | VERIFIED | integration `d0be53f` launch `48980690335`; `00a6ce1` launch `48978310746` |
+| S06 | Release trust and signer code | VERIFIED | `6b65903` unit/race/fuzz and independent review; `REPORT-00a6ce1` P-2 |
+| S07 | Mainnet founder trust duplicate-key rejection | VERIFIED | `REPORT-00a6ce1` P-1 fixed; `6b65903` mainnet tests |
+| S08 | Light-client verification code | VERIFIED | `docs/evidence/2026-12-11-light-client-trust-level/`; `6b65903` light-client smoke check-run |
+| S09 | Tokenomics invariants | VERIFIED | `6b65903` full suite; approved-design tests |
+| S10 | Mainnet genesis verifier hardening (G-1 to G-4) | VERIFIED | `docs/evidence/2026-12-12-integration-hardening/`; `6b65903` |
+| S11 | Devnet genesis validation (`genesis.Validate`) | VERIFIED | `53bbe97`; `REPORT-53bbe97`; `6b65903` |
+| S12 | Governance ledger behind immutable approval gate | VERIFIED | `6b65903` governance/escrow tests; `REPORT-00a6ce1` H-1 |
+| S13 | Checkpoint publisher duplicate-key policy | VERIFIED | `6b65903` checkpoint tests; `REPORT-00a6ce1` |
+| S14 | Repository safety scan | VERIFIED | `6b65903` `Secret and safety scan` check-run; `repo-safety.txt` |
+| S15 | Independent fresh-context software review | VERIFIED | `REPORT-00a6ce1`, `REPORT-53bbe97`, `REPORT-a7f77e5`; metadata and prompts |
+| S16 | Review follow-up N-1/N-2 and N-3 `genesis.Validate` | VERIFIED | `53bbe97`; `REPORT-53bbe97` |
+| S17 | `InitChain` direct-start binding (N-3 residual) | VERIFIED | `a7f77e5`; `REPORT-a7f77e5` APPROVE; local vet/full/race pass; exact-head CI is S25 |
+| S18 | Monitoring and operations software | VERIFIED | `scripts/ops/` tests; `6b65903` `Ops monitor tests and live smoke` check-run |
+| S19 | Upgrade and rollback software | VERIFIED | migration/rollback tests in `6b65903` full suite |
+| S20 | Production signer adapters (software) | VERIFIED | signer tests in `6b65903` full suite; physical hardware is a separate blocker |
+| S21 | Mainnet runnable profile and start path | INCOMPLETE | `node/internal/ledger/state.go:130`, `node/internal/ledger/staking.go:1086`, `node/cmd/svc-node/start_cmd.go:40` |
+| S22 | Mainnet genesis builder | INCOMPLETE | `node/internal/genesis/genesis.go:52-61`; `mainnet_cmd.go` verifies but does not build |
+| S23 | Fee and spam-resistance enforcement | INCOMPLETE | `node/internal/ledger/tx.go:327-328`; D6 undecided |
+| S24 | Consensus-parameter binding in manifest/genesis | INCOMPLETE | manifest lacks consensus params; independent-review residual risk |
+| S25 | Exact-head CI/simulation for `a7f77e5` | INCOMPLETE | branch not pushed; local tests and independent review only |
+
+Status count and arithmetic:
+
+- VERIFIED: 20 (S01-S20)
+- IMPLEMENTED but not verified: 0
+- INCOMPLETE: 5 (S21-S25)
+- Denominator: 25
+- Software readiness = 20 / 25 = 0.8000 = **80.0%**
+- Code-only readiness (S01-S24) = 20 / 24 = 0.8333 = **83.3%**
+- Exact-head CI for the follow-up code = 0 / 1 (S25)
+
+Blocked outside this software denominator, and therefore not counted as
+software readiness:
+
+- Founder: A4 chain identity/genesis/allocations/custody; A5 staking and
+  validator/self-bond inputs; A14 governance-disabled launch decision; A15
+  vesting-month rule; A16 activation authorization; A17 genesis/signing.
+- Repository admin: A10 branch protection and required checks.
+- Physical/external: A6 production signer hardware; A7 six independent
+  physical validators; A8 public testnet and network drills; A9 independent
+  third-party audit; A11 signed release and independent artifact verification;
+  A12 production on-call/incident operations.
+
+These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
+
 
 ## Current disposition
 
 | Category | Gates |
 |---|---|
-| Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; devnet genesis validation; independent security review; review follow-up N-1 to N-3; repository safety scan |
-| In progress | No software gate is actively in progress in this change. N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
-| Blocked by founder decision | D9 post-quantum scheme; D10/D12 governance values and authorization; D13 weak-subjectivity/freshness/publisher policy values; exact vesting-month rule (N-4) |
-| Blocked by repository administration | `main` branch protection and required checks |
-| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations; physical six-validator test |
+| Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; devnet genesis validation; InitChain direct-start binding; independent security review; review follow-up N-1 to N-3; monitoring and operations software; upgrade and rollback software; production signer adapters (software); repository safety scan |
+| In progress | Mainnet runnable profile/start path (S21), mainnet genesis builder (S22), fee/spam-resistance enforcement (S23) and consensus-parameter binding (S24) are software gaps. Exact-head CI for the N-3 follow-up `a7f77e5` (S25) is missing because the branch was not pushed. N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
+| Blocked by founder decision | D1-D13 launch inputs: chain ID/network ID/genesis time/genesis hash; allocation addresses and custody; staking parameters, validator identities, operator separation and self-bond funding; fee model; signer model; release trust keys/threshold; seeds/peers; governance-disabled launch decision; exact vesting-month rule; explicit activation authorization |
+| Blocked by repository administration | `main` branch protection, required checks, linear history and bypass policy |
+| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations and network drills; independent third-party audit; signed release and independent artifact verification; production monitoring/on-call and incident response |
 
 ## Closed software and simulation gates
 
@@ -39,9 +107,10 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 | Light-client verification code | DONE | `node/internal/lightclient`, `node/internal/checkpoint/trust.go`, adversarial tests, light-client CI job | Trusting period, trust level and checkpoint maximum age are explicit; optional publisher threshold with detached Ed25519 signatures; approved policy values and publisher keys remain open |
 | Tokenomics invariants | DONE | `node/internal/genesis/approved_design_test.go`, ledger tests | 10B SVC, 8 decimals, 500M treasury, 2.5B founder/48, 500M other founders/24, 6.5B participation locked |
 | Mainnet genesis verifier hardening | DONE | `node/internal/mainnet/manifest.go`, `manifest_test.go` | Rejects trailing `app_state` JSON, duplicate/missing genesis validator addresses, non-canonical duplicate consensus keys and manifest/staking operator mismatch |
-| Devnet genesis validation | DONE | `node/internal/genesis/genesis.go`, `staking_genesis_test.go` | Binds `app_state.genesis_time` to the genesis document, rejects trailing `app_state` data and rejects duplicate or missing genesis validators; `InitChain` direct-start binding remains a Low residual |
-| Independent security review | DONE for the software candidate | `docs/evidence/2026-12-12-independent-review/` | Two fresh-context review conversations: `00a6ce1` requested changes for N-1/N-2; `53bbe97` approved the fixes with no regressions. This is an independent simulation review, not a third-party external audit; physical and custody gates remain open |
-| Review follow-up N-1 to N-3 | DONE | `53bbe97`, `docs/evidence/2026-12-12-independent-review-followup/` | Rejects module accounts as slash treasury destinations, rejects all trailing transaction bytes, and hardens devnet genesis validation; N-4/N-5/N-6 remain open as documented |
+| Devnet genesis validation | DONE | `node/internal/genesis/genesis.go`, `staking_genesis_test.go`; `a7f77e5` | Binds `app_state.genesis_time` to the genesis document, rejects trailing `app_state` data and rejects duplicate or missing genesis validators. The `InitChain` direct-start residual is closed at `a7f77e5`; see the next row and `docs/evidence/2026-12-12-initchain-binding/` |
+| InitChain direct-start binding (N-3 residual) | DONE for the software candidate | `a7f77e5`, `docs/evidence/2026-12-12-initchain-binding/`, `REPORT-a7f77e5` | `InitChain` binds `req.Time` to `app_state.genesis_time_unix` and, when staking is enabled, binds `req.Validators` to the staking genesis addresses and powers; independent review APPROVE; local vet/full/race pass; exact-head CI remains S25 |
+| Independent security review | DONE for the software candidate | `docs/evidence/2026-12-12-independent-review/`, `docs/evidence/2026-12-12-initchain-binding/` | Three fresh-context review conversations: `00a6ce1` requested changes for N-1/N-2; `53bbe97` approved the fixes with no regressions; `a7f77e5` approved the N-3 InitChain binding. This is an independent simulation review, not a third-party external audit; physical and custody gates remain open |
+| Review follow-up N-1 to N-3 | DONE | `53bbe97`, `a7f77e5`, `docs/evidence/2026-12-12-independent-review-followup/`, `docs/evidence/2026-12-12-initchain-binding/` | Rejects module accounts as slash treasury destinations, rejects all trailing transaction bytes, hardens devnet genesis validation and closes the InitChain direct-start residual; N-4/N-5/N-6 remain open as documented |
 | Governance ledger integration behind approval gate | DONE (activation blocked) | `node/internal/ledger/governance.go`, `governance_integration_test.go`, `node/internal/app/app.go`; `docs/evidence/2026-12-12-governance-approval-binding/`, `docs/evidence/2026-12-12-escrow-and-trust-hardening/` | Proposal, vote, escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state; genesis, state load, migration and invariants reject `enabled=true` without an immutable approval that binds the exact parameters and treasury address; registry is not mutable at runtime; user transfers and claims to the escrow account are rejected; treasury and allocation addresses cannot equal escrow; mismatched parameters, treasury substitution and migration are regression-tested |
 | Checkpoint publisher threshold | DONE behind explicit policy; values BLOCKED | `node/internal/checkpoint/trust.go`, `trust_test.go` | Publisher trust rejects duplicate public keys, so one key under two IDs cannot satisfy a threshold; threshold and keys remain D13 decisions |
 | Repository safety scan | DONE | `Secret and safety scan` CI job; `scripts/check-repo-safety.sh` | Mainnet defaults remain fail-closed |
@@ -55,7 +124,31 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 | Exact vesting-month rule (N-4) | BLOCKED; comparison implemented | `node/internal/vesting` computes fixed-30-day and calendar-month UTC with leap-year/month-end tests; no rule selected. The manifest accepts any positive interval, while the genesis verifier requires `ledger.MonthSeconds`; this is fail-closed | Founder chooses the rule; then add a versioned field, migration and manifest/genesis binding |
 | Post-quantum scheme | BLOCKED; evaluation and registry implemented | `docs/POST-QUANTUM-READINESS.md` has scheme sizes and a phased migration plan; `node/internal/pqc` is isolated and not imported by consensus | Founder chooses hybrid, PQ-only or defer from `docs/MAINNET-GO-DECISION-PACKAGES.md`; no consensus change before approval |
 | Branch protection and release enforcement (N-6) | BLOCKED (admin permission) | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty; raw evidence in `docs/evidence/2026-12-12-branch-protection/`. The Windows preview is a separate module outside the release package and required checks | Repository administrator applies the exact steps in that evidence directory or `docs/GITHUB-BRANCH-PROTECTION.md`; do not promote the Windows preview without required checks, signing and reproducibility |
-| Independent security review | DONE for the software candidate; external audit not commissioned | `docs/evidence/2026-12-12-independent-review/`; two fresh-context reviews at `00a6ce1` and `53bbe97` | The `00a6ce1` review requested changes for N-1/N-2; the `53bbe97` delta review approved with no regressions. This is an independent simulation review, not a signed third-party audit |
+| Independent security review | DONE for the software candidate; external audit not commissioned | `docs/evidence/2026-12-12-independent-review/`, `docs/evidence/2026-12-12-initchain-binding/`; fresh-context reviews at `00a6ce1`, `53bbe97` and `a7f77e5` | The `00a6ce1` review requested changes for N-1/N-2; the `53bbe97` delta review approved with no regressions; the `a7f77e5` delta review approved the N-3 InitChain binding. This is an independent simulation review, not a signed third-party audit |
+| Mainnet launch-minimum software gaps (S21-S24) | INCOMPLETE | `docs/MAINNET-LAUNCH-MINIMUM.md`; `node/internal/ledger/state.go:130`, `node/internal/ledger/staking.go:1086`, `node/cmd/svc-node/start_cmd.go:40`, `node/internal/genesis/genesis.go:52-61`, `node/internal/ledger/tx.go:327-328`, `node/internal/mainnet/manifest.go` | Implement the mainnet runnable profile/start path, mainnet genesis builder, fee/spam-resistance policy and consensus-parameter binding; then run exact-head CI and an independent delta review. Founder values A4/A5 are required for end-to-end verification |
+| Exact-head CI for the N-3 follow-up (S25) | INCOMPLETE | `a7f77e5`; `docs/evidence/2026-12-12-initchain-binding/` | Push the follow-up branch through the normal review process and run devnet/simulation on the exact head; no push was authorized in this session |
+
+## Exact-head CI and simulation records
+
+Authoritative workflow-run records checked through the GitHub Actions API on
+2026-12-12.
+
+| Head | Runs | Result |
+|---|---|---|
+| `main` `302a1d0` | devnet `48949605148`, simulation `48949605151`, launch `48949605154`, build-windows `48949605149`, ops `48949604992` | all success |
+| PR #55 `652a1b6` | devnet `48956871384` | success |
+| PR #56 `0fcae0c` | devnet `48964207561` | success |
+| PR #57 `728ca18` | devnet `48975794041`, simulation `48975796633`, launch `48975799117`, ops `48975801876`, Windows build `48975804481` | all success |
+| PR #58 `6b65903` | 14/14 check-runs; devnet `48980638104`, simulation `48980639904` | all success |
+| PR #58 code `53bbe97` | devnet `48979868687`; simulation `48979870684` | devnet success; simulation cancelled by the newer dispatch |
+| Integration `d0be53f` | devnet `48980688168`, launch `48980690335`, simulation `48980692476`, windows-gui `48981482092` | all success; includes PR #43 |
+| `00a6ce1` | windows-gui `48977613532`, devnet `48978308500`, launch `48978310746` | all success |
+| PR #43 `c0265f4` | windows-gui `48796428014`, devnet `48796428080` | all success; separate preview |
+| N-3 follow-up `a7f77e5` | none | no exact-head CI; local vet/full/race pass and independent review APPROVE |
+
+The integration branch `d0be53f` contains the PR #43 Windows preview merge and
+is not the minimal protocol release candidate. The minimal candidate is the
+PR #58 node tree at `6b65903` plus the local `a7f77e5` follow-up.
 
 ## Change evidence (2026-12-12)
 
@@ -132,13 +225,14 @@ separate and are fixed in this follow-up.
 Evidence: `docs/evidence/2026-12-12-independent-review/` and
 `docs/evidence/2026-12-12-independent-review-followup/`.
 
-Two fresh-context review conversations were run. The first reviewed the
-integrated candidate at `00a6ce1` and returned REQUEST CHANGES for N-1
-(governance escrow accepted as a slash destination) and N-2 (trailing
-transaction bytes). The delta review at PR #58 head `53bbe97` returned APPROVE
-for the N-1, N-2 and `genesis.Validate` N-3 fixes, with no regressions. The
-second review did not review later docs-only commits; the node tree is the same
-on the integration branch.
+Two fresh-context review conversations covered the `00a6ce1`/`53bbe97`
+stack. The first reviewed the integrated candidate at `00a6ce1` and returned
+REQUEST CHANGES for N-1 (governance escrow accepted as a slash destination) and
+N-2 (trailing transaction bytes). The delta review at PR #58 head `53bbe97`
+returned APPROVE for the N-1, N-2 and `genesis.Validate` N-3 fixes, with no
+regressions. A third fresh-context review at `a7f77e5` approved the `InitChain`
+direct-start binding. Those reviews did not review later docs-only commits; the
+node tree is the same on the integration branch.
 
 | Check | Command | Result |
 |---|---|---|
@@ -155,13 +249,44 @@ on the integration branch.
 | Evidence checksums | `python3 scripts/check-evidence.py` | PASS, 0 failed |
 | Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
 
-N-1/N-2 and the `genesis.Validate` part of N-3 are fixed. N-3's `InitChain`
-direct-start binding remains a Low residual. N-4 is a founder decision: the
-manifest accepts any positive vesting interval, while the genesis verifier
-requires 30 days; this fails closed. N-5 is a historical evidence-traceability
-note; this section and the traceability file record the exact heads. N-6 is a
+N-1/N-2 and both parts of N-3 are fixed. The `genesis.Validate` part was
+approved at `53bbe97`; the `InitChain` direct-start residual is fixed at
+`a7f77e5` and independently approved. N-4 is a founder decision: the manifest
+accepts any positive vesting interval, while the genesis verifier requires 30
+days; this fails closed. N-5 is a historical evidence-traceability note; this
+section and the traceability file record the exact heads. N-6 is a
 release-process gate: the Windows preview is a separate module, unsigned and
 outside required checks. None of these findings authorizes mainnet.
+
+### 2026-12-12 InitChain direct-start binding (N-3 residual)
+
+Evidence: `docs/evidence/2026-12-12-initchain-binding/`.
+Code commit: `a7f77e55549b339a2cbc75ebf1c1ae06249a0be1`, parent `6b65903`.
+The commit is local and was not pushed.
+
+`App.InitChain` now rejects a `req.Time` whose Unix seconds differ from
+`app_state.genesis_time_unix`. When staking is enabled, it requires the
+consensus `req.Validators` to match the staking genesis exactly: address,
+power, cardinality, no duplicates, no missing or extra entries, ed25519 keys
+only. `ledger.GenesisConsensusPowers` is shared by `genesis.Validate` and
+`InitChain`, so the two paths cannot drift.
+
+A fresh-context reviewer reviewed exactly `git diff 6b65903 a7f77e5` and
+returned APPROVE. Reviewer conversation `6a53fcdd-4976-428e-8b70-fcad559695c2`;
+report `REPORT-a7f77e5.md`; prompt `PROMPT-REVIEW-a7f77e5.md`.
+
+| Check | Command | Result |
+|---|---|---|
+| Go vet | `cd node && go vet ./...` | PASS |
+| Focused InitChain tests | `cd node && go test ./internal/app -run 'TestInitChain|TestValidateInitChain' -count=1 -v` | PASS, 8/8 |
+| Affected packages | `cd node && go test ./internal/app ./internal/genesis ./internal/ledger -count=1` | PASS |
+| Full Go suite | `cd node && go test ./... -count=1` | PASS |
+| Race on affected packages | `cd node && go test ./internal/app ./internal/genesis ./internal/ledger -race -count=1` | PASS |
+| Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS, 0 failed |
+
+Exact-head CI for `a7f77e5` is not available because the branch was not pushed.
+This is the only incomplete software verification gate (S25).
 
 ## Blocked on founder decisions
 

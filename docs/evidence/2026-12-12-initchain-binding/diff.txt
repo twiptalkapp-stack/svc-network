@@ -1,0 +1,351 @@
+diff --git a/node/internal/app/app.go b/node/internal/app/app.go
+index 44400b1..156ec95 100644
+--- a/node/internal/app/app.go
++++ b/node/internal/app/app.go
+@@ -96,6 +96,12 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
+ 	if gs.ChainID != req.ChainId {
+ 		return nil, fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, req.ChainId)
+ 	}
++	if gs.GenesisTime != req.Time.Unix() {
++		return nil, fmt.Errorf("app_state genesis_time %d does not match init_chain time %d", gs.GenesisTime, req.Time.Unix())
++	}
++	if err := validateInitChainValidators(&gs, req.Validators); err != nil {
++		return nil, err
++	}
+ 	st, err := ledger.NewState(&gs)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("reject genesis: %w", err)
+@@ -112,6 +118,47 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
+ 	return &abcitypes.ResponseInitChain{AppHash: h}, nil
+ }
+ 
++// validateInitChainValidators binds the consensus validator set supplied by the
++// consensus engine to the staking genesis. When staking is disabled the
++// app_state carries no validator set to compare against.
++func validateInitChainValidators(gs *ledger.GenesisState, updates []abcitypes.ValidatorUpdate) error {
++	expected, err := ledger.GenesisConsensusPowers(gs)
++	if err != nil {
++		return fmt.Errorf("app_state staking genesis: %w", err)
++	}
++	if expected == nil {
++		return nil
++	}
++	if len(updates) != len(expected) {
++		return fmt.Errorf("init_chain has %d validators but app_state staking genesis defines %d", len(updates), len(expected))
++	}
++	seen := make(map[string]bool, len(updates))
++	for _, u := range updates {
++		key, ok := u.PubKey.Sum.(*cmtprotocrypto.PublicKey_Ed25519)
++		if !ok || len(key.Ed25519) != ed25519.PublicKeySize {
++			return fmt.Errorf("init_chain validator has an unsupported or invalid consensus public key")
++		}
++		addr := ledger.ConsensusAddress(ed25519.PublicKey(key.Ed25519))
++		want, ok := expected[addr]
++		if !ok {
++			return fmt.Errorf("init_chain validator %s is not in app_state staking genesis", addr)
++		}
++		if seen[addr] {
++			return fmt.Errorf("init_chain validator %s is duplicated", addr)
++		}
++		seen[addr] = true
++		if u.Power != want {
++			return fmt.Errorf("init_chain validator %s power %d does not match app_state staking power %d", addr, u.Power, want)
++		}
++	}
++	for addr := range expected {
++		if !seen[addr] {
++			return fmt.Errorf("init_chain is missing app_state staking validator %s", addr)
++		}
++	}
++	return nil
++}
++
+ func (a *App) CheckTx(_ context.Context, req *abcitypes.RequestCheckTx) (*abcitypes.ResponseCheckTx, error) {
+ 	a.mu.Lock()
+ 	defer a.mu.Unlock()
+diff --git a/node/internal/app/app_test.go b/node/internal/app/app_test.go
+index 6e6f862..8d76539 100644
+--- a/node/internal/app/app_test.go
++++ b/node/internal/app/app_test.go
+@@ -66,7 +66,7 @@ func TestInitFinalizeCommitAndReload(t *testing.T) {
+ 	}
+ 	appState, treasuryPriv := genesisForTest(t)
+ 	ctx := context.Background()
+-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
++	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	pub := treasuryPriv.Public().(ed25519.PublicKey)
+@@ -126,7 +126,7 @@ func TestInitChainRejectsWrongChainID(t *testing.T) {
+ 		t.Fatal(err)
+ 	}
+ 	appState, _ := genesisForTest(t)
+-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{ChainId: "svc-local-other-1", AppStateBytes: appState}); err == nil {
++	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-other-1", appState)); err == nil {
+ 		t.Fatal("expected chain id mismatch rejection")
+ 	}
+ }
+@@ -138,7 +138,7 @@ func TestFinalizeBlockRejectsReplayedHeight(t *testing.T) {
+ 	}
+ 	appState, _ := genesisForTest(t)
+ 	ctx := context.Background()
+-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
++	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{Height: 1, Time: timeAt(1_700_000_005)}); err != nil {
+@@ -159,7 +159,7 @@ func TestOversizedTransactionIsRejected(t *testing.T) {
+ 	}
+ 	appState, _ := genesisForTest(t)
+ 	ctx := context.Background()
+-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
++	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	big := make([]byte, ledger.MaxTxBytes+1)
+diff --git a/node/internal/app/initchain_test.go b/node/internal/app/initchain_test.go
+new file mode 100644
+index 0000000..3d30998
+--- /dev/null
++++ b/node/internal/app/initchain_test.go
+@@ -0,0 +1,148 @@
++package app
++
++import (
++	"context"
++	"crypto/ed25519"
++	"encoding/base64"
++	"encoding/json"
++	"path/filepath"
++	"testing"
++
++	abcitypes "github.com/cometbft/cometbft/abci/types"
++	cmtprotocrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
++
++	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
++)
++
++func initChainRequest(t *testing.T, chainID string, appState []byte) *abcitypes.RequestInitChain {
++	t.Helper()
++	var gs ledger.GenesisState
++	if err := json.Unmarshal(appState, &gs); err != nil {
++		t.Fatal(err)
++	}
++	req := &abcitypes.RequestInitChain{
++		ChainId:       chainID,
++		AppStateBytes: appState,
++		Time:          timeAt(gs.GenesisTime),
++	}
++	if gs.Staking != nil && gs.Staking.Params.Enabled {
++		for i := range gs.Staking.Validators {
++			sv := &gs.Staking.Validators[i]
++			raw, err := base64.StdEncoding.DecodeString(sv.ConsensusPubKey)
++			if err != nil {
++				t.Fatal(err)
++			}
++			power, err := ledger.PowerForBonded(gs.Staking.Params, ledger.GenesisValidatorBonded(sv))
++			if err != nil {
++				t.Fatal(err)
++			}
++			req.Validators = append(req.Validators, abcitypes.ValidatorUpdate{
++				PubKey: cmtprotocrypto.PublicKey{Sum: &cmtprotocrypto.PublicKey_Ed25519{Ed25519: raw}},
++				Power:  power,
++			})
++		}
++	}
++	return req
++}
++
++func validatorUpdate(pub ed25519.PublicKey, power int64) abcitypes.ValidatorUpdate {
++	return abcitypes.ValidatorUpdate{
++		PubKey: cmtprotocrypto.PublicKey{Sum: &cmtprotocrypto.PublicKey_Ed25519{Ed25519: pub}},
++		Power:  power,
++	}
++}
++
++func TestInitChainAcceptsMatchingStakingValidators(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _, _, _ := stakingAppGenesis(t)
++	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-app-staking-1", appState)); err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestInitChainRejectsGenesisTimeMismatch(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _ := genesisForTest(t)
++	req := initChainRequest(t, "svc-local-app-test-1", appState)
++	req.Time = timeAt(1_700_000_001)
++	if _, err := a.InitChain(context.Background(), req); err == nil {
++		t.Fatal("expected genesis time mismatch rejection")
++	}
++}
++
++func TestInitChainRejectsValidatorPowerMismatch(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _, _, _ := stakingAppGenesis(t)
++	req := initChainRequest(t, "svc-local-app-staking-1", appState)
++	if len(req.Validators) != 1 {
++		t.Fatalf("expected one validator update, got %d", len(req.Validators))
++	}
++	req.Validators[0].Power++
++	if _, err := a.InitChain(context.Background(), req); err == nil {
++		t.Fatal("expected validator power mismatch rejection")
++	}
++}
++
++func TestInitChainRejectsMissingValidatorUpdate(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _, _, _ := stakingAppGenesis(t)
++	req := initChainRequest(t, "svc-local-app-staking-1", appState)
++	req.Validators = nil
++	if _, err := a.InitChain(context.Background(), req); err == nil {
++		t.Fatal("expected missing validator rejection")
++	}
++}
++
++func TestInitChainRejectsUnexpectedValidatorUpdate(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _, _, _ := stakingAppGenesis(t)
++	req := initChainRequest(t, "svc-local-app-staking-1", appState)
++	req.Validators = append(req.Validators, validatorUpdate(appTestKey(40).Public().(ed25519.PublicKey), 1))
++	if _, err := a.InitChain(context.Background(), req); err == nil {
++		t.Fatal("expected unexpected validator rejection")
++	}
++}
++
++func TestInitChainRejectsInvalidValidatorPublicKey(t *testing.T) {
++	a, err := New(filepath.Join(t.TempDir(), "state.json"))
++	if err != nil {
++		t.Fatal(err)
++	}
++	appState, _, _, _ := stakingAppGenesis(t)
++	req := initChainRequest(t, "svc-local-app-staking-1", appState)
++	req.Validators[0].PubKey = cmtprotocrypto.PublicKey{}
++	if _, err := a.InitChain(context.Background(), req); err == nil {
++		t.Fatal("expected invalid public key rejection")
++	}
++}
++
++func TestValidateInitChainValidatorsRejectsDuplicate(t *testing.T) {
++	first := appTestKey(30)
++	second := appTestKey(31)
++	gs := &ledger.GenesisState{Staking: &ledger.StakingGenesis{
++		Params: ledger.StakingParams{Enabled: true, PowerScale: "100000000"},
++		Validators: []ledger.GenesisValidator{
++			{ConsensusPubKey: base64.StdEncoding.EncodeToString(first.Public().(ed25519.PublicKey)), SelfBond: "100000000"},
++			{ConsensusPubKey: base64.StdEncoding.EncodeToString(second.Public().(ed25519.PublicKey)), SelfBond: "100000000"},
++		},
++	}}
++	u := validatorUpdate(first.Public().(ed25519.PublicKey), 1)
++	if err := validateInitChainValidators(gs, []abcitypes.ValidatorUpdate{u, u}); err == nil {
++		t.Fatal("expected duplicate validator rejection")
++	}
++}
+diff --git a/node/internal/app/query_test.go b/node/internal/app/query_test.go
+index 9951a5a..5988c2c 100644
+--- a/node/internal/app/query_test.go
++++ b/node/internal/app/query_test.go
+@@ -67,9 +67,7 @@ func newQueryApp(t *testing.T, appState []byte) *App {
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{
+-		ChainId: "svc-local-query-test-1", AppStateBytes: appState,
+-	}); err != nil {
++	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-query-test-1", appState)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	return a
+diff --git a/node/internal/app/staking_app_test.go b/node/internal/app/staking_app_test.go
+index 06f1395..5c1e204 100644
+--- a/node/internal/app/staking_app_test.go
++++ b/node/internal/app/staking_app_test.go
+@@ -110,9 +110,7 @@ func initStakingApp(t *testing.T) (*App, string, []byte, ed25519.PrivateKey) {
+ 		t.Fatal(err)
+ 	}
+ 	appState, consID, consAddr, treasury := stakingAppGenesis(t)
+-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{
+-		ChainId: "svc-local-app-staking-1", AppStateBytes: appState,
+-	}); err != nil {
++	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-app-staking-1", appState)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	return a, consID, consAddr, treasury
+diff --git a/node/internal/genesis/genesis.go b/node/internal/genesis/genesis.go
+index a28ffcc..1a33639 100644
+--- a/node/internal/genesis/genesis.go
++++ b/node/internal/genesis/genesis.go
+@@ -175,19 +175,11 @@ func Validate(doc *cmttypes.GenesisDoc) error {
+ 	if err := ledger.ValidateGenesis(gs); err != nil {
+ 		return err
+ 	}
+-	if gs.Staking != nil && gs.Staking.Params.Enabled {
+-		expected := map[string]int64{}
+-		for _, sv := range gs.Staking.Validators {
+-			power, err := ledger.PowerForBonded(gs.Staking.Params, ledger.GenesisValidatorBonded(&sv))
+-			if err != nil {
+-				return err
+-			}
+-			cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
+-			if err != nil {
+-				return err
+-			}
+-			expected[cons] = power
+-		}
++	expected, err := ledger.GenesisConsensusPowers(gs)
++	if err != nil {
++		return err
++	}
++	if expected != nil {
+ 		if len(doc.Validators) != len(expected) {
+ 			return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
+ 		}
+diff --git a/node/internal/ledger/staking.go b/node/internal/ledger/staking.go
+index 0e20006..ccee483 100644
+--- a/node/internal/ledger/staking.go
++++ b/node/internal/ledger/staking.go
+@@ -1225,3 +1225,28 @@ func GenesisValidatorBonded(v *GenesisValidator) string {
+ 	}
+ 	return total
+ }
++
++// GenesisConsensusPowers returns the consensus address to voting power map
++// implied by the staking genesis. It returns nil when staking is disabled.
++func GenesisConsensusPowers(gs *GenesisState) (map[string]int64, error) {
++	if gs == nil || gs.Staking == nil || !gs.Staking.Params.Enabled {
++		return nil, nil
++	}
++	powers := make(map[string]int64, len(gs.Staking.Validators))
++	for i := range gs.Staking.Validators {
++		sv := &gs.Staking.Validators[i]
++		addr, err := ConsensusAddressFromB64(sv.ConsensusPubKey)
++		if err != nil {
++			return nil, err
++		}
++		power, err := PowerForBonded(gs.Staking.Params, GenesisValidatorBonded(sv))
++		if err != nil {
++			return nil, err
++		}
++		if _, exists := powers[addr]; exists {
++			return nil, fmt.Errorf("staking genesis has duplicate consensus address %s", addr)
++		}
++		powers[addr] = power
++	}
++	return powers, nil
++}

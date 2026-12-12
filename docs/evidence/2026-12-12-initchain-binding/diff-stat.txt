@@ -1,0 +1,8 @@
+ node/internal/app/app.go              |  47 +++++++++++
+ node/internal/app/app_test.go         |   8 +-
+ node/internal/app/initchain_test.go   | 148 ++++++++++++++++++++++++++++++++++
+ node/internal/app/query_test.go       |   4 +-
+ node/internal/app/staking_app_test.go |   4 +-
+ node/internal/genesis/genesis.go      |  18 ++---
+ node/internal/ledger/staking.go       |  25 ++++++
+ 7 files changed, 231 insertions(+), 23 deletions(-)
