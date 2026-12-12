@@ -36,6 +36,7 @@ func TestVerifyRejectsCheckpointChainMismatchBeforeFetching(t *testing.T) {
 		TrustDenominator: 3,
 		CheckpointSHA256: strings.Repeat("ab", 32),
 		MaxHeaders:       10,
+		CheckpointMaxAge: 7 * 24 * time.Hour,
 	}
 	_, err := Verify(context.Background(), stubProvider{chainID: pol.ChainID, err: errors.New("must not fetch")}, cp, pol, Options{}, time.Now())
 	if err == nil || !strings.Contains(err.Error(), "does not match policy") {
@@ -52,6 +53,7 @@ func TestVerifyRejectsProviderChainMismatchBeforeFetching(t *testing.T) {
 		TrustDenominator: 3,
 		CheckpointSHA256: strings.Repeat("ab", 32),
 		MaxHeaders:       10,
+		CheckpointMaxAge: 7 * 24 * time.Hour,
 	}
 	_, err := Verify(context.Background(), stubProvider{chainID: "svc-local-other-1", err: errors.New("must not fetch")}, cp, pol, Options{}, time.Now())
 	if err == nil || !strings.Contains(err.Error(), "provider chain_id") {

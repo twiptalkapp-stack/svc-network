@@ -178,9 +178,16 @@ func (a *App) FinalizeBlock(_ context.Context, req *abcitypes.RequestFinalizeBlo
 		}
 		updates = u
 		blockEvents = append(blockEvents, toEvents(endEvents)...)
-		if err := a.state.CheckCommittedInvariants(); err != nil {
-			return nil, fmt.Errorf("staking invariant violation: %w", err)
+	}
+	if a.state.GovernanceEnabled() {
+		govEvents, err := a.state.EndBlockGovernance(req.Height)
+		if err != nil {
+			return nil, fmt.Errorf("governance end block: %w", err)
 		}
+		blockEvents = append(blockEvents, toEvents(govEvents)...)
+	}
+	if err := a.state.CheckCommittedInvariants(); err != nil {
+		return nil, fmt.Errorf("state invariant violation: %w", err)
 	}
 	h, err := a.state.Hash()
 	if err != nil {

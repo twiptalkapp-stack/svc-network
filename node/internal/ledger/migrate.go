@@ -118,6 +118,9 @@ func MigrateStateBytes(b []byte) ([]byte, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
+	if _, err := decodeState(out); err != nil {
+		return nil, 0, fmt.Errorf("migrated state failed approval gate: %w", err)
+	}
 	return out, SchemaVersion, nil
 }
 

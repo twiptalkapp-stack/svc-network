@@ -4,7 +4,9 @@ Status as of 2026-12-12: **not enabled**. The automation identity
 `siviioapp-arch` has `push` and `triage` permission but `admin:false` and
 `maintain:false`. It cannot read or write repository administration settings,
 so it cannot create a ruleset or classic branch protection. See
-[Blocker](#blocker-and-exact-error) below. This document records the exact
+[Blocker](#blocker-and-exact-error) below. Raw HTTP responses and a short
+administrator checklist are in
+`docs/evidence/2026-12-12-branch-protection/`. This document records the exact
 settings an administrator must apply; it does not claim they are active.
 
 ## Required settings for `refs/heads/main`
@@ -21,11 +23,13 @@ settings an administrator must apply; it does not claim they are active.
 | Require branches to be up to date before merging | Recommended: yes |
 | Block force pushes | Yes |
 | Block deletions | Yes |
-| Bypass | Repository admins, **pull requests only** (see trade-off) |
+| Bypass | Ruleset: repository admins, **pull requests only**. Classic: admins bypass every rule (see trade-off). |
 
 ### Required status checks
 
-These contexts run on `pull_request` to `main` from `.github/workflows/devnet.yml`, `.github/workflows/ops-alerts.yml` and `.github/workflows/simulation.yml`:
+These contexts run on `pull_request` to `main` from
+`.github/workflows/devnet.yml`, `.github/workflows/ops-alerts.yml`,
+`.github/workflows/simulation.yml` and `.github/workflows/launch-simulation.yml`:
 
 ```
 Secret and safety scan
@@ -165,7 +169,7 @@ gh api -X PUT repos/twiptalkapp-stack/svc-network/branches/main/protection \
     "require_last_push_approval": false
   },
   "restrictions": null,
-  "required_linear_history": false,
+  "required_linear_history": true,
   "allow_force_pushes": false,
   "allow_deletions": false,
   "required_conversation_resolution": true
@@ -173,9 +177,10 @@ gh api -X PUT repos/twiptalkapp-stack/svc-network/branches/main/protection \
 JSON
 ```
 
-`enforce_admins: false` is the classic equivalent of the admin bypass. It is
-needed because the repository has a single owner, who cannot approve their own
-pull request.
+`enforce_admins: false` is the classic admin bypass. It is needed because the
+repository has a single owner, who cannot approve their own pull request.
+Classic protection exempts administrators from every rule, including direct
+pushes. Use the ruleset payload above for a bypass limited to pull requests.
 
 ## Blocker and exact error
 
@@ -199,8 +204,8 @@ GET /repos/twiptalkapp-stack/svc-network/rulesets
 
 Current API evidence (2026-12-12): `GET /branches/main/protection` returns
 HTTP 403 and `GET /rulesets` returns HTTP 200 with an empty array. No ruleset is
-active. See `docs/evidence/2026-12-11-branch-protection/` for the earlier
-record; the 2026-12-12 permissions are recorded in the gate checklist.
+active. Raw responses are in `docs/evidence/2026-12-12-branch-protection/`;
+`docs/evidence/2026-12-11-branch-protection/` records the earlier probe.
 
 To unblock, either:
 
@@ -231,10 +236,12 @@ GitHub blocks the merge button. A second test should confirm a direct push to
 
 ## Trade-offs
 
-- **Single owner.** One approval is required, but the admin bypass
-  (`pull_request` mode) lets the owner merge their own pull request. Review is
-  therefore enforced for every other actor, not for the owner. Adding a second
-  maintainer and removing the bypass would make review mandatory for everyone.
+- **Single owner.** One approval is required, but the ruleset admin bypass
+  (`pull_request` mode) lets the owner merge their own pull request. Classic
+  `enforce_admins: false` is broader: it exempts the owner from every rule,
+  including direct pushes. Review is therefore enforced for every other actor,
+  not for the owner. Adding a second maintainer and removing the bypass would
+  make review mandatory for everyone.
 - **Strict up-to-date checks.** `strict_required_status_checks_policy: true`
   prevents merging a branch that was tested against an older `main`. It means
   branches must be updated after `main` moves; automation must handle that.
