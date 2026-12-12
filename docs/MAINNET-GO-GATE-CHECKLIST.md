@@ -1,9 +1,11 @@
 # Mainnet GO gate checklist
 
 Last verified: 2026-12-12
-Baseline: PR #56 head `0fcae0cc673a809111d6c0fc869238b3151380cd` on
-`fix/gov-approval-binding` plus this escrow/trust hardening change, against
-`main` at `302a1d0e741277706c35633ef7961db37c446154`
+Baseline: PR #57 head `728ca18fc8513c23c14295fae7f3cf50bf744bfe` plus
+PR #58 head `53bbe97da0edd77d65413a615dfa9686f8d1cd00`, against `main` at
+`302a1d0e741277706c35633ef7961db37c446154`. The isolated integration
+candidate `integration/mainnet-go-2026-12-12` also contains the resolved merge
+of PR #43 and carries the same node tree as PR #58.
 Verdict: **MAINNET NO-GO**
 
 This checklist separates evidence that exists from decisions and physical work
@@ -16,11 +18,11 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 
 | Category | Gates |
 |---|---|
-| Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; repository safety scan |
-| In progress | No software gate is actively in progress in this change; the change advances completed gates only. Remaining work is blocked on a decision or external permission. |
-| Blocked by founder decision | D9 post-quantum scheme; D10/D12 governance values and authorization; D13 weak-subjectivity/freshness/publisher policy values; exact vesting-month rule |
+| Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; devnet genesis validation; independent security review; review follow-up N-1 to N-3; repository safety scan |
+| In progress | No software gate is actively in progress in this change. N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
+| Blocked by founder decision | D9 post-quantum scheme; D10/D12 governance values and authorization; D13 weak-subjectivity/freshness/publisher policy values; exact vesting-month rule (N-4) |
 | Blocked by repository administration | `main` branch protection and required checks |
-| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations; independent review or the recorded founder acceptance |
+| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations; physical six-validator test |
 
 ## Closed software and simulation gates
 
@@ -37,6 +39,9 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 | Light-client verification code | DONE | `node/internal/lightclient`, `node/internal/checkpoint/trust.go`, adversarial tests, light-client CI job | Trusting period, trust level and checkpoint maximum age are explicit; optional publisher threshold with detached Ed25519 signatures; approved policy values and publisher keys remain open |
 | Tokenomics invariants | DONE | `node/internal/genesis/approved_design_test.go`, ledger tests | 10B SVC, 8 decimals, 500M treasury, 2.5B founder/48, 500M other founders/24, 6.5B participation locked |
 | Mainnet genesis verifier hardening | DONE | `node/internal/mainnet/manifest.go`, `manifest_test.go` | Rejects trailing `app_state` JSON, duplicate/missing genesis validator addresses, non-canonical duplicate consensus keys and manifest/staking operator mismatch |
+| Devnet genesis validation | DONE | `node/internal/genesis/genesis.go`, `staking_genesis_test.go` | Binds `app_state.genesis_time` to the genesis document, rejects trailing `app_state` data and rejects duplicate or missing genesis validators; `InitChain` direct-start binding remains a Low residual |
+| Independent security review | DONE for the software candidate | `docs/evidence/2026-12-12-independent-review/` | Two fresh-context review conversations: `00a6ce1` requested changes for N-1/N-2; `53bbe97` approved the fixes with no regressions. This is an independent simulation review, not a third-party external audit; physical and custody gates remain open |
+| Review follow-up N-1 to N-3 | DONE | `53bbe97`, `docs/evidence/2026-12-12-independent-review-followup/` | Rejects module accounts as slash treasury destinations, rejects all trailing transaction bytes, and hardens devnet genesis validation; N-4/N-5/N-6 remain open as documented |
 | Governance ledger integration behind approval gate | DONE (activation blocked) | `node/internal/ledger/governance.go`, `governance_integration_test.go`, `node/internal/app/app.go`; `docs/evidence/2026-12-12-governance-approval-binding/`, `docs/evidence/2026-12-12-escrow-and-trust-hardening/` | Proposal, vote, escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state; genesis, state load, migration and invariants reject `enabled=true` without an immutable approval that binds the exact parameters and treasury address; registry is not mutable at runtime; user transfers and claims to the escrow account are rejected; treasury and allocation addresses cannot equal escrow; mismatched parameters, treasury substitution and migration are regression-tested |
 | Checkpoint publisher threshold | DONE behind explicit policy; values BLOCKED | `node/internal/checkpoint/trust.go`, `trust_test.go` | Publisher trust rejects duplicate public keys, so one key under two IDs cannot satisfy a threshold; threshold and keys remain D13 decisions |
 | Repository safety scan | DONE | `Secret and safety scan` CI job; `scripts/check-repo-safety.sh` | Mainnet defaults remain fail-closed |
@@ -47,10 +52,10 @@ options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 |---|---|---|---|
 | Governance activation (D10/D12) | BLOCKED; ledger path DONE behind approval gate | State, tx, escrow, snapshot, tally, timelock and execution path implemented and tested; the immutable approval registry is empty | Founder records D10/D12 values and authorization; a reviewed change records an approval that binds the decision ID to the exact parameter hash and treasury address |
 | Weak-subjectivity and checkpoint policy | DONE behind explicit policy; values BLOCKED | `Policy.Validate` requires trusting period, trust level and checkpoint max age; optional publisher threshold and detached signatures; stale/wrong-publisher tests and live smoke pass | Founder approves period, freshness, publisher threshold and publisher custody |
-| Exact vesting-month rule | BLOCKED; comparison implemented | `node/internal/vesting` computes fixed-30-day and calendar-month UTC with leap-year/month-end tests; no rule selected | Founder chooses the rule; then add a versioned field, migration and manifest/genesis binding |
+| Exact vesting-month rule (N-4) | BLOCKED; comparison implemented | `node/internal/vesting` computes fixed-30-day and calendar-month UTC with leap-year/month-end tests; no rule selected. The manifest accepts any positive interval, while the genesis verifier requires `ledger.MonthSeconds`; this is fail-closed | Founder chooses the rule; then add a versioned field, migration and manifest/genesis binding |
 | Post-quantum scheme | BLOCKED; evaluation and registry implemented | `docs/POST-QUANTUM-READINESS.md` has scheme sizes and a phased migration plan; `node/internal/pqc` is isolated and not imported by consensus | Founder chooses hybrid, PQ-only or defer from `docs/MAINNET-GO-DECISION-PACKAGES.md`; no consensus change before approval |
-| Branch protection and release enforcement | BLOCKED (admin permission) | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty; raw evidence in `docs/evidence/2026-12-12-branch-protection/` | Repository administrator applies the exact steps in that evidence directory or `docs/GITHUB-BRANCH-PROTECTION.md`; automation cannot |
-| Independent security review | ACCEPTED RESIDUAL (founder-reported) | Founder accepted the internal review as substitute; no signed acceptance record is stored in this repository. Internal findings remain in `docs/INTERNAL-ADVERSARIAL-REVIEW.md` | Record the acceptance decision or commission an external review |
+| Branch protection and release enforcement (N-6) | BLOCKED (admin permission) | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty; raw evidence in `docs/evidence/2026-12-12-branch-protection/`. The Windows preview is a separate module outside the release package and required checks | Repository administrator applies the exact steps in that evidence directory or `docs/GITHUB-BRANCH-PROTECTION.md`; do not promote the Windows preview without required checks, signing and reproducibility |
+| Independent security review | DONE for the software candidate; external audit not commissioned | `docs/evidence/2026-12-12-independent-review/`; two fresh-context reviews at `00a6ce1` and `53bbe97` | The `00a6ce1` review requested changes for N-1/N-2; the `53bbe97` delta review approved with no regressions. This is an independent simulation review, not a signed third-party audit |
 
 ## Change evidence (2026-12-12)
 
@@ -121,6 +126,42 @@ The checkpoint publisher duplicate-key fix (F-26) covers
 `checkpoint.TrustPolicy` only. The mainnet founder trust set
 (`mainnet.TrustSet`) and release trust set (`launch.ReleaseTrustSet`) are
 separate and are fixed in this follow-up.
+
+### 2026-12-12 independent review and follow-up
+
+Evidence: `docs/evidence/2026-12-12-independent-review/` and
+`docs/evidence/2026-12-12-independent-review-followup/`.
+
+Two fresh-context review conversations were run. The first reviewed the
+integrated candidate at `00a6ce1` and returned REQUEST CHANGES for N-1
+(governance escrow accepted as a slash destination) and N-2 (trailing
+transaction bytes). The delta review at PR #58 head `53bbe97` returned APPROVE
+for the N-1, N-2 and `genesis.Validate` N-3 fixes, with no regressions. The
+second review did not review later docs-only commits; the node tree is the same
+on the integration branch.
+
+| Check | Command | Result |
+|---|---|---|
+| Go vet | `cd node && go vet ./...` | PASS |
+| Full Go suite | `cd node && go test ./... -count=1` | PASS |
+| Race suite | `cd node && go test ./... -race -count=1` | PASS |
+| Escrow slash destination | `cd node && go test ./internal/ledger -run 'TestGovernanceRejectsEscrowSlashDestination' -count=1 -v` | PASS |
+| Trailing transaction data | `cd node && go test ./internal/ledger -run 'TestDecodeRejectsTrailingData' -count=1 -v` | PASS |
+| Devnet genesis binding | `cd node && go test ./internal/genesis -run 'TestValidateRejectsDuplicateGenesisValidator|TestValidateBindsGenesisTimeAndAppStateTrailingData' -count=1 -v` | PASS |
+| Mainnet founder trust duplicate keys | `cd node && go test ./internal/mainnet -run 'TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs' -count=1 -v` | PASS |
+| Release trust duplicate keys | `cd node && go test ./internal/launch -run 'TestReleaseTrustRejectsDuplicatePublicKeys|TestReleaseTrustVerifyCountsDistinctPublicKeys' -count=1 -v` | PASS |
+| Checkpoint publisher duplicate keys | `cd node && go test ./internal/checkpoint -run 'TestTrustPolicyRejectsOneKeyUnderTwoPublisherIDs' -count=1 -v` | PASS |
+| Fuzz smoke | `cd node && go test ./internal/ledger -run=^$ -fuzz='^FuzzDecodeSignedTx$' -fuzztime=5s` and the state/manifest/app-state targets | PASS |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS, 0 failed |
+| Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
+
+N-1/N-2 and the `genesis.Validate` part of N-3 are fixed. N-3's `InitChain`
+direct-start binding remains a Low residual. N-4 is a founder decision: the
+manifest accepts any positive vesting interval, while the genesis verifier
+requires 30 days; this fails closed. N-5 is a historical evidence-traceability
+note; this section and the traceability file record the exact heads. N-6 is a
+release-process gate: the Windows preview is a separate module, unsigned and
+outside required checks. None of these findings authorizes mainnet.
 
 ## Blocked on founder decisions
 
