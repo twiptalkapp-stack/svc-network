@@ -539,6 +539,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		return res, nil
 	}
 	from := s.ensureAccount(tx.Sender)
+	feeCharged := "0"
 	if s.FeePolicy != nil && !isZeroAmount(tx.Fee) && tx.Type != TxClaim {
 		treasury := s.TreasuryAddress()
 		if treasury == "" {
@@ -551,27 +552,34 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		from.Liquid = next
 		to := s.ensureAccount(treasury)
 		to.Liquid = addAmount(to.Liquid, tx.Fee)
+		feeCharged = tx.Fee
 	}
 	if IsStakingTx(tx.Type) {
 		res, err := s.executeStaking(tx, from, blockTime)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
-		if res.Code == CodeOK {
-			from.Nonce++
-			s.TxCount++
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
 		}
+		from.Nonce++
+		s.TxCount++
 		return res, nil
 	}
 	if IsGovernanceTx(tx.Type) {
 		res, err := s.executeGovernance(tx, from)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
-		if res.Code == CodeOK {
-			from.Nonce++
-			s.TxCount++
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
 		}
+		from.Nonce++
+		s.TxCount++
 		return res, nil
 	}
 	to := s.ensureAccount(tx.To)
@@ -579,6 +587,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 	case TxTransfer:
 		next, err := subAmount(from.Liquid, tx.Amount)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
 		from.Liquid = next
@@ -631,6 +640,24 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		}}}, nil
 	}
 	return fail(CodeUnknownType, "unsupported transaction type"), nil
+}
+
+// refundFee reverses the fee transfer when execution fails after validation.
+// It is a best-effort rollback of the fee only; a caller that sees an execution
+// error must not commit the block.
+func (s *State) refundFee(sender, fee string) {
+	if isZeroAmount(fee) {
+		return
+	}
+	if a := s.Accounts[sender]; a != nil {
+		a.Liquid = addAmount(a.Liquid, fee)
+	}
+	treasury := s.TreasuryAddress()
+	if t := s.Accounts[treasury]; t != nil {
+		if next, err := subAmount(t.Liquid, fee); err == nil {
+			t.Liquid = next
+		}
+	}
 }
 
 func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*Result, error) {

@@ -111,8 +111,12 @@ func TestInitMainnetDefaultCommitTimeout(t *testing.T) {
 }
 
 func TestLoadStartInputsMainnetSuccess(t *testing.T) {
-	dir, _ := writeMainnetHome(t)
-	inputs, err := loadStartInputs(dir, true)
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs, err := loadStartInputs(dir, true, digest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,30 +126,43 @@ func TestLoadStartInputsMainnetSuccess(t *testing.T) {
 }
 
 func TestLoadStartInputsMainnetRequiresAck(t *testing.T) {
-	dir, _ := writeMainnetHome(t)
-	if _, err := loadStartInputs(dir, false); err == nil || !strings.Contains(err.Error(), "ack-mainnet") {
+	dir, m := writeMainnetHome(t)
+	digest, _ := mainnet.Digest(m)
+	if _, err := loadStartInputs(dir, false, digest); err == nil || !strings.Contains(err.Error(), "ack-mainnet") {
 		t.Fatalf("missing ack: %v", err)
 	}
 }
 
-func TestLoadStartInputsRejectsTamperedSidecar(t *testing.T) {
+func TestLoadStartInputsMainnetRequiresPinnedDigest(t *testing.T) {
 	dir, _ := writeMainnetHome(t)
+	if _, err := loadStartInputs(dir, true, ""); err == nil || !strings.Contains(err.Error(), "manifest-digest") {
+		t.Fatalf("missing digest: %v", err)
+	}
+	if _, err := loadStartInputs(dir, true, strings.Repeat("0", 64)); err == nil || !strings.Contains(err.Error(), "does not match pinned") {
+		t.Fatalf("wrong digest: %v", err)
+	}
+}
+
+func TestLoadStartInputsRejectsTamperedSidecar(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, _ := mainnet.Digest(m)
 	paths := home.New(dir)
 	if err := os.WriteFile(paths.GenesisFile()+".sha256", []byte("00\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadStartInputs(dir, true); err == nil || !strings.Contains(err.Error(), "sidecar") {
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "sidecar") {
 		t.Fatalf("tampered sidecar: %v", err)
 	}
 }
 
 func TestLoadStartInputsRejectsLocalValidatorKey(t *testing.T) {
-	dir, _ := writeMainnetHome(t)
+	dir, m := writeMainnetHome(t)
+	digest, _ := mainnet.Digest(m)
 	paths := home.New(dir)
 	if err := os.WriteFile(paths.ValidatorKeyFile(), []byte("{}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadStartInputs(dir, true); err == nil || !strings.Contains(err.Error(), "local validator key") {
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "local validator key") {
 		t.Fatalf("local validator key: %v", err)
 	}
 }
@@ -158,25 +175,40 @@ func TestLoadStartInputsRejectsManifestIdentityMismatch(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(paths.ConfigDir(), "mainnet-manifest.json"), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadStartInputs(dir, true); err == nil || !strings.Contains(err.Error(), "identity") {
+	digest, _ := mainnet.Digest(m)
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "identity") {
 		t.Fatalf("manifest identity mismatch: %v", err)
 	}
 }
 
 func TestMainnetBuildGenesisCommand(t *testing.T) {
-	dir, _ := writeMainnetHome(t)
+	dir, m := writeMainnetHome(t)
+	digest, _ := mainnet.Digest(m)
 	manifestPath := filepath.Join(home.New(dir).ConfigDir(), "mainnet-manifest.json")
 	out := filepath.Join(t.TempDir(), "genesis.json")
-	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out}); err != nil {
+	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out, "--manifest-digest", digest}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(out + ".sha256"); err != nil {
 		t.Fatal(err)
 	}
-	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out}); err == nil {
+	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out, "--manifest-digest", digest}); err == nil {
 		t.Fatal("existing output was overwritten without --force")
 	}
-	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out, "--force"}); err != nil {
+	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", out, "--force", "--manifest-digest", digest}); err != nil {
 		t.Fatal(err)
+	}
+	if err := cmdMainnetBuildGenesis([]string{"--manifest", manifestPath, "--out", filepath.Join(t.TempDir(), "other.json")}); err == nil {
+		t.Fatal("build-genesis accepted a missing pinned digest")
+	}
+}
+
+func TestABCIRequiresMainnetGates(t *testing.T) {
+	dir, _ := writeMainnetHome(t)
+	if err := cmdABCI([]string{"--home", dir}); err == nil || !strings.Contains(err.Error(), "ack-mainnet") {
+		t.Fatalf("abci without ack: %v", err)
+	}
+	if err := cmdABCI([]string{"--home", dir, "--ack-mainnet"}); err == nil || !strings.Contains(err.Error(), "manifest-digest") {
+		t.Fatalf("abci without digest: %v", err)
 	}
 }

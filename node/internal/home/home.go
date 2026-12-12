@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,6 +88,35 @@ type Info struct {
 	ABCIPort         int    `json:"abci_port"`
 }
 
+// ValidateRemoteSigner checks the CometBFT priv_validator_laddr form. It does
+// not prove that a signer is reachable or that it is not a local process.
+func ValidateRemoteSigner(addr string) error {
+	addr = strings.TrimSpace(addr)
+	if addr == "" {
+		return fmt.Errorf("remote signer address is empty")
+	}
+	u, err := url.Parse(addr)
+	if err != nil {
+		return fmt.Errorf("remote signer address: %w", err)
+	}
+	switch u.Scheme {
+	case "tcp":
+		if u.Host == "" {
+			return fmt.Errorf("remote signer tcp address has no host:port")
+		}
+		if _, _, err := net.SplitHostPort(u.Host); err != nil {
+			return fmt.Errorf("remote signer tcp address must be host:port: %w", err)
+		}
+	case "unix":
+		if u.Path == "" {
+			return fmt.Errorf("remote signer unix address has no socket path")
+		}
+	default:
+		return fmt.Errorf("remote signer address must use tcp:// or unix://, got %q", u.Scheme)
+	}
+	return nil
+}
+
 func Init(opts InitOptions) (*Info, error) {
 	profile := opts.Profile
 	if profile == "" {
@@ -98,6 +128,9 @@ func Init(opts InitOptions) (*Info, error) {
 	if profile == ledger.ProfileMainnet {
 		if strings.TrimSpace(opts.RemoteSigner) == "" {
 			return nil, fmt.Errorf("mainnet profile requires --remote-signer; a local file signer is not accepted")
+		}
+		if err := ValidateRemoteSigner(opts.RemoteSigner); err != nil {
+			return nil, err
 		}
 		if isLoopbackHost(opts.P2PHost) {
 			return nil, fmt.Errorf("mainnet profile requires a non-loopback --p2p-host")

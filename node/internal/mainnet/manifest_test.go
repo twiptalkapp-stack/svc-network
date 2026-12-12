@@ -33,15 +33,12 @@ func testPubKey(n byte) string {
 }
 
 func testManifest() *Manifest {
-	validators := make([]Validator, 0, 6)
-	for i := 0; i < 6; i++ {
-		validators = append(validators, Validator{
-			Name:            fmt.Sprintf("validator-%d", i+1),
-			Operator:        testAddr(byte(0x10 + i)),
-			ConsensusPubKey: testPubKey(byte(0x40 + i)),
-			Signer:          Signer{Mode: "remote", Endpoint: fmt.Sprintf("https://signer-%d.example.com", i+1), ExternalWatermark: true},
-		})
-	}
+	validators := []Validator{{
+		Name:            "validator-1",
+		Operator:        testAddr(1),
+		ConsensusPubKey: testPubKey(0x40),
+		Signer:          Signer{Mode: "remote", Endpoint: "https://signer-1.example.com", ExternalWatermark: true},
+	}}
 	return &Manifest{
 		SchemaVersion: SchemaVersion,
 		Profile:       "mainnet",
@@ -57,7 +54,33 @@ func testManifest() *Manifest {
 			{ID: "founders", Address: testAddr(3), Total: ledger.FoundersTotal, Kind: ledger.KindVesting, Tranches: ledger.FoundersTranches, IntervalSeconds: ledger.MonthSeconds, StartTime: 1893456000},
 			{ID: "participation", Address: testAddr(4), Total: ledger.ParticipationTotal, Kind: ledger.KindLocked},
 		},
-		Staking:    &ledger.StakingGenesis{Params: ledger.StakingParams{Enabled: false}},
+		Staking: &ledger.StakingGenesis{
+			Params: ledger.StakingParams{
+				Enabled:               true,
+				MinSelfBond:           "100000000",
+				MinDelegation:         "10000000",
+				MaxValidators:         1,
+				MinCommissionBps:      100,
+				MaxCommissionBps:      2000,
+				EpochBlocks:           1,
+				UnbondingSeconds:      100,
+				PowerScale:            "100000000",
+				SlashDoubleSignBps:    500,
+				SlashDowntimeBps:      1,
+				JailSeconds:           50,
+				DowntimeWindowBlocks:  10,
+				MaxDowntimeBlocks:     2,
+				SlashDestination:      ledger.SlashDestinationBurn,
+				EvidenceMaxAgeSeconds: 50,
+			},
+			Validators: []ledger.GenesisValidator{{
+				Operator:        testAddr(1),
+				ConsensusPubKey: testPubKey(0x40),
+				Moniker:         "validator-1",
+				CommissionBps:   500,
+				SelfBond:        "100000000",
+			}},
+		},
 		Validators: validators,
 		FeePolicy:  &ledger.FeePolicy{MinFee: "1000", Destination: ledger.FeeDestinationTreasury},
 		Seeds: []string{
@@ -96,7 +119,7 @@ func TestValidateGenesisDocRejectsAllocationDrift(t *testing.T) {
 		Allocations:   append([]ledger.GenesisAllocation(nil), m.Allocations...),
 		Staking:       m.Staking,
 	}
-	gs.Allocations[0].Address = testAddr(9)
+	gs.Allocations[1].Address = testAddr(9)
 	app, err := json.Marshal(gs)
 	if err != nil {
 		t.Fatal(err)
@@ -188,51 +211,44 @@ func TestAssessFlagsApprovalInTheFuture(t *testing.T) {
 	}
 }
 
-func TestValidateRejectsDevnetNetworkID(t *testing.T) {
-	for _, id := range []string{"svc-local-mainnet", "svc-testnet-network"} {
+func TestValidateRejectsDevnetLikeIdentity(t *testing.T) {
+	for _, id := range []string{"svc-local-mainnet", "SVC-LOCAL-MAINNET", "svc-devnet-1", "svc-testnet-network"} {
 		m := testManifest()
 		m.NetworkID = id
 		if err := Validate(m); err == nil {
 			t.Fatalf("network ID %q was accepted", id)
 		}
+		m = testManifest()
+		m.ChainID = id
+		if err := Validate(m); err == nil {
+			t.Fatalf("chain ID %q was accepted", id)
+		}
 	}
 }
 
-func TestValidateAcceptsPositiveProductionVestingInterval(t *testing.T) {
+func TestValidateRejectsNonBuildableVestingInterval(t *testing.T) {
 	m := testManifest()
-	// A production month rule is a founder decision. Any positive interval is
-	// structurally valid; the devnet 30-day value is only an advisory blocker.
-	interval := int64(31 * 24 * 60 * 60)
-	m.Allocations[1].IntervalSeconds = interval
-	m.Allocations[2].IntervalSeconds = interval
-	if err := Validate(m); err != nil {
-		t.Fatalf("positive production interval was rejected: %v", err)
-	}
-	r, err := Assess(m, time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(strings.Join(r.Blockers, "\n"), "production month rule is a founder decision") {
-		t.Fatalf("non-devnet interval was not reported as an advisory blocker: %v", r.Blockers)
+	m.Allocations[1].IntervalSeconds = int64(31 * 24 * 60 * 60)
+	m.Allocations[2].IntervalSeconds = int64(31 * 24 * 60 * 60)
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "30-day") {
+		t.Fatalf("non-buildable production interval was accepted: %v", err)
 	}
 }
 
 func TestValidateRejectsNonMonthlyVestingInterval(t *testing.T) {
-	for _, interval := range []int64{1, 24 * 60 * 60, 27 * 24 * 60 * 60, 32 * 24 * 60 * 60} {
+	for _, interval := range []int64{1, 24 * 60 * 60, 27 * 24 * 60 * 60, 28 * 24 * 60 * 60, 31 * 24 * 60 * 60, 32 * 24 * 60 * 60} {
 		m := testManifest()
 		m.Allocations[1].IntervalSeconds = interval
 		m.Allocations[2].IntervalSeconds = interval
 		if err := Validate(m); err == nil {
-			t.Fatalf("non-monthly vesting interval %d seconds was accepted", interval)
+			t.Fatalf("non-buildable vesting interval %d seconds was accepted", interval)
 		}
 	}
-	for _, interval := range []int64{28 * 24 * 60 * 60, 30 * 24 * 60 * 60, 31 * 24 * 60 * 60} {
-		m := testManifest()
-		m.Allocations[1].IntervalSeconds = interval
-		m.Allocations[2].IntervalSeconds = interval
-		if err := Validate(m); err != nil {
-			t.Fatalf("monthly vesting interval %d seconds was rejected: %v", interval, err)
-		}
+	m := testManifest()
+	m.Allocations[1].IntervalSeconds = ledger.MonthSeconds
+	m.Allocations[2].IntervalSeconds = ledger.MonthSeconds
+	if err := Validate(m); err != nil {
+		t.Fatalf("30-day vesting interval was rejected: %v", err)
 	}
 }
 
@@ -246,12 +262,28 @@ func TestValidateRejectsFileSigner(t *testing.T) {
 
 func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m := testManifest()
-	m.Validators[1].ConsensusPubKey = m.Validators[0].ConsensusPubKey
+	m.Validators = append(m.Validators, Validator{
+		Name:            "validator-2",
+		Operator:        testAddr(2),
+		ConsensusPubKey: testPubKey(0x40),
+		Signer:          Signer{Mode: "remote", Endpoint: "https://signer-2.example.com", ExternalWatermark: true},
+	})
+	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
+		Operator: testAddr(2), ConsensusPubKey: testPubKey(0x40), Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
+	})
 	if err := Validate(m); err == nil {
 		t.Fatal("duplicate consensus key was accepted")
 	}
 	m = testManifest()
-	m.Validators[1].Operator = m.Validators[0].Operator
+	m.Validators = append(m.Validators, Validator{
+		Name:            "validator-2",
+		Operator:        testAddr(1),
+		ConsensusPubKey: testPubKey(0x41),
+		Signer:          Signer{Mode: "remote", Endpoint: "https://signer-2.example.com", ExternalWatermark: true},
+	})
+	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
+		Operator: testAddr(1), ConsensusPubKey: testPubKey(0x41), Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
+	})
 	if err := Validate(m); err == nil {
 		t.Fatal("duplicate operator was accepted")
 	}
@@ -259,10 +291,20 @@ func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 
 func TestValidateRejectsNonCanonicalDuplicateConsensusKey(t *testing.T) {
 	m := testManifest()
+	m.Staking.Params.MaxValidators = 2
 	canonical := base64.StdEncoding.EncodeToString(make([]byte, ed25519.PublicKeySize))
 	nonCanonical := canonical[:len(canonical)-2] + "B="
 	m.Validators[0].ConsensusPubKey = canonical
-	m.Validators[1].ConsensusPubKey = nonCanonical
+	m.Staking.Validators[0].ConsensusPubKey = canonical
+	m.Validators = append(m.Validators, Validator{
+		Name:            "validator-2",
+		Operator:        testAddr(1),
+		ConsensusPubKey: nonCanonical,
+		Signer:          Signer{Mode: "remote", Endpoint: "https://signer-2.example.com", ExternalWatermark: true},
+	})
+	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
+		Operator: testAddr(1), ConsensusPubKey: nonCanonical, Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
+	})
 	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "reuses a consensus public key") {
 		t.Fatalf("non-canonical duplicate consensus key was accepted: %v", err)
 	}
@@ -360,7 +402,6 @@ func TestValidateRequiresStakingGenesis(t *testing.T) {
 
 func TestAssessRecordsExternalGates(t *testing.T) {
 	m := testManifest()
-	m.Validators = m.Validators[:3]
 	r, err := Assess(m, time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
@@ -369,7 +410,7 @@ func TestAssessRecordsExternalGates(t *testing.T) {
 		t.Fatal("candidate with no authorization or physical test was reported OK")
 	}
 	joined := strings.Join(r.Blockers, "\n")
-	for _, want := range []string{"fewer than four validators", "staking is disabled", "no signed founder authorization", "independent security review"} {
+	for _, want := range []string{"fewer than four validators", "no signed founder authorization", "independent security review"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("missing blocker %q in %v", want, r.Blockers)
 		}

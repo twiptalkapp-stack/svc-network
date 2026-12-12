@@ -154,6 +154,47 @@ func TestClaimBelowFeeIsRejected(t *testing.T) {
 	}
 }
 
+func TestDelegateFeeChargedToTreasury(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	g := f.genesis
+	g.Profile = ProfileMainnet
+	g.ChainID = "svc-mainnet-fee-staking-1"
+	g.NetworkID = "svc-mainnet-fee-staking"
+	g.FeePolicy = &FeePolicy{MinFee: "1000", Destination: FeeDestinationTreasury}
+	st, err := NewState(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	treasuryPub := f.treasury.Public().(ed25519.PublicKey)
+	treasury := AddressFromPublicKey(treasuryPub)
+	delegator := stakingTestKey(99)
+	delegatorPub := delegator.Public().(ed25519.PublicKey)
+	delegatorAddr := AddressFromPublicKey(delegatorPub)
+
+	transfer := newTx(st, treasuryPub, TxTransfer, delegatorAddr, "100000000", 0)
+	transfer.Fee = "1000"
+	if res, err := st.Execute(sign(t, f.treasury, transfer), st.LastBlockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("fund delegator: %+v %v", res, err)
+	}
+	treasuryBefore := st.Liquid(treasury)
+
+	delegate := newTx(st, delegatorPub, TxDelegate, "", "10000000", 0)
+	delegate.Validator = f.validatorIDs[0]
+	delegate.Fee = "1000"
+	if res, err := st.Execute(sign(t, delegator, delegate), st.LastBlockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("delegate: %+v %v", res, err)
+	}
+	if st.Liquid(treasury) != addAmount(treasuryBefore, "1000") {
+		t.Fatalf("treasury did not receive the delegate fee: %s -> %s", treasuryBefore, st.Liquid(treasury))
+	}
+	if st.Liquid(delegatorAddr) != "89999000" {
+		t.Fatalf("delegator liquid = %s, want 89999000", st.Liquid(delegatorAddr))
+	}
+	if err := st.CheckInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDevnetZeroFeePolicyRejectsNonzeroFee(t *testing.T) {
 	st, privs := mustState(t)
 	pub := privs["treasury"].Public().(ed25519.PublicKey)

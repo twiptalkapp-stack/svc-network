@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
@@ -121,6 +122,7 @@ func cmdMainnetBuildGenesis(args []string) error {
 	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
 	out := fs.String("out", "", "output genesis file (required)")
 	force := fs.Bool("force", false, "overwrite an existing output file")
+	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -135,6 +137,16 @@ func cmdMainnetBuildGenesis(args []string) error {
 	m, err := loadManifest(*manifestPath)
 	if err != nil {
 		return err
+	}
+	if err := mainnet.Validate(m); err != nil {
+		return err
+	}
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(*manifestDigest) == "" || !strings.EqualFold(strings.TrimSpace(*manifestDigest), digest) {
+		return fmt.Errorf("mainnet manifest digest %s does not match the required --manifest-digest", digest)
 	}
 	sum, err := mainnet.WriteGenesis(m, *out)
 	if err != nil {

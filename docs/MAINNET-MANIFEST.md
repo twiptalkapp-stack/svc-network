@@ -2,7 +2,10 @@
 
 Status: validator and tooling implemented and locally tested. No mainnet chain
 ID, genesis time, validator set, seed, staking parameter, governance rule or
-activation is approved. `svc-node` still refuses to start a mainnet profile.
+activation is approved. `svc-node` has a gated mainnet start path: `start` and
+`abci` require `--ack-mainnet` plus a pinned founder-published
+`--manifest-digest`, and refuse a local validator key. No mainnet chain is
+active.
 
 ## Purpose
 
@@ -32,6 +35,16 @@ svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genes
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
+
+# Build a candidate genesis only for a manifest pinned by its published digest.
+svc-node mainnet build-genesis \
+  --manifest mainnet.manifest.json \
+  --manifest-digest <published-sha256> \
+  --out genesis.json
+
+# Start or run ABCI only for the same pinned manifest. Both require ack-mainnet.
+svc-node start --home <dir> --ack-mainnet --manifest-digest <published-sha256>
+svc-node abci  --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 ```
 
 `mainnet verify` exits non-zero when the manifest has any blocker. That includes
@@ -156,8 +169,10 @@ repository never handles founder private keys.
 
 ## What this does not do
 
-- It does not write a CometBFT genesis document or a mainnet `config.toml`.
-- It does not change the devnet-only startup refusal or any profile guard.
+- It does not write a CometBFT genesis document unless an operator supplies an
+  approved manifest and its pinned digest; the template always fails validation.
+- It does not approve or start a mainnet chain. `start` and `abci` are gated by
+  `--ack-mainnet` and a pinned manifest digest, and no approved manifest exists.
 - It does not approve a chain ID, genesis time, validator identity, staking
   parameter, seed, governance rule, founder signature or custody arrangement.
 - It does not claim an auditor is engaged or that an independent audit happened.

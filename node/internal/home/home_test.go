@@ -44,6 +44,21 @@ func TestInitMainnetRequiresPublicP2PHost(t *testing.T) {
 	}
 }
 
+func TestInitMainnetRejectsMalformedRemoteSigner(t *testing.T) {
+	for _, signer := range []string{"127.0.0.1:26659", "http://127.0.0.1:26659", "tcp://", "tcp://127.0.0.1"} {
+		dir := t.TempDir() + "/mainnet"
+		_, err := Init(InitOptions{
+			Home: dir, Profile: "mainnet", Moniker: "mainnet-node",
+			ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+			RemoteSigner: signer, P2PHost: "203.0.113.10",
+			RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+		})
+		if err == nil {
+			t.Fatalf("malformed remote signer %q was accepted", signer)
+		}
+	}
+}
+
 func TestInitMainnetWritesStrictConfigAndNoFileKey(t *testing.T) {
 	dir := t.TempDir() + "/mainnet"
 	info, err := Init(InitOptions{

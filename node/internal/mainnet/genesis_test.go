@@ -111,14 +111,14 @@ func TestValidateRejectsUnsafeConsensusParams(t *testing.T) {
 	}
 }
 
-func TestBuildGenesisRejectsDisabledStaking(t *testing.T) {
+func TestValidateRejectsDisabledStaking(t *testing.T) {
 	m := testMainnetManifest(t)
 	m.Staking = &ledger.StakingGenesis{Params: ledger.StakingParams{Enabled: false}}
-	if err := Validate(m); err != nil {
-		t.Fatal(err)
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "enabled staking") {
+		t.Fatalf("disabled staking: %v", err)
 	}
 	if _, err := BuildGenesis(m); err == nil || !strings.Contains(err.Error(), "enabled staking") {
-		t.Fatalf("disabled staking: %v", err)
+		t.Fatalf("disabled staking build: %v", err)
 	}
 }
 
@@ -186,6 +186,18 @@ func TestValidateGenesisDocRejectsInitialHeightDrift(t *testing.T) {
 	doc.InitialHeight = 2
 	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "initial_height") {
 		t.Fatalf("initial height drift accepted: %v", err)
+	}
+}
+
+func TestValidateGenesisDocRejectsNonEmptyAppHash(t *testing.T) {
+	m := testMainnetManifest(t)
+	doc, err := BuildGenesis(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.AppHash = []byte{1}
+	if err := ValidateGenesisDoc(m, doc); err == nil || !strings.Contains(err.Error(), "app_hash") {
+		t.Fatalf("non-empty app hash accepted: %v", err)
 	}
 }
 

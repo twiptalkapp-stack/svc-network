@@ -147,14 +147,11 @@ func Validate(m *Manifest) error {
 	if err := placeholder("chain_id", m.ChainID); err != nil {
 		return err
 	}
-	if strings.HasPrefix(m.ChainID, "svc-local-") || strings.Contains(strings.ToLower(m.ChainID), "testnet") {
-		return fmt.Errorf("chain_id %q looks like a devnet or testnet identity", m.ChainID)
-	}
 	if err := placeholder("network_id", m.NetworkID); err != nil {
 		return err
 	}
-	if strings.HasPrefix(m.NetworkID, "svc-local-") || strings.Contains(strings.ToLower(m.NetworkID), "testnet") {
-		return fmt.Errorf("network_id %q looks like a devnet or testnet identity", m.NetworkID)
+	if err := ledger.ValidateProfileIdentity(ledger.ProfileMainnet, m.ChainID, m.NetworkID); err != nil {
+		return err
 	}
 	genesisTime, err := time.Parse(time.RFC3339, m.GenesisTime)
 	if err != nil {
@@ -177,6 +174,9 @@ func Validate(m *Manifest) error {
 	}
 	if m.Staking == nil {
 		return fmt.Errorf("staking genesis is required for a mainnet candidate; PoS parameters are a founder decision")
+	}
+	if !m.Staking.Params.Enabled {
+		return fmt.Errorf("mainnet candidate requires enabled staking")
 	}
 	if err := ledger.ValidateStakingGenesis(m.Staking, m.Allocations); err != nil {
 		return fmt.Errorf("invalid staking genesis: %w", err)
@@ -232,21 +232,16 @@ func Validate(m *Manifest) error {
 	return nil
 }
 
-const (
-	minVestingMonthSeconds = 28 * 24 * 60 * 60
-	maxVestingMonthSeconds = 31 * 24 * 60 * 60
-)
-
-// validateVestingCadence rejects intervals that cannot represent the approved
-// monthly tranche schedule. The exact month length remains a founder decision;
-// the devnet uses 30 days and Assess reports any other value as an advisory.
+// validateVestingCadence pins this build to the fixed 30-day month used by
+// the ledger and genesis builder. The exact production month rule remains a
+// founder decision; a different choice needs a versioned binding.
 func validateVestingCadence(allocs []ledger.GenesisAllocation) error {
 	for _, a := range allocs {
 		if a.Kind != ledger.KindVesting {
 			continue
 		}
-		if a.IntervalSeconds < minVestingMonthSeconds || a.IntervalSeconds > maxVestingMonthSeconds {
-			return fmt.Errorf("allocation %s vesting interval %d seconds is outside the 28-31 day monthly cadence; the exact production month rule is a founder decision", a.ID, a.IntervalSeconds)
+		if a.IntervalSeconds != ledger.MonthSeconds {
+			return fmt.Errorf("allocation %s vesting interval %d seconds is not the fixed 30-day month %d supported by this build; the exact production month rule is a founder decision", a.ID, a.IntervalSeconds, ledger.MonthSeconds)
 		}
 	}
 	return nil
@@ -412,6 +407,9 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	}
 	if doc.InitialHeight != 1 {
 		return fmt.Errorf("genesis initial_height must be 1, found %d", doc.InitialHeight)
+	}
+	if len(doc.AppHash) != 0 {
+		return fmt.Errorf("genesis app_hash must be empty, found %x", doc.AppHash)
 	}
 	if doc.ChainID != m.ChainID {
 		return fmt.Errorf("genesis chain_id %q does not match manifest chain_id %q", doc.ChainID, m.ChainID)

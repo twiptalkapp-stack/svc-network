@@ -30,7 +30,7 @@ type startInputs struct {
 	genesisSHA string
 }
 
-func loadStartInputs(homeDir string, ackMainnet bool) (*startInputs, error) {
+func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*startInputs, error) {
 	paths := home.New(homeDir)
 	meta, err := home.LoadMeta(homeDir)
 	if err != nil {
@@ -47,6 +47,9 @@ func loadStartInputs(homeDir string, ackMainnet bool) (*startInputs, error) {
 		}
 		if strings.TrimSpace(meta.RemoteSigner) == "" {
 			return nil, fmt.Errorf("refuse to start: mainnet home has no remote signer")
+		}
+		if err := home.ValidateRemoteSigner(meta.RemoteSigner); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
 		}
 		for _, f := range []string{paths.ValidatorKeyFile(), paths.ValidatorKeyVaultFile()} {
 			if _, err := os.Stat(f); err == nil {
@@ -89,6 +92,16 @@ func loadStartInputs(homeDir string, ackMainnet bool) (*startInputs, error) {
 		if err := mainnet.Validate(m); err != nil {
 			return nil, fmt.Errorf("refuse to start: mainnet manifest: %w", err)
 		}
+		if strings.TrimSpace(pinnedDigest) == "" {
+			return nil, fmt.Errorf("refuse to start: mainnet requires --manifest-digest with the founder-published manifest SHA-256")
+		}
+		digest, err := mainnet.Digest(m)
+		if err != nil {
+			return nil, fmt.Errorf("refuse to start: mainnet manifest digest: %w", err)
+		}
+		if !strings.EqualFold(strings.TrimSpace(pinnedDigest), digest) {
+			return nil, fmt.Errorf("refuse to start: mainnet manifest digest %s does not match pinned %s", digest, strings.TrimSpace(pinnedDigest))
+		}
 		if m.ChainID != meta.ChainID || m.NetworkID != meta.NetworkID {
 			return nil, fmt.Errorf("refuse to start: mainnet manifest identity does not match node home")
 		}
@@ -120,13 +133,14 @@ func cmdStart(args []string) error {
 	homeDir := fs.String("home", "", "node home directory (required)")
 	cometPath := fs.String("cometbft", "", "path to the CometBFT binary (default: next to svc-node or on PATH)")
 	ackMainnet := fs.Bool("ack-mainnet", false, "required to start a mainnet-profile home")
+	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *homeDir == "" {
 		return fmt.Errorf("--home is required")
 	}
-	inputs, err := loadStartInputs(*homeDir, *ackMainnet)
+	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
 	}
@@ -193,20 +207,23 @@ func cmdABCI(args []string) error {
 	fs := newFlagSet("abci")
 	homeDir := fs.String("home", "", "node home directory (required)")
 	listen := fs.String("listen", "", "ABCI listen address (default tcp://127.0.0.1:<abci_port>)")
+	ackMainnet := fs.Bool("ack-mainnet", false, "required for a mainnet-profile home")
+	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *homeDir == "" {
 		return fmt.Errorf("--home is required")
 	}
-	meta, err := home.LoadMeta(*homeDir)
+	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
 	}
+	meta := inputs.meta
 	if *listen == "" {
 		*listen = fmt.Sprintf("tcp://127.0.0.1:%d", meta.ABCIPort)
 	}
-	application, err := app.New(home.New(*homeDir).AppStateFile())
+	application, err := app.New(inputs.paths.AppStateFile())
 	if err != nil {
 		return err
 	}
