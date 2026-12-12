@@ -6,7 +6,6 @@ package mainnet
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -248,7 +247,6 @@ func validateValidators(m *Manifest) error {
 	}
 	seenKey := map[string]bool{}
 	seenOperator := map[string]bool{}
-	manifestKeys := map[string]bool{}
 	for i, v := range m.Validators {
 		prefix := fmt.Sprintf("validators[%d]", i)
 		if err := placeholder(prefix+".name", v.Name); err != nil {
@@ -264,15 +262,14 @@ func validateValidators(m *Manifest) error {
 			return fmt.Errorf("%s reuses operator %s", prefix, v.Operator)
 		}
 		seenOperator[v.Operator] = true
-		raw, err := base64.StdEncoding.DecodeString(v.ConsensusPubKey)
-		if err != nil || len(raw) != 32 {
+		cons, err := ledger.ConsensusAddressFromB64(v.ConsensusPubKey)
+		if err != nil {
 			return fmt.Errorf("%s.consensus_pubkey is not a base64 ed25519 public key", prefix)
 		}
-		if seenKey[v.ConsensusPubKey] {
+		if seenKey[cons] {
 			return fmt.Errorf("%s reuses a consensus public key", prefix)
 		}
-		seenKey[v.ConsensusPubKey] = true
-		manifestKeys[v.ConsensusPubKey] = true
+		seenKey[cons] = true
 		switch v.Signer.Mode {
 		case "hsm", "remote", "tpm", "kms":
 		default:
@@ -309,9 +306,25 @@ func validateValidators(m *Manifest) error {
 		if len(m.Staking.Validators) != len(m.Validators) {
 			return fmt.Errorf("staking genesis has %d validators but the manifest lists %d", len(m.Staking.Validators), len(m.Validators))
 		}
+		stakingKeys := map[string]ledger.GenesisValidator{}
 		for _, sv := range m.Staking.Validators {
-			if !manifestKeys[sv.ConsensusPubKey] {
-				return fmt.Errorf("staking validator %s is missing from the manifest validator list", sv.Moniker)
+			cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
+			if err != nil {
+				return fmt.Errorf("staking validator %s: %w", sv.Moniker, err)
+			}
+			if _, ok := stakingKeys[cons]; ok {
+				return fmt.Errorf("staking validator %s reuses a consensus public key", sv.Moniker)
+			}
+			stakingKeys[cons] = sv
+		}
+		for _, v := range m.Validators {
+			cons, _ := ledger.ConsensusAddressFromB64(v.ConsensusPubKey)
+			sv, ok := stakingKeys[cons]
+			if !ok {
+				return fmt.Errorf("staking validator %s is missing from the manifest validator list", v.Name)
+			}
+			if sv.Operator != v.Operator {
+				return fmt.Errorf("validator %s operator %s does not match staking genesis operator %s", v.Name, v.Operator, sv.Operator)
 			}
 		}
 	}
@@ -402,6 +415,10 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if err := dec.Decode(&gs); err != nil {
 		return fmt.Errorf("decode genesis app_state: %w", err)
 	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("unexpected trailing data after genesis app_state")
+	}
 	if gs.SchemaVersion != ledger.SchemaVersion {
 		return fmt.Errorf("genesis app_state schema_version %d does not match %d", gs.SchemaVersion, ledger.SchemaVersion)
 	}
@@ -457,14 +474,24 @@ func validateGenesisValidators(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if len(doc.Validators) != len(expected) {
 		return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
 	}
+	seen := map[string]bool{}
 	for _, v := range doc.Validators {
 		cons := fmt.Sprintf("%X", v.Address)
 		want, ok := expected[cons]
 		if !ok {
 			return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
 		}
+		if seen[cons] {
+			return fmt.Errorf("genesis validator %s is duplicated", cons)
+		}
+		seen[cons] = true
 		if v.Power != want {
 			return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
+		}
+	}
+	for cons := range expected {
+		if !seen[cons] {
+			return fmt.Errorf("genesis is missing staking validator %s", cons)
 		}
 	}
 	return nil

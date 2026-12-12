@@ -716,3 +716,23 @@ func TestGovernanceRejectsEscrowTreasury(t *testing.T) {
 		t.Fatalf("invariants accepted the escrow address as treasury: %v", err)
 	}
 }
+
+func TestGovernanceRejectsEscrowAllocation(t *testing.T) {
+	f := newStakingFixture(t, 1, testParams())
+	for i := range f.genesis.Allocations {
+		if f.genesis.Allocations[i].ID == "treasury" {
+			f.genesis.Allocations[i].Address = GovernanceEscrowAddress()
+		}
+	}
+	if err := ValidateAllocationSet(f.genesis.Allocations, f.genesis.GenesisTime, MonthSeconds); err == nil || !strings.Contains(err.Error(), "must not use the governance escrow address") {
+		t.Fatalf("allocation set accepted the escrow address: %v", err)
+	}
+}
+
+func TestGovernanceRejectsEscrowAllocationInCommittedState(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Allocations["treasury"].Address = GovernanceEscrowAddress()
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil || !strings.Contains(err.Error(), "must not use the governance escrow address") {
+		t.Fatalf("committed state accepted the escrow allocation address: %v", err)
+	}
+}
