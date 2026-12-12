@@ -1,0 +1,4 @@
+=== RUN   TestTrustPolicyRejectsOneKeyUnderTwoPublisherIDs
+--- PASS: TestTrustPolicyRejectsOneKeyUnderTwoPublisherIDs (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.004s

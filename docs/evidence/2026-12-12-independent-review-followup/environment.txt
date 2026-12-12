@@ -1,0 +1,5 @@
+date_utc: 2026-12-12T13:30:23Z
+os: Linux 6.8.0-1055-gke x86_64 GNU/Linux
+go: go version go1.26.12 linux/amd64
+go_bin: /tmp/goroot12612/go/bin/go
+toolchain: GOTOOLCHAIN=local GOFLAGS=-mod=mod

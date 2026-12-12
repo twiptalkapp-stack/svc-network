@@ -4,6 +4,12 @@ Code commit under test: `6726745`, based on PR #57 head
 `728ca18fc8513c23c14295fae7f3cf50bf744bfe`. The base includes PR #55, PR #56
 and the escrow/trust-set follow-up.
 
+Traceability note (N-5): this bundle records the PR #58 branch commit. The
+isolated integration branch carries the same node tree at `3f06104` after the
+N-1 to N-3 follow-up. Exact heads are recorded in
+`docs/evidence/2026-12-12-release-candidate-traceability/`; this historical
+bundle is not rewritten.
+
 This is a focused follow-up from the repo-wide Mainnet GO gap audit. It adds
 defense-in-depth checks that were missing after PR #56 and PR #57. It does not
 change any founder decision value, enable governance, create mainnet genesis,
@@ -98,7 +104,10 @@ which is the checksum-check output.
   validator-policy values remain founder decisions.
 - No mainnet genesis was generated, nothing was deployed, no production secret
   was accessed and mainnet was not authorized.
-- This follow-up has not itself received an independent security review.
+- The independent review at `00a6ce1` found N-1/N-2/N-3 in later code, not in
+  G-1 to G-4; those follow-up fixes and the delta review are recorded in
+  `docs/evidence/2026-12-12-independent-review/` and
+  `docs/evidence/2026-12-12-independent-review-followup/`.
 - Physical testing remains outstanding.
 
 ## Verdict

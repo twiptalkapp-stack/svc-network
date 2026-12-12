@@ -177,3 +177,54 @@ protection inactive), F-07 (no physical HSM/TPM/KMS validation), F-21's founder
 key custody (D9), F-09 (governance activation unapproved), and founder decisions
 D1–D13. None of these can be resolved by inventing parameters or by another
 single-host simulation.
+
+## 7. 2026-12-12 independent review follow-up
+
+Two fresh-context independent review conversations were run after the internal
+F-17 to F-30 pass. They are recorded in
+`docs/evidence/2026-12-12-independent-review/`.
+
+Review 1 at integrated head `00a6ce1` confirmed H-1, P-1 and P-2 fixed and the
+checkpoint publisher duplicate-key fix real. It returned REQUEST CHANGES for:
+
+- **N-1 (Medium).** `validateSlashDestination` accepted
+  `treasury:<governance escrow>` as the staking slash destination. A later slash
+  credited the escrow without a matching deposit, so
+  `GovernanceState.CheckInvariants` failed in `FinalizeBlock` and every node
+  halted. This is latent while governance is disabled but would be
+  deterministic after activation.
+- **N-2 (Low).** `DecodeSignedTx` used `json.Decoder.More()`, which accepted a
+  trailing `]` or `}`. It now requires a second decode to return `io.EOF`.
+- **N-3 (Low).** Devnet `genesis.Validate` did not bind the genesis time or
+  reject duplicate/missing validators, and `genesis.AppState` accepted trailing
+  bytes. The `Validate`/`AppState` parts are fixed; `app.InitChain` still does
+  not bind `req.Time` or `req.Validators`, which is a defense-in-depth residual
+  because the supported `svc-node start` path validates the file first.
+- **N-4 (Low, founder decision).** The manifest accepts any positive vesting
+  interval, while the genesis verifier requires exactly 30 days. A founder
+  choice of 28, 29 or 31 days cannot pass `verify-genesis` without a code
+  change. This fails closed; no value was chosen.
+- **N-5 (Low, evidence).** The integration hardening bundle records a PR #58
+  branch commit rather than the integration commit. The node tree is identical;
+  the traceability file now records both heads and this distinction.
+- **N-6 (Low/Medium, release process).** The Windows preview is a separate Go
+  module, is not covered by the root `go test ./...`, is not in the required
+  checks, is unsigned and its pipe grants interactive-user access. Mainnet is
+  rejected by the preview. Do not promote it without required checks, signing
+  and reproducibility.
+
+Review 2 at PR #58 head `53bbe97` verified N-1, N-2 and the `genesis.Validate`
+part of N-3 fixed, found no regressions in the touched paths, and returned
+APPROVE. It confirmed N-4, N-5 and N-6 remain open and did not require a founder
+value.
+
+Regression tests: `TestGovernanceRejectsEscrowSlashDestination`,
+`TestDecodeRejectsTrailingData`, `TestValidateRejectsDuplicateGenesisValidator`,
+`TestValidateBindsGenesisTimeAndAppStateTrailingData`. Evidence:
+`docs/evidence/2026-12-12-independent-review-followup/`.
+
+The independent review is complete for the software candidate, but it is a
+simulation review, not a signed third-party audit. MAINNET remains **NO-GO**.
+Physical multi-host, power-loss, disk-full, firewall/NAT, DDoS, public-testnet,
+HSM/TPM/KMS custody, branch protection, governance activation and the physical
+six-validator test remain outstanding.
