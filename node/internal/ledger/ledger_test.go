@@ -396,8 +396,15 @@ func TestDecodeRejectsTrailingData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := DecodeSignedTx(append(raw, []byte("{}")...)); err == nil {
-		t.Fatal("trailing data was accepted")
+	for _, suffix := range []string{"{}", "]", "}", "null", " 0"} {
+		withSuffix := append(append([]byte(nil), raw...), []byte(suffix)...)
+		if _, err := DecodeSignedTx(withSuffix); err == nil {
+			t.Fatalf("trailing data %q was accepted", suffix)
+		}
+	}
+	withWhitespace := append(append([]byte(nil), raw...), []byte("\n\t")...)
+	if _, err := DecodeSignedTx(withWhitespace); err != nil {
+		t.Fatalf("trailing whitespace was rejected: %v", err)
 	}
 }
 

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -259,7 +260,8 @@ func DecodeSignedTx(b []byte) (*SignedTx, error) {
 	if err := dec.Decode(&tx); err != nil {
 		return nil, fmt.Errorf("cannot decode transaction: %w", err)
 	}
-	if dec.More() {
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
 		return nil, fmt.Errorf("trailing data after transaction")
 	}
 	return &tx, nil

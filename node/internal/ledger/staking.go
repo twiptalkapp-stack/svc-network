@@ -164,6 +164,12 @@ func validateSlashDestination(dest string) error {
 		if !ValidAddress(addr) {
 			return fmt.Errorf("slash_destination treasury address %q is not a valid SVC address", addr)
 		}
+		// Slash proceeds must not land in a module account. A credit to the
+		// governance escrow would break its exact-deposit invariant and halt
+		// every later block; the burn address is reserved for the "burn" mode.
+		if addr == GovernanceEscrowAddress() || addr == GovernanceBurnAddress() {
+			return fmt.Errorf("slash_destination treasury address must not be a module account")
+		}
 		return nil
 	}
 	return fmt.Errorf("slash_destination must be %q or %q<address>", SlashDestinationBurn, SlashDestinationTreasury)

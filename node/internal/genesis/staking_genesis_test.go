@@ -116,6 +116,72 @@ func TestBuildStakingGenesisRejectsExplicitValidatorList(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsDuplicateGenesisValidator(t *testing.T) {
+	treasury := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
+	consensus1 := ed25519.NewKeyFromSeed([]byte{
+		9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+		9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+	}).Public().(ed25519.PublicKey)
+	consensus2 := ed25519.NewKeyFromSeed([]byte{
+		10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+		10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
+	}).Public().(ed25519.PublicKey)
+	operator := ledger.AddressFromPublicKey(treasury)
+	doc, err := Build(Options{
+		ChainID:     "svc-local-staking-genesis-dup-1",
+		NetworkID:   "svc-local-staking-genesis-dup-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Allocations: stakingAllocations(t, treasury),
+		Staking: &ledger.StakingGenesis{
+			Params: stakingParamsForTest(),
+			Validators: []ledger.GenesisValidator{
+				{Operator: operator, ConsensusPubKey: base64.StdEncoding.EncodeToString(consensus1), Moniker: "v1", CommissionBps: 500, SelfBond: "5000000000"},
+				{Operator: operator, ConsensusPubKey: base64.StdEncoding.EncodeToString(consensus2), Moniker: "v2", CommissionBps: 500, SelfBond: "5000000000"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.Validators[1] = doc.Validators[0]
+	if err := Validate(doc); err == nil {
+		t.Fatal("duplicate genesis validator was accepted")
+	}
+}
+
+func TestValidateBindsGenesisTimeAndAppStateTrailingData(t *testing.T) {
+	treasury := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
+	consensus := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
+	doc, err := Build(Options{
+		ChainID:     "svc-local-staking-genesis-time-1",
+		NetworkID:   "svc-local-staking-genesis-time-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Allocations: stakingAllocations(t, treasury),
+		Staking: &ledger.StakingGenesis{
+			Params: stakingParamsForTest(),
+			Validators: []ledger.GenesisValidator{{
+				Operator:        ledger.AddressFromPublicKey(treasury),
+				ConsensusPubKey: base64.StdEncoding.EncodeToString(consensus),
+				Moniker:         "v1",
+				CommissionBps:   500,
+				SelfBond:        "10000000000",
+			}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc.GenesisTime = doc.GenesisTime.Add(time.Second)
+	if err := Validate(doc); err == nil {
+		t.Fatal("genesis time mismatch was accepted")
+	}
+	doc.GenesisTime = time.Unix(1_700_000_000, 0).UTC()
+	doc.AppState = append(doc.AppState, ']')
+	if _, err := AppState(doc); err == nil {
+		t.Fatal("trailing app_state data was accepted")
+	}
+}
+
 func TestBuildStakingGenesisRejectsUnfundedOperator(t *testing.T) {
 	treasury := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
 	consensus := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)).Public().(ed25519.PublicKey)
