@@ -12,7 +12,7 @@ func validParams() Params {
 		Enabled: true, Denom: "asvc", MinDeposit: "1000",
 		VotingPeriodBlocks: 100, TimelockBlocks: 10,
 		QuorumBps: 3340, PassThresholdBps: 5000, VetoThresholdBps: 3340,
-		MaxOpenProposals: 10,
+		MaxOpenProposals: 10, DepositOutcome: DepositRefund,
 	}
 }
 
@@ -24,14 +24,15 @@ func TestDisabledParamsCarryNoValues(t *testing.T) {
 		t.Fatalf("zero params rejected: %v", err)
 	}
 	for name, p := range map[string]Params{
-		"denom":         {Denom: "asvc"},
-		"min_deposit":   {MinDeposit: "1"},
-		"voting":        {VotingPeriodBlocks: 1},
-		"timelock":      {TimelockBlocks: 1},
-		"quorum":        {QuorumBps: 1},
-		"pass":          {PassThresholdBps: 1},
-		"veto":          {VetoThresholdBps: 1},
-		"max_proposals": {MaxOpenProposals: 1},
+		"denom":           {Denom: "asvc"},
+		"min_deposit":     {MinDeposit: "1"},
+		"voting":          {VotingPeriodBlocks: 1},
+		"timelock":        {TimelockBlocks: 1},
+		"quorum":          {QuorumBps: 1},
+		"pass":            {PassThresholdBps: 1},
+		"veto":            {VetoThresholdBps: 1},
+		"max_proposals":   {MaxOpenProposals: 1},
+		"deposit_outcome": {DepositOutcome: DepositRefund},
 	} {
 		if err := p.Validate(); err == nil {
 			t.Fatalf("disabled params with %s were accepted", name)
@@ -44,14 +45,15 @@ func TestEnabledParamsRequireEveryField(t *testing.T) {
 		t.Fatalf("valid params rejected: %v", err)
 	}
 	for name, mutate := range map[string]func(*Params){
-		"denom":         func(p *Params) { p.Denom = "" },
-		"min_deposit":   func(p *Params) { p.MinDeposit = "" },
-		"voting":        func(p *Params) { p.VotingPeriodBlocks = 0 },
-		"timelock":      func(p *Params) { p.TimelockBlocks = 0 },
-		"quorum":        func(p *Params) { p.QuorumBps = 0 },
-		"pass":          func(p *Params) { p.PassThresholdBps = 0 },
-		"veto":          func(p *Params) { p.VetoThresholdBps = 0 },
-		"max_proposals": func(p *Params) { p.MaxOpenProposals = 0 },
+		"denom":           func(p *Params) { p.Denom = "" },
+		"min_deposit":     func(p *Params) { p.MinDeposit = "" },
+		"voting":          func(p *Params) { p.VotingPeriodBlocks = 0 },
+		"timelock":        func(p *Params) { p.TimelockBlocks = 0 },
+		"quorum":          func(p *Params) { p.QuorumBps = 0 },
+		"pass":            func(p *Params) { p.PassThresholdBps = 0 },
+		"veto":            func(p *Params) { p.VetoThresholdBps = 0 },
+		"max_proposals":   func(p *Params) { p.MaxOpenProposals = 0 },
+		"deposit_outcome": func(p *Params) { p.DepositOutcome = "" },
 	} {
 		p := validParams()
 		mutate(&p)
@@ -72,6 +74,7 @@ func TestParamBounds(t *testing.T) {
 		"bad_denom":     func(p *Params) { p.Denom = "a b" },
 		"long_denom":    func(p *Params) { p.Denom = strings.Repeat("a", 17) },
 		"timelock_zero": func(p *Params) { p.TimelockBlocks = 0 },
+		"deposit_bad":   func(p *Params) { p.DepositOutcome = "hold" },
 	} {
 		p := validParams()
 		mutate(&p)
@@ -111,7 +114,8 @@ func TestNoParameterDefaults(t *testing.T) {
 	if Disabled().Enabled || Disabled().Denom != "" || Disabled().MinDeposit != "" ||
 		Disabled().VotingPeriodBlocks != 0 || Disabled().TimelockBlocks != 0 ||
 		Disabled().QuorumBps != 0 || Disabled().PassThresholdBps != 0 ||
-		Disabled().VetoThresholdBps != 0 || Disabled().MaxOpenProposals != 0 {
+		Disabled().VetoThresholdBps != 0 || Disabled().MaxOpenProposals != 0 ||
+		Disabled().DepositOutcome != "" {
 		t.Fatal("Disabled() supplied a parameter default")
 	}
 }

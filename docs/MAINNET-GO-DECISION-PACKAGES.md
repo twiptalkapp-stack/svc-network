@@ -6,13 +6,19 @@ otherwise-actionable software work. Values are proposals, not defaults.
 
 ## 1. Weak-subjectivity and checkpoint policy
 
-### What the code already enforces
+### What the code already enforces or requires
 
 - `svc-node light verify` requires an explicit trusting period, trust
-  numerator and denominator. There is no default.
+  numerator, trust denominator and checkpoint maximum age. There is no default.
 - The trust level must be at least `1/3`; weaker values are rejected.
-- The checkpoint file must match a pinned SHA-256, the genesis SHA-256, chain
-  ID, height, block hash, app hash, validator-set hash and timestamp.
+- The checkpoint must not be older than the configured maximum age and must not
+  be created in the future. Freshness is checked before any RPC fetch.
+- Optional publisher enforcement requires an explicit threshold and trusted
+  publisher keys. Detached Ed25519 signatures must meet the threshold, use
+  distinct trusted keys and verify over the canonical checkpoint hash.
+- The checkpoint file must match a pinned SHA-256 and, when `--genesis` is
+  supplied, the genesis SHA-256. It binds chain ID, height, block hash, app
+  hash, validator-set hash and timestamp.
 - A checkpoint fetched from the same RPC endpoint it protects is not treated
   as a trust anchor.
 - Mainnet and public-testnet chain IDs are still rejected by this build.
@@ -29,18 +35,19 @@ policy, not implementation details.
 | 21-day trusting period, aligned with D4 unbonding | Standard conservative shape; unbonding covers the weak-subjectivity window | Requires unbonding >= 21 days and checkpoint distribution every few days |
 | 28-day trusting period | Larger safety margin | Longer exposure to a bad checkpoint; slower client recovery |
 
-**Proposed for review:** 21-day trusting period, aligned with a 21-day
-unbonding period; checkpoint freshness no older than 7 days; at least two
-independent publishers sign the checkpoint hash; clients pin the publisher
+**Example proposal only; not approved:** 21-day trusting period, aligned with
+a 21-day unbonding period; checkpoint freshness no older than 7 days; at least
+two independent publishers sign the checkpoint hash; clients pin the publisher
 keys out of band.
 
 **Decision required:** approve or change the trusting period, maximum
 checkpoint age, publisher threshold and publisher custody. Until then the gate
 is BLOCKED.
 
-**Implementation after approval:** add a checkpoint policy object with required
-freshness and publisher threshold, signed checkpoint verification, tests for
-expired/stale checkpoints and wrong publisher keys, and a client bootstrap
+**Implementation after approval:** the policy object, required freshness,
+optional publisher threshold, signed checkpoint verification and
+stale/wrong-publisher tests are implemented. Remaining work is to record the
+approved values and publisher custody, then run a private-testnet bootstrap
 fixture. No consensus change is needed.
 
 ## 2. Exact vesting-month rule
@@ -56,23 +63,28 @@ choose the exact month rule.
 | Calendar-month UTC, same day/time each month, clamp to month end | Matches ordinary "monthly" expectations; 48 tranches spans four calendar years | Needs calendar arithmetic, month-end handling and new schedule tests; changes claim timing and state hash |
 | Fixed 28-day intervals | Simple and conservative | 48 tranches = 1,344 days, visibly shorter than four years; not recommended |
 
-**Proposed for review:** fixed 30-day UTC intervals for v1, with the schedule
-published as exact Unix timestamps at genesis. Choose calendar-month UTC only
-if legal, investor or founder expectations require calendar alignment.
+**Example proposal only; not approved:** fixed 30-day UTC intervals for v1,
+with the schedule published as exact Unix timestamps at genesis. Choose
+calendar-month UTC only if legal, investor or founder expectations require
+calendar alignment.
 
 **Decision required:** choose one rule and confirm that the first tranche vests
 at the end of month 1, with no cliff. Until then the gate is BLOCKED.
 
-**Implementation after approval:** add a versioned month-rule field, compute
-the full schedule deterministically, reject mixed rules, add boundary tests for
-leap years and month ends if calendar mode is chosen, and record the rule in the
+**Implementation after approval:** `node/internal/vesting` now computes both
+rules deterministically and has boundary tests for leap years, month ends and
+year boundaries. It does not select a rule or change consensus. After approval,
+add a versioned month-rule field, reject mixed rules, and record the rule in the
 mainnet manifest and genesis hash.
 
 ## 3. Post-quantum signature scheme
 
 Current state: Ed25519 for accounts, validator consensus keys and node identity.
-No post-quantum code, vectors, benchmarks or HSM integration exists. This is an
-assessment, not a claim that SVC is post-quantum ready.
+`node/internal/pqc` now records the FIPS 203/204/205 algorithm identifiers and
+exact encoded lengths with tests. It is not imported by consensus, ledger,
+wallet, signer or address code. No PQ key generation, signing, verification,
+vectors, benchmarks or HSM integration exists. This is an assessment plus
+non-consensus groundwork, not a claim that SVC is post-quantum ready.
 
 | Option | Advantages | Costs / risks |
 |---|---|---|
@@ -81,11 +93,11 @@ assessment, not a claim that SVC is post-quantum ready.
 | PQ-only SLH-DSA-SHA2-128s (FIPS 205) | Conservative hash-based assumption; small public key | Signatures around 7,856 bytes; high CPU and bandwidth cost; poor fit for every validator vote |
 | Defer to a later fork | No immediate engineering cost | Long-lived founder, treasury and validator keys remain exposed; migration gets harder |
 
-**Proposed for review:** hybrid Ed25519 + ML-DSA-65 for account and validator
-signatures in a new versioned signature/address scheme. Keep the current
-Ed25519 scheme for the first mainnet version, then migrate through an explicit
-coordinated upgrade. Do not put PQ signatures in every CometBFT vote until
-block-size and latency benchmarks are available.
+**Example proposal only; not approved:** hybrid Ed25519 + ML-DSA-65 for account
+and validator signatures in a new versioned signature/address scheme. Keep the
+current Ed25519 scheme for the first mainnet version, then migrate through an
+explicit coordinated upgrade. Do not put PQ signatures in every CometBFT vote
+until block-size and latency benchmarks are available.
 
 **Decision required:** choose hybrid, PQ-only, defer or reject; approve the
 migration stage and whether the first mainnet genesis includes a PQ
@@ -94,26 +106,32 @@ address/version field. Until then the gate is BLOCKED.
 **Implementation after approval:** isolate signature and address derivation
 behind interfaces, add a version byte, add isolated PQ verification vectors,
 benchmark key/signature sizes and CPU, design validator key rotation, and
-rehearse a coordinated upgrade. This is consensus- and address-breaking.
+rehearse a coordinated upgrade. The algorithm registry and size limits are
+already isolated in `node/internal/pqc`; everything else is consensus- and
+address-breaking. The full phased plan is in `docs/POST-QUANTUM-READINESS.md`.
 
 ## 4. Governance activation values
 
-The disabled ledger gate is implemented, but governance cannot be enabled
-until the founder supplies every value below. No value is inferred.
+The ledger state, transaction, escrow, snapshot, tally and timelock path is
+implemented behind an approval gate, but governance cannot be enabled until the
+founder supplies every value below. No value is inferred. Genesis and state load
+reject `enabled=true` unless the immutable build approval registry binds the
+recorded decision ID to a canonical hash of the exact parameters and treasury
+address.
 
 | Required value | Why it matters |
 |---|---|
-| Proposal deposit and escrow refund/burn rule | Spam resistance and supply conservation |
+| Proposal deposit and escrow refund/burn rule | Spam resistance and supply conservation. The current implementation applies one terminal rule to passed, rejected and vetoed proposals; a differentiated veto rule is not implemented. |
 | Voting period and timelock | Capture resistance and execution safety |
 | Quorum, pass threshold and veto threshold | Legitimacy and minority protection |
-| Voting-power snapshot rule | Flash-stake and vote-buying resistance |
+| Voting-power snapshot rule | Flash-stake and vote-buying resistance. The current implementation records bonded stake at proposal creation; changing the rule is code work, not a parameter. |
 | Governable parameter allowlist | Prevents arbitrary execution or treasury spending |
 | Execution authority and guardian/veto role | Separation of powers |
 | Treasury and participation spending controls | Custody and monetary policy |
 
 **Decision required:** approve the full governance parameter set and execution
-authority. Until then `governance.enabled=true` is rejected and every
-governance transaction fails closed.
+authority. Until then `governance.enabled=true` is rejected, every governance
+transaction fails closed, and the approval registry stays empty.
 
 ## 5. Activation package
 

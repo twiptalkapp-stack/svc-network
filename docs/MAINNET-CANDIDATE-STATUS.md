@@ -6,11 +6,30 @@ Base: `main` at `ebdb0d4`
 Head: local commits `a42c7d1`, `757d987`, `cc6fd63`, `96aaa3c` plus this
 document's commit
 
-## 2026-12-11 update (current baseline)
+## 2026-12-12 update (current baseline)
 
-Current `main` is `de9ca75`. The verdict below is unchanged: **NO-GO for
-mainnet**. This section supersedes the old branch/head metadata for current
-status only; the historical snapshot is kept below.
+Current `main` is `302a1d0e741277706c35633ef7961db37c446154` (PR #54 merge).
+The verdict below is unchanged: **NO-GO for mainnet**. This section supersedes
+the old branch/head metadata for current status only; the historical snapshot
+is kept below.
+
+Current engineering advances, none of which activate mainnet:
+
+- Governance ledger state, transaction, deposit escrow, bonded-stake snapshot,
+  tally, timelock and text-proposal execution path implemented behind an empty
+  approval registry. Genesis, state load, migration and invariants reject
+  `enabled=true` without an approval that binds the exact parameters and
+  treasury address.
+- Light-client verification requires an explicit checkpoint maximum age and
+  supports an explicit publisher threshold with detached Ed25519 signatures.
+  Stale, weak-trust, wrong-pin and tampered-checkpoint cases are tested.
+- Both fixed-30-day and calendar-month UTC vesting schedules are computed and
+  tested; no rule is selected.
+- Post-quantum evaluation and a phased migration plan exist, plus an isolated
+  algorithm registry. No PQ code is wired into consensus, ledger or wallets.
+- Branch protection remains blocked by missing repository admin permission;
+  raw evidence and exact administrator steps are in
+  `docs/evidence/2026-12-12-branch-protection/`.
 
 Focused PRs with their own evidence:
 
@@ -30,6 +49,10 @@ Focused PRs with their own evidence:
 - PR #51 (merged): local-first launch bundle, Windows/Linux bootstrap wrappers,
   manifest-bound genesis verification and founder-failover simulation.
 - PR #52 (merged): records the merged launcher and mainnet genesis binding.
+- PR #53 (merged): release trust threshold, signer custody hardening and NO-GO
+  evidence.
+- PR #54 (merged): governance disabled ledger gate, decision packages,
+  checkpoint freshness/publisher policy, vesting comparison and PQ registry.
 - Mainnet GO engineering pass (`99f7253`): launch bundle path containment,
   `0600` backups, stderr-only harness logs and scale-safe C13; full evidence in
   `docs/evidence/2026-12-11-mainnet-go-hardening/`. Verdict remains NO-GO.

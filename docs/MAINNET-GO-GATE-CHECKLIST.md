@@ -1,7 +1,10 @@
 # Mainnet GO gate checklist
 
 Last verified: 2026-12-12
-Baseline: `main` at `758339be53510736359efcc946abce13cce7d2b1`
+Baseline: PR #55 head `652a1b6be0e4d56ccd8177b3f0be58baa6e84235` plus fix
+commit `457e589574cfd80f69ac443e50c067a6914970ae` on
+`fix/gov-approval-binding`, against `main` at
+`302a1d0e741277706c35633ef7961db37c446154`
 Verdict: **MAINNET NO-GO**
 
 This checklist separates evidence that exists from decisions and physical work
@@ -10,32 +13,88 @@ mainnet may be activated. Mainnet activation still requires explicit founder
 authorization after every blocking gate is satisfied. The founder decision
 options are in `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 
+## Current disposition
+
+| Category | Gates |
+|---|---|
+| Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; light-client verification code; tokenomics invariants; governance ledger behind approval; repository safety scan |
+| In progress | No software gate is actively in progress in this change; the change advances completed gates only. Remaining work is blocked on a decision or external permission. |
+| Blocked by founder decision | D9 post-quantum scheme; D10/D12 governance values and authorization; D13 weak-subjectivity/freshness/publisher policy values; exact vesting-month rule |
+| Blocked by repository administration | `main` branch protection and required checks |
+| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations; independent review or the recorded founder acceptance |
+
 ## Closed software and simulation gates
 
 | Gate | Status | Evidence | Notes |
 |---|---|---|---|
-| CI, build and dependency gate | DONE | PR #53 head `53b7545`, 16/16 checks; post-merge devnet `48944768468`; simulation `48944768426` | Includes Go/Rust tests, race, fuzz, devnet, packages, custody, light client, dependency audit and safety scan |
+| CI, build and dependency gate | DONE | PR #54 merge `302a1d0`, 16/16 checks success; PR #53 post-merge devnet `48944768468` and simulation `48944768426` | Includes Go/Rust tests, race, fuzz, devnet, packages, custody, light client, dependency audit and safety scan; PR #54 added the governance gate and checkpoint policy |
 | Windows cross-platform launch path | DONE | `53b7545`; Windows job `150535483388`; post-merge Windows job `150537894013` | Rejects rooted paths such as `/etc/passwd` and volume-qualified paths before joining the bundle directory |
 | Linux/Windows package reproducibility | DONE | `docs/evidence/2026-12-11-mainnet-go-final/package-reproducibility.txt`; CI `Reproducible laptop package` | Byte-identical rebuilds; no production release was cut |
 | Deterministic PoS and fuzz | DONE | Simulation run `48944004071`; `docs/evidence/2026-12-11-mainnet-go-final/` | 1,000-validator coverage, partition/restart/long-run scenarios, fuzz targets |
 | Local devnet and recovery | DONE | Devnet run `48944004041`; post-merge `48944768468`; soak evidence | Single-host/netns evidence only; not physical multi-host |
 | Launch bundle and founder failover | DONE | Launch run `48944004045`; `docs/evidence/2026-12-11-mainnet-go-final/launch-simulation.*` | Local simulation only |
 | Release trust and signer code | DONE | `29689a1`, `6aab5af`; unit/race/fuzz CI | Founder keys, custody ceremony and physical HSM remain open |
-| Light-client verification code | DONE | `node/internal/lightclient`, adversarial tests, light-client CI job | Trust level is explicit and at least 1/3; policy values remain open |
+| Light-client verification code | DONE | `node/internal/lightclient`, `node/internal/checkpoint/trust.go`, adversarial tests, light-client CI job | Trusting period, trust level and checkpoint maximum age are explicit; optional publisher threshold with detached Ed25519 signatures; approved policy values and publisher keys remain open |
 | Tokenomics invariants | DONE | `node/internal/genesis/approved_design_test.go`, ledger tests | 10B SVC, 8 decimals, 500M treasury, 2.5B founder/48, 500M other founders/24, 6.5B participation locked |
-| Governance disabled ledger gate | DONE in this change | `node/internal/ledger/governance_gate_test.go`, `tx.go`, `state.go` | Recognizes governance tx types, rejects them before nonce/state, rejects `governance.enabled=true`; no proposal/vote/escrow/execution state |
+| Governance ledger integration behind approval gate | DONE (activation blocked) | `node/internal/ledger/governance.go`, `governance_integration_test.go`, `node/internal/app/app.go`; `docs/evidence/2026-12-12-governance-approval-binding/` | Proposal, vote, escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state; genesis, state load, migration and invariants reject `enabled=true` without an immutable approval that binds the exact parameters and treasury address; registry is not mutable at runtime; mismatched parameters, treasury substitution and migration are regression-tested |
+| Checkpoint publisher threshold | DONE behind explicit policy; values BLOCKED | `node/internal/checkpoint/trust.go`, `trust_test.go` | Publisher trust rejects duplicate public keys, so one key under two IDs cannot satisfy a threshold; threshold and keys remain D13 decisions |
 | Repository safety scan | DONE | `Secret and safety scan` CI job; `scripts/check-repo-safety.sh` | Mainnet defaults remain fail-closed |
 
 ## Open software and protocol gates
 
 | Gate | Status | Evidence / blocker | Next action |
 |---|---|---|---|
-| Full governance ledger integration | IN PROGRESS | Disabled gate only; no proposal/vote/deposit state, snapshot, tally-in-state or execution | Implement state and tx path behind explicit D10/D12 parameters, then test escrow, snapshot, timelock and app-hash determinism |
-| Weak-subjectivity and checkpoint policy | IN PROGRESS | `Policy.Validate` requires explicit trusting period and trust level >= 1/3; no approved period, freshness or publisher policy | Founder chooses period/freshness/publisher model from `docs/MAINNET-GO-DECISION-PACKAGES.md` |
-| Exact vesting-month rule | BLOCKED | Devnet uses fixed 30 days; manifest rejects intervals outside 28-31 days and flags the exact rule as unresolved | Founder chooses fixed 30-day or calendar-month UTC; then implement schedule and migration |
-| Post-quantum scheme | BLOCKED | Assessment only; no PQ code, vectors or hardware | Founder chooses hybrid, PQ-only or defer from `docs/MAINNET-GO-DECISION-PACKAGES.md`; no consensus change before approval |
-| Branch protection and release enforcement | BLOCKED | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty | Repository administrator applies `docs/GITHUB-BRANCH-PROTECTION.md`; automation cannot |
-| Independent security review | ACCEPTED RESIDUAL | Founder accepted the internal review as substitute; `docs/INTERNAL-ADVERSARIAL-REVIEW.md` | Revisit if the founder changes the acceptance decision |
+| Governance activation (D10/D12) | BLOCKED; ledger path DONE behind approval gate | State, tx, escrow, snapshot, tally, timelock and execution path implemented and tested; the immutable approval registry is empty | Founder records D10/D12 values and authorization; a reviewed change records an approval that binds the decision ID to the exact parameter hash and treasury address |
+| Weak-subjectivity and checkpoint policy | DONE behind explicit policy; values BLOCKED | `Policy.Validate` requires trusting period, trust level and checkpoint max age; optional publisher threshold and detached signatures; stale/wrong-publisher tests and live smoke pass | Founder approves period, freshness, publisher threshold and publisher custody |
+| Exact vesting-month rule | BLOCKED; comparison implemented | `node/internal/vesting` computes fixed-30-day and calendar-month UTC with leap-year/month-end tests; no rule selected | Founder chooses the rule; then add a versioned field, migration and manifest/genesis binding |
+| Post-quantum scheme | BLOCKED; evaluation and registry implemented | `docs/POST-QUANTUM-READINESS.md` has scheme sizes and a phased migration plan; `node/internal/pqc` is isolated and not imported by consensus | Founder chooses hybrid, PQ-only or defer from `docs/MAINNET-GO-DECISION-PACKAGES.md`; no consensus change before approval |
+| Branch protection and release enforcement | BLOCKED (admin permission) | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty; raw evidence in `docs/evidence/2026-12-12-branch-protection/` | Repository administrator applies the exact steps in that evidence directory or `docs/GITHUB-BRANCH-PROTECTION.md`; automation cannot |
+| Independent security review | ACCEPTED RESIDUAL (founder-reported) | Founder accepted the internal review as substitute; no signed acceptance record is stored in this repository. Internal findings remain in `docs/INTERNAL-ADVERSARIAL-REVIEW.md` | Record the acceptance decision or commission an external review |
+
+## Change evidence (2026-12-12)
+
+Local verification with Go `1.26.12`. The baseline `main` is
+`302a1d0e741277706c35633ef7961db37c446154`; the governance approval fix is
+based on PR #55 head `652a1b6`.
+
+| Check | Command | Result |
+|---|---|---|
+| Go vet | `cd node && go vet ./...` | PASS |
+| Full Go suite | `cd node && go test ./... -count=1` | PASS |
+| Race suite | `cd node && go test ./... -race -count=1` | PASS |
+| Deterministic PoS and long-run simulation | `go test ./internal/ledger -run 'TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet|TestSimulation|TestAcceleratedPoSSimulationLongRun' -v -count=1` | PASS |
+| Full simulation/fuzz script | `FUZZTIME=2s bash scripts/sim/run-simulations.sh /tmp/sim-2026-12-12-final3` | PASS, including 20-seed PoS, 1,000-validator and long-run cases |
+| Checkpoint fuzz smoke | `go test ./internal/checkpoint -run=^$ -fuzz='^FuzzCheckpointValidate$' -fuzztime=5s` | PASS |
+| Light-client policy fuzz smoke | `go test ./internal/lightclient -run=^$ -fuzz='^FuzzPolicyValidate$' -fuzztime=5s` | PASS |
+| Live light-client smoke | `python3 scripts/light/smoke_light_verify.py --workdir /tmp/svc-light-smoke-2026-12-12-final --json-out docs/evidence/2026-12-12-light-client/summary.json` | PASS, 13/13 checks, including stale checkpoint rejection |
+| Branch protection permission probe | `GET /repos/twiptalkapp-stack/svc-network/branches/main/protection` | HTTP 403; evidence in `docs/evidence/2026-12-12-branch-protection/` |
+| Captured verification bundle | `docs/evidence/2026-12-12-verification/` | Commands and simulation logs for the checks above |
+
+This evidence closes software checks only. It does not satisfy D9, D10, D12,
+physical-host drills, HSM custody or branch-protection administration.
+
+### 2026-12-12 governance approval binding fix
+
+Evidence: `docs/evidence/2026-12-12-governance-approval-binding/`.
+Code commit: `457e589574cfd80f69ac443e50c067a6914970ae` on
+`fix/gov-approval-binding`, based on PR #55 head `652a1b6`.
+
+| Check | Command | Result |
+|---|---|---|
+| Go vet | `cd node && go vet ./...` | PASS |
+| Full Go suite | `cd node && go test ./... -count=1` | PASS |
+| Race suite | `cd node && go test ./... -race -count=1` | PASS |
+| Governance approval tests | `cd node && go test ./internal/ledger -run 'TestGovernance|TestDisabledGovernance' -count=1 -v` | PASS |
+| Checkpoint and light-client tests | `cd node && go test ./internal/checkpoint ./internal/lightclient -count=1 -v` | PASS |
+| Simulation and fuzz | `FUZZTIME=2s bash scripts/sim/run-simulations.sh docs/evidence/2026-12-12-governance-approval-binding/sim` | PASS, including 10 fuzz targets |
+| Light-client smoke | `python3 scripts/light/smoke_light_verify.py --workdir /tmp/svc-light-gov-approval-final --json-out docs/evidence/2026-12-12-governance-approval-binding/light-client-summary.json` | PASS, 13/13 |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS, 0 failed |
+| Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
+
+This fixes F-25 (governance approval binding) and F-26 (duplicate publisher
+keys). It does not approve D10/D12 or D13 values, create genesis, deploy,
+activate governance/mainnet or satisfy any physical/external gate. All runs are
+local single-host runs.
 
 ## Blocked on founder decisions
 

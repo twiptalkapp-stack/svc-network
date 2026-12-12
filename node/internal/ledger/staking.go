@@ -1070,6 +1070,10 @@ func (s *State) validateAmountFields() error {
 }
 
 func (s *State) CheckInvariants() error {
+	return s.checkInvariantsWithApprovals(approvedGovernanceDecisions())
+}
+
+func (s *State) checkInvariantsWithApprovals(approved map[string]GovernanceApproval) error {
 	if s.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("state schema_version %d is not supported", s.SchemaVersion)
 	}
@@ -1096,6 +1100,11 @@ func (s *State) CheckInvariants() error {
 	}
 	if s.Staking != nil {
 		if err := s.Staking.CheckInvariants(); err != nil {
+			return err
+		}
+	}
+	if s.Governance != nil {
+		if err := s.Governance.CheckInvariantsWithApprovals(s, approved); err != nil {
 			return err
 		}
 	}
@@ -1138,7 +1147,11 @@ func (s *State) CheckInvariants() error {
 // to be persisted or was just loaded. It adds the block-boundary voting-power
 // bound to the structural and supply checks.
 func (s *State) CheckCommittedInvariants() error {
-	if err := s.CheckInvariants(); err != nil {
+	return s.checkCommittedInvariantsWithApprovals(approvedGovernanceDecisions())
+}
+
+func (s *State) checkCommittedInvariantsWithApprovals(approved map[string]GovernanceApproval) error {
+	if err := s.checkInvariantsWithApprovals(approved); err != nil {
 		return err
 	}
 	if s.Staking != nil {

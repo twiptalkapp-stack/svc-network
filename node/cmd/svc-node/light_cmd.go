@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"os"
+	"strings"
 	"time"
 
 	lightprovider "github.com/cometbft/cometbft/light/provider/http"
@@ -35,6 +40,10 @@ func cmdLightVerify(args []string) error {
 	fullChain := fs.Bool("full-chain", false, "verify every header instead of one non-adjacent jump")
 	maxHeaders := fs.Int("max-headers", 1000, "maximum headers to fetch in full-chain mode")
 	maxClockDrift := fs.Duration("max-clock-drift", 10*time.Second, "allowed future clock drift")
+	checkpointMaxAge := fs.Duration("checkpoint-max-age", 0, "maximum checkpoint age, e.g. 168h (required; no default)")
+	publisherThreshold := fs.Int("publisher-threshold", 0, "minimum distinct trusted publisher signatures (0 disables the publisher check)")
+	publisherKeys := fs.String("publisher-keys", "", "comma-separated publisher keys as keyid=base64-ed25519-pubkey")
+	signaturesFile := fs.String("checkpoint-signatures", "", "optional JSON file containing detached publisher signatures")
 	genesisFile := fs.String("genesis", "", "optional genesis file to pin against the checkpoint")
 	timeout := fs.Duration("timeout", 60*time.Second, "overall verification timeout")
 	asJSON := fs.Bool("json", false, "print machine-readable JSON")
@@ -49,6 +58,39 @@ func cmdLightVerify(args []string) error {
 	}
 	if *trustNumerator <= 0 || *trustDenominator <= 0 {
 		return fmt.Errorf("--trust-numerator and --trust-denominator are required and must be positive; SVC has no approved trust level")
+	}
+	if *checkpointMaxAge <= 0 {
+		return fmt.Errorf("--checkpoint-max-age is required and must be greater than zero; SVC has no approved freshness default")
+	}
+	publishers, err := parsePublisherKeys(*publisherKeys)
+	if err != nil {
+		return err
+	}
+	var signatures []checkpoint.PublisherSignature
+	if *signaturesFile != "" {
+		b, err := os.ReadFile(*signaturesFile)
+		if err != nil {
+			return fmt.Errorf("checkpoint signatures: %w", err)
+		}
+		var doc struct {
+			Signatures []checkpoint.PublisherSignature `json:"signatures"`
+		}
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&doc); err != nil {
+			return fmt.Errorf("decode checkpoint signatures: %w", err)
+		}
+		var extra any
+		if err := dec.Decode(&extra); err != io.EOF {
+			return fmt.Errorf("decode checkpoint signatures: trailing data")
+		}
+		signatures = doc.Signatures
+	}
+	if *publisherThreshold > 0 && *signaturesFile == "" {
+		return fmt.Errorf("--publisher-threshold requires --checkpoint-signatures")
+	}
+	if *signaturesFile != "" && *publisherThreshold <= 0 {
+		return fmt.Errorf("--checkpoint-signatures requires --publisher-threshold")
 	}
 
 	cp, err := checkpoint.Load(*checkpointFile)
@@ -69,19 +111,23 @@ func cmdLightVerify(args []string) error {
 		return fmt.Errorf("rpc provider: %w", err)
 	}
 	policy := lightclient.Policy{
-		ChainID:          cp.ChainID,
-		TrustingPeriod:   *trustingPeriod,
-		TrustNumerator:   *trustNumerator,
-		TrustDenominator: *trustDenominator,
-		CheckpointSHA256: *pinnedSHA,
-		MaxClockDrift:    *maxClockDrift,
-		MaxHeaders:       *maxHeaders,
+		ChainID:            cp.ChainID,
+		TrustingPeriod:     *trustingPeriod,
+		TrustNumerator:     *trustNumerator,
+		TrustDenominator:   *trustDenominator,
+		CheckpointSHA256:   *pinnedSHA,
+		MaxClockDrift:      *maxClockDrift,
+		MaxHeaders:         *maxHeaders,
+		CheckpointMaxAge:   *checkpointMaxAge,
+		TrustedPublishers:  publishers,
+		PublisherThreshold: *publisherThreshold,
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
 	result, err := lightclient.Verify(ctx, provider, cp, policy, lightclient.Options{
-		TargetHeight: *targetHeight,
-		FullChain:    *fullChain,
+		TargetHeight:         *targetHeight,
+		FullChain:            *fullChain,
+		CheckpointSignatures: signatures,
 	}, time.Now().UTC())
 	if err != nil {
 		return err
@@ -97,6 +143,29 @@ func cmdLightVerify(args []string) error {
 	fmt.Printf("target: height=%d block_hash=%s app_hash=%s\n", result.TargetHeight, result.TargetBlockHash, result.TargetAppHash)
 	fmt.Printf("headers_verified: %d\n", result.HeadersVerified)
 	fmt.Printf("trusting_period: %s trust_level: %s max_clock_drift: %s\n", result.TrustingPeriod, result.TrustLevel, result.MaxClockDrift)
+	fmt.Printf("checkpoint_max_age: %s publisher_threshold: %d\n", result.CheckpointMaxAge, result.PublisherThreshold)
 	fmt.Printf("verified_at: %s\n", result.VerifiedAt)
 	return nil
+}
+
+func parsePublisherKeys(raw string) (map[string]string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	out := map[string]string{}
+	for _, item := range strings.Split(raw, ",") {
+		parts := strings.SplitN(strings.TrimSpace(item), "=", 2)
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("publisher key %q must be keyid=base64-pubkey", item)
+		}
+		id, key := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+		if id == "" || key == "" {
+			return nil, fmt.Errorf("publisher key %q must be keyid=base64-pubkey", item)
+		}
+		if _, ok := out[id]; ok {
+			return nil, fmt.Errorf("duplicate publisher key id %q", id)
+		}
+		out[id] = key
+	}
+	return out, nil
 }

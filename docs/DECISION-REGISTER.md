@@ -43,9 +43,11 @@ mechanics needed by D2-D5 but does **not** approve any value in them.
   implemented, but the pool is funded only by explicit transfers and the module
   never mints. The reward source and any inflation policy remain **blocking**.
 
-Governance (D10/D12), encrypted keys (D9), the light client (D13), public
-network identities (D7/D8/D11) and fee policy (D6) are not implemented or not
-approved. See `docs/STATUS.md` for the current workstream matrix.
+Governance (D10/D12) and the light client (D13) now have implemented paths
+behind explicit approval gates; encrypted keys (D9) are partly implemented.
+None is activated or approved. Public network identities (D7/D8/D11) and fee
+policy (D6) are not implemented or not approved. See `docs/STATUS.md` for the
+current workstream matrix.
 
 ## D1. Consensus engine and finality rule
 
@@ -163,8 +165,10 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   separate grants needs approval; the total and schedule are unchanged.
 - **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
   The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
-  28-31 days and flags the exact rule as unresolved. Options and the proposed
-  v1 choice are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2.
+  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
+  now computes both rules deterministically, including leap-year and month-end
+  clamping, but does not select a rule or change consensus. Options and the
+  proposed v1 choice are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2.
   **Blocking.**
 
 ## D9. Cryptographic formats and key management
@@ -183,13 +187,16 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   and regression, and a `file-dev-only` signer. The guard now verifies every
   signature returned by the key and every signature replayed from its state
   file, and the file signer zeroes its in-memory key on close.
-- **Still open:** production HSM or remote-signer hardware, custody ceremony,
-  backup holders and rotation policy. No hardware adapter exists.
+- **Still open:** physical HSM/TPM/KMS validation, custody ceremony, backup
+  holders and rotation policy. HTTPS remote and command-backed signer adapters
+  exist, but no physical device was tested.
 - **Approval needed:** signature scheme, address derivation, key encryption
   format, and validator signer model. **Blocking.**
 - **Post-quantum decision:** hybrid, PQ-only or defer. Options and migration
   stages are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 3 and
-  `docs/POST-QUANTUM-READINESS.md`. No PQ code exists.
+  `docs/POST-QUANTUM-READINESS.md`. An isolated, non-consensus algorithm
+  registry exists in `node/internal/pqc`; no ledger, wallet, signer, address or
+  consensus code imports it.
 
 ## D10. Governance
 
@@ -202,8 +209,16 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   low turnout; off-chain is fast but concentrates power.
 - **Security:** governance controls monetary policy and upgrades; thresholds
   must resist capture and flash-delegation.
+- **Implemented behind an approval gate, not approved:** deterministic
+  proposal, vote, deposit escrow, bonded-stake snapshot, tally, timelock and
+  text-proposal execution state. Genesis and state load reject `enabled=true`
+  unless the immutable build approval registry binds the recorded decision ID to
+  a canonical hash of the exact parameters and treasury address; that registry
+  is empty. Execution cannot change
+  parameters or spend treasury funds.
 - **Approval needed:** proposal deposit, quorum, pass threshold, timelock, veto
-  authority, and which parameters are governance-controlled. **Blocking.**
+  authority, deposit outcome, and which parameters are governance-controlled.
+  **Blocking.**
 
 ## D11. Peer bootstrap and seed identities
 
@@ -230,6 +245,9 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   the founder direction.
 - **Security:** any unilateral mint or transfer path is a centralisation and
   security defect.
+- **Current implementation:** governance execution is text-only. It cannot
+  change protocol parameters or spend treasury funds. Deposit escrow settles
+  only to the proposer, the burn address or the approved treasury address.
 - **Approval needed:** signer set, threshold, timelock, and published spending
   policy. **Blocking.**
 
@@ -243,6 +261,10 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   permissionless network.
 - **Security:** a light client that trusts a single RPC endpoint provides no
   security benefit.
+- **Implemented behind explicit policy, not approved:** `svc-node light
+  verify` requires a trusting period, trust level and checkpoint maximum age;
+  optional publisher enforcement requires an explicit threshold and trusted
+  publisher keys. No approved values exist.
 - **Approval needed:** scope, supported Android versions, bootstrap trust
   model, trusting period, checkpoint freshness and publisher threshold.
   **Blocking** for the Android deliverable.

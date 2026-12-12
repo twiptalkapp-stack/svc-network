@@ -1,6 +1,6 @@
 # SVC Deliverables Register and Readiness Baseline
 
-Date: 2026-12-11
+Date: 2026-12-12
 Status: canonical register for the SVC Maintenance & Readiness Program.
 Scope: private/disposable testnet engineering. No public testnet, mainnet,
 token, production deployment or Siviio UI work is authorized or included.
@@ -13,7 +13,7 @@ custody, this register is the current evidence-based record.
 
 | Item | State | Evidence |
 |---|---|---|
-| `main` | `de9ca75` | latest verified code baseline (PR #52 merge). This register update records baseline 16. |
+| `main` | `302a1d0` | latest verified code baseline (PR #54 merge). This register update records baseline 17. |
 | PR #36 evidence directory hardening | merged | `717831c`; rejects symlinked evidence directories; evidence `docs/evidence/2026-12-09-evidence-dir-hardening/` |
 | PR #37 D13 naming disambiguation | merged | `ebdb0d4`; distinguishes decision-register D13 from readiness D13 |
 | PR #3 core ledger/devnet | merged | `ffdb4d9` "Add verified local SVC devnet, multi-node harness and readiness audit (#3)" |
@@ -61,7 +61,10 @@ custody, this register is the current evidence-based record.
 | PR #50 physical kits and branch-protection record | merged | Windows 10/11 kit, six-independent-operator kit, attestation template, read-only PowerShell collector, operations matrix; records branch protection inactive (403, empty rulesets); evidence `docs/evidence/2026-12-11-branch-protection/` |
 | PR #51 local-first launch bundle | merged | `svc-launcher` bundle verification, mainnet genesis-to-manifest binding, Windows/Linux bootstrap wrappers, founder-failover simulation and packages; evidence `docs/evidence/2026-12-11-launch-simulation/` and `docs/evidence/2026-12-11-launch-packages/`; not physical multi-host validation |
 | PR #52 launcher and genesis binding record | merged | `de9ca75` "Record merged launcher and mainnet genesis binding"; docs/evidence only |
-| Mainnet GO engineering pass | this change | `99f7253` fixed launch bundle path containment (F-17), backup `0600` (F-18), stderr-only harness logs (F-19) and scale-safe C13 (F-20). Final pass `6aab5af` adds founder release trust (F-21/F-24), HTTPS remote and command-backed HSM/TPM/KMS adapters, external-watermark rollback checks (F-05/F-06/F-07), crash-safe unsigned reservations (F-22), 1,000-validator simulation (F-23) and fresh evidence `docs/evidence/2026-12-11-mainnet-go-final/`. Go vet/unit/race, Rust, 3.1M fuzz executions, 8-validator netns devnet (16/16), 5-minute soak, launch simulation (8/8), dependency and safety checks pass. Decision remains MAINNET NO-GO. |
+| PR #53 final mainnet GO evidence pass | merged | `758339b`; 16/16 CI checks, post-merge devnet `48944768468`, simulation `48944768426`; evidence `docs/evidence/2026-12-11-mainnet-go-final/` |
+| PR #54 governance gate and GO gates | merged | `302a1d0`; governance approval gate, checkpoint freshness/publisher policy, explicit light-client trust flags, vesting comparison and isolated PQ registry; evidence `docs/evidence/2026-12-12-light-client/` and `docs/evidence/2026-12-12-branch-protection/` |
+| Current software-gate pass | pending PR | governance voting-window and invariant fixes, publisher-policy CLI guard, PQ references, full tests/race/simulation and live light-client smoke; evidence `docs/evidence/2026-12-12-verification/`; not merged, baseline remains 17 |
+| Mainnet GO engineering pass | merged in PR #53 | `99f7253` fixed launch bundle path containment (F-17), backup `0600` (F-18), stderr-only harness logs (F-19) and scale-safe C13 (F-20). Final pass `6aab5af` adds founder release trust (F-21/F-24), HTTPS remote and command-backed HSM/TPM/KMS adapters, external-watermark rollback checks (F-05/F-06/F-07), crash-safe unsigned reservations (F-22), 1,000-validator simulation (F-23) and fresh evidence `docs/evidence/2026-12-11-mainnet-go-final/`. Go vet/unit/race, Rust, 3.1M fuzz executions, 8-validator netns devnet (16/16), 5-minute soak, launch simulation (8/8), dependency and safety checks pass. Decision remains MAINNET NO-GO. |
 | Physical Windows laptop run | founder-reported | 2026-12-09; package SHA-256 `c116e368...a6d61e0b` matched; `svc-node 0.1.0` and CometBFT `0.38.26`; node `svc-local-laptops-1`; genesis valid, blocks produced, supply/allocation match design; evidence `docs/evidence/2026-12-09-windows-physical-laptop/` |
 | Query/allocation regression tests | recorded | 2026-12-10; CLI and app query paths, transfer/claim validation, three-instance consistency, approved-design and persisted-state tamper tests; evidence `docs/evidence/2026-12-10-query-allocation-regression/` |
 | govulncheck GO-2026-7052 remediation | this change | `golang.org/x/net` v0.60.0 -> v0.65.0 with `x/crypto`, `x/sys`, `x/term`, `x/text`; `govulncheck` 0 called vulnerabilities; evidence `docs/evidence/2026-12-11-dependency-audit/` |
@@ -73,16 +76,17 @@ and dependency/security audit. D4's blocker refers to the decision-register D13,
 not to the readiness D13 row.
 
 Reconciliation note: this register was last canonical at baseline 13
-(`c9143de`, PR #35). PRs #36, #37, #42 and #44-#52 are merged; `main` is now
-`de9ca75` (PR #52). PR #38 (multi-host hardening and 120-minute local soak),
+(`c9143de`, PR #35). PRs #36, #37, #42 and #44-#54 are merged; `main` is now
+`302a1d0` (PR #54). PR #38 (multi-host hardening and 120-minute local soak),
 PR #39 (Windows package ABI and CRLF checksum) and PR #43 (Windows
 dashboard/service preview) remain open drafts and are not counted as merged
 evidence. The mainnet GO engineering passes at `99f7253` and `6aab5af` add F-17 to F-24,
 re-runs the full evidence suite and keeps the verdict at MAINNET NO-GO.
 The founder completed a physical Windows 10/11 laptop run and a new
-query/allocation regression suite was added. This update resets the weighted
-baseline to baseline 16. No public activation, parameter value or production
-deployment is included.
+query/allocation regression suite was added. PR #54 adds the governance
+approval gate, checkpoint freshness/publisher policy and the vesting comparison.
+This update resets the weighted baseline to baseline 17. No public activation,
+parameter value or production deployment is included.
 
 Overlap decisions:
 
@@ -106,9 +110,9 @@ as verified just because CI built it.
 | D1 | Core ledger, ABCI node, CometBFT consensus, local devnet harness | 15 | COMPLETE (local scope) | 100 | 95 | PR #3 `ffdb4d9`; `node/internal/ledger`, `internal/app`, `internal/genesis`; 15/15 devnet criteria in `docs/evidence/devnet-evidence-20261209.json` (netns) and `...pos-m1.json` (loopback) | OpenHands | Public network not authorized |
 | D2 | Installable consensus-node packages, Linux + Windows | 8 | IMPLEMENTED-VERIFIED (physical Windows install/run; ACL/firewall/reboot open) | 95 | 90 | `scripts/package-laptop.sh`; Linux/Windows packages; 18/18 manifest entries; Linux install smoke; `scripts/laptop/test-windows-smoke.ps1` builds `svc-node.exe`, `svc-wallet.exe`, `cometbft.exe`, creates a wallet, init/genesis, reaches height 2, vault and start guard; Windows CI job passes; package CI #23 builds and verifies both packages; founder installed the Windows x64 package on a physical Windows 10/11 laptop, checksum matched `c116e368...a6d61e0b`, node `svc-local-laptops-1` produced blocks and queries matched the design (`docs/evidence/2026-12-09-windows-physical-laptop/`); Windows ACL, firewall and reboot/service recovery still untested | OpenHands + founder physical | Windows ACL/firewall/reboot; independent operator |
 | D3 | Wallet address/key lifecycle | 7 | COMPLETE (address/key lifecycle) | 95 | 85 | `node/internal/wallet`, `node/cmd/svc-wallet`, `docs/WALLET.md`; encrypted scrypt/AES-GCM keystore; create/inspect/status/address/import/backup/restore/verify; unit + race + CLI E2E | OpenHands | UI/send-receive integration is separate; no public network |
-| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; weak-subjectivity open) | 80 | 80 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with a required caller-supplied trusting period; 11 live checks incl. max-header cap, target-height rejection, tamper, wrong pin, expiry and mainnet/public-testnet refusal (`docs/evidence/2026-12-09-light-client/`); no default trust policy | OpenHands | D13 trust/weak-subjectivity policy; checkpoint distribution |
+| D4 | Trusted private-testnet checkpoint and light-client bootstrap | 7 | IMPLEMENTED (private/local; policy values open) | 90 | 85 | `node/internal/checkpoint`, `node/cmd/svc-node/checkpoint_cmd.go`, `docs/CHECKPOINTS.md`; `node/internal/lightclient`, `node/cmd/svc-node/light_cmd.go`, `docs/LIGHT-CLIENT.md`; adjacent, non-adjacent and full-chain verification with required caller-supplied trusting period, trust level and checkpoint maximum age; optional publisher threshold with detached Ed25519 signatures; 13 live checks incl. stale checkpoint, max-header cap, target-height rejection, tamper, wrong pin, expiry, weak trust and mainnet/public-testnet refusal (`docs/evidence/2026-12-12-light-client/`); no approved policy values or publisher keys | OpenHands | D13 trust/weak-subjectivity values; publisher custody and checkpoint distribution |
 | D5 | True separate-host networking and multi-host validation | 12 | IN PROGRESS (offline validation + one-host SSH + strict gate; physical multi-host open) | 65 | 35 | `scripts/multihost/svc_multihost.py` (SSH preflight, `--preflight-only` no-key gate, `--require-distinct-machines` guard, key isolation, identity/genesis exchange, hash-verified distribution, health, restart/rejoin); `scripts/multihost/test_inventory.py` 8 tests including default duplicate-SSH rejection and the test-only `--allow-shared-ssh-target` case; `scripts/multihost/test-localhost-orchestration.sh` asserts the preflight gate and strict rejection then passes H1-H12 over real SSH on one host; `docs/MULTI-HOST-HARNESS.md`; evidence dirs are orchestration-only. `scripts/laptop/run-vm-testnet.py` still proves 4 VMs on one host. No physical multi-host run | OpenHands + founder-assisted physical hosts | Physical laptops/hosts/network access; firewall/NAT/time sync; founder rehearsal |
-| D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (disabled ledger gate; no state/execution) | 60 | 60 | `node/internal/governance`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`, `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default params, tally, lifecycle, tests, `governance status`; `gov_submit_proposal`/`gov_vote` are recognized and rejected before nonce/state changes; genesis rejects `governance.enabled=true`; regression tests prove no state-hash change; no proposal/vote state, deposit escrow or execution; no parameter values | OpenHands | D10/D12 values; state/escrow/snapshot/execution implementation; founder approval |
+| D6 | Governance implementation | 6 | IMPLEMENTED-UNVERIFIED (ledger path behind empty approval gate) | 85 | 80 | `node/internal/governance`, `node/internal/ledger/governance.go`, `node/cmd/svc-node/governance_cmd.go`, `config/governance.template.json`, `docs/GOVERNANCE.md`, `docs/GOVERNANCE-LEDGER-INTEGRATION.md`; disabled-by-default params, tally, lifecycle, proposal/vote tx, deposit escrow, bonded-stake snapshot, timelock and text-proposal execution; genesis, state load, migration and invariants reject `governance.enabled=true` unless an immutable approval binds the decision ID to a canonical hash of the exact parameters and treasury address; approval registry empty; no parameter changes or treasury spending; no parameter values | OpenHands | D10/D12 values and authorization; parameter-change executor and treasury authority; founder approval |
 | D7 | PoS module (staking/delegation/slashing) | 7 | COMPLETE (disabled by default) | 100 | 95 | PR #5 `8855084`; `node/internal/ledger/staking.go`; 28 tests; CI `48246742285`; activation gated | OpenHands | D2-D5 activation values |
 | D8 | PoS D2-D5 decisions and activation | 5 | BLOCKED | 0 | 0 | `docs/DECISION-REGISTER.md`; no values chosen; staking disabled | Founder | D2 minimum bond/delegation/active set/commission/epoch; D3 slashing/jail; D4 unbonding; D5 reward source |
 | D9 | Validator key custody and security | 6 | IMPLEMENTED-UNVERIFIED (encrypted-at-rest option; restore modes; no HSM/remote signer) | 80 | 75 | `docs/VALIDATOR-KEY-CUSTODY.md`, `docs/KEY-MANAGEMENT.md`; 0600/0700, no-overwrite, `validator-key status`, vault-aware `doctor`; wallet encrypted; backup excludes keys and the vault unless `--include-secrets`; restore rejects unsafe archive members before extraction and forces 0700 directories and 0600 key/state files; CometBFT signer options evaluated against v0.38.27 source; opt-in scrypt/AES-256-GCM validator key vault with `validator-key encrypt/decrypt`, start guard against silent key regeneration, encrypted-vault status and tests; evidence `docs/evidence/2026-12-09-validator-key-vault/`; end-to-end custody drill in `docs/evidence/2026-12-09-custody-drill/`; plaintext key still exists while running; no HSM or remote signer tested | OpenHands | D9 signer model; tested remote signer/HSM; independent review |
@@ -337,12 +341,14 @@ Two independent builds from `50c1f80` produced identical hashes. Evidence:
    `security-audit` runs `go mod verify` + `govulncheck`; 0 called
    vulnerabilities on Go 1.26.12. Evidence
    `docs/evidence/2026-12-09-dependency-audit/`.
-   Governance design (D6): `docs/GOVERNANCE-LEDGER-INTEGRATION.md` and
-   `svc-node governance status`; disabled by default, no values chosen.
+   Governance implementation (D6): `docs/GOVERNANCE-LEDGER-INTEGRATION.md` and
+   `svc-node governance status`; ledger path behind an empty approval gate,
+   disabled by default, no values chosen.
 6. ~~Implement header-chain light-client verification with a safe trust guard.~~
-   Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 11 live checks in
-   `docs/evidence/2026-12-09-light-client/`. Weak-subjectivity policy is still
-   a founder decision; no default is invented.
+   Done: `svc-node light verify`, `docs/LIGHT-CLIENT.md`, 13 live checks in
+   `docs/evidence/2026-12-12-light-client/`, including a stale-checkpoint case.
+   Approved weak-subjectivity values and publisher custody are still founder
+   decisions; no default is invented.
 7. ~~Evaluate CometBFT signer, remote-signer and encrypted-at-rest options.~~
    Done: `docs/VALIDATOR-KEY-CUSTODY.md` evaluation table, structured
    `validator-key status` fields, evidence `docs/evidence/2026-12-09-key-custody/`.
