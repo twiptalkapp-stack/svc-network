@@ -49,6 +49,7 @@ func DecodeTrustSet(r io.Reader) (*TrustSet, error) {
 		return nil, fmt.Errorf("trust threshold %d exceeds the %d configured keys", t.Threshold, len(t.Keys))
 	}
 	seen := map[string]bool{}
+	seenPub := map[string]string{}
 	for _, k := range t.Keys {
 		if err := placeholder("trust key id", k.ID); err != nil {
 			return nil, err
@@ -61,6 +62,10 @@ func DecodeTrustSet(r io.Reader) (*TrustSet, error) {
 		if err != nil || len(raw) != ed25519.PublicKeySize {
 			return nil, fmt.Errorf("trust key %s is not a base64 ed25519 public key", k.ID)
 		}
+		if prev, ok := seenPub[string(raw)]; ok {
+			return nil, fmt.Errorf("trust keys %q and %q share one public key", prev, k.ID)
+		}
+		seenPub[string(raw)] = k.ID
 	}
 	return &t, nil
 }
@@ -72,8 +77,9 @@ func AuthorizationMessage(digest string) []byte {
 }
 
 // VerifyAuthorization checks that the attached signatures meet the approved
-// threshold. Duplicate key IDs count once; untrusted or malformed signatures
-// are ignored, so a short result fails closed.
+// threshold. Distinct public keys count once even when a key is registered
+// under multiple IDs; untrusted or malformed signatures are ignored, so a short
+// result fails closed.
 func VerifyAuthorization(m *Manifest, trust *TrustSet) error {
 	if m == nil || trust == nil {
 		return fmt.Errorf("manifest and trust set are required")
@@ -99,9 +105,6 @@ func VerifyAuthorization(m *Manifest, trust *TrustSet) error {
 	}
 	counted := map[string]bool{}
 	for _, sig := range m.Authorization.Signatures {
-		if counted[sig.KeyID] {
-			continue
-		}
 		pub, ok := trusted[sig.KeyID]
 		if !ok {
 			continue
@@ -111,11 +114,11 @@ func VerifyAuthorization(m *Manifest, trust *TrustSet) error {
 			continue
 		}
 		if ed25519.Verify(pub, msg, raw) {
-			counted[sig.KeyID] = true
+			counted[string(pub)] = true
 		}
 	}
 	if len(counted) < trust.Threshold {
-		return fmt.Errorf("authorization has %d valid founder signatures, threshold is %d", len(counted), trust.Threshold)
+		return fmt.Errorf("authorization has %d valid distinct founder keys, threshold is %d", len(counted), trust.Threshold)
 	}
 	return nil
 }

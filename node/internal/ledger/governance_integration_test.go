@@ -613,3 +613,106 @@ func TestGovernanceInvariantsRejectTimelockOnVotingProposal(t *testing.T) {
 		t.Fatal("voting proposal with a timelock end was accepted")
 	}
 }
+
+func TestGovernanceRejectsTransferToEscrow(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	st.Height = 10
+	sender := f.fundVoter(t, "5000000000")
+	before := st.Liquid(GovernanceEscrowAddress())
+	pub := f.voter.Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxTransfer, GovernanceEscrowAddress(), "1", st.Nonce(sender))
+	signed := sign(t, f.voter, tx)
+
+	if res := st.CheckTx(signed, st.LastBlockTime); res.Code != CodeNotAllowed {
+		t.Fatalf("escrow transfer check code = %d, want %d", res.Code, CodeNotAllowed)
+	}
+	res, err := st.Execute(signed, st.LastBlockTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Code != CodeNotAllowed {
+		t.Fatalf("escrow transfer execute code = %d, want %d", res.Code, CodeNotAllowed)
+	}
+	if got := st.Liquid(GovernanceEscrowAddress()); got != before {
+		t.Fatalf("escrow balance changed from %s to %s", before, got)
+	}
+	if err := st.checkCommittedInvariantsWithApprovals(f.approvals); err != nil {
+		t.Fatalf("invariants after rejected transfer: %v", err)
+	}
+}
+
+func TestGovernanceRejectsClaimToEscrow(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	founder := stakingTestKey(2)
+	founderAddr := AddressFromPublicKey(founder.Public().(ed25519.PublicKey))
+	blockTime := st.LastBlockTime + MonthSeconds
+	tx := newTx(st, founder.Public().(ed25519.PublicKey), TxClaim, GovernanceEscrowAddress(), "1", st.Nonce(founderAddr))
+	signed := sign(t, founder, tx)
+
+	if res := st.CheckTx(signed, blockTime); res.Code != CodeNotAllowed {
+		t.Fatalf("escrow claim check code = %d, want %d", res.Code, CodeNotAllowed)
+	}
+	res, err := st.Execute(signed, blockTime)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Code != CodeNotAllowed {
+		t.Fatalf("escrow claim execute code = %d, want %d", res.Code, CodeNotAllowed)
+	}
+	if got := st.Liquid(GovernanceEscrowAddress()); got != "0" {
+		t.Fatalf("escrow balance = %s, want 0", got)
+	}
+	if err := st.checkCommittedInvariantsWithApprovals(f.approvals); err != nil {
+		t.Fatalf("invariants after rejected claim: %v", err)
+	}
+}
+
+func TestGovernanceEscrowSurplusWouldHaltInvariants(t *testing.T) {
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	st := f.state
+	st.Height = 10
+	f.fundVoter(t, "5000000000")
+	f.submit(t, f.voter, "1000000000")
+	escrow := st.ensureAccount(GovernanceEscrowAddress())
+	escrow.Liquid = addAmount(escrow.Liquid, "1")
+	err := st.checkCommittedInvariantsWithApprovals(f.approvals)
+	if err == nil || !strings.Contains(err.Error(), "governance escrow account holds") {
+		t.Fatalf("escrow surplus did not fail the invariant: %v", err)
+	}
+}
+
+func TestGovernanceRejectsEscrowTreasury(t *testing.T) {
+	params := testGovernanceParams(governance.DepositRefund)
+	if _, err := newGovernanceApproval(testGovernanceDecision, params, GovernanceEscrowAddress()); err == nil {
+		t.Fatal("approval accepted the escrow address as treasury")
+	}
+
+	paramsHash, err := GovernanceParamsHash(params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	approvalHash, err := GovernanceApprovalHash(testGovernanceDecision, params, GovernanceEscrowAddress())
+	if err != nil {
+		t.Fatal(err)
+	}
+	approvals := map[string]GovernanceApproval{testGovernanceDecision: {
+		DecisionID: testGovernanceDecision, ParamsSHA256: paramsHash,
+		TreasuryAddress: GovernanceEscrowAddress(), ApprovalSHA256: approvalHash,
+	}}
+	g := &GovernanceGenesis{
+		Enabled: true, Params: &params,
+		Authorization:   &GovernanceAuthorization{DecisionID: testGovernanceDecision, ApprovalSHA256: approvalHash},
+		TreasuryAddress: GovernanceEscrowAddress(),
+	}
+	if err := validateGovernanceGenesisWithApprovals(g, approvals); err == nil || !strings.Contains(err.Error(), "must not be the governance escrow address") {
+		t.Fatalf("genesis accepted the escrow address as treasury: %v", err)
+	}
+
+	f := newGovernanceFixture(t, governance.DepositRefund)
+	f.state.Governance.TreasuryAddress = GovernanceEscrowAddress()
+	if err := f.state.checkCommittedInvariantsWithApprovals(f.approvals); err == nil || !strings.Contains(err.Error(), "must not be the governance escrow address") {
+		t.Fatalf("invariants accepted the escrow address as treasury: %v", err)
+	}
+}

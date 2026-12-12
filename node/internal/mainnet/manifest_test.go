@@ -390,6 +390,50 @@ func TestVerifyAuthorizationThreshold(t *testing.T) {
 	}
 }
 
+func TestDecodeTrustSetRejectsDuplicatePublicKeys(t *testing.T) {
+	canonical := base64.StdEncoding.EncodeToString(make([]byte, ed25519.PublicKeySize))
+	nonCanonical := canonical[:len(canonical)-2] + "B="
+	for _, tc := range []struct {
+		name   string
+		second string
+	}{
+		{"canonical", canonical},
+		{"non-canonical base64", nonCanonical},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := fmt.Sprintf(`{"threshold":2,"keys":[{"id":"a","public_key":%q},{"id":"b","public_key":%q}]}`, canonical, tc.second)
+			if _, err := DecodeTrustSet(strings.NewReader(raw)); err == nil || !strings.Contains(err.Error(), "share one public key") {
+				t.Fatalf("duplicate trust public key was accepted: %v", err)
+			}
+		})
+	}
+}
+
+func TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs(t *testing.T) {
+	m := testManifest()
+	digest, err := Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg := AuthorizationMessage(digest)
+	seed := sha256.Sum256([]byte("one-founder-key"))
+	priv := ed25519.NewKeyFromSeed(seed[:])
+	pub := priv.Public().(ed25519.PublicKey)
+	encoded := base64.StdEncoding.EncodeToString(pub)
+	trust := &TrustSet{Threshold: 2, Keys: []TrustedKey{
+		{ID: "f0", PublicKey: encoded},
+		{ID: "f1", PublicKey: encoded},
+	}}
+	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, msg))
+	m.Authorization = &Authorization{DecisionID: m.Activation.DecisionID, Signatures: []Signature{
+		{KeyID: "f0", Signature: sig},
+		{KeyID: "f1", Signature: sig},
+	}}
+	if err := VerifyAuthorization(m, trust); err == nil || !strings.Contains(err.Error(), "distinct founder keys") {
+		t.Fatalf("one key under two IDs satisfied a two-key threshold: %v", err)
+	}
+}
+
 func TestDecodeRejectsUnknownFieldsAndTrailingData(t *testing.T) {
 	m := testManifest()
 	b, _ := json.Marshal(m)
