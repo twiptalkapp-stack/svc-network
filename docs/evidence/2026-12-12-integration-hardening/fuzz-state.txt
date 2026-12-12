@@ -1,0 +1,7 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/6 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 6/6 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 21820 (7260/sec), new interesting: 42 (total: 48)
+fuzz: elapsed: 4s, execs: 21820 (0/sec), new interesting: 42 (total: 48)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	4.035s
+FUZZ_STATE_EXIT:0
