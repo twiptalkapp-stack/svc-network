@@ -253,6 +253,15 @@ func LoadMeta(h string) (*Meta, error) {
 	if m.SchemaVersion != MetaSchemaVersion {
 		return nil, fmt.Errorf("unsupported svc-node metadata schema %d", m.SchemaVersion)
 	}
+	if m.Profile == "" {
+		// Homes created before the profile field existed are devnet homes.
+		// A remote signer on an unprofiled home is ambiguous and must not be
+		// silently downgraded to devnet.
+		if strings.TrimSpace(m.RemoteSigner) != "" {
+			return nil, fmt.Errorf("node home has a remote signer but no profile; re-initialise it explicitly")
+		}
+		m.Profile = ledger.ProfileDevnet
+	}
 	return &m, nil
 }
 

@@ -82,6 +82,38 @@ func TestInitMainnetWritesStrictConfigAndNoFileKey(t *testing.T) {
 	}
 }
 
+func TestLoadMetaDefaultsLegacyDevnetProfile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(New(dir).ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	legacy := `{"schema_version":1,"chain_id":"svc-local-legacy-1","network_id":"svc-local-legacy-1","moniker":"legacy","rpc_port":26657,"p2p_port":26656,"abci_port":26658,"created_at":"2026-01-01T00:00:00Z"}`
+	if err := os.WriteFile(New(dir).MetaFile(), []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	meta, err := LoadMeta(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.Profile != "devnet" {
+		t.Fatalf("legacy profile = %q, want devnet", meta.Profile)
+	}
+}
+
+func TestLoadMetaRejectsUnprofiledRemoteSigner(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(New(dir).ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ambiguous := `{"schema_version":1,"chain_id":"svc-mainnet-candidate-1","network_id":"svc-mainnet-candidate","moniker":"ambiguous","remote_signer":"tcp://127.0.0.1:26659","rpc_port":26657,"p2p_port":26656,"abci_port":26658,"created_at":"2026-01-01T00:00:00Z"}`
+	if err := os.WriteFile(New(dir).MetaFile(), []byte(ambiguous), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadMeta(dir); err == nil || !strings.Contains(err.Error(), "no profile") {
+		t.Fatalf("unprofiled remote-signer home: %v", err)
+	}
+}
+
 func TestInitCreatesSecureHome(t *testing.T) {
 	dir := t.TempDir() + "/node1"
 	info, err := Init(InitOptions{
