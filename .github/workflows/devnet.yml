@@ -84,7 +84,7 @@ jobs:
           cd node
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/ops-bin/svc-node" ./cmd/svc-node
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/ops-bin/svc-wallet" ./cmd/svc-wallet
-          GOBIN="$RUNNER_TEMP/ops-bin" go install github.com/cometbft/cometbft/cmd/cometbft@${{ env.COMETBFT_VERSION }}
+          GOBIN="$RUNNER_TEMP/ops-bin" bash -c 'for i in 1 2 3; do go install github.com/cometbft/cometbft/cmd/cometbft@$0 && exit 0; sleep 5; done; exit 1' "${{ env.COMETBFT_VERSION }}"
       - name: Live single-node monitor smoke
         env:
           SVC_OPS_BIN: ${{ runner.temp }}/ops-bin
@@ -129,6 +129,78 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  devnet-scale:
+    name: Devnet scale (${{ matrix.validators }} validators)
+    needs: unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        validators: [6, 8]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Show isolation capabilities
+        run: |
+          sudo -n ip netns list && echo "netns available"
+          python3 --version
+      - name: Run devnet harness
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          python3 scripts/devnet/run_devnet.py \
+            --validators ${{ matrix.validators }} \
+            --full-nodes 1 \
+            --network-mode loopback \
+            --workdir "$RUNNER_TEMP/svc-devnet-${{ matrix.validators }}" \
+            --json-out "devnet-${{ matrix.validators }}-evidence.json"
+      - name: Upload evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-devnet-${{ matrix.validators }}-evidence
+          path: devnet-${{ matrix.validators }}-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  soak-scale:
+    name: Devnet soak with 6 validators
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run soak with restarts and partitions
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          python3 scripts/soak/run_soak.py \
+            --validators 6 \
+            --full-nodes 1 \
+            --minutes 2 \
+            --sample-interval 3 \
+            --restart-every 45 \
+            --partition-every 60 \
+            --workdir "$RUNNER_TEMP/svc-soak-6" \
+            --json-out soak-6-evidence.json
+      - name: Upload evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-soak-6-evidence
+          path: soak-6-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
   orchestration-smoke:
     name: SSH harness orchestration smoke (single host)
     needs: unit
@@ -149,7 +221,7 @@ jobs:
           cd node
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/orch-bin/svc-node" ./cmd/svc-node
           go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/orch-bin/svc-wallet" ./cmd/svc-wallet
-          GOBIN="$RUNNER_TEMP/orch-bin" go install github.com/cometbft/cometbft/cmd/cometbft@${{ env.COMETBFT_VERSION }}
+          GOBIN="$RUNNER_TEMP/orch-bin" bash -c 'for i in 1 2 3; do go install github.com/cometbft/cometbft/cmd/cometbft@$0 && exit 0; sleep 5; done; exit 1' "${{ env.COMETBFT_VERSION }}"
       - name: Run orchestration-only smoke
         env:
           SVC_ORCH_BIN: ${{ runner.temp }}/orch-bin

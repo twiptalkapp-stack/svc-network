@@ -123,7 +123,8 @@ class Soak:
             time.sleep(self.args.restart_pause)
             victim.start(self.svc, self.comet)
             devnet.wait_port(victim.rpc_port, timeout=60, host=victim.rpc_host)
-            devnet.wait_until(lambda: victim.height() >= target, self.args.rejoin_timeout,
+            devnet.wait_until(lambda: not victim.rpc.status()["sync_info"]["catching_up"]
+                              and victim.height() >= target, self.args.rejoin_timeout,
                               f"{victim.name} rejoin after restart")
             event["rejoined_height"] = victim.height()
             event["seconds"] = round(time.time() - t0, 2)
@@ -164,7 +165,8 @@ class Soak:
                 self.fail(f"restore {victim.name} failed: {exc}")
         try:
             target = min(n.height() for n in others)
-            devnet.wait_until(lambda: victim.height() >= target - 1, self.args.rejoin_timeout,
+            devnet.wait_until(lambda: not victim.rpc.status()["sync_info"]["catching_up"]
+                              and victim.height() >= target - 1, self.args.rejoin_timeout,
                               f"{victim.name} rejoin after partition")
             h = min(n.height() for n in self.nodes) - 1
             hashes = {n.name: n.rpc.block(h)["block"]["header"]["app_hash"] for n in self.nodes}

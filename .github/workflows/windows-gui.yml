@@ -1,0 +1,109 @@
+name: windows-gui
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-gui.yml"
+      - "docs/WINDOWS-GUI-PLAN.md"
+      - "docs/INSTALL-WINDOWS.md"
+      - "docs/STATUS.md"
+  pull_request:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-gui.yml"
+      - "docs/WINDOWS-GUI-PLAN.md"
+      - "docs/INSTALL-WINDOWS.md"
+      - "docs/STATUS.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-gui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-cross-build:
+    name: Linux tests and Windows cross-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32 # v5
+        with:
+          go-version-file: windows/go.mod
+          cache-dependency-path: windows/go.sum
+
+      - name: Unit tests
+        working-directory: windows
+        run: go test -count=1 ./...
+
+      - name: Race tests
+        working-directory: windows
+        run: go test -race -count=1 ./...
+
+      - name: Vet
+        working-directory: windows
+        run: go vet ./...
+
+      - name: Cross-build and vet for Windows
+        working-directory: windows
+        run: |
+          GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=windows GOARCH=arm64 go build ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: Compile Windows-only tests
+        working-directory: windows
+        run: |
+          GOOS=windows GOARCH=amd64 go test -c -o /tmp/ipc.test.exe ./internal/ipc
+          GOOS=windows GOARCH=amd64 go test -c -o /tmp/service.test.exe ./internal/service
+
+  windows-native:
+    name: Native Windows tests and binaries
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Go
+        uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32 # v5
+        with:
+          go-version-file: windows/go.mod
+          cache-dependency-path: windows/go.sum
+
+      - name: Unit tests
+        shell: pwsh
+        working-directory: windows
+        run: |
+          go test -count=1 ./...
+          if ($LASTEXITCODE -ne 0) { throw "go test failed" }
+
+      - name: Vet
+        shell: pwsh
+        working-directory: windows
+        run: |
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { throw "go vet failed" }
+
+      - name: Build binaries
+        shell: pwsh
+        working-directory: windows
+        run: |
+          .\scripts\build.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed" }
+
+      - name: Upload preview binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-validator-windows-gui-preview
+          path: |
+            windows/dist/svc-validator-gui.exe
+            windows/dist/svc-validator-service.exe
+            windows/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
