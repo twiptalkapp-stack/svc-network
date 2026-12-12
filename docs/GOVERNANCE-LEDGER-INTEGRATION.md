@@ -235,7 +235,8 @@ is complete, even if the transaction plumbing lands first.
 
 ## 10. Test plan
 
-- disabled rejection for submit and vote, including nonce and balance checks;
+- disabled rejection for submit and vote, including nonce and state-hash checks
+  (implemented in `node/internal/ledger/governance_gate_test.go`);
 - enabled fixture tests using test-only values, never exported as defaults;
 - escrow debit/refund/burn conservation;
 - double vote, vote change and invalid option;
