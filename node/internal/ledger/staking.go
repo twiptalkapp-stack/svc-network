@@ -1083,14 +1083,14 @@ func (s *State) checkInvariantsWithApprovals(approved map[string]GovernanceAppro
 	if s.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("state schema_version %d is not supported", s.SchemaVersion)
 	}
-	if s.Profile != ProfileDevnet {
-		return fmt.Errorf("state profile %q is not the devnet profile", s.Profile)
+	if err := ValidateProfileIdentity(s.Profile, s.ChainID, s.NetworkID); err != nil {
+		return err
 	}
-	if !strings.HasPrefix(s.ChainID, "svc-local-") {
-		return fmt.Errorf("state chain_id %q is not a local devnet chain", s.ChainID)
+	if s.Profile == ProfileMainnet && s.FeePolicy == nil {
+		return fmt.Errorf("mainnet state requires an explicit fee_policy")
 	}
-	if !strings.HasPrefix(s.NetworkID, "svc-local-") {
-		return fmt.Errorf("state network_id %q is not a local devnet network", s.NetworkID)
+	if err := s.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("state fee_policy: %w", err)
 	}
 	if s.Denom != Denom || s.Decimals != Decimals {
 		return fmt.Errorf("state denom/decimals are not %s/%d", Denom, Decimals)
@@ -1224,4 +1224,29 @@ func GenesisValidatorBonded(v *GenesisValidator) string {
 		total = addAmount(total, d.Amount)
 	}
 	return total
+}
+
+// GenesisConsensusPowers returns the consensus address to voting power map
+// implied by the staking genesis. It returns nil when staking is disabled.
+func GenesisConsensusPowers(gs *GenesisState) (map[string]int64, error) {
+	if gs == nil || gs.Staking == nil || !gs.Staking.Params.Enabled {
+		return nil, nil
+	}
+	powers := make(map[string]int64, len(gs.Staking.Validators))
+	for i := range gs.Staking.Validators {
+		sv := &gs.Staking.Validators[i]
+		addr, err := ConsensusAddressFromB64(sv.ConsensusPubKey)
+		if err != nil {
+			return nil, err
+		}
+		power, err := PowerForBonded(gs.Staking.Params, GenesisValidatorBonded(sv))
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := powers[addr]; exists {
+			return nil, fmt.Errorf("staking genesis has duplicate consensus address %s", addr)
+		}
+		powers[addr] = power
+	}
+	return powers, nil
 }

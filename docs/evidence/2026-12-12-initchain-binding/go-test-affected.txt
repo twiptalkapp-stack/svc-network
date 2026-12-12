@@ -1,0 +1,4 @@
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.112s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.073s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	19.795s
+test_exit=0

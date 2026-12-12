@@ -21,6 +21,7 @@ func Template() *Manifest {
 			},
 		})
 	}
+	consensus := DefaultConsensusParams()
 	return &Manifest{
 		SchemaVersion: SchemaVersion,
 		Profile:       "mainnet",
@@ -59,6 +60,8 @@ func Template() *Manifest {
 		Validators:      validators,
 		Seeds:           []string{"REQUIRED_SEED_NODE_ID@REQUIRED_SEED_HOST:26656"},
 		PersistentPeers: []string{},
+		FeePolicy:       &ledger.FeePolicy{MinFee: "REQUIRED_MIN_FEE", Destination: ledger.FeeDestinationTreasury},
+		ConsensusParams: &consensus,
 		Governance: Governance{
 			DecisionID: "REQUIRED_GOVERNANCE_DECISION_ID",
 			Authority:  "REQUIRED_GOVERNANCE_AUTHORITY",

@@ -324,8 +324,17 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	if len(tx.Memo) > maxMemoLen {
 		return fail(CodeInvalidFormat, "memo exceeds %d bytes", maxMemoLen)
 	}
-	if tx.Fee != "0" {
-		return fail(CodeFee, "this devnet has a zero fee policy; fee must be \"0\" (fee schedule requires founder approval)")
+	fee := "0"
+	if s.FeePolicy != nil {
+		if _, err := parseAmount(tx.Fee); err != nil {
+			return fail(CodeInvalidFormat, "fee: %v", err)
+		}
+		if cmpAmount(tx.Fee, s.FeePolicy.MinFee) < 0 {
+			return fail(CodeFee, "fee %s is below the network minimum %s", tx.Fee, s.FeePolicy.MinFee)
+		}
+		fee = tx.Fee
+	} else if tx.Fee != "0" {
+		return fail(CodeFee, "this network has a zero fee policy; fee must be \"0\"")
 	}
 	if IsStakingTx(tx.Type) && !s.StakingEnabled() {
 		return fail(CodeNotAllowed, "staking is not enabled on this network")
@@ -372,7 +381,7 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
 		}
 	case TxGovSubmitProposal, TxGovVote:
-		return OK()
+		// validateGovernance already checked the deposit and voting rules.
 	case TxClaim:
 		alloc := s.vestingAllocationByAddress(tx.Sender)
 		if alloc == nil {
@@ -383,7 +392,25 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 			return fail(CodeNotAllowed, "claim of %s exceeds claimable amount %s", tx.Amount, claimable)
 		}
 	default:
-		return s.validateStaking(tx, blockTime)
+		if res := s.validateStaking(tx, blockTime); res.Code != CodeOK {
+			return res
+		}
+	}
+	required := fee
+	switch tx.Type {
+	case TxTransfer, TxCreateValidator, TxDelegate, TxFundRewards, TxGovSubmitProposal:
+		required = addAmount(tx.Amount, fee)
+	case TxClaim:
+		// A vesting account starts with no liquid balance. Withhold the fee
+		// from the claim proceeds so the first claim is possible; the full
+		// tranche is still marked claimed and the fee is credited to treasury.
+		if cmpAmount(tx.Amount, fee) < 0 {
+			return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, fee)
+		}
+		required = "0"
+	}
+	if cmpAmount(s.Liquid(tx.Sender), required) < 0 {
+		return fail(CodeFunds, "insufficient liquid balance for amount plus fee: have %s, need %s", s.Liquid(tx.Sender), required)
 	}
 	return OK()
 }
@@ -512,26 +539,47 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		return res, nil
 	}
 	from := s.ensureAccount(tx.Sender)
+	feeCharged := "0"
+	if s.FeePolicy != nil && !isZeroAmount(tx.Fee) && tx.Type != TxClaim {
+		treasury := s.TreasuryAddress()
+		if treasury == "" {
+			return fail(CodeState, "treasury allocation address is missing"), nil
+		}
+		next, err := subAmount(from.Liquid, tx.Fee)
+		if err != nil {
+			return fail(CodeState, "deduct fee: %v", err), nil
+		}
+		from.Liquid = next
+		to := s.ensureAccount(treasury)
+		to.Liquid = addAmount(to.Liquid, tx.Fee)
+		feeCharged = tx.Fee
+	}
 	if IsStakingTx(tx.Type) {
 		res, err := s.executeStaking(tx, from, blockTime)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
-		if res.Code == CodeOK {
-			from.Nonce++
-			s.TxCount++
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
 		}
+		from.Nonce++
+		s.TxCount++
 		return res, nil
 	}
 	if IsGovernanceTx(tx.Type) {
 		res, err := s.executeGovernance(tx, from)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
-		if res.Code == CodeOK {
-			from.Nonce++
-			s.TxCount++
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
 		}
+		from.Nonce++
+		s.TxCount++
 		return res, nil
 	}
 	to := s.ensureAccount(tx.To)
@@ -539,6 +587,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 	case TxTransfer:
 		next, err := subAmount(from.Liquid, tx.Amount)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
 		from.Liquid = next
@@ -559,9 +608,23 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		if alloc == nil {
 			return fail(CodeState, "vesting allocation disappeared"), nil
 		}
+		credit := tx.Amount
+		if s.FeePolicy != nil && !isZeroAmount(tx.Fee) {
+			treasury := s.TreasuryAddress()
+			if treasury == "" {
+				return fail(CodeState, "treasury allocation address is missing"), nil
+			}
+			next, err := subAmount(tx.Amount, tx.Fee)
+			if err != nil {
+				return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, tx.Fee), nil
+			}
+			credit = next
+			feeAccount := s.ensureAccount(treasury)
+			feeAccount.Liquid = addAmount(feeAccount.Liquid, tx.Fee)
+		}
 		alloc.Claimed = addAmount(alloc.Claimed, tx.Amount)
 		s.TotalClaimed = addAmount(s.TotalClaimed, tx.Amount)
-		to.Liquid = addAmount(to.Liquid, tx.Amount)
+		to.Liquid = addAmount(to.Liquid, credit)
 		from.Nonce++
 		s.TxCount++
 		return &Result{Code: CodeOK, Events: []Event{{
@@ -571,11 +634,31 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 				{"sender", tx.Sender},
 				{"recipient", tx.To},
 				{"amount", tx.Amount},
+				{"fee", tx.Fee},
 				{"denom", s.Denom},
 			},
 		}}}, nil
 	}
 	return fail(CodeUnknownType, "unsupported transaction type"), nil
+}
+
+// refundFee reverses the fee transfer when execution fails after validation.
+// It rolls back only the fee. Partial state mutations from a failed execution
+// are not rolled back; the end-of-block invariant check is the backstop. The
+// treasury debit is skipped if it would underflow.
+func (s *State) refundFee(sender, fee string) {
+	if isZeroAmount(fee) {
+		return
+	}
+	if a := s.Accounts[sender]; a != nil {
+		a.Liquid = addAmount(a.Liquid, fee)
+	}
+	treasury := s.TreasuryAddress()
+	if t := s.Accounts[treasury]; t != nil {
+		if next, err := subAmount(t.Liquid, fee); err == nil {
+			t.Liquid = next
+		}
+	}
 }
 
 func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*Result, error) {

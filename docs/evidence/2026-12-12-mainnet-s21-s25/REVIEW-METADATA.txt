@@ -1,0 +1,40 @@
+Independent review metadata — S21-S25
+Date: 2026-12-12
+Repository: twiptalkapp-stack/svc-network
+Branch: followup/initchain-binding
+
+Each row is a separate agent-server conversation. The reviewer received a
+fresh context, was told it did not author the code, was instructed to review
+only and not edit tracked files, commit, push, merge, deploy or access
+production secrets. The reports were written by the reviewer to /tmp and copied
+byte-for-byte into this directory. No reviewer shared context with the
+implementation session.
+
+review_1_head=786e14cc99e2143fb6e1ffa11f8ce947decf43ef
+review_1_parent=e2236ff
+review_1_conversation=df475142-4720-4438-bb17-44b468591681
+review_1_report=REVIEW-786e14c.md
+review_1_sha256=6cc6156a5d7dfd1a77d723bc6f752282488565bc626584520f7b7a35d30b3503
+review_1_recommendation=APPROVE_WITH_LOW_FOLLOWUPS
+
+review_2_head=bbbac5c1ea9d00ed831cf8d877836f59b9f75e63
+review_2_parent=786e14c
+review_2_conversation=cc17da72-5ada-4924-8f05-c135c4bfe558
+review_2_report=REVIEW-bbbac5c.md
+review_2_sha256=eb201f280ee41b4abd436ed8bf90dbab66f08bca18056ef1ccf8570a3c8bb562
+review_2_recommendation=APPROVE
+
+review_3_head=282dac943f4387828863bb52e0b0a9343e7c9f8e
+review_3_parent=bbbac5c
+review_3_conversation=1176fb85-6405-48f8-8d09-bc31177b2f1c
+review_3_report=REVIEW-282dac9.md
+review_3_sha256=2b53af9b6c9d255efb5c62cce9072570a4788942ee56ee5c7d2042a4aef50696
+review_3_recommendation=APPROVE
+
+prior_review_00a6ce1=REQUEST_CHANGES
+prior_review_53bbe97=APPROVE
+prior_review_a7f77e5=APPROVE
+
+verification=Each report states its reviewed SHAs, commands and findings. The
+implementation session did not edit the reports after copying. The reports are
+independent software reviews, not a signed third-party audit.

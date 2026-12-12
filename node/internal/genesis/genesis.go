@@ -175,19 +175,11 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 	if err := ledger.ValidateGenesis(gs); err != nil {
 		return err
 	}
-	if gs.Staking != nil && gs.Staking.Params.Enabled {
-		expected := map[string]int64{}
-		for _, sv := range gs.Staking.Validators {
-			power, err := ledger.PowerForBonded(gs.Staking.Params, ledger.GenesisValidatorBonded(&sv))
-			if err != nil {
-				return err
-			}
-			cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
-			if err != nil {
-				return err
-			}
-			expected[cons] = power
-		}
+	expected, err := ledger.GenesisConsensusPowers(gs)
+	if err != nil {
+		return err
+	}
+	if expected != nil {
 		if len(doc.Validators) != len(expected) {
 			return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
 		}
