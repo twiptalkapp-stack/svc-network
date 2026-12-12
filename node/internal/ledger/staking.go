@@ -1225,3 +1225,28 @@ func GenesisValidatorBonded(v *GenesisValidator) string {
 	}
 	return total
 }
+
+// GenesisConsensusPowers returns the consensus address to voting power map
+// implied by the staking genesis. It returns nil when staking is disabled.
+func GenesisConsensusPowers(gs *GenesisState) (map[string]int64, error) {
+	if gs == nil || gs.Staking == nil || !gs.Staking.Params.Enabled {
+		return nil, nil
+	}
+	powers := make(map[string]int64, len(gs.Staking.Validators))
+	for i := range gs.Staking.Validators {
+		sv := &gs.Staking.Validators[i]
+		addr, err := ConsensusAddressFromB64(sv.ConsensusPubKey)
+		if err != nil {
+			return nil, err
+		}
+		power, err := PowerForBonded(gs.Staking.Params, GenesisValidatorBonded(sv))
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := powers[addr]; exists {
+			return nil, fmt.Errorf("staking genesis has duplicate consensus address %s", addr)
+		}
+		powers[addr] = power
+	}
+	return powers, nil
+}

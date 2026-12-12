@@ -67,9 +67,7 @@ func newQueryApp(t *testing.T, appState []byte) *App {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{
-		ChainId: "svc-local-query-test-1", AppStateBytes: appState,
-	}); err != nil {
+	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-query-test-1", appState)); err != nil {
 		t.Fatal(err)
 	}
 	return a

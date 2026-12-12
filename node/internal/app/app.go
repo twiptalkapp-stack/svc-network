@@ -96,6 +96,12 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
 	if gs.ChainID != req.ChainId {
 		return nil, fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, req.ChainId)
 	}
+	if gs.GenesisTime != req.Time.Unix() {
+		return nil, fmt.Errorf("app_state genesis_time %d does not match init_chain time %d", gs.GenesisTime, req.Time.Unix())
+	}
+	if err := validateInitChainValidators(&gs, req.Validators); err != nil {
+		return nil, err
+	}
 	st, err := ledger.NewState(&gs)
 	if err != nil {
 		return nil, fmt.Errorf("reject genesis: %w", err)
@@ -110,6 +116,47 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
 		return nil, fmt.Errorf("persist initial state: %w", err)
 	}
 	return &abcitypes.ResponseInitChain{AppHash: h}, nil
+}
+
+// validateInitChainValidators binds the consensus validator set supplied by the
+// consensus engine to the staking genesis. When staking is disabled the
+// app_state carries no validator set to compare against.
+func validateInitChainValidators(gs *ledger.GenesisState, updates []abcitypes.ValidatorUpdate) error {
+	expected, err := ledger.GenesisConsensusPowers(gs)
+	if err != nil {
+		return fmt.Errorf("app_state staking genesis: %w", err)
+	}
+	if expected == nil {
+		return nil
+	}
+	if len(updates) != len(expected) {
+		return fmt.Errorf("init_chain has %d validators but app_state staking genesis defines %d", len(updates), len(expected))
+	}
+	seen := make(map[string]bool, len(updates))
+	for _, u := range updates {
+		key, ok := u.PubKey.Sum.(*cmtprotocrypto.PublicKey_Ed25519)
+		if !ok || len(key.Ed25519) != ed25519.PublicKeySize {
+			return fmt.Errorf("init_chain validator has an unsupported or invalid consensus public key")
+		}
+		addr := ledger.ConsensusAddress(ed25519.PublicKey(key.Ed25519))
+		want, ok := expected[addr]
+		if !ok {
+			return fmt.Errorf("init_chain validator %s is not in app_state staking genesis", addr)
+		}
+		if seen[addr] {
+			return fmt.Errorf("init_chain validator %s is duplicated", addr)
+		}
+		seen[addr] = true
+		if u.Power != want {
+			return fmt.Errorf("init_chain validator %s power %d does not match app_state staking power %d", addr, u.Power, want)
+		}
+	}
+	for addr := range expected {
+		if !seen[addr] {
+			return fmt.Errorf("init_chain is missing app_state staking validator %s", addr)
+		}
+	}
+	return nil
 }
 
 func (a *App) CheckTx(_ context.Context, req *abcitypes.RequestCheckTx) (*abcitypes.ResponseCheckTx, error) {

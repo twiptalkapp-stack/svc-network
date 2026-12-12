@@ -66,7 +66,7 @@ func TestInitFinalizeCommitAndReload(t *testing.T) {
 	}
 	appState, treasuryPriv := genesisForTest(t)
 	ctx := context.Background()
-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
+	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
 		t.Fatal(err)
 	}
 	pub := treasuryPriv.Public().(ed25519.PublicKey)
@@ -126,7 +126,7 @@ func TestInitChainRejectsWrongChainID(t *testing.T) {
 		t.Fatal(err)
 	}
 	appState, _ := genesisForTest(t)
-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{ChainId: "svc-local-other-1", AppStateBytes: appState}); err == nil {
+	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-other-1", appState)); err == nil {
 		t.Fatal("expected chain id mismatch rejection")
 	}
 }
@@ -138,7 +138,7 @@ func TestFinalizeBlockRejectsReplayedHeight(t *testing.T) {
 	}
 	appState, _ := genesisForTest(t)
 	ctx := context.Background()
-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
+	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.FinalizeBlock(ctx, &abcitypes.RequestFinalizeBlock{Height: 1, Time: timeAt(1_700_000_005)}); err != nil {
@@ -159,7 +159,7 @@ func TestOversizedTransactionIsRejected(t *testing.T) {
 	}
 	appState, _ := genesisForTest(t)
 	ctx := context.Background()
-	if _, err := a.InitChain(ctx, &abcitypes.RequestInitChain{ChainId: "svc-local-app-test-1", AppStateBytes: appState}); err != nil {
+	if _, err := a.InitChain(ctx, initChainRequest(t, "svc-local-app-test-1", appState)); err != nil {
 		t.Fatal(err)
 	}
 	big := make([]byte, ledger.MaxTxBytes+1)
