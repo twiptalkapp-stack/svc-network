@@ -400,6 +400,14 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	switch tx.Type {
 	case TxTransfer, TxCreateValidator, TxDelegate, TxFundRewards, TxGovSubmitProposal:
 		required = addAmount(tx.Amount, fee)
+	case TxClaim:
+		// A vesting account starts with no liquid balance. Withhold the fee
+		// from the claim proceeds so the first claim is possible; the full
+		// tranche is still marked claimed and the fee is credited to treasury.
+		if cmpAmount(tx.Amount, fee) < 0 {
+			return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, fee)
+		}
+		required = "0"
 	}
 	if cmpAmount(s.Liquid(tx.Sender), required) < 0 {
 		return fail(CodeFunds, "insufficient liquid balance for amount plus fee: have %s, need %s", s.Liquid(tx.Sender), required)
@@ -531,7 +539,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		return res, nil
 	}
 	from := s.ensureAccount(tx.Sender)
-	if s.FeePolicy != nil && !isZeroAmount(tx.Fee) {
+	if s.FeePolicy != nil && !isZeroAmount(tx.Fee) && tx.Type != TxClaim {
 		treasury := s.TreasuryAddress()
 		if treasury == "" {
 			return fail(CodeState, "treasury allocation address is missing"), nil
@@ -591,9 +599,23 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		if alloc == nil {
 			return fail(CodeState, "vesting allocation disappeared"), nil
 		}
+		credit := tx.Amount
+		if s.FeePolicy != nil && !isZeroAmount(tx.Fee) {
+			treasury := s.TreasuryAddress()
+			if treasury == "" {
+				return fail(CodeState, "treasury allocation address is missing"), nil
+			}
+			next, err := subAmount(tx.Amount, tx.Fee)
+			if err != nil {
+				return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, tx.Fee), nil
+			}
+			credit = next
+			feeAccount := s.ensureAccount(treasury)
+			feeAccount.Liquid = addAmount(feeAccount.Liquid, tx.Fee)
+		}
 		alloc.Claimed = addAmount(alloc.Claimed, tx.Amount)
 		s.TotalClaimed = addAmount(s.TotalClaimed, tx.Amount)
-		to.Liquid = addAmount(to.Liquid, tx.Amount)
+		to.Liquid = addAmount(to.Liquid, credit)
 		from.Nonce++
 		s.TxCount++
 		return &Result{Code: CodeOK, Events: []Event{{
@@ -603,6 +625,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 				{"sender", tx.Sender},
 				{"recipient", tx.To},
 				{"amount", tx.Amount},
+				{"fee", tx.Fee},
 				{"denom", s.Denom},
 			},
 		}}}, nil

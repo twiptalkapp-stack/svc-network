@@ -107,6 +107,53 @@ func TestFeeCountsTowardRequiredLiquid(t *testing.T) {
 	}
 }
 
+func TestClaimFeeIsWithheldFromProceeds(t *testing.T) {
+	st, privs, blockTime := feeTestState(t)
+	alloc := st.Allocations["founder"]
+	if alloc == nil {
+		t.Fatal("founder allocation missing")
+	}
+	founderPub := privs["founder"].Public().(ed25519.PublicKey)
+	founder := AddressFromPublicKey(founderPub)
+	if st.Liquid(founder) != "0" {
+		t.Fatalf("vesting account starts with liquid %s, want 0", st.Liquid(founder))
+	}
+	claimable := Claimable(alloc, blockTime+MonthSeconds)
+	if claimable == "0" {
+		t.Fatal("no claimable amount")
+	}
+	tx := newTx(st, founderPub, TxClaim, founder, claimable, 0)
+	tx.Fee = "1000"
+	treasuryBefore := st.Liquid(st.TreasuryAddress())
+	if res, err := st.Execute(sign(t, privs["founder"], tx), blockTime+MonthSeconds); err != nil || res.Code != CodeOK {
+		t.Fatalf("claim failed: %+v %v", res, err)
+	}
+	wantCredit, _ := subAmount(claimable, "1000")
+	if st.Liquid(founder) != wantCredit {
+		t.Fatalf("founder liquid = %s, want %s", st.Liquid(founder), wantCredit)
+	}
+	if st.Liquid(st.TreasuryAddress()) != addAmount(treasuryBefore, "1000") {
+		t.Fatalf("treasury did not receive the claim fee")
+	}
+	if alloc.Claimed != claimable {
+		t.Fatalf("allocation claimed = %s, want %s", alloc.Claimed, claimable)
+	}
+	if err := st.CheckInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestClaimBelowFeeIsRejected(t *testing.T) {
+	st, privs, blockTime := feeTestState(t)
+	founderPub := privs["founder"].Public().(ed25519.PublicKey)
+	founder := AddressFromPublicKey(founderPub)
+	tx := newTx(st, founderPub, TxClaim, founder, "999", 0)
+	tx.Fee = "1000"
+	if res := st.CheckTx(sign(t, privs["founder"], tx), blockTime+MonthSeconds); res.Code != CodeFee {
+		t.Fatalf("below-fee claim code = %d, want %d (%s)", res.Code, CodeFee, res.Log)
+	}
+}
+
 func TestDevnetZeroFeePolicyRejectsNonzeroFee(t *testing.T) {
 	st, privs := mustState(t)
 	pub := privs["treasury"].Public().(ed25519.PublicKey)
