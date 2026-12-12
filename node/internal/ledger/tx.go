@@ -643,8 +643,9 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 }
 
 // refundFee reverses the fee transfer when execution fails after validation.
-// It rolls back only the fee; a failed execution must not mutate other state
-// before returning, and callers still report the transaction as failed.
+// It rolls back only the fee. Partial state mutations from a failed execution
+// are not rolled back; the end-of-block invariant check is the backstop. The
+// treasury debit is skipped if it would underflow.
 func (s *State) refundFee(sender, fee string) {
 	if isZeroAmount(fee) {
 		return

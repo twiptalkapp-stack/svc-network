@@ -272,7 +272,10 @@ func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
 		Operator: testAddr(2), ConsensusPubKey: testPubKey(0x40), Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
 	})
-	if err := validateValidators(m); err == nil || !strings.Contains(err.Error(), "reuses a consensus public key") {
+	// Call the inner validator directly: testAddr(2) has no liquid genesis
+	// allocation, so the public Validate path would stop at self-bond funding
+	// before reaching the duplicate-key gate.
+	if err := validateValidators(m); err == nil || !strings.Contains(err.Error(), "validators[1] reuses a consensus public key") {
 		t.Fatalf("duplicate consensus key was accepted: %v", err)
 	}
 	m = testManifest()
