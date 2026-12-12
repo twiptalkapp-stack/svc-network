@@ -145,12 +145,14 @@ The trust set is an explicit founder decision:
 }
 ```
 
-`verify-authorization` counts distinct trusted key IDs with valid signatures.
-Duplicate signatures from one key count once. Untrusted, malformed or
-non-verifying signatures are ignored, so the threshold fails closed. The
-authorization decision ID must match `activation.decision_id`. Signing is done
-with the founders' own tooling; this repository never handles founder private
-keys.
+`verify-authorization` counts distinct trusted public keys with valid
+signatures. A key registered under two IDs counts once, and duplicate signatures
+from one key count once. The trust-set decoder rejects duplicate public keys,
+including non-canonical base64 encodings that decode to the same bytes.
+Untrusted, malformed or non-verifying signatures are ignored, so the threshold
+fails closed. The authorization decision ID must match
+`activation.decision_id`. Signing is done with the founders' own tooling; this
+repository never handles founder private keys.
 
 ## What this does not do
 
@@ -171,4 +173,6 @@ Covered: template fails closed, complete candidate validates, placeholder
 rejection, devnet identity rejection, file signer rejection, duplicate keys and
 operators, loopback peers, modified economics, missing staking genesis, advisory
 blockers, deterministic digest, threshold signature verification, duplicate
-signature rejection, tampering, unknown fields and trailing data.
+signature rejection, duplicate public key rejection (including non-canonical
+base64), one key registered under two IDs, tampering, unknown fields and
+trailing data.

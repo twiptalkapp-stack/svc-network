@@ -110,6 +110,16 @@ func GovernanceEscrowAddress() string { return moduleAddress("svc-governance-esc
 // invariant.
 func GovernanceBurnAddress() string { return moduleAddress("svc-governance-burn") }
 
+func validateGovernanceTreasuryAddress(treasury string) error {
+	if !ValidAddress(treasury) {
+		return fmt.Errorf("treasury_address is not a valid SVC address")
+	}
+	if treasury == GovernanceEscrowAddress() {
+		return fmt.Errorf("treasury_address must not be the governance escrow address")
+	}
+	return nil
+}
+
 func writeCanonicalString(h hash.Hash, value string) {
 	var n [8]byte
 	binary.BigEndian.PutUint64(n[:], uint64(len(value)))
@@ -176,8 +186,8 @@ func newGovernanceApproval(decisionID string, p governance.Params, treasury stri
 	if !p.Enabled {
 		return GovernanceApproval{}, fmt.Errorf("an approval requires enabled governance parameters")
 	}
-	if !ValidAddress(treasury) {
-		return GovernanceApproval{}, fmt.Errorf("treasury_address is not a valid SVC address")
+	if err := validateGovernanceTreasuryAddress(treasury); err != nil {
+		return GovernanceApproval{}, err
 	}
 	paramsHash, err := GovernanceParamsHash(p)
 	if err != nil {
@@ -256,8 +266,8 @@ func validateGovernanceGenesisWithApprovals(g *GovernanceGenesis, approved map[s
 	if g.Authorization == nil {
 		return fmt.Errorf("governance.enabled=true is not supported: governance.authorization is required")
 	}
-	if !ValidAddress(g.TreasuryAddress) {
-		return fmt.Errorf("governance.enabled=true is not supported: treasury_address is not a valid SVC address")
+	if err := validateGovernanceTreasuryAddress(g.TreasuryAddress); err != nil {
+		return fmt.Errorf("governance.enabled=true is not supported: %w", err)
 	}
 	approval, err := lookupGovernanceApproval(approved, g.Authorization.DecisionID)
 	if err != nil {
@@ -315,8 +325,8 @@ func (g *GovernanceState) CheckInvariantsWithApprovals(s *State, approved map[st
 	if strings.TrimSpace(g.Authorization.DecisionID) == "" {
 		return fmt.Errorf("governance authorization decision is missing")
 	}
-	if !ValidAddress(g.TreasuryAddress) {
-		return fmt.Errorf("governance treasury address is invalid")
+	if err := validateGovernanceTreasuryAddress(g.TreasuryAddress); err != nil {
+		return fmt.Errorf("governance treasury address: %w", err)
 	}
 	approval, err := lookupGovernanceApproval(approved, g.Authorization.DecisionID)
 	if err != nil {

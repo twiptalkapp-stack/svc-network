@@ -15,6 +15,16 @@ not activate any network.
 - Toolchain: Go 1.26.12, Rust/cargo 1.85.1, Python 3.13.15
 - CometBFT module v0.38.27
 
+## Correction (2026-12-12)
+
+The release-trust statement below was accurate only for byte-identical base64
+strings. Non-canonical base64 encodings of the same public key bypassed the
+duplicate check, and verification counted key IDs rather than distinct keys.
+This is fixed in the 2026-12-12 escrow/trust hardening follow-up
+(`docs/evidence/2026-12-12-escrow-and-trust-hardening/`): decode compares
+decoded bytes and verification counts distinct raw public keys. The checkpoint
+publisher duplicate-key fix is a separate trust set and is not affected.
+
 ## 1. Fixes in this pass
 
 1. **Founder release trust.** Mainnet launch bundles are verified against a

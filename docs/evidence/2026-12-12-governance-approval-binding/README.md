@@ -23,7 +23,11 @@ values.
   production registry is returned by an unexported function as a fresh empty
   map, so no caller can add an approval at runtime.
 - Duplicate checkpoint publisher public keys are rejected so one key registered
-  under two IDs cannot satisfy a publisher threshold.
+  under two IDs cannot satisfy a publisher threshold (F-26). This fix is limited
+  to `checkpoint.TrustPolicy`. It does not cover the separate mainnet founder
+  trust set (`mainnet.TrustSet`) or launch release trust set
+  (`launch.ReleaseTrustSet`), which had independent duplicate-key gaps fixed in
+  the 2026-12-12 escrow/trust hardening follow-up.
 
 ## Regression tests
 
@@ -68,6 +72,33 @@ The simulation bundle includes vet, full tests, deterministic PoS and long-run
 simulation, fuzz seeds and ten fuzz targets at two seconds each. The light-client
 smoke is a local four-validator loopback devnet.
 
+## Follow-up corrections (2026-12-12)
+
+The independent review of PR #56 at head `0fcae0c` found issues outside or
+alongside this approval-binding change. They are fixed in
+`docs/evidence/2026-12-12-escrow-and-trust-hardening/`, not in this evidence
+bundle:
+
+- **H-1 (High latent, Critical on activation).** The governance escrow was a
+  normal liquid account. A funded user could transfer or claim one base unit to
+  `GovernanceEscrowAddress()`. The transaction passed `CheckTx` and `Execute`,
+  but the exact escrow-balance invariant then failed in `FinalizeBlock` and
+  halted the chain permanently. Fixed by rejecting `TxTransfer` and `TxClaim`
+  to the escrow address and by rejecting a treasury equal to escrow.
+- **P-1 (Medium).** The mainnet founder trust set accepted one public key under
+  two IDs, so one signature could satisfy a multi-key threshold. Fixed by
+  rejecting duplicate raw public keys at decode and counting distinct raw keys
+  during authorization.
+- **P-2 (Medium).** The release trust set compared base64 strings, so
+  non-canonical encodings of one key bypassed duplicate detection. Fixed by
+  comparing decoded bytes and counting distinct raw keys.
+- **P-3 (Medium, evidence integrity).** This bundle and related docs overstated
+  duplicate-public-key coverage and conflated the checkpoint publisher fix with
+  the mainnet founder and release trust sets. Corrected here and in the
+  candidate status and internal adversarial review.
+
+The checkpoint publisher duplicate-key fix (F-26) remains correct and separate.
+
 ## Limitations
 
 - All runs are disposable local single-host runs. They are not physical
@@ -87,5 +118,9 @@ smoke is a local four-validator loopback devnet.
 ## Verdict
 
 MAINNET remains **NO-GO**. F-25 (governance approval binding) and F-26
-(duplicate publisher keys) are fixed in software. Governance activation remains
-blocked because the approval registry is empty and D10/D12 are unresolved.
+(checkpoint publisher duplicate keys) are fixed in software. F-27 (escrow
+transfer halt), F-28 (mainnet founder trust duplicate keys) and F-29 (release
+trust non-canonical duplicate bypass) are fixed in the 2026-12-12 follow-up.
+Governance activation remains blocked because the approval registry is empty and
+D10/D12 are unresolved. All local checks remain single-host simulation evidence,
+not physical validation.

@@ -343,6 +343,12 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 		if !ValidAddress(tx.To) {
 			return fail(CodeInvalidFormat, "recipient is not a valid SVC address")
 		}
+		// The escrow account is a module account whose balance must equal the
+		// open deposits. A user credit would make every later block fail the
+		// committed invariant, so ordinary transfers cannot target it.
+		if tx.To == GovernanceEscrowAddress() {
+			return fail(CodeNotAllowed, "transfers to the governance escrow address are not allowed")
+		}
 	case TxGovSubmitProposal, TxGovVote:
 		if res := s.validateGovernance(tx); res.Code != CodeOK {
 			return res

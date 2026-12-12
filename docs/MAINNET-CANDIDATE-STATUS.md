@@ -121,7 +121,7 @@ remain required.
 | A mainnet launch genesis must match the approved manifest exactly; drift in allocations, supply, staking or validator power is rejected | `TestValidateGenesisDocRejectsAllocationDrift`, `svc-node mainnet verify-genesis` |
 | `svc-node signer status/serve` works end to end with a throwaway local key | manual local CLI run, state file mode 0600 |
 | Fail-closed mainnet manifest with placeholder rejection, approved economics, validator/signer/peer checks and deterministic digest | `go test ./internal/mainnet` |
-| Ed25519 founder authorization threshold with duplicate-key rejection | `TestVerifyAuthorizationThreshold` |
+| Ed25519 founder authorization threshold; duplicate key IDs, signatures and public keys count once | `TestVerifyAuthorizationThreshold`, `TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs`, `TestDecodeTrustSetRejectsDuplicatePublicKeys` |
 | Encoded transaction limit of 64 KiB enforced before JSON decode in `CheckTx` and `FinalizeBlock` | `TestOversizedTransactionIsRejected` |
 | Bounded RPC, mempool and P2P defaults in generated config | `TestInitCreatesSecureHome` |
 | Multihost evidence verifier rejects orchestration-only, loopback, duplicate-machine, duplicate-operator, key-transfer, missing-restart and clock-skew evidence | `python3 -m unittest scripts/multihost/test_verify_evidence.py` |

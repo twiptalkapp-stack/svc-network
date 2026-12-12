@@ -71,10 +71,10 @@ func DecodeReleaseTrust(r io.Reader) (*ReleaseTrustSet, error) {
 		if err != nil || len(raw) != ed25519.PublicKeySize {
 			return nil, fmt.Errorf("release key %s is not a base64 ed25519 public key", k.ID)
 		}
-		if prev, ok := seenPub[k.PublicKey]; ok {
+		if prev, ok := seenPub[string(raw)]; ok {
 			return nil, fmt.Errorf("release keys %q and %q share one public key", prev, k.ID)
 		}
-		seenPub[k.PublicKey] = k.ID
+		seenPub[string(raw)] = k.ID
 	}
 	return &t, nil
 }
@@ -125,9 +125,14 @@ func (t *ReleaseTrustSet) Verify(b *Bundle) ([]string, error) {
 		return nil, err
 	}
 	valid := map[string]bool{}
+	countedKeys := map[string]bool{}
 	for _, s := range sigs {
 		pub, ok := trusted[s.KeyID]
 		if !ok {
+			continue
+		}
+		key := string(pub)
+		if countedKeys[key] {
 			continue
 		}
 		sig, err := base64.StdEncoding.DecodeString(s.Signature)
@@ -143,6 +148,7 @@ func (t *ReleaseTrustSet) Verify(b *Bundle) ([]string, error) {
 		if !ed25519.Verify(pub, raw, sig) {
 			return nil, fmt.Errorf("launch bundle signature verification failed for key %q", s.KeyID)
 		}
+		countedKeys[key] = true
 		valid[s.KeyID] = true
 	}
 	var signers []string
@@ -151,8 +157,8 @@ func (t *ReleaseTrustSet) Verify(b *Bundle) ([]string, error) {
 			signers = append(signers, id)
 		}
 	}
-	if len(signers) < t.Threshold {
-		return nil, fmt.Errorf("launch bundle has %d valid trusted signature(s), threshold is %d", len(signers), t.Threshold)
+	if len(countedKeys) < t.Threshold {
+		return nil, fmt.Errorf("launch bundle has %d valid distinct trusted key(s), threshold is %d", len(countedKeys), t.Threshold)
 	}
 	return signers, nil
 }
