@@ -93,6 +93,9 @@ func (a *App) InitChain(_ context.Context, req *abcitypes.RequestInitChain) (*ab
 	if err := dec.Decode(&extra); err != io.EOF {
 		return nil, fmt.Errorf("decode app_state: unexpected trailing data")
 	}
+	if req.InitialHeight != 1 {
+		return nil, fmt.Errorf("init_chain initial_height must be 1, got %d", req.InitialHeight)
+	}
 	if gs.ChainID != req.ChainId {
 		return nil, fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, req.ChainId)
 	}

@@ -181,6 +181,26 @@ func TestLoadStartInputsRejectsManifestIdentityMismatch(t *testing.T) {
 	}
 }
 
+func TestLoadStartInputsRejectsMalformedRemoteSigner(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, _ := mainnet.Digest(m)
+	meta, err := home.LoadMeta(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meta.RemoteSigner = "http://127.0.0.1:26659"
+	raw, err := json.MarshalIndent(meta, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(home.New(dir).MetaFile(), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "remote signer address must use tcp:// or unix://") {
+		t.Fatalf("malformed remote signer: %v", err)
+	}
+}
+
 func TestMainnetBuildGenesisCommand(t *testing.T) {
 	dir, m := writeMainnetHome(t)
 	digest, _ := mainnet.Digest(m)

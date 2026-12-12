@@ -643,8 +643,8 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 }
 
 // refundFee reverses the fee transfer when execution fails after validation.
-// It is a best-effort rollback of the fee only; a caller that sees an execution
-// error must not commit the block.
+// It rolls back only the fee; a failed execution must not mutate other state
+// before returning, and callers still report the transaction as failed.
 func (s *State) refundFee(sender, fee string) {
 	if isZeroAmount(fee) {
 		return

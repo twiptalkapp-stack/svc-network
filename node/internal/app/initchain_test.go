@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	abcitypes "github.com/cometbft/cometbft/abci/types"
@@ -22,6 +23,7 @@ func initChainRequest(t *testing.T, chainID string, appState []byte) *abcitypes.
 	}
 	req := &abcitypes.RequestInitChain{
 		ChainId:       chainID,
+		InitialHeight: 1,
 		AppStateBytes: appState,
 		Time:          timeAt(gs.GenesisTime),
 	}
@@ -86,6 +88,21 @@ func TestInitChainAcceptsMainnetProfileWithFeePolicy(t *testing.T) {
 	}
 	if a.state == nil || a.state.Profile != ledger.ProfileMainnet || a.state.FeePolicy == nil {
 		t.Fatalf("mainnet state not bound: %+v", a.state)
+	}
+}
+
+func TestInitChainRejectsInitialHeightNotOne(t *testing.T) {
+	a, err := New(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	appState, _ := genesisForTest(t)
+	for _, height := range []int64{0, 2} {
+		req := initChainRequest(t, "svc-local-app-test-1", appState)
+		req.InitialHeight = height
+		if _, err := a.InitChain(context.Background(), req); err == nil || !strings.Contains(err.Error(), "initial_height must be 1") {
+			t.Fatalf("initial_height %d was accepted: %v", height, err)
+		}
 	}
 }
 

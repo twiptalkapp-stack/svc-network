@@ -262,6 +262,7 @@ func TestValidateRejectsFileSigner(t *testing.T) {
 
 func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m := testManifest()
+	m.Staking.Params.MaxValidators = 2
 	m.Validators = append(m.Validators, Validator{
 		Name:            "validator-2",
 		Operator:        testAddr(2),
@@ -271,10 +272,11 @@ func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
 		Operator: testAddr(2), ConsensusPubKey: testPubKey(0x40), Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
 	})
-	if err := Validate(m); err == nil {
-		t.Fatal("duplicate consensus key was accepted")
+	if err := validateValidators(m); err == nil || !strings.Contains(err.Error(), "reuses a consensus public key") {
+		t.Fatalf("duplicate consensus key was accepted: %v", err)
 	}
 	m = testManifest()
+	m.Staking.Params.MaxValidators = 2
 	m.Validators = append(m.Validators, Validator{
 		Name:            "validator-2",
 		Operator:        testAddr(1),
@@ -284,8 +286,8 @@ func TestValidateRejectsDuplicateKeysAndOperators(t *testing.T) {
 	m.Staking.Validators = append(m.Staking.Validators, ledger.GenesisValidator{
 		Operator: testAddr(1), ConsensusPubKey: testPubKey(0x41), Moniker: "validator-2", CommissionBps: 500, SelfBond: "100000000",
 	})
-	if err := Validate(m); err == nil {
-		t.Fatal("duplicate operator was accepted")
+	if err := Validate(m); err == nil || !strings.Contains(err.Error(), "reuses operator") {
+		t.Fatalf("duplicate operator was accepted: %v", err)
 	}
 }
 

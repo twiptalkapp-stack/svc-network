@@ -86,6 +86,32 @@ func TestFeeEnforcedAndCreditedToTreasury(t *testing.T) {
 	}
 }
 
+func TestRefundFeeRestoresSenderAndTreasury(t *testing.T) {
+	st, privs, blockTime := feeTestState(t)
+	treasury := st.TreasuryAddress()
+	alicePub, _ := testKey(t)
+	alice := AddressFromPublicKey(alicePub)
+	fund := newTx(st, privs["treasury"].Public().(ed25519.PublicKey), TxTransfer, alice, "100000", 0)
+	fund.Fee = "1000"
+	if res, err := st.Execute(sign(t, privs["treasury"], fund), blockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("funding transfer failed: %+v %v", res, err)
+	}
+	senderBefore := st.Liquid(alice)
+	treasuryBefore := st.Liquid(treasury)
+	st.Accounts[alice].Liquid = subAmountNoErr(senderBefore, "1000")
+	st.Accounts[treasury].Liquid = addAmount(treasuryBefore, "1000")
+	st.refundFee(alice, "1000")
+	if st.Liquid(alice) != senderBefore {
+		t.Fatalf("sender liquid = %s, want %s", st.Liquid(alice), senderBefore)
+	}
+	if st.Liquid(treasury) != treasuryBefore {
+		t.Fatalf("treasury liquid = %s, want %s", st.Liquid(treasury), treasuryBefore)
+	}
+	if err := st.CheckInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestFeeCountsTowardRequiredLiquid(t *testing.T) {
 	st, privs, blockTime := feeTestState(t)
 	alicePub, alicePriv := testKey(t)
