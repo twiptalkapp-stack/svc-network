@@ -86,8 +86,11 @@ The output is captured in `docs/evidence/2026-12-09-local-checkpoint/`.
 ## Remaining work
 
 - A real light-client verifier that follows the CometBFT skipping/header chain
-  from a pinned checkpoint.
-- Weak-subjectivity period and checkpoint freshness policy (D13).
+  from a pinned checkpoint. The current `svc-node light verify` path does this
+  for local chains.
+- Weak-subjectivity period and checkpoint freshness policy (D13). Options and
+  the exact founder approval are in
+  `docs/MAINNET-GO-DECISION-PACKAGES.md`.
 - Signed checkpoint distribution and a trusted publisher key.
 - A Siviio-side consumer of this format. That is separate product work and is
   outside this repository.

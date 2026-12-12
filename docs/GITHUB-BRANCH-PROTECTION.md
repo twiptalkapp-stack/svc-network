@@ -1,9 +1,9 @@
 # GitHub `main` branch protection
 
-Status as of 2026-12-11: **not enabled**. The automation identity used to prepare
-this repository is a GitHub App installation token. It can read repository
-metadata but cannot write repository administration settings, so it cannot
-create a ruleset or classic branch protection. See
+Status as of 2026-12-12: **not enabled**. The automation identity
+`siviioapp-arch` has `push` and `triage` permission but `admin:false` and
+`maintain:false`. It cannot read or write repository administration settings,
+so it cannot create a ruleset or classic branch protection. See
 [Blocker](#blocker-and-exact-error) below. This document records the exact
 settings an administrator must apply; it does not claim they are active.
 
@@ -179,21 +179,28 @@ pull request.
 
 ## Blocker and exact error
 
-The available token is a GitHub App installation token
-(`x-oauth-scopes` is empty). Repository metadata reports `admin: true`, but the
-installation does not have the `administration: write` permission, so:
+The available token is a GitHub App user-to-server token
+(`x-oauth-scopes` is empty). Repository metadata reports:
+
+```
+admin: false, maintain: false, push: true, triage: true, pull: true
+```
+
+The identity can push branches and open pull requests, but it does not have
+repository administration permission, so:
 
 ```
 GET /repos/twiptalkapp-stack/svc-network/branches/main/protection
 403 {"message": "Resource not accessible by integration"}
 
-POST /repos/twiptalkapp-stack/svc-network/rulesets
-403 {"message": "Resource not accessible by integration"}
+GET /repos/twiptalkapp-stack/svc-network/rulesets
+200 []
 ```
 
-Current API evidence (2026-12-11): `GET /branches/main/protection` returns
+Current API evidence (2026-12-12): `GET /branches/main/protection` returns
 HTTP 403 and `GET /rulesets` returns HTTP 200 with an empty array. No ruleset is
-active. See `docs/evidence/2026-12-11-branch-protection/`.
+active. See `docs/evidence/2026-12-11-branch-protection/` for the earlier
+record; the 2026-12-12 permissions are recorded in the gate checklist.
 
 To unblock, either:
 
