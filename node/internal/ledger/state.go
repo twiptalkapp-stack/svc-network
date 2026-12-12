@@ -51,6 +51,23 @@ type GenesisAllocation struct {
 	StartTime       int64  `json:"start_time,omitempty"`
 }
 
+// GovernanceGenesis is the reserved genesis gate. This build accepts only an
+// absent or explicitly disabled block; enabling governance needs D10/D12
+// values and the ledger state/transaction path that are not implemented yet.
+type GovernanceGenesis struct {
+	Enabled bool `json:"enabled"`
+}
+
+func ValidateGovernanceGenesis(g *GovernanceGenesis) error {
+	if g == nil {
+		return nil
+	}
+	if g.Enabled {
+		return fmt.Errorf("governance.enabled=true is not supported: D10/D12 parameters and the ledger execution path are not approved")
+	}
+	return nil
+}
+
 // GenesisState is the app_state section of the SVC genesis document.
 type GenesisState struct {
 	SchemaVersion int                 `json:"schema_version"`
@@ -63,6 +80,7 @@ type GenesisState struct {
 	GenesisTime   int64               `json:"genesis_time_unix"`
 	Allocations   []GenesisAllocation `json:"allocations"`
 	Staking       *StakingGenesis     `json:"staking,omitempty"`
+	Governance    *GovernanceGenesis  `json:"governance,omitempty"`
 }
 
 type Account struct {
@@ -130,6 +148,9 @@ func ValidateGenesisEconomics(g *GenesisState) error {
 	}
 	if g.GenesisTime <= 0 {
 		return fmt.Errorf("genesis_time_unix is required")
+	}
+	if err := ValidateGovernanceGenesis(g.Governance); err != nil {
+		return err
 	}
 	if err := ValidateAllocationSet(g.Allocations, g.GenesisTime, MonthSeconds); err != nil {
 		return err

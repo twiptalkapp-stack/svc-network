@@ -1,19 +1,22 @@
 # Governance Infrastructure
 
 Status: parameter-gated library, validation, tally and lifecycle state machine
-implemented and tested. Governance is **disabled by default**, is **not wired
-into the ledger, consensus, transaction set or genesis**, and carries **no
-economic or governance parameter values**. D10 and D12 remain unresolved.
+implemented and tested. Governance is **disabled by default**. A fail-closed
+ledger gate recognizes `gov_submit_proposal` and `gov_vote` and rejects them
+before any nonce or state change; genesis rejects `governance.enabled=true`.
+There is still no proposal, vote, escrow, snapshot, tally-in-state, timelock or
+execution path, and no economic or governance parameter values are chosen.
+D10 and D12 remain unresolved.
 
 This is not an activated governance system. It cannot create a proposal, accept
 a vote, escrow a deposit, execute a parameter change or spend treasury funds.
 The code exists so those paths can be reviewed and tested before any founder
 decision activates them.
 
-`docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes the transaction, state,
-escrow, snapshot, timelock and execution shape without choosing any value.
-`svc-node governance status` reports the current state: disabled, not
-ledger-integrated and blocked on D10/D12.
+`docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes the remaining state, escrow,
+snapshot, timelock and execution shape without choosing any value.
+`svc-node governance status` reports `enabled:false`, `ledger_integrated:false`,
+`ledger_gate:"disabled-reject"` and `activation:"blocked"`.
 
 ## Why a disabled module first
 

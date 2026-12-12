@@ -4,7 +4,9 @@ Status: **assessment, not implementation.** SVC uses classical cryptography
 today. No post-quantum signature scheme is implemented, activated or tested in
 consensus. Changing the signature scheme changes addresses, transactions,
 consensus keys, genesis and light-client verification, so it is a founder
-decision (D9), not an engineering default.
+decision (D9), not an engineering default. The concise options, proposed
+migration shape and exact approval are in
+`docs/MAINNET-GO-DECISION-PACKAGES.md`.
 
 ## 1. Current cryptographic inventory
 

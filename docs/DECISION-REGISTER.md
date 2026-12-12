@@ -161,6 +161,11 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into
   separate grants needs approval; the total and schedule are unchanged.
+- **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
+  The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
+  28-31 days and flags the exact rule as unresolved. Options and the proposed
+  v1 choice are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2.
+  **Blocking.**
 
 ## D9. Cryptographic formats and key management
 
@@ -182,6 +187,9 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   backup holders and rotation policy. No hardware adapter exists.
 - **Approval needed:** signature scheme, address derivation, key encryption
   format, and validator signer model. **Blocking.**
+- **Post-quantum decision:** hybrid, PQ-only or defer. Options and migration
+  stages are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 3 and
+  `docs/POST-QUANTUM-READINESS.md`. No PQ code exists.
 
 ## D10. Governance
 
@@ -235,5 +243,7 @@ approved. See `docs/STATUS.md` for the current workstream matrix.
   permissionless network.
 - **Security:** a light client that trusts a single RPC endpoint provides no
   security benefit.
-- **Approval needed:** scope, supported Android versions, and bootstrap trust
-  model. **Blocking** for the Android deliverable.
+- **Approval needed:** scope, supported Android versions, bootstrap trust
+  model, trusting period, checkpoint freshness and publisher threshold.
+  **Blocking** for the Android deliverable.
+- **Decision package:** `docs/MAINNET-GO-DECISION-PACKAGES.md` section 1.

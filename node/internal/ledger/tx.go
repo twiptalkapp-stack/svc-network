@@ -36,11 +36,17 @@ const (
 	TxUnjail          = "stake_unjail"
 	TxFundRewards     = "stake_fund_rewards"
 
+	TxGovSubmitProposal = "gov_submit_proposal"
+	TxGovVote           = "gov_vote"
+
 	maxMemoLen      = 256
 	SignatureDomain = "SVC-TX/1"
 	// Staking transactions use a versioned signing domain so that the original
 	// transfer/claim signatures remain valid after the new fields were added.
 	SignatureDomainStaking = "SVC-TX/2"
+	// Governance transactions use a separate domain. They are rejected by this
+	// build until D10/D12 are approved, but the signing shape is fixed now.
+	SignatureDomainGovernance = "SVC-TX/3"
 )
 
 type Tx struct {
@@ -59,6 +65,13 @@ type Tx struct {
 	Validator          string `json:"validator,omitempty"`
 	Moniker            string `json:"moniker,omitempty"`
 	CommissionBps      uint32 `json:"commission_bps,omitempty"`
+
+	ProposalID  uint64 `json:"proposal_id,omitempty"`
+	Title       string `json:"title,omitempty"`
+	Summary     string `json:"summary,omitempty"`
+	PayloadKind string `json:"payload_kind,omitempty"`
+	PayloadHash string `json:"payload_hash,omitempty"`
+	Option      string `json:"option,omitempty"`
 }
 
 func IsStakingTx(t string) bool {
@@ -67,6 +80,10 @@ func IsStakingTx(t string) bool {
 		return true
 	}
 	return false
+}
+
+func IsGovernanceTx(t string) bool {
+	return t == TxGovSubmitProposal || t == TxGovVote
 }
 
 type SignedTx struct {
@@ -158,6 +175,17 @@ func SigningBytes(tx *Tx) ([]byte, error) {
 			signingField{"validator", tx.Validator},
 			signingField{"moniker", tx.Moniker},
 			signingField{"commission_bps", fmt.Sprintf("%d", tx.CommissionBps)},
+		)
+	}
+	if IsGovernanceTx(tx.Type) {
+		domain = SignatureDomainGovernance
+		fields = append(fields,
+			signingField{"proposal_id", fmt.Sprintf("%d", tx.ProposalID)},
+			signingField{"title", tx.Title},
+			signingField{"summary", tx.Summary},
+			signingField{"payload_kind", tx.PayloadKind},
+			signingField{"payload_hash", tx.PayloadHash},
+			signingField{"option", tx.Option},
 		)
 	}
 	return encodeSigningFields(domain, fields)
@@ -277,9 +305,13 @@ func ValidConsensusAddress(s string) bool {
 
 func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result {
 	switch tx.Type {
-	case TxTransfer, TxClaim, TxCreateValidator, TxDelegate, TxUndelegate, TxUnjail, TxFundRewards:
+	case TxTransfer, TxClaim, TxCreateValidator, TxDelegate, TxUndelegate, TxUnjail, TxFundRewards,
+		TxGovSubmitProposal, TxGovVote:
 	default:
 		return fail(CodeUnknownType, "unsupported transaction type %q", tx.Type)
+	}
+	if IsGovernanceTx(tx.Type) {
+		return fail(CodeNotAllowed, "governance is disabled in this build; D10/D12 parameters are not approved")
 	}
 	if tx.ChainID != s.ChainID {
 		return fail(CodeChainID, "chain_id %q does not match network chain_id %q", tx.ChainID, s.ChainID)

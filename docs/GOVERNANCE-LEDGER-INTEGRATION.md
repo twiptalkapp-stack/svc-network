@@ -1,10 +1,15 @@
-# Governance ledger integration — design only, disabled by default
+# Governance ledger integration — disabled gate implemented, activation blocked
 
-Status: **design proposal, not implemented**. Governance remains disabled and
-is not wired into the ledger, transaction set, genesis or consensus. This
-document proposes an integration shape so the work can be reviewed before any
-founder decision. It does **not** choose a deposit, quorum, threshold, voting
-period, timelock, treasury rule or execution authority.
+Status: **phase 1 disabled gate implemented; state and execution not
+implemented**. Governance remains disabled. The ledger now recognizes
+`gov_submit_proposal` and `gov_vote`, rejects them before any nonce or state
+change, and rejects `governance.enabled=true` in genesis. There is still no
+proposal, vote, deposit-escrow, voting-power snapshot, tally-in-state,
+timelock or execution path.
+
+This document proposes the remaining integration shape so it can be reviewed
+before any founder decision. It does **not** choose a deposit, quorum,
+threshold, voting period, timelock, treasury rule or execution authority.
 
 No value in this document is an SVC parameter. Field names are illustrative.
 D10 and D12 remain open.
@@ -20,20 +25,25 @@ Implemented and tested:
   power validation, quorum/pass/veto evaluation.
 - `node/internal/governance/proposal.go`: lifecycle state machine.
 - `config/governance.template.json`: `{"enabled": false}`.
-- `svc-node governance validate` and `svc-node governance status`.
+- `svc-node governance validate` and `svc-node governance status`;
+- `gov_submit_proposal` and `gov_vote` transaction types, rejected before
+  nonce, signature or state access;
+- a genesis gate that accepts absent or `enabled:false` and rejects
+  `enabled:true`;
+- regression tests proving a rejected governance transaction leaves the nonce
+  and state hash unchanged.
 
 Not implemented:
 
-- proposal, vote or deposit transactions;
-- ledger state for proposals, votes or escrow;
+- proposal, vote or deposit state and escrow;
 - voting-power snapshots;
-- timelock execution or parameter changes;
+- tally-in-state, timelock execution or parameter changes;
 - treasury spending;
-- genesis wiring;
-- any query that returns live governance state.
+- governance queries;
+- any enabled governance path.
 
-`svc-node governance status` reports `ledger_integrated: false` and
-`activation: blocked`.
+`svc-node governance status` reports `ledger_integrated: false`,
+`ledger_gate: "disabled-reject"` and `activation: blocked`.
 
 ## 2. Hard constraints
 
@@ -225,7 +235,8 @@ is complete, even if the transaction plumbing lands first.
 
 ## 10. Test plan
 
-- disabled rejection for submit and vote, including nonce and balance checks;
+- disabled rejection for submit and vote, including nonce and state-hash checks
+  (implemented in `node/internal/ledger/governance_gate_test.go`);
 - enabled fixture tests using test-only values, never exported as defaults;
 - escrow debit/refund/burn conservation;
 - double vote, vote change and invalid option;
