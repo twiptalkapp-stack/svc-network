@@ -119,6 +119,23 @@ func (f *governanceFixture) vote(t *testing.T, voter ed25519.PrivateKey, id uint
 	return res
 }
 
+func TestGovernanceRejectsEscrowSlashDestination(t *testing.T) {
+	p := testParams()
+	for _, dest := range []string{
+		SlashDestinationTreasury + GovernanceEscrowAddress(),
+		SlashDestinationTreasury + GovernanceBurnAddress(),
+	} {
+		p.SlashDestination = dest
+		if err := ValidateStakingParams(&p); err == nil {
+			t.Fatalf("slash destination %q was accepted", dest)
+		}
+	}
+	p.SlashDestination = SlashDestinationTreasury + AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+	if err := ValidateStakingParams(&p); err != nil {
+		t.Fatalf("valid treasury slash destination was rejected: %v", err)
+	}
+}
+
 func TestGovernanceGenesisRequiresApprovedAuthorization(t *testing.T) {
 	params := testGovernanceParams(governance.DepositRefund)
 	treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))

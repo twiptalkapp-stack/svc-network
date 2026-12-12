@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -147,6 +148,10 @@ func AppState(doc *cmttypes.GenesisDoc) (*ledger.GenesisState, error) {
 	if err := dec.Decode(&gs); err != nil {
 		return nil, fmt.Errorf("decode app_state: %w", err)
 	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return nil, fmt.Errorf("unexpected trailing data after app_state")
+	}
 	return &gs, nil
 }
 
@@ -163,6 +168,9 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 	}
 	if gs.ChainID != doc.ChainID {
 		return fmt.Errorf("app_state chain_id %q does not match genesis chain_id %q", gs.ChainID, doc.ChainID)
+	}
+	if gs.GenesisTime != doc.GenesisTime.Unix() {
+		return fmt.Errorf("app_state genesis_time %d does not match genesis document time %d", gs.GenesisTime, doc.GenesisTime.Unix())
 	}
 	if err := ledger.ValidateGenesis(gs); err != nil {
 		return err
@@ -183,14 +191,24 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 		if len(doc.Validators) != len(expected) {
 			return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
 		}
+		seen := map[string]bool{}
 		for _, v := range doc.Validators {
 			cons := fmt.Sprintf("%X", v.Address)
 			want, ok := expected[cons]
 			if !ok {
 				return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
 			}
+			if seen[cons] {
+				return fmt.Errorf("genesis validator %s is duplicated", cons)
+			}
+			seen[cons] = true
 			if v.Power != want {
 				return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
+			}
+		}
+		for cons := range expected {
+			if !seen[cons] {
+				return fmt.Errorf("genesis is missing staking validator %s", cons)
 			}
 		}
 	}
