@@ -20,11 +20,13 @@ import (
 func cmdInit(args []string) error {
 	fs := newFlagSet("init")
 	homeDir := fs.String("home", "", "node home directory (required)")
+	profile := fs.String("profile", "devnet", "network profile: devnet or mainnet")
 	moniker := fs.String("moniker", "svc-node", "node moniker")
-	chainID := fs.String("chain-id", "", "devnet chain ID (must start with svc-local-)")
+	chainID := fs.String("chain-id", "", "chain ID (devnet must start with svc-local-)")
 	networkID := fs.String("network-id", "", "network ID (defaults to chain ID)")
+	remoteSigner := fs.String("remote-signer", "", "remote signer address (required for mainnet)")
 	rpcHost := fs.String("rpc-host", "127.0.0.1", "RPC listen host")
-	p2pHost := fs.String("p2p-host", "127.0.0.1", "P2P listen host")
+	p2pHost := fs.String("p2p-host", "127.0.0.1", "P2P listen host (mainnet requires a non-loopback host)")
 	rpcPort := fs.Int("rpc-port", 27657, "RPC listen port")
 	p2pPort := fs.Int("p2p-port", 27656, "P2P listen port")
 	abciPort := fs.Int("abci-port", 27658, "ABCI app listen port")
@@ -37,17 +39,16 @@ func cmdInit(args []string) error {
 	if *homeDir == "" || *chainID == "" {
 		return fmt.Errorf("--home and --chain-id are required")
 	}
-	if !strings.HasPrefix(*chainID, "svc-local-") {
-		return fmt.Errorf("--chain-id must start with svc-local- (this build only supports the local devnet profile)")
-	}
 	if *networkID == "" {
 		*networkID = *chainID
 	}
 	info, err := home.Init(home.InitOptions{
 		Home:            *homeDir,
+		Profile:         *profile,
 		Moniker:         *moniker,
 		ChainID:         *chainID,
 		NetworkID:       *networkID,
+		RemoteSigner:    *remoteSigner,
 		RPCHost:         *rpcHost,
 		P2PHost:         *p2pHost,
 		RPCPort:         *rpcPort,

@@ -1083,14 +1083,14 @@ func (s *State) checkInvariantsWithApprovals(approved map[string]GovernanceAppro
 	if s.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("state schema_version %d is not supported", s.SchemaVersion)
 	}
-	if s.Profile != ProfileDevnet {
-		return fmt.Errorf("state profile %q is not the devnet profile", s.Profile)
+	if err := ValidateProfileIdentity(s.Profile, s.ChainID, s.NetworkID); err != nil {
+		return err
 	}
-	if !strings.HasPrefix(s.ChainID, "svc-local-") {
-		return fmt.Errorf("state chain_id %q is not a local devnet chain", s.ChainID)
+	if s.Profile == ProfileMainnet && s.FeePolicy == nil {
+		return fmt.Errorf("mainnet state requires an explicit fee_policy")
 	}
-	if !strings.HasPrefix(s.NetworkID, "svc-local-") {
-		return fmt.Errorf("state network_id %q is not a local devnet network", s.NetworkID)
+	if err := s.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("state fee_policy: %w", err)
 	}
 	if s.Denom != Denom || s.Decimals != Decimals {
 		return fmt.Errorf("state denom/decimals are not %s/%d", Denom, Decimals)

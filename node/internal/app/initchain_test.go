@@ -63,6 +63,32 @@ func TestInitChainAcceptsMatchingStakingValidators(t *testing.T) {
 	}
 }
 
+func TestInitChainAcceptsMainnetProfileWithFeePolicy(t *testing.T) {
+	a, err := New(filepath.Join(t.TempDir(), "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _, _, _ := stakingAppGenesis(t)
+	var gs ledger.GenesisState
+	if err := json.Unmarshal(raw, &gs); err != nil {
+		t.Fatal(err)
+	}
+	gs.Profile = ledger.ProfileMainnet
+	gs.ChainID = "svc-mainnet-app-test-1"
+	gs.NetworkID = "svc-mainnet-app-test"
+	gs.FeePolicy = &ledger.FeePolicy{MinFee: "1000", Destination: ledger.FeeDestinationTreasury}
+	appState, err := json.Marshal(gs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.InitChain(context.Background(), initChainRequest(t, gs.ChainID, appState)); err != nil {
+		t.Fatal(err)
+	}
+	if a.state == nil || a.state.Profile != ledger.ProfileMainnet || a.state.FeePolicy == nil {
+		t.Fatalf("mainnet state not bound: %+v", a.state)
+	}
+}
+
 func TestInitChainRejectsGenesisTimeMismatch(t *testing.T) {
 	a, err := New(filepath.Join(t.TempDir(), "state.json"))
 	if err != nil {

@@ -38,6 +38,8 @@ type Manifest struct {
 	MaxSupply       string                     `json:"max_supply"`
 	Allocations     []ledger.GenesisAllocation `json:"allocations"`
 	Staking         *ledger.StakingGenesis     `json:"staking"`
+	FeePolicy       *ledger.FeePolicy          `json:"fee_policy"`
+	ConsensusParams *ConsensusParams           `json:"consensus_params,omitempty"`
 	Validators      []Validator                `json:"validators"`
 	Seeds           []string                   `json:"seeds"`
 	PersistentPeers []string                   `json:"persistent_peers"`
@@ -178,6 +180,15 @@ func Validate(m *Manifest) error {
 	}
 	if err := ledger.ValidateStakingGenesis(m.Staking, m.Allocations); err != nil {
 		return fmt.Errorf("invalid staking genesis: %w", err)
+	}
+	if m.FeePolicy == nil {
+		return fmt.Errorf("fee_policy is required for a mainnet candidate")
+	}
+	if err := m.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("invalid fee_policy: %w", err)
+	}
+	if err := EffectiveConsensusParams(m).Validate(); err != nil {
+		return fmt.Errorf("invalid consensus_params: %w", err)
 	}
 	if err := validateValidators(m); err != nil {
 		return err
@@ -443,6 +454,12 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if !reflect.DeepEqual(gs.Staking, m.Staking) {
 		return fmt.Errorf("genesis staking state does not match the manifest staking state")
 	}
+	if !reflect.DeepEqual(gs.FeePolicy, m.FeePolicy) {
+		return fmt.Errorf("genesis fee_policy does not match the manifest fee_policy")
+	}
+	if !reflect.DeepEqual(doc.ConsensusParams, EffectiveConsensusParams(m).ToCometBFT()) {
+		return fmt.Errorf("genesis consensus_params do not match the manifest consensus_params")
+	}
 	return validateGenesisValidators(m, doc)
 }
 
@@ -505,6 +522,8 @@ func Digest(m *Manifest) (string, error) {
 	}
 	clone := *m
 	clone.Authorization = nil
+	effective := EffectiveConsensusParams(m)
+	clone.ConsensusParams = &effective
 	b, err := json.Marshal(clone)
 	if err != nil {
 		return "", err

@@ -1,0 +1,132 @@
+package ledger
+
+import (
+	"crypto/ed25519"
+	"encoding/base64"
+	"testing"
+)
+
+func feeTestState(t *testing.T) (*State, map[string]ed25519.PrivateKey, int64) {
+	t.Helper()
+	g, privs := testGenesis(t)
+	g.Profile = ProfileMainnet
+	g.ChainID = "svc-mainnet-fee-test-1"
+	g.NetworkID = "svc-mainnet-fee-test"
+	g.FeePolicy = &FeePolicy{MinFee: "1000", Destination: FeeDestinationTreasury}
+	st, err := NewState(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st, privs, g.GenesisTime
+}
+
+func TestMainnetGenesisRequiresFeePolicy(t *testing.T) {
+	g, _ := testGenesis(t)
+	g.Profile = ProfileMainnet
+	g.ChainID = "svc-mainnet-fee-test-1"
+	g.NetworkID = "svc-mainnet-fee-test"
+	if err := ValidateGenesis(g); err == nil || !contains(err.Error(), "fee_policy") {
+		t.Fatalf("mainnet genesis without fee policy was accepted: %v", err)
+	}
+}
+
+func TestFeePolicyValidation(t *testing.T) {
+	for _, p := range []*FeePolicy{
+		{MinFee: "0", Destination: FeeDestinationTreasury},
+		{MinFee: "1", Destination: "burn"},
+		{MinFee: "not-a-number", Destination: FeeDestinationTreasury},
+	} {
+		if err := p.Validate(); err == nil {
+			t.Fatalf("invalid fee policy was accepted: %+v", p)
+		}
+	}
+}
+
+func TestFeeEnforcedAndCreditedToTreasury(t *testing.T) {
+	st, privs, blockTime := feeTestState(t)
+	treasury := st.TreasuryAddress()
+	alicePub, alicePriv := testKey(t)
+	bobPub, _ := testKey(t)
+	alice := AddressFromPublicKey(alicePub)
+	bob := AddressFromPublicKey(bobPub)
+
+	fund := newTx(st, privs["treasury"].Public().(ed25519.PublicKey), TxTransfer, alice, "1000000", 0)
+	fund.Fee = "1000"
+	if res, err := st.Execute(sign(t, privs["treasury"], fund), blockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("funding transfer failed: %+v %v", res, err)
+	}
+	treasuryBefore := st.Liquid(treasury)
+	if st.Liquid(alice) != "1000000" {
+		t.Fatalf("alice liquid = %s", st.Liquid(alice))
+	}
+
+	pay := &Tx{
+		Type: TxTransfer, ChainID: st.ChainID, Sender: alice,
+		PubKey: base64.StdEncoding.EncodeToString(alicePub), Nonce: 0,
+		To: bob, Amount: "1000", Fee: "999",
+	}
+	if res := st.CheckTx(sign(t, alicePriv, pay), blockTime); res.Code != CodeFee {
+		t.Fatalf("below-minimum fee code = %d, want %d (%s)", res.Code, CodeFee, res.Log)
+	}
+	pay.Fee = "1000"
+	if res, err := st.Execute(sign(t, alicePriv, pay), blockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("fee-paying transfer failed: %+v %v", res, err)
+	}
+	if st.Liquid(alice) != "998000" {
+		t.Fatalf("alice liquid = %s, want 998000", st.Liquid(alice))
+	}
+	if st.Liquid(bob) != "1000" {
+		t.Fatalf("bob liquid = %s, want 1000", st.Liquid(bob))
+	}
+	if st.Liquid(treasury) != addAmount(treasuryBefore, "1000") {
+		t.Fatalf("treasury fee credit = %s, want %s", subAmountNoErr(st.Liquid(treasury), treasuryBefore), "1000")
+	}
+	if err := st.CheckInvariants(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFeeCountsTowardRequiredLiquid(t *testing.T) {
+	st, privs, blockTime := feeTestState(t)
+	alicePub, alicePriv := testKey(t)
+	bobPub, _ := testKey(t)
+	alice := AddressFromPublicKey(alicePub)
+	bob := AddressFromPublicKey(bobPub)
+	fund := newTx(st, privs["treasury"].Public().(ed25519.PublicKey), TxTransfer, alice, "1000", 0)
+	fund.Fee = "1000"
+	if res, err := st.Execute(sign(t, privs["treasury"], fund), blockTime); err != nil || res.Code != CodeOK {
+		t.Fatalf("funding transfer failed: %+v %v", res, err)
+	}
+	pay := &Tx{
+		Type: TxTransfer, ChainID: st.ChainID, Sender: alice,
+		PubKey: base64.StdEncoding.EncodeToString(alicePub), Nonce: 0,
+		To: bob, Amount: "1000", Fee: "1000",
+	}
+	if res := st.CheckTx(sign(t, alicePriv, pay), blockTime); res.Code != CodeFunds {
+		t.Fatalf("amount-plus-fee overspend code = %d, want %d (%s)", res.Code, CodeFunds, res.Log)
+	}
+}
+
+func TestDevnetZeroFeePolicyRejectsNonzeroFee(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	tx := newTx(st, pub, TxTransfer, AddressFromPublicKey(pub), "1", 0)
+	tx.Fee = "1"
+	if res := st.CheckTx(sign(t, privs["treasury"], tx), 1_700_000_000); res.Code != CodeFee {
+		t.Fatalf("devnet nonzero fee code = %d, want %d", res.Code, CodeFee)
+	}
+}
+
+func contains(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
+}
+
+func subAmountNoErr(a, b string) string {
+	out, _ := subAmount(a, b)
+	return out
+}

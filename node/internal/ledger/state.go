@@ -39,9 +39,13 @@ const (
 	KindLocked  = "locked"
 )
 
-// ProfileDevnet is the only profile this prototype will initialise. Testnet and
-// mainnet genesis remain blocked on founder decisions.
-const ProfileDevnet = "devnet"
+// ProfileDevnet is the local-only profile. ProfileMainnet is the fail-closed
+// public profile: it requires explicit mainnet identities, a fee policy and a
+// separately verified signer/custody path.
+const (
+	ProfileDevnet  = "devnet"
+	ProfileMainnet = "mainnet"
+)
 
 type GenesisAllocation struct {
 	ID              string `json:"id"`
@@ -82,6 +86,7 @@ type GenesisState struct {
 	GenesisTime   int64               `json:"genesis_time_unix"`
 	Allocations   []GenesisAllocation `json:"allocations"`
 	Staking       *StakingGenesis     `json:"staking,omitempty"`
+	FeePolicy     *FeePolicy          `json:"fee_policy,omitempty"`
 	Governance    *GovernanceGenesis  `json:"governance,omitempty"`
 }
 
@@ -116,6 +121,7 @@ type State struct {
 	Accounts      map[string]*Account    `json:"accounts"`
 	Allocations   map[string]*Allocation `json:"allocations"`
 	Staking       *StakingState          `json:"staking,omitempty"`
+	FeePolicy     *FeePolicy             `json:"fee_policy,omitempty"`
 	Governance    *GovernanceState       `json:"governance,omitempty"`
 }
 
@@ -127,17 +133,14 @@ func validateGenesisWithApprovals(g *GenesisState, approved map[string]Governanc
 	if g.SchemaVersion != SchemaVersion {
 		return fmt.Errorf("unsupported app_state schema_version %d", g.SchemaVersion)
 	}
-	if g.Profile != ProfileDevnet {
-		return fmt.Errorf("app_state profile %q is not supported: this build can only initialise the local devnet profile; testnet and mainnet genesis require founder approval", g.Profile)
+	if err := ValidateProfileIdentity(g.Profile, g.ChainID, g.NetworkID); err != nil {
+		return err
 	}
-	if !strings.HasPrefix(g.ChainID, "svc-local-") {
-		return fmt.Errorf("devnet chain_id %q must start with svc-local-", g.ChainID)
+	if g.Profile == ProfileMainnet && g.FeePolicy == nil {
+		return fmt.Errorf("mainnet genesis requires an explicit fee_policy")
 	}
-	if g.NetworkID == "" {
-		return fmt.Errorf("network_id is required")
-	}
-	if !strings.HasPrefix(g.NetworkID, "svc-local-") {
-		return fmt.Errorf("devnet network_id %q must start with svc-local-", g.NetworkID)
+	if err := g.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("invalid fee_policy: %w", err)
 	}
 	return validateGenesisEconomicsWithApprovals(g, approved)
 }
@@ -159,6 +162,9 @@ func validateGenesisEconomicsWithApprovals(g *GenesisState, approved map[string]
 	}
 	if g.GenesisTime <= 0 {
 		return fmt.Errorf("genesis_time_unix is required")
+	}
+	if err := g.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("invalid fee_policy: %w", err)
 	}
 	if err := validateGovernanceGenesisWithApprovals(g.Governance, approved); err != nil {
 		return err
@@ -375,6 +381,7 @@ func newStateWithApprovals(g *GenesisState, approved map[string]GovernanceApprov
 		TotalClaimed:  "0",
 		Accounts:      map[string]*Account{},
 		Allocations:   map[string]*Allocation{},
+		FeePolicy:     g.FeePolicy,
 	}
 	for _, a := range g.Allocations {
 		alloc := &Allocation{

@@ -59,6 +59,7 @@ func testManifest() *Manifest {
 		},
 		Staking:    &ledger.StakingGenesis{Params: ledger.StakingParams{Enabled: false}},
 		Validators: validators,
+		FeePolicy:  &ledger.FeePolicy{MinFee: "1000", Destination: ledger.FeeDestinationTreasury},
 		Seeds: []string{
 			"0123456789abcdef0123456789abcdef01234567@seed1.example.com:26656",
 			"89abcdef0123456789abcdef0123456789abcdef@seed2.example.com:26656",

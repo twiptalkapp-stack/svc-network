@@ -7,63 +7,130 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
 	abciserver "github.com/cometbft/cometbft/abci/server"
+	cmttypes "github.com/cometbft/cometbft/types"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/app"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
+
+type startInputs struct {
+	paths      home.Paths
+	meta       *home.Meta
+	doc        *cmttypes.GenesisDoc
+	gs         *ledger.GenesisState
+	genesisSHA string
+}
+
+func loadStartInputs(homeDir string, ackMainnet bool) (*startInputs, error) {
+	paths := home.New(homeDir)
+	meta, err := home.LoadMeta(homeDir)
+	if err != nil {
+		return nil, err
+	}
+	switch meta.Profile {
+	case ledger.ProfileDevnet:
+		if err := keys.RequirePlaintextIfVault(paths.ValidatorKeyVaultFile(), paths.ValidatorKeyFile()); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
+	case ledger.ProfileMainnet:
+		if !ackMainnet {
+			return nil, fmt.Errorf("refuse to start: mainnet profile requires --ack-mainnet")
+		}
+		if strings.TrimSpace(meta.RemoteSigner) == "" {
+			return nil, fmt.Errorf("refuse to start: mainnet home has no remote signer")
+		}
+		for _, f := range []string{paths.ValidatorKeyFile(), paths.ValidatorKeyVaultFile()} {
+			if _, err := os.Stat(f); err == nil {
+				return nil, fmt.Errorf("refuse to start: mainnet home contains a local validator key; use the configured remote signer")
+			}
+		}
+	default:
+		return nil, fmt.Errorf("refuse to start: unsupported node home profile %q", meta.Profile)
+	}
+	doc, err := genesis.Load(paths.GenesisFile())
+	if err != nil {
+		return nil, fmt.Errorf("load genesis: %w", err)
+	}
+	if err := genesis.Validate(doc); err != nil {
+		return nil, fmt.Errorf("refuse to start: %w", err)
+	}
+	gs, err := genesis.AppState(doc)
+	if err != nil {
+		return nil, err
+	}
+	if gs.Profile != meta.Profile {
+		return nil, fmt.Errorf("refuse to start: app_state profile %q does not match node home profile %q", gs.Profile, meta.Profile)
+	}
+	if doc.ChainID != meta.ChainID {
+		return nil, fmt.Errorf("genesis chain_id %s does not match node home chain_id %s", doc.ChainID, meta.ChainID)
+	}
+	if gs.NetworkID != meta.NetworkID {
+		return nil, fmt.Errorf("genesis network_id %s does not match node home network_id %s", gs.NetworkID, meta.NetworkID)
+	}
+	sum, err := genesis.FileSHA256(paths.GenesisFile())
+	if err != nil {
+		return nil, err
+	}
+	if meta.Profile == ledger.ProfileMainnet {
+		manifestPath := filepath.Join(paths.ConfigDir(), "mainnet-manifest.json")
+		m, err := loadMainnetManifest(manifestPath)
+		if err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
+		if err := mainnet.Validate(m); err != nil {
+			return nil, fmt.Errorf("refuse to start: mainnet manifest: %w", err)
+		}
+		if m.ChainID != meta.ChainID || m.NetworkID != meta.NetworkID {
+			return nil, fmt.Errorf("refuse to start: mainnet manifest identity does not match node home")
+		}
+		if err := mainnet.ValidateGenesisDoc(m, doc); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
+		sidecar, err := os.ReadFile(paths.GenesisFile() + ".sha256")
+		if err != nil {
+			return nil, fmt.Errorf("refuse to start: read genesis sha256 sidecar: %w", err)
+		}
+		if strings.TrimSpace(string(sidecar)) != sum {
+			return nil, fmt.Errorf("refuse to start: genesis sha256 %s does not match sidecar %s", sum, strings.TrimSpace(string(sidecar)))
+		}
+	}
+	return &startInputs{paths: paths, meta: meta, doc: doc, gs: gs, genesisSHA: sum}, nil
+}
+
+func loadMainnetManifest(path string) (*mainnet.Manifest, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("mainnet manifest: %w", err)
+	}
+	defer f.Close()
+	return mainnet.Decode(f)
+}
 
 func cmdStart(args []string) error {
 	fs := newFlagSet("start")
 	homeDir := fs.String("home", "", "node home directory (required)")
 	cometPath := fs.String("cometbft", "", "path to the CometBFT binary (default: next to svc-node or on PATH)")
+	ackMainnet := fs.Bool("ack-mainnet", false, "required to start a mainnet-profile home")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *homeDir == "" {
 		return fmt.Errorf("--home is required")
 	}
-	paths := home.New(*homeDir)
-	if err := keys.RequirePlaintextIfVault(paths.ValidatorKeyVaultFile(), paths.ValidatorKeyFile()); err != nil {
-		return fmt.Errorf("refuse to start: %w", err)
-	}
-	meta, err := home.LoadMeta(*homeDir)
+	inputs, err := loadStartInputs(*homeDir, *ackMainnet)
 	if err != nil {
 		return err
 	}
-	if meta.Profile != ledger.ProfileDevnet {
-		return fmt.Errorf("refuse to start: node home profile %q is not devnet", meta.Profile)
-	}
-	doc, err := genesis.Load(paths.GenesisFile())
-	if err != nil {
-		return fmt.Errorf("load genesis: %w", err)
-	}
-	if err := genesis.Validate(doc); err != nil {
-		return fmt.Errorf("refuse to start: %w", err)
-	}
-	gs, err := genesis.AppState(doc)
-	if err != nil {
-		return err
-	}
-	if gs.Profile != ledger.ProfileDevnet {
-		return fmt.Errorf("refuse to start: app_state profile %q is not devnet", gs.Profile)
-	}
-	if doc.ChainID != meta.ChainID {
-		return fmt.Errorf("genesis chain_id %s does not match node home chain_id %s", doc.ChainID, meta.ChainID)
-	}
-	if gs.NetworkID != meta.NetworkID {
-		return fmt.Errorf("genesis network_id %s does not match node home network_id %s", gs.NetworkID, meta.NetworkID)
-	}
-	sum, err := genesis.FileSHA256(paths.GenesisFile())
-	if err != nil {
-		return err
-	}
+	paths, meta, doc, gs, sum := inputs.paths, inputs.meta, inputs.doc, inputs.gs, inputs.genesisSHA
 	application, err := app.New(paths.AppStateFile())
 	if err != nil {
 		return err
@@ -82,7 +149,7 @@ func cmdStart(args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "svc-node %s local devnet\n", version)
+	fmt.Fprintf(os.Stderr, "svc-node %s %s\n", version, meta.Profile)
 	fmt.Fprintf(os.Stderr, "  chain_id     : %s\n", doc.ChainID)
 	fmt.Fprintf(os.Stderr, "  network_id   : %s\n", gs.NetworkID)
 	fmt.Fprintf(os.Stderr, "  genesis_sha  : %s\n", sum)
@@ -90,6 +157,9 @@ func cmdStart(args []string) error {
 	fmt.Fprintf(os.Stderr, "  abci         : %s\n", addr)
 	fmt.Fprintf(os.Stderr, "  rpc port     : %d\n", meta.RPCPort)
 	fmt.Fprintf(os.Stderr, "  p2p port     : %d\n", meta.P2PPort)
+	if meta.Profile == ledger.ProfileMainnet {
+		fmt.Fprintf(os.Stderr, "  remote signer: %s\n", meta.RemoteSigner)
+	}
 	fmt.Fprintf(os.Stderr, "  cometbft     : %s\n", comet)
 
 	cmd := exec.Command(comet, "start", "--home", *homeDir, "--proxy_app", addr)

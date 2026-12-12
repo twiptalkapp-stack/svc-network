@@ -4,6 +4,7 @@ package home
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,7 @@ type Meta struct {
 	ChainID       string `json:"chain_id"`
 	NetworkID     string `json:"network_id"`
 	Moniker       string `json:"moniker"`
+	RemoteSigner  string `json:"remote_signer,omitempty"`
 	RPCPort       int    `json:"rpc_port"`
 	P2PPort       int    `json:"p2p_port"`
 	ABCIPort      int    `json:"abci_port"`
@@ -57,9 +59,11 @@ func (p Paths) LogFile() string      { return filepath.Join(p.Home, "svc-node.lo
 
 type InitOptions struct {
 	Home            string
+	Profile         string
 	Moniker         string
 	ChainID         string
 	NetworkID       string
+	RemoteSigner    string
 	RPCHost         string
 	P2PHost         string
 	RPCPort         int
@@ -72,8 +76,10 @@ type InitOptions struct {
 
 type Info struct {
 	NodeID           string `json:"node_id"`
+	Profile          string `json:"profile"`
 	ValidatorAddress string `json:"validator_address"`
 	ValidatorPubKey  string `json:"validator_pubkey"`
+	RemoteSigner     string `json:"remote_signer,omitempty"`
 	Moniker          string `json:"moniker"`
 	Home             string `json:"home"`
 	RPCPort          int    `json:"rpc_port"`
@@ -82,11 +88,26 @@ type Info struct {
 }
 
 func Init(opts InitOptions) (*Info, error) {
-	if !strings.HasPrefix(opts.ChainID, "svc-local-") {
-		return nil, fmt.Errorf("devnet chain_id %q must start with svc-local-", opts.ChainID)
+	profile := opts.Profile
+	if profile == "" {
+		profile = ledger.ProfileDevnet
 	}
-	if !strings.HasPrefix(opts.NetworkID, "svc-local-") {
-		return nil, fmt.Errorf("devnet network_id %q must start with svc-local-", opts.NetworkID)
+	if err := ledger.ValidateProfileIdentity(profile, opts.ChainID, opts.NetworkID); err != nil {
+		return nil, err
+	}
+	if profile == ledger.ProfileMainnet {
+		if strings.TrimSpace(opts.RemoteSigner) == "" {
+			return nil, fmt.Errorf("mainnet profile requires --remote-signer; a local file signer is not accepted")
+		}
+		if isLoopbackHost(opts.P2PHost) {
+			return nil, fmt.Errorf("mainnet profile requires a non-loopback --p2p-host")
+		}
+		if opts.TimeoutCommit <= 0 {
+			opts.TimeoutCommit = time.Second
+		}
+		if opts.TimeoutCommit < time.Second {
+			return nil, fmt.Errorf("mainnet commit timeout must be at least 1s")
+		}
 	}
 	p := New(opts.Home)
 	for _, d := range []string{p.ConfigDir(), p.DataDir()} {
@@ -101,7 +122,10 @@ func Init(opts InitOptions) (*Info, error) {
 	if err != nil {
 		return nil, fmt.Errorf("node key: %w", err)
 	}
-	pv := privval.LoadOrGenFilePV(p.ValidatorKeyFile(), p.ValidatorStateFile())
+	var pv *privval.FilePV
+	if profile == ledger.ProfileDevnet {
+		pv = privval.LoadOrGenFilePV(p.ValidatorKeyFile(), p.ValidatorStateFile())
+	}
 
 	cfg := cmtconfig.DefaultConfig()
 	cfg.SetRoot(opts.Home)
@@ -128,10 +152,16 @@ func Init(opts InitOptions) (*Info, error) {
 	cfg.P2P.Seeds = strings.Join(opts.Seeds, ",")
 	cfg.P2P.PexReactor = true
 	cfg.P2P.SeedMode = false
-	// Multiple nodes on one host share 127.0.0.1. This is safe only for a local
-	// devnet and is recorded as a devnet-only setting.
-	cfg.P2P.AllowDuplicateIP = true
-	cfg.P2P.AddrBookStrict = false
+	if profile == ledger.ProfileMainnet {
+		cfg.P2P.AllowDuplicateIP = false
+		cfg.P2P.AddrBookStrict = true
+		cfg.BaseConfig.PrivValidatorListenAddr = opts.RemoteSigner
+	} else {
+		// Multiple nodes on one host share 127.0.0.1. This is safe only for a
+		// local devnet and is recorded as a devnet-only setting.
+		cfg.P2P.AllowDuplicateIP = true
+		cfg.P2P.AddrBookStrict = false
+	}
 	cfg.P2P.MaxNumInboundPeers = 16
 	cfg.P2P.MaxNumOutboundPeers = 8
 	cfg.P2P.SendRate = 2 << 20
@@ -149,10 +179,11 @@ func Init(opts InitOptions) (*Info, error) {
 
 	meta := Meta{
 		SchemaVersion: MetaSchemaVersion,
-		Profile:       "devnet",
+		Profile:       profile,
 		ChainID:       opts.ChainID,
 		NetworkID:     opts.NetworkID,
 		Moniker:       opts.Moniker,
+		RemoteSigner:  opts.RemoteSigner,
 		RPCPort:       opts.RPCPort,
 		P2PPort:       opts.P2PPort,
 		ABCIPort:      opts.ABCIPort,
@@ -164,17 +195,31 @@ func Init(opts InitOptions) (*Info, error) {
 	if err := secureKeyFiles(p); err != nil {
 		return nil, err
 	}
-	pub := pv.Key.PubKey.(ed25519.PubKey)
-	return &Info{
-		NodeID:           string(nodeKey.ID()),
-		ValidatorAddress: fmt.Sprintf("%X", pub.Address()),
-		ValidatorPubKey:  fmt.Sprintf("%X", pub.Bytes()),
-		Moniker:          opts.Moniker,
-		Home:             opts.Home,
-		RPCPort:          opts.RPCPort,
-		P2PPort:          opts.P2PPort,
-		ABCIPort:         opts.ABCIPort,
-	}, nil
+	info := &Info{
+		NodeID:       string(nodeKey.ID()),
+		Profile:      profile,
+		RemoteSigner: opts.RemoteSigner,
+		Moniker:      opts.Moniker,
+		Home:         opts.Home,
+		RPCPort:      opts.RPCPort,
+		P2PPort:      opts.P2PPort,
+		ABCIPort:     opts.ABCIPort,
+	}
+	if pv != nil {
+		pub := pv.Key.PubKey.(ed25519.PubKey)
+		info.ValidatorAddress = fmt.Sprintf("%X", pub.Address())
+		info.ValidatorPubKey = fmt.Sprintf("%X", pub.Bytes())
+	}
+	return info, nil
+}
+
+func isLoopbackHost(host string) bool {
+	h := strings.ToLower(strings.TrimSpace(host))
+	if h == "" || h == "localhost" || h == "localhost.localdomain" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && (ip.IsLoopback() || ip.IsUnspecified())
 }
 
 func secureKeyFiles(p Paths) error {

@@ -21,6 +21,67 @@ func TestInitRejectsNonLocalNetworkID(t *testing.T) {
 	}
 }
 
+func TestInitMainnetRequiresRemoteSigner(t *testing.T) {
+	_, err := Init(InitOptions{
+		Home: t.TempDir(), Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		P2PHost: "203.0.113.10", RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+	})
+	if err == nil || !strings.Contains(err.Error(), "remote-signer") {
+		t.Fatalf("mainnet without remote signer: %v", err)
+	}
+}
+
+func TestInitMainnetRequiresPublicP2PHost(t *testing.T) {
+	_, err := Init(InitOptions{
+		Home: t.TempDir(), Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		RemoteSigner: "tcp://127.0.0.1:26659", P2PHost: "127.0.0.1",
+		RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+	})
+	if err == nil || !strings.Contains(err.Error(), "non-loopback") {
+		t.Fatalf("loopback mainnet p2p host: %v", err)
+	}
+}
+
+func TestInitMainnetWritesStrictConfigAndNoFileKey(t *testing.T) {
+	dir := t.TempDir() + "/mainnet"
+	info, err := Init(InitOptions{
+		Home: dir, Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		RemoteSigner: "tcp://127.0.0.1:26659", P2PHost: "203.0.113.10",
+		RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658, TimeoutCommit: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Profile != "mainnet" || info.RemoteSigner != "tcp://127.0.0.1:26659" {
+		t.Fatalf("unexpected info: %+v", info)
+	}
+	if info.ValidatorPubKey != "" {
+		t.Fatal("mainnet init must not create a local file validator key")
+	}
+	if _, err := os.Stat(New(dir).ValidatorKeyFile()); !os.IsNotExist(err) {
+		t.Fatalf("mainnet validator key file exists: %v", err)
+	}
+	cfg, err := os.ReadFile(New(dir).ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"allow_duplicate_ip = false", "addr_book_strict = true", "priv_validator_laddr = \"tcp://127.0.0.1:26659\""} {
+		if !strings.Contains(string(cfg), want) {
+			t.Fatalf("mainnet config.toml missing %q", want)
+		}
+	}
+	meta, err := LoadMeta(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.Profile != "mainnet" || meta.RemoteSigner == "" {
+		t.Fatalf("unexpected meta: %+v", meta)
+	}
+}
+
 func TestInitCreatesSecureHome(t *testing.T) {
 	dir := t.TempDir() + "/node1"
 	info, err := Init(InitOptions{
