@@ -24,7 +24,7 @@ activate governance or authorize mainnet.
 | PR #58 docs head | `6b659039658835a3e1e03a00026409a56a322785` | 14/14 check-runs success; devnet `48980638104` and simulation `48980639904` success; docs/evidence-only after `53bbe97` |
 | Integration branch | `d0be53f1eb7d6cc306068ce87b4e89add16e9497` | Devnet `48980688168`, launch `48980690335`, simulation `48980692476`, windows-gui `48981482092` success. Contains the PR #43 merge `02991b7`; not the minimal protocol release candidate |
 | PR #43 Windows preview | `c0265f4e1236ad869f0cdd11437f0cae75a15b54` | windows-gui `48796428014`, devnet `48796428080` success. Separate preview; excluded from the protocol launch minimum |
-| N-3 follow-up | `a7f77e55549b339a2cbc75ebf1c1ae06249a0be1` | Local branch `followup/initchain-binding`; no push and no exact-head CI. `go vet`, full `go test`, and `-race` on affected packages pass; independent review APPROVE; evidence `docs/evidence/2026-12-12-initchain-binding/` |
+| N-3 follow-up | `282dac943f4387828863bb52e0b0a9343e7c9f8e` | Local branch `followup/initchain-binding`; no push and no exact-head CI. `go vet`, full `go test`, and `-race` on affected packages pass; independent reviews APPROVE at `786e14c`, `bbbac5c` and `282dac9`; evidence `docs/evidence/2026-12-12-mainnet-s21-s25/` |
 
 PR stack dependencies:
 
@@ -34,11 +34,12 @@ PR stack dependencies:
 - PR #58 targets `fix/gov-escrow-and-trust-duplicates` at `728ca18`.
 - The integration branch combines #55-#58 and the resolved PR #43 merge.
 - The minimal protocol release candidate is the PR #58 node tree at `6b65903`
-  (code `53bbe97`) plus the local N-3 follow-up `a7f77e5`. PR #43 is not part
-  of that minimum.
+  (code `53bbe97`) plus the local follow-up branch through `282dac9`
+  (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`). PR #43 is not part of
+  that minimum.
 
-No exact-head CI exists for `a7f77e5` because the branch was not pushed. That
-is a verification gap, not a code failure.
+No exact-head CI exists for `282dac9` or its ancestors because the branch was
+not pushed. That is a verification gap, not a code failure.
 
 ## 2. Launch-minimum definition
 
@@ -74,9 +75,9 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 
 | ID | Item / PR / finding | Class | Rationale | Evidence | Closure owner |
 |---|---|---|---|---|---|
-| A1 | Mainnet profile and start path | A | The node refuses every non-devnet profile and `start` requires a devnet home. Mainnet cannot run. | `node/internal/ledger/state.go:130`, `node/internal/ledger/staking.go:1086`, `node/cmd/svc-node/start_cmd.go:40` | Software + founder values |
-| A2 | Mainnet genesis builder | A | `genesis.Build` only builds `svc-local-*` devnet genesis. The mainnet CLI verifies a genesis but cannot build one from the manifest. | `node/internal/genesis/genesis.go:52-61`, `node/cmd/svc-node/mainnet_cmd.go` | Software + founder values |
-| A3 | Fee and spam-resistance policy | A | The ledger rejects every non-zero fee. A public zero-fee chain is cheap to spam. | `node/internal/ledger/tx.go:327-328`; D6 in `docs/DECISION-REGISTER.md` | Software + founder |
+| A1 | Mainnet profile and start path | A | Gated mainnet start/ABCI path implemented: `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding. Local tests pass; exact-head CI is outstanding. | `node/cmd/svc-node/start_cmd.go`, `start_cmd_test.go` | Software + founder values |
+| A2 | Mainnet genesis builder | A | `mainnet build-genesis` builds a deterministic genesis from a validated manifest, requires the pinned manifest digest and writes a SHA-256 sidecar; `verify-genesis` checks the result. Local tests pass; exact-head CI is outstanding. | `node/cmd/svc-node/mainnet_cmd.go`, `node/internal/mainnet/genesis.go` | Software + founder values |
+| A3 | Fee and spam-resistance policy | A | Fee policy is enforced for mainnet transactions, credited to treasury, withheld from vesting claims and covered by regression tests. Founder must still choose the final minimum fee and any rate limits. | `node/internal/ledger/tx.go`, `fee_test.go`; D6 | Software + founder |
 | A4 | Chain ID, network ID, genesis time, genesis hash, allocation addresses and custody | A | None are approved. The manifest and network profiles contain placeholders only. | D7/D8; `docs/NETWORKS.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A5 | Staking parameters, validator identities, operator separation and self-bond funding | A | PoS is required by the manifest. D2-D5 values are undecided, and only the treasury bucket is liquid at genesis. | `docs/DECISION-REGISTER.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A6 | Production signer custody | A | Mainnet rejects the file signer and requires an HSM/remote/TPM/KMS signer with an external watermark. No physical device was tested. | `node/internal/mainnet/manifest.go:279,585`; D9 | Founder + physical |
@@ -86,7 +87,7 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 | A10 | Branch protection and required checks | A | `main` protection is not active; the automation identity receives HTTP 403 and the ruleset list is empty. | `docs/evidence/2026-12-12-branch-protection/` | Repository admin |
 | A11 | Signed release bundle, release trust keys and independent artifact verification | A | No production release key, signed bundle or independent artifact check exists. | `docs/MAINNET-LAUNCH.md`; `docs/OPERATIONS-READINESS.md` | Founder + external |
 | A12 | Production monitoring, alerting, on-call and incident response | A | Only loopback/single-host exercises exist. No pager, retention, on-call rotation or real incident exercise. | `docs/OPERATIONS-READINESS.md` | Operational |
-| A13 | Consensus parameters (D1) approved and bound | A | The code uses CometBFT defaults; the manifest does not record consensus params, so reviewers cannot bind them to the signed genesis. | D1; `node/internal/mainnet/manifest.go`; independent-review residual risk | Founder + software |
+| A13 | Consensus parameters (D1) approved and bound | A | Manifest records consensus parameters; effective values are bound into the digest, genesis document and start checks. Founder must still approve the final D1 values. | D1; `node/internal/mainnet/manifest.go`, `genesis.go` | Founder + software |
 | A14 | Governance launch decision (disabled) | A | The manifest requires a non-placeholder governance decision ID, authority and model even when governance is disabled. This is a paper decision, not activation. | `node/internal/mainnet/manifest.go:188-194`; D10/D12 | Founder |
 | A15 | Exact vesting-month rule | A | The founder must choose fixed 30-day or calendar-month UTC. The fixed 30-day path is already implemented; calendar-month needs a versioned binding. | D8; `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2; `node/internal/vesting` | Founder |
 | A16 | Explicit founder mainnet activation authorization | A | Required before any genesis, deployment or activation. Not created here. | `docs/MAINNET-GO-DECISION-PACKAGES.md` section 5 | Founder |
@@ -117,32 +118,30 @@ Closed findings, listed for completeness and not remaining blockers:
 - N-1 module-account slash destination: fixed at `53bbe97`.
 - N-2 trailing transaction bytes: fixed at `53bbe97`.
 - N-3 `genesis.Validate` part: fixed at `53bbe97`; `InitChain` residual fixed
-  at `a7f77e5` and independently approved.
+  at `a7f77e5`, strengthened with `InitialHeight == 1` at `282dac9`, and
+  independently approved.
 - N-5 evidence traceability: resolved by
   `docs/evidence/2026-12-12-release-candidate-traceability/`; the historical
   bundle is not rewritten.
 
 ## 4. Hard blocker detail
 
-### A1/A2 — Mainnet cannot run or build a genesis
+### A1/A2 — Mainnet start and genesis builder
 
-This is the first software blocker. The state validator requires
-`ProfileDevnet` and `svc-local-` chain/network IDs, the staking invariant check
-requires the same, and `svc-node start` refuses a non-devnet home. The
-`mainnet` command can validate a manifest and verify an existing genesis
-against it, but `genesis.Build` refuses a non-`svc-local-` chain ID. A founder
-cannot produce a runnable mainnet node with the current code.
-
-Closing A1/A2 is software work, but it cannot be end-to-end verified until the
-founder supplies chain ID, network ID, genesis time, allocations, staking
-parameters, validator identities and self-bond funding.
+The gated mainnet start path and deterministic genesis builder are implemented
+and locally tested. A mainnet node still cannot start without `--ack-mainnet`
+and a founder-published manifest digest, and the builder requires the same
+digest before writing a genesis plus SHA-256 sidecar. Exact-head CI is still
+outstanding. Founder values (chain ID, network ID, genesis time, allocations,
+staking parameters, validator identities and self-bond funding) are still
+required before a real genesis can be built.
 
 ### A3 — Fees
 
-The ledger enforces `tx.Fee == "0"` and returns a failure for any other value.
-A public network with no fee and no equivalent rate limit is a spam/DoS risk.
-A flat minimum fee, a fee destination and a fee schedule are needed. This is a
-founder decision plus a small ledger/validation change.
+The ledger enforces the manifest fee policy for mainnet transactions, credits
+the fee to treasury, withholds the fee from vesting-claim proceeds and rejects
+below-minimum fees. Regression tests cover the mainnet paths. The founder must
+still approve the final minimum fee and any additional rate limits.
 
 ### A4/A5/A14/A15/A16 — Founder inputs
 
@@ -171,30 +170,30 @@ was performed. These are external/admin release-integrity gates.
 ### A12/A13 — Operations and consensus parameters
 
 Production monitoring, paging, retention and on-call are not in place. The
-manifest does not record consensus parameters, so a signed genesis cannot be
-bound to an approved D1 parameter set. Both are launch blockers for a secure
-public network.
+manifest records consensus parameters and the effective set is bound into the
+digest, genesis and start checks; the founder must still approve the final D1
+values. Both are launch blockers for a secure public network.
 
 ## 5. What can be closed today entirely in software
 
 Closed today:
 
-- N-3 `InitChain` direct-start binding: `a7f77e5`, independent review APPROVE,
-  local vet/full/race tests pass. Exact-head CI is still missing because the
-  branch was not pushed.
+- N-3 `InitChain` direct-start binding: `a7f77e5` plus the `InitialHeight == 1`
+  gate at `282dac9`; independent review APPROVE, local vet/full/race tests
+  pass. Exact-head CI is still missing because the branch was not pushed.
 - N-5 evidence traceability: exact heads recorded in the traceability file.
 
-Software-only but not closed:
+Implemented locally but not release-closed:
 
 - A1 mainnet runnable profile and start path.
 - A2 mainnet genesis builder.
 - A3 fee/spam-resistance enforcement.
 - A13 consensus-parameter binding in the manifest/genesis.
 
-These four can be implemented and unit-tested in software today. Their gates
-cannot be verified end-to-end until the founder supplies the values in A4/A5,
-and they cannot be released until the physical, admin and external gates are
-closed.
+These four are implemented and unit-tested on `282dac9`, but exact-head CI is
+still missing. They cannot be verified end-to-end until the founder supplies
+the values in A4/A5, and they cannot be released until the physical, admin and
+external gates are closed.
 
 Requires founder decision:
 
@@ -278,6 +277,6 @@ treated as a real independent production validator.
   candidate; it includes the PR #43 Windows preview.
 - The fresh-context reviews are independent simulation reviews, not a signed
   third-party audit.
-- The local N-3 follow-up `a7f77e5` has no exact-head CI; its evidence is local
-  tests plus an independent review.
+- The local follow-up through `282dac9` has no exact-head CI; its evidence is
+  local tests, simulation and independent reviews.
 - MAINNET remains **NO-GO**.

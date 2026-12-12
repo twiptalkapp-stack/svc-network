@@ -15,18 +15,22 @@ is kept below.
 
 Current engineering advances, none of which activate mainnet:
 
-- The Low N-3 residual is closed in a local follow-up commit
-  `a7f77e5` (parent `6b65903`): `App.InitChain` now binds the ABCI genesis time
-  and, when staking is enabled, the consensus validator set to `app_state`. A
-  fresh-context independent review approved the delta. The branch is not
-  pushed, so exact-head CI is still outstanding. Evidence:
-  `docs/evidence/2026-12-12-initchain-binding/`.
+- The Low N-3 residual is closed in the local follow-up chain through
+  `282dac9` (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`):
+  `App.InitChain` binds the ABCI genesis time and validator set, and rejects
+  `InitialHeight != 1`. Fresh-context independent reviews approved `a7f77e5`,
+  `786e14c`, `bbbac5c` and `282dac9`. The branch is not pushed, so exact-head
+  CI is still outstanding. Evidence:
+  `docs/evidence/2026-12-12-initchain-binding/` and
+  `docs/evidence/2026-12-12-mainnet-s21-s25/`.
 - The launch-minimum A/B assessment and the canonical 25-gate software
   register are in `docs/MAINNET-LAUNCH-MINIMUM.md` and
-  `docs/MAINNET-GO-GATE-CHECKLIST.md`. The measured software readiness is
-  20/25 = 80.0%; the four incomplete software gates are the mainnet runnable
-  profile/start path, mainnet genesis builder, fee/spam-resistance enforcement
-  and consensus-parameter binding, plus exact-head CI for `a7f77e5`.
+  `docs/MAINNET-GO-GATE-CHECKLIST.md`. The measured software readiness remains
+  20/25 = 80.0%. The four implemented software gates S21-S24 (mainnet start
+  path, genesis builder, fee/spam-resistance enforcement and consensus-parameter
+  binding) are locally tested and independently reviewed at `786e14c`,
+  `bbbac5c` and `282dac9`; exact-head CI is still outstanding. S25 evidence
+  closeout is complete locally; remote exact-head CI remains.
 - Governance ledger state, transaction, deposit escrow, bonded-stake snapshot,
   tally, timelock and text-proposal execution path implemented behind an empty
   approval registry. Genesis, state load, migration and invariants reject
@@ -98,8 +102,10 @@ network operations. None of those can be satisfied by code or local tests.
 the file signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. That rehearsal is
 still a disposable test network, not a public testnet or mainnet.
 
-The devnet-only startup refusal is unchanged. No mainnet genesis, chain ID,
-network ID, seed, validator set or economic parameter was created or activated.
+The devnet-only startup refusal was replaced by a gated mainnet candidate
+start path. A mainnet home still cannot start without both `--ack-mainnet` and
+a pinned manifest digest, and no mainnet genesis, chain ID, network ID, seed,
+validator set or economic parameter was created or activated.
 
 ## Local-first launch architecture (2026-12-11)
 

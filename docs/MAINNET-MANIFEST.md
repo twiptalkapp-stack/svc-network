@@ -137,8 +137,11 @@ hold.
 
 `Digest` hashes a canonical JSON encoding of the manifest with the
 `authorization` envelope removed, prefixed with `svc-mainnet-manifest-v1\n`.
-Field order and map order therefore do not affect the digest. Founders sign the
-exact message:
+Field order and map order therefore do not affect the digest. The digest is a
+content pin, not proof of publisher identity: anyone who can rewrite the
+manifest can recompute it. Founder authenticity comes from
+`verify-authorization` with a separately distributed trust set. Founders sign
+the exact message:
 
 ```
 svc-mainnet-authorization-v1
