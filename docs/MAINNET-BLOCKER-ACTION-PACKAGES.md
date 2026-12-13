@@ -142,7 +142,10 @@ kit's role counts and acceptance criteria are adapted to that size.
   checksum, so validation is shape-only and a mistyped address can still be
   valid. The risk is retained and unresolved. A protocol review and recorded
   decision are required before production use. No checksum, prefix or encoding
-  change is approved.
+  change is approved. Engineering review:
+  `docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md` records
+  the specification, threat model, options and recommended off-chain controls;
+  the founder risk decision is still required.
 - **Remaining founder decisions:** Mainnet network ID; genesis time (only after
   the final GO); exact genesis file and SHA-256; the four actual allocation
   public keys and canonical addresses; named custodians/providers, backups,

@@ -107,6 +107,11 @@ required before production use. F1 decision 1 does not approve a checksum, a
 per-network prefix, a mnemonic standard or any other consensus address-format
 change. Wallet and application code must not invent a different format.
 
+Engineering review: `docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md`
+records the specification, threat model, options and recommended off-chain
+controls. It recommends retaining the format and adding off-chain controls. It
+is not a founder decision; the risk decision is still required.
+
 ## 3. Public-key-only tooling
 
 Use the wallet only for public-key derivation and preflight:
