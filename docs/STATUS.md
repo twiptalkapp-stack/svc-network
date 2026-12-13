@@ -204,9 +204,14 @@ are intentionally absent from the code and are required before activation:
    downtime window/threshold, evidence window and burn-versus-treasury
    destination.
 3. **D4** unbonding period and redelegation policy.
-4. **D5** validator reward source. The implemented module only distributes an
-   explicitly funded reward pool and never mints; it does not choose a reward
-   rate or inflation.
+4. **D5** validator reward source. The 2026-12-13 founder monetary policy fixes
+   the 10,000,000,000 SVC cap and requires validator and participation rewards to
+   come from the existing 6,500,000,000 SVC participation allocation, with no
+   inflation or minting above the cap. The numeric reward rate, schedule,
+   participation release authority and validator commission remain open. The
+   implemented module only distributes an explicitly funded reward pool and never
+   mints; it does not yet implement the participation-funded path. See
+   `docs/evidence/2026-12-13-founder-monetary-policy/DECISION.md`.
 5. **D7** network ID, genesis file and published SHA-256. The Mainnet chain ID
    `svc-mainnet-1` is approved (2026-12-13); the testnet chain ID remains open.
 6. **D8** allocation addresses and custody model.

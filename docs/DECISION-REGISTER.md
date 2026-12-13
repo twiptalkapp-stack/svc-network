@@ -249,11 +249,21 @@ current workstream matrix.
   parameters must be validated before a separate founder approval. No numeric
   value or inflation policy is approved by the policy. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** confirm zero inflation, and approve the fee market design
-  (D6). **Blocking** before public launch.
+- **Founder monetary policy (2026-12-13):** fixed maximum supply of
+  10,000,000,000 SVC; no additional inflationary issuance or minting above the
+  cap; validator and participation rewards must be distributed from the existing
+  6,500,000,000 SVC participation allocation, moving reserved allocation into
+  circulation rather than increasing total supply; treasury-funded validator
+  bond principal remains treasury-owned and is not a reward. Policy only; no
+  reward rate, schedule, validator commission or issuance amount is approved.
+  See `docs/evidence/2026-12-13-founder-monetary-policy/DECISION.md`.
+- **Approval needed:** approve the numeric reward rate/schedule, participation
+  release authority and custody, validator commission bounds, and the fee
+  market design (D6). **Blocking** before public launch.
 - **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
-  proposes zero inflation and an optional fixed treasury-funded reward pool. No
-  value is approved.
+  proposes zero inflation and an optional fixed treasury-funded reward pool. The
+  treasury-funded reward-pool proposal is superseded by the 2026-12-13 monetary
+  policy; no value is approved.
 
 ## D6. Transaction fees
 
