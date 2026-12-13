@@ -1,0 +1,13 @@
+commit: 53bbe97da0edd77d65413a615dfa9686f8d1cd00
+parent: 67b42b1d4054b2fba3db63fad06fe2d034dfec94
+branch: fix/mainnet-genesis-allocation-hardening
+subject: fix: close review findings N-1 to N-3
+body:
+Reject module accounts as the staking slash treasury destination, reject
+all trailing bytes after a signed transaction, and bind the devnet genesis
+validator set and genesis time while rejecting duplicate or missing
+validators and trailing app_state data.
+
+Add regression tests for each path. N-4 (vesting-month mismatch) remains a
+founder decision, and N-5/N-6 remain evidence and release-process items.
+

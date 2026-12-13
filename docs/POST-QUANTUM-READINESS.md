@@ -1,25 +1,29 @@
-# Post-quantum migration readiness — assessment only
+# Post-quantum evaluation and migration plan
 
-Status: **assessment, not implementation.** SVC uses classical cryptography
-today. No post-quantum signature scheme is implemented, activated or tested in
-consensus. Changing the signature scheme changes addresses, transactions,
-consensus keys, genesis and light-client verification, so it is a founder
-decision (D9), not an engineering default. The concise options, proposed
-migration shape and exact approval are in
-`docs/MAINNET-GO-DECISION-PACKAGES.md`.
+Status: **evaluation plus isolated, non-consensus groundwork.** SVC uses
+classical cryptography today. No post-quantum scheme is approved, activated or
+wired into consensus, transactions, addresses, keys or genesis. Changing the
+signature scheme changes addresses, transaction formats, validator consensus
+keys, light-client verification and genesis, so it is founder decision D9, not
+an engineering default. Options and the exact approval are in
+`docs/MAINNET-GO-DECISION-PACKAGES.md` section 3.
+
+The only code added is `node/internal/pqc`: a registry of standard algorithm
+identifiers and exact encoding lengths, with tests. It does not generate keys,
+sign, verify, derive addresses or affect the app hash.
 
 ## 1. Current cryptographic inventory
 
 | Purpose | Primitive | Where |
 |---|---|---|
-| Account signatures | ed25519 | `node/internal/ledger`, `node/internal/wallet` |
-| Validator consensus signatures | ed25519 (CometBFT v0.38) | `node/internal/keys`, `node/internal/signer` |
-| Node identity | ed25519 | CometBFT node key |
+| Account signatures | Ed25519 | `node/internal/ledger`, `node/internal/wallet` |
+| Validator consensus signatures | Ed25519 (CometBFT v0.38) | `node/internal/keys`, `node/internal/signer` |
+| Node identity | Ed25519 | CometBFT node key |
 | Hashing | SHA-256 | state hash, checkpoints, manifests, evidence |
 | Key vault | AES-256-GCM with scrypt KDF | `node/internal/keys/vault.go` |
 | Transport | CometBFT P2P/RPC; TLS is deployment-dependent | not a chain primitive |
 
-Addresses are derived from ed25519 public keys. The transaction signature
+Addresses are derived from Ed25519 public keys. The transaction signature
 domain binds chain ID, sender, nonce, type and payload. Checkpoints bind block,
 app and validator-set hashes.
 
@@ -40,59 +44,186 @@ app and validator-set hashes.
   latency-sensitive. A large PQ signature in every vote changes block size,
   propagation, storage and light-client proofs.
 
-## 3. Options
+## 3. Standardized candidates
+
+All sizes below are fixed encoded lengths from the cited NIST standard and are
+recorded in `node/internal/pqc/registry.go`. They are not benchmarks.
+
+| Algorithm | Standard | Category | Public key | Private key | Signature / ciphertext |
+|---|---|---|---|---|---|
+| ML-KEM-768 | FIPS 203 | 3 | 1,184 B | 2,400 B | 1,088 B ciphertext, 32 B secret |
+| ML-KEM-1024 | FIPS 203 | 5 | 1,568 B | 3,168 B | 1,568 B ciphertext, 32 B secret |
+| ML-DSA-44 | FIPS 204 | 2 | 1,312 B | 2,560 B | 2,420 B signature |
+| ML-DSA-65 | FIPS 204 | 3 | 1,952 B | 4,032 B | 3,309 B signature |
+| ML-DSA-87 | FIPS 204 | 5 | 2,592 B | 4,896 B | 4,627 B signature |
+| SLH-DSA-SHA2-128s | FIPS 205 | 1 | 32 B | 64 B | 7,856 B signature |
+| SLH-DSA-SHA2-128f | FIPS 205 | 1 | 32 B | 64 B | 17,088 B signature |
+
+Practical reading:
+
+- **ML-KEM** is a key-encapsulation mechanism. It is a candidate for transport
+  or key agreement, not for account or validator signatures. It does not
+  replace Ed25519 signatures.
+- **ML-DSA-65** is the usual signature candidate for a hybrid with Ed25519. A
+  hybrid public key is about 1,984 bytes (32 + 1,952) and a hybrid signature is
+  about 3,373 bytes (64 + 3,309), before framing. That is roughly 50-60x the
+  current Ed25519 account key and signature footprint.
+- **SLH-DSA-128s** has a tiny public key but a 7,856-byte signature and high
+  signing cost. It is a conservative hash-based fallback, not a good fit for
+  every validator vote.
+- **ML-DSA-87 / ML-KEM-1024** raise the security category but increase size and
+  CPU cost further. Category 5 is not automatically required for every use.
+
+These are standards, not implementation endorsements. Library maturity,
+side-channel behaviour, randomness, key generation, serialization and HSM
+support must be evaluated separately.
+
+## 4. Scheme options
 
 | Option | Advantages | Costs / risks |
 |---|---|---|
-| Hybrid Ed25519 + ML-DSA (FIPS 204) | Classical security retained; PQ migration path; can be rolled out per transaction/validator | Larger keys/signatures; two signatures to verify; wallet, genesis and consensus changes; HSM support immature |
-| PQ-only (ML-DSA or SLH-DSA) | Removes classical dependency | No fallback if the PQ scheme is broken or misimplemented; larger signatures; address and tooling breakage; HSM availability |
-| Dual-chain / sidecar PQ commitment | Lower consensus disruption | Complex; does not protect the base chain's signatures; weak security story |
-| Delay | No immediate cost | Long-lived keys remain exposed; migration becomes harder and more urgent |
+| Hybrid Ed25519 + ML-DSA-65 | Keeps classical security; adds a PQ path; can be versioned and benchmarked before activation | Larger keys/signatures; two signatures to verify; wallet, address, transaction and consensus changes; HSM support immature |
+| PQ-only ML-DSA-65 | Removes the classical dependency | No fallback if the PQ implementation is flawed; larger keys/signatures; address and tooling breakage; HSM availability uncertain |
+| PQ-only SLH-DSA-SHA2-128s | Conservative hash-based assumption; small public key | 7,856-byte signatures; high CPU and bandwidth cost; poor fit for every validator vote |
+| Hybrid transport only (X25519 + ML-KEM) | Protects key agreement against harvest-now-decrypt-later | Does not protect on-chain signatures; not a consensus migration |
+| Defer to a later fork | No immediate engineering cost | Long-lived founder, treasury and validator keys remain exposed; migration gets harder |
 
-No option is approved. A hybrid scheme is the usual conservative migration
-shape, but it is still a consensus and address-format change.
+No option is approved. A hybrid signature scheme is the usual conservative
+migration shape, but it is still a consensus and address-format change. Hybrid
+transport is useful but does not satisfy a signature migration.
 
-## 4. Migration stages (proposal, not approved)
+## 5. Concrete migration plan
 
-1. **Inventory and agility.** Add a versioned signature/address scheme
-   identifier without changing the active scheme. Record key lifetimes and
-   custody. This can be designed now; it changes serialization and needs a
-   schema decision.
-2. **Off-consensus evaluation.** Test a PQ library and hybrid verification in
-   isolation, including malformed keys, large signatures, timing and memory.
-   Do not put it in consensus until reviewed.
-3. **Transaction dual-signature.** Accept a hybrid transaction type in a new
-   genesis/version. Old nodes must reject it deterministically, so this is a
-   coordinated upgrade.
-4. **Validator key migration.** Add a rotation transaction and a consensus-key
-   transition. The signer guard and HSM must support the new key and watermark.
-5. **Light client and wallet.** Update address derivation, checkpoint
-   verification, wallet keystore, backups and recovery.
-6. **Retire classical-only signatures.** Only after the PQ path has operated
-   long enough and the founder approves deprecation.
+Each phase has an explicit entry and exit condition. Phases 0-1 are
+non-consensus and can be done now. Phases 2-6 are consensus-, address- or
+custody-breaking and need D9 approval plus a coordinated upgrade.
 
-Each stage needs a new genesis hash or a versioned state migration, test
-vectors, wallet compatibility and a rollback/forward-fix plan. A validator
-cannot safely roll back after signing with a new scheme.
+### Phase 0 — inventory and decision record (now)
 
-## 5. What can be done now without inventing a scheme
+- Record every long-lived key: founder, treasury, participation, validator
+  operator, consensus, node identity, release signing, checkpoint publisher.
+- Record key lifetime, custody location, rotation owner and whether the public
+  key is already on chain.
+- Write the D9 decision: hybrid, PQ-only, defer or reject; first-mainnet
+  inclusion; migration stage; approved algorithms and parameters.
+- Exit: signed decision record. No code change.
 
-- Keep cryptographic operations behind small interfaces so a scheme can be
-  replaced without rewriting ledger, wallet and signer logic.
-- Version address and signature domains now, while no mainnet identity exists.
-- Reduce long-lived key exposure: plan rotation, separate custody, and avoid
-  reusing founder/treasury keys for validator operations.
-- Ask HSM/remote-signer vendors for ML-DSA support and anti-rollback guarantees.
-- Track NIST FIPS 203/204/205 and the NIST migration guidance; do not claim
-  certification.
-- Add PQ test vectors only in an isolated package, never in consensus, until a
-  founder decision.
+### Phase 1 — isolated verification groundwork (partly implemented)
 
-## 6. Residual risk
+- Keep the `node/internal/pqc` registry as the single source of algorithm IDs
+  and encoded lengths. Never infer an algorithm from key length.
+- Add isolated test vectors for ML-DSA-65 and SLH-DSA-128s verification in a
+  package that is not imported by ledger, wallet, signer or consensus.
+- Benchmark key generation, signing and verification on the target validator
+  hardware; record CPU, memory and signature size.
+- Add negative tests for malformed keys, wrong lengths, wrong algorithm IDs and
+  downgrade attempts.
+- Exit: reproducible vectors and benchmarks, no consensus wiring.
 
-- No PQ code, test vector, benchmark or HSM integration exists.
+### Phase 2 — versioned transaction and address envelope (needs D9)
+
+- Add an explicit `signature_scheme` and `public_key` encoding to a new
+  transaction version. Do not overload the current Ed25519 field.
+- Add a version byte or scheme tag to address derivation. Old and new addresses
+  must not collide.
+- Define a domain-separated signing payload that binds chain ID, scheme,
+  sender, nonce, type and payload. Reject a signature under the wrong scheme.
+- Keep the current Ed25519 scheme active for the first mainnet version unless
+  the founder explicitly includes PQ in genesis.
+- Exit: new envelope passes deterministic encoding, replay, downgrade and
+  cross-scheme tests. This is consensus-breaking.
+
+### Phase 3 — dual-signature transition (needs D9 and a fork height)
+
+- Accept a hybrid transaction type that carries both Ed25519 and ML-DSA
+  signatures. Require both to verify during the transition.
+- Add a deterministic activation height and a rejection rule for hybrid
+  transactions before it.
+- Define whether the address is derived from the classical key, the PQ key or a
+  commitment to both. This choice must be made once and tested.
+- Exit: old nodes reject hybrid transactions deterministically; new nodes agree
+  on the app hash. This is a coordinated upgrade.
+
+### Phase 4 — validator consensus key migration (needs D9 and CometBFT work)
+
+- CometBFT v0.38 uses Ed25519 consensus keys. A PQ consensus key needs either
+  upstream support, a reviewed fork, or a new consensus engine.
+- Add a validator key-rotation transaction and a signer watermark that refuses
+  to sign under two schemes at the same height.
+- Rehearse a rotation ceremony with the HSM/remote signer. Prove anti-rollback
+  and double-sign protection.
+- Exit: a private testnet completes a rotation and a restart without
+  equivocation. This is the highest-risk phase.
+
+### Phase 5 — light client, wallet and custody (needs D9)
+
+- Update checkpoint and header verification to understand the active signature
+  scheme and the transition window.
+- Update wallet keystore, backup, recovery and address display. Do not silently
+  reinterpret an old key as a new scheme.
+- Require HSM or remote-signer support for the new key before validator use.
+- Exit: wallet and light-client compatibility tests pass on the private
+  testnet.
+
+### Phase 6 — retire classical-only signatures (needs a later decision)
+
+- Deprecate Ed25519-only transactions only after the hybrid path has operated
+  long enough and the founder approves deprecation.
+- Keep a documented rollback/forward-fix plan. A validator cannot safely roll
+  back after signing with a new scheme.
+- Exit: separate activation decision and a new genesis or versioned migration.
+
+## 6. What is implemented now
+
+- `node/internal/pqc/registry.go`: algorithm IDs, kind (KEM or signature),
+  standard, NIST category and exact encoded lengths.
+- `node/internal/pqc/registry_test.go`: registry completeness, exact-length
+  validation, KEM/signature separation and unknown-algorithm rejection.
+- No ledger, wallet, signer, consensus, address or genesis code imports this
+  package.
+- No key generation, signing or verification is implemented for ML-DSA or
+  SLH-DSA. Go 1.26 exposes `crypto/mlkem` but not a public ML-DSA package, so a
+  future implementation must choose a reviewed library or a newer standard
+  library API.
+
+## 7. References
+
+- NIST FIPS 203, *Module-Lattice-Based Key-Encapsulation Mechanism Standard*:
+  <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf>
+- NIST FIPS 204, *Module-Lattice-Based Digital Signature Standard*:
+  <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf>
+- NIST FIPS 205, *Stateless Hash-Based Digital Signature Standard*:
+  <https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf>
+- NIST Post-Quantum Cryptography project:
+  <https://csrc.nist.gov/projects/post-quantum-cryptography>
+
+The registry records the fixed encoded lengths from these standards. It does
+not claim that any Go implementation is certified or side-channel safe.
+
+## 8. Risks and open questions
+
+- **Size and throughput.** A 3.3 KB signature per transaction or vote changes
+  block size, propagation, storage and fee economics. No benchmark exists.
+- **Address compatibility.** Any scheme or derivation change breaks existing
+  addresses, wallets, explorer indexes and custody records.
+- **Consensus support.** CometBFT v0.38 has no PQ consensus key. A fork or a
+  new engine is a major protocol project.
+- **Library and HSM maturity.** No PQ HSM integration is proven here. Side
+  channels, randomness and key generation need independent review.
+- **Downgrade attacks.** A verifier must bind the scheme into the signed
+  payload and reject a classical signature where a hybrid signature is
+  required.
+- **Quantum timeline.** The migration trigger is uncertain. Long-lived keys
+  create exposure even before a chain-wide migration.
+- **No certification claim.** Using FIPS 203/204/205 algorithms does not make
+  this implementation FIPS-certified.
+
+## 9. Residual risk
+
+- No PQ consensus, transaction, address, wallet or HSM integration exists.
 - No decision has been made on hybrid versus PQ-only, signature sizes, address
   format, activation height or wallet compatibility.
 - A future migration will be consensus-breaking and cannot be rehearsed on
   mainnet without a fork/upgrade plan.
-- This document does not reduce current classical security risk; it records it.
+- This document and the registry do not reduce current classical security risk;
+  they record it and make the next decision cheaper.

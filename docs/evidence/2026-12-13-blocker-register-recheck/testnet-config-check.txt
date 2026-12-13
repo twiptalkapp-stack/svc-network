@@ -1,0 +1,18 @@
+Approved testnet configuration check (2026-12-13)
+
+config/testnet.toml REQUIRED placeholders:
+19:chain_id = "REQUIRED_TESTNET_CHAIN_ID"
+21:network_id = "REQUIRED_TESTNET_NETWORK_ID"
+23:genesis_file = "REQUIRED_PATH_TO_OFFICIAL_TESTNET_GENESIS_JSON"
+25:genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
+29:binary = "REQUIRED_PATH_TO_SVC_VALIDATOR_NODE_EXE"
+31:home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
+
+security flags:
+51:allow_mainnet = false
+52:mainnet_acknowledged = false
+
+authoritative testnet parameters in repository (chain id / genesis):
+config/testnet.toml:22:# REQUIRED: path to the official testnet genesis.json.
+
+Result: no approved testnet chain ID, network ID, genesis file/hash or seeds are present; the profile is a template and refuses to start while placeholders remain. No testnet process was started.

@@ -42,7 +42,7 @@ func cmdTxSubmit(kind string, args []string) error {
 	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000)")
 	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
 	memo := fs.String("memo", "", "optional memo (max 256 bytes)")
-	fee := fs.String("fee", "0", "fee in base units (devnet policy: must be 0)")
+	fee := fs.String("fee", "0", "fee in base units (network policy; devnet requires 0)")
 	nonce := fs.Uint64("nonce", 0, "account nonce (default: query the node)")
 	dryRun := fs.Bool("dry-run", false, "print the signed transaction without broadcasting")
 	validatorPubKey := fs.String("validator-pubkey", "", "consensus ed25519 public key, base64 (stake-create only)")

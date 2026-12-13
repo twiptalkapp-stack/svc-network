@@ -1,0 +1,5 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/168 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 168/168 completed, now fuzzing with 4 workers
+fuzz: elapsed: 2s, execs: 102641 (47933/sec), new interesting: 12 (total: 180)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	2.161s

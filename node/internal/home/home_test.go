@@ -21,6 +21,114 @@ func TestInitRejectsNonLocalNetworkID(t *testing.T) {
 	}
 }
 
+func TestInitMainnetRequiresRemoteSigner(t *testing.T) {
+	_, err := Init(InitOptions{
+		Home: t.TempDir(), Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		P2PHost: "203.0.113.10", RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+	})
+	if err == nil || !strings.Contains(err.Error(), "remote-signer") {
+		t.Fatalf("mainnet without remote signer: %v", err)
+	}
+}
+
+func TestInitMainnetRequiresPublicP2PHost(t *testing.T) {
+	_, err := Init(InitOptions{
+		Home: t.TempDir(), Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		RemoteSigner: "tcp://127.0.0.1:26659", P2PHost: "127.0.0.1",
+		RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+	})
+	if err == nil || !strings.Contains(err.Error(), "non-loopback") {
+		t.Fatalf("loopback mainnet p2p host: %v", err)
+	}
+}
+
+func TestInitMainnetRejectsMalformedRemoteSigner(t *testing.T) {
+	for _, signer := range []string{"127.0.0.1:26659", "http://127.0.0.1:26659", "tcp://", "tcp://127.0.0.1"} {
+		dir := t.TempDir() + "/mainnet"
+		_, err := Init(InitOptions{
+			Home: dir, Profile: "mainnet", Moniker: "mainnet-node",
+			ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+			RemoteSigner: signer, P2PHost: "203.0.113.10",
+			RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658,
+		})
+		if err == nil {
+			t.Fatalf("malformed remote signer %q was accepted", signer)
+		}
+	}
+}
+
+func TestInitMainnetWritesStrictConfigAndNoFileKey(t *testing.T) {
+	dir := t.TempDir() + "/mainnet"
+	info, err := Init(InitOptions{
+		Home: dir, Profile: "mainnet", Moniker: "mainnet-node",
+		ChainID: "svc-mainnet-candidate-1", NetworkID: "svc-mainnet-candidate",
+		RemoteSigner: "tcp://127.0.0.1:26659", P2PHost: "203.0.113.10",
+		RPCPort: 27657, P2PPort: 27656, ABCIPort: 27658, TimeoutCommit: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Profile != "mainnet" || info.RemoteSigner != "tcp://127.0.0.1:26659" {
+		t.Fatalf("unexpected info: %+v", info)
+	}
+	if info.ValidatorPubKey != "" {
+		t.Fatal("mainnet init must not create a local file validator key")
+	}
+	if _, err := os.Stat(New(dir).ValidatorKeyFile()); !os.IsNotExist(err) {
+		t.Fatalf("mainnet validator key file exists: %v", err)
+	}
+	cfg, err := os.ReadFile(New(dir).ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"allow_duplicate_ip = false", "addr_book_strict = true", "priv_validator_laddr = \"tcp://127.0.0.1:26659\""} {
+		if !strings.Contains(string(cfg), want) {
+			t.Fatalf("mainnet config.toml missing %q", want)
+		}
+	}
+	meta, err := LoadMeta(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.Profile != "mainnet" || meta.RemoteSigner == "" {
+		t.Fatalf("unexpected meta: %+v", meta)
+	}
+}
+
+func TestLoadMetaDefaultsLegacyDevnetProfile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(New(dir).ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	legacy := `{"schema_version":1,"chain_id":"svc-local-legacy-1","network_id":"svc-local-legacy-1","moniker":"legacy","rpc_port":26657,"p2p_port":26656,"abci_port":26658,"created_at":"2026-01-01T00:00:00Z"}`
+	if err := os.WriteFile(New(dir).MetaFile(), []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	meta, err := LoadMeta(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.Profile != "devnet" {
+		t.Fatalf("legacy profile = %q, want devnet", meta.Profile)
+	}
+}
+
+func TestLoadMetaRejectsUnprofiledRemoteSigner(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(New(dir).ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ambiguous := `{"schema_version":1,"chain_id":"svc-mainnet-candidate-1","network_id":"svc-mainnet-candidate","moniker":"ambiguous","remote_signer":"tcp://127.0.0.1:26659","rpc_port":26657,"p2p_port":26656,"abci_port":26658,"created_at":"2026-01-01T00:00:00Z"}`
+	if err := os.WriteFile(New(dir).MetaFile(), []byte(ambiguous), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadMeta(dir); err == nil || !strings.Contains(err.Error(), "no profile") {
+		t.Fatalf("unprofiled remote-signer home: %v", err)
+	}
+}
+
 func TestInitCreatesSecureHome(t *testing.T) {
 	dir := t.TempDir() + "/node1"
 	info, err := Init(InitOptions{

@@ -35,13 +35,16 @@ const (
 
 // Policy is the explicit trust configuration for one verification run.
 type Policy struct {
-	ChainID          string
-	TrustingPeriod   time.Duration
-	TrustNumerator   int64
-	TrustDenominator int64
-	CheckpointSHA256 string
-	MaxClockDrift    time.Duration
-	MaxHeaders       int
+	ChainID            string
+	TrustingPeriod     time.Duration
+	TrustNumerator     int64
+	TrustDenominator   int64
+	CheckpointSHA256   string
+	MaxClockDrift      time.Duration
+	MaxHeaders         int
+	CheckpointMaxAge   time.Duration
+	TrustedPublishers  map[string]string // key ID -> base64 ed25519 public key
+	PublisherThreshold int
 }
 
 func (p Policy) Validate() error {
@@ -69,6 +72,20 @@ func (p Policy) Validate() error {
 	if p.MaxHeaders < 1 {
 		return fmt.Errorf("max_headers must be at least 1")
 	}
+	if p.CheckpointMaxAge <= 0 {
+		return fmt.Errorf("checkpoint_max_age must be greater than zero; SVC has no approved freshness default")
+	}
+	if p.PublisherThreshold < 0 {
+		return fmt.Errorf("publisher_threshold must not be negative")
+	}
+	if p.PublisherThreshold > 0 {
+		tp := checkpoint.TrustPolicy{MaxAge: p.CheckpointMaxAge, TrustedPublishers: p.TrustedPublishers, PublisherThreshold: p.PublisherThreshold}
+		if err := tp.Validate(); err != nil {
+			return fmt.Errorf("publisher trust policy: %w", err)
+		}
+	} else if len(p.TrustedPublishers) != 0 {
+		return fmt.Errorf("trusted_publishers is set but publisher_threshold is zero")
+	}
 	return nil
 }
 
@@ -84,10 +101,12 @@ func LocalChainID(chainID string) error {
 	return nil
 }
 
-// Options selects the verification target and traversal strategy.
+// Options selects the verification target, traversal strategy and detached
+// publisher signatures for the checkpoint.
 type Options struct {
-	TargetHeight int64
-	FullChain    bool
+	TargetHeight         int64
+	FullChain            bool
+	CheckpointSignatures []checkpoint.PublisherSignature
 }
 
 // Result is the machine-readable outcome of a successful verification.
@@ -104,6 +123,8 @@ type Result struct {
 	TrustingPeriod         string `json:"trusting_period"`
 	TrustLevel             string `json:"trust_level"`
 	MaxClockDrift          string `json:"max_clock_drift"`
+	CheckpointMaxAge       string `json:"checkpoint_max_age"`
+	PublisherThreshold     int    `json:"publisher_threshold"`
 	VerifiedAt             string `json:"verified_at"`
 }
 
@@ -119,6 +140,17 @@ func Verify(ctx context.Context, p lightprovider.Provider, cp checkpoint.Checkpo
 	}
 	if cp.ChainID != pol.ChainID {
 		return Result{}, fmt.Errorf("checkpoint chain_id %q does not match policy %q", cp.ChainID, pol.ChainID)
+	}
+	trust := checkpoint.TrustPolicy{MaxAge: pol.CheckpointMaxAge, TrustedPublishers: pol.TrustedPublishers, PublisherThreshold: pol.PublisherThreshold}
+	if err := trust.VerifyFreshness(cp, now); err != nil {
+		return Result{}, err
+	}
+	if pol.PublisherThreshold > 0 {
+		if err := trust.VerifySignatures(cp, opts.CheckpointSignatures); err != nil {
+			return Result{}, err
+		}
+	} else if len(opts.CheckpointSignatures) != 0 {
+		return Result{}, fmt.Errorf("checkpoint signatures supplied but publisher_threshold is zero")
 	}
 	if p.ChainID() != pol.ChainID {
 		return Result{}, fmt.Errorf("provider chain_id %q does not match policy %q", p.ChainID(), pol.ChainID)
@@ -177,6 +209,8 @@ func Verify(ctx context.Context, p lightprovider.Provider, cp checkpoint.Checkpo
 		TrustingPeriod:         pol.TrustingPeriod.String(),
 		TrustLevel:             fmt.Sprintf("%d/%d", pol.TrustNumerator, pol.TrustDenominator),
 		MaxClockDrift:          pol.MaxClockDrift.String(),
+		CheckpointMaxAge:       pol.CheckpointMaxAge.String(),
+		PublisherThreshold:     pol.PublisherThreshold,
 		VerifiedAt:             now.UTC().Format(time.RFC3339),
 	}, nil
 }

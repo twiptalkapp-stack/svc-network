@@ -1,0 +1,13 @@
+Non-software hard blockers: 13
+  PREPARED: 6 (F4, R1, P1, P2, E1, O2)
+  BLOCKED:  7 (F1, F2, F3, F5, F6, E2, O1)
+  CLOSED:   0
+
+Software gates: 25 / 25 VERIFIED
+Optional post-launch items: 10, excluded
+
+Six-validator reconciliation:
+  Four equal validators, three signers = 75.0% > 66.7%: one fault tolerated.
+  Three equal validators, two signers = 66.7%: not greater than two-thirds.
+  Six equal validators, five signers = 83.3%: one fault tolerated; four = 66.7%.
+  Four is the one-fault-tolerance floor; six is a recommended drill target.

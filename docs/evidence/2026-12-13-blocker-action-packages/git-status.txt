@@ -1,0 +1,10 @@
+ M docs/MAINNET-BLOCKER-REGISTER.md
+ M docs/MAINNET-GO-GATE-CHECKLIST.md
+ M docs/evidence/2026-12-13-blocker-action-packages/README.md
+ M docs/evidence/2026-12-13-blocker-action-packages/SHA256SUMS
+ M docs/evidence/2026-12-13-blocker-action-packages/evidence-checksums.txt
+ M docs/evidence/2026-12-13-blocker-action-packages/git-status.txt
+ M docs/evidence/2026-12-13-blocker-register-recheck/README.md
+ M docs/evidence/2026-12-13-blocker-register-recheck/SHA256SUMS
+ M docs/evidence/2026-12-13-blocker-register-recheck/evidence-checksums.txt
+?? docs/evidence/2026-12-13-blocker-action-packages/ci-check-runs-d810fcb.txt

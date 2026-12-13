@@ -110,9 +110,7 @@ func initStakingApp(t *testing.T) (*App, string, []byte, ed25519.PrivateKey) {
 		t.Fatal(err)
 	}
 	appState, consID, consAddr, treasury := stakingAppGenesis(t)
-	if _, err := a.InitChain(context.Background(), &abcitypes.RequestInitChain{
-		ChainId: "svc-local-app-staking-1", AppStateBytes: appState,
-	}); err != nil {
+	if _, err := a.InitChain(context.Background(), initChainRequest(t, "svc-local-app-staking-1", appState)); err != nil {
 		t.Fatal(err)
 	}
 	return a, consID, consAddr, treasury

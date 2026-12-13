@@ -1,35 +1,40 @@
 # Governance Infrastructure
 
-Status: parameter-gated library, validation, tally and lifecycle state machine
-implemented and tested. Governance is **disabled by default**. A fail-closed
-ledger gate recognizes `gov_submit_proposal` and `gov_vote` and rejects them
-before any nonce or state change; genesis rejects `governance.enabled=true`.
-There is still no proposal, vote, escrow, snapshot, tally-in-state, timelock or
-execution path, and no economic or governance parameter values are chosen.
-D10 and D12 remain unresolved.
+Status: parameter-gated library, validation, tally, lifecycle and ledger state
+path implemented and tested. Governance is **disabled by default**. Genesis and
+state load reject `governance.enabled=true` unless the immutable build approval
+registry binds the recorded D10/D12 decision ID to a canonical hash of the exact
+governance parameters and treasury address; that registry is intentionally
+empty. No economic or governance parameter values are
+chosen. D10 and D12 remain unresolved.
 
-This is not an activated governance system. It cannot create a proposal, accept
-a vote, escrow a deposit, execute a parameter change or spend treasury funds.
-The code exists so those paths can be reviewed and tested before any founder
-decision activates them.
+This is not an activated governance system. The ledger can create a text
+proposal, escrow a deposit, snapshot bonded stake, accept one vote per account,
+tally, timelock and mark a passed proposal executed. It cannot change protocol
+parameters, spend treasury funds or execute arbitrary transactions. The code
+exists so those paths can be reviewed and tested before any founder decision
+activates them.
 
-`docs/GOVERNANCE-LEDGER-INTEGRATION.md` proposes the remaining state, escrow,
-snapshot, timelock and execution shape without choosing any value.
-`svc-node governance status` reports `enabled:false`, `ledger_integrated:false`,
-`ledger_gate:"disabled-reject"` and `activation:"blocked"`.
+`docs/GOVERNANCE-LEDGER-INTEGRATION.md` records the implemented state and the
+remaining activation checklist without choosing any value. `svc-node governance
+status` reports `enabled:false`, `ledger_integrated:true`,
+`ledger_gate:"approval-required-reject"` and `activation:"blocked"`.
 
 ## Why a disabled module first
 
 The decision register leaves the proposal deposit, quorum, pass threshold, veto
 threshold, voting period, timelock, execution authority and treasury controls
 unresolved (D10/D12). Shipping guessed values would silently create monetary and
-control policy. Instead, the module enforces two invariants:
+control policy. Instead, the module enforces three invariants:
 
 1. A disabled configuration must be empty. `{"enabled": false}` is valid;
    `{"enabled": false, "quorum_bps": 3340}` is rejected.
 2. An enabled configuration must set every field explicitly. Missing fields,
    zero thresholds, zero voting period and zero timelock are rejected. There are
    no defaults anywhere in the package.
+3. An enabled configuration must carry an approved decision ID and a matching
+   parameter hash. This build has no approved decision, so the gate stays
+   closed even if a caller supplies parameters.
 
 The shipped template is `config/governance.template.json`:
 
@@ -58,6 +63,7 @@ svc-node governance validate --file config/governance.template.json
 | `pass_threshold_bps` | Approval threshold in basis points, 1..10000. | unresolved |
 | `veto_threshold_bps` | Veto threshold in basis points, 1..10000. | unresolved |
 | `max_open_proposals` | Open proposal cap. | unresolved |
+| `deposit_outcome` | Terminal deposit rule: `refund`, `burn` or `treasury`. | unresolved |
 
 No field has a default. The test fixture values are test-only and are not
 exported as defaults.

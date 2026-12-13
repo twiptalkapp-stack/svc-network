@@ -1,0 +1,10 @@
+=== RUN   TestGovernanceRejectsEscrowSlashDestination
+--- PASS: TestGovernanceRejectsEscrowSlashDestination (0.00s)
+=== RUN   TestGovernanceRejectsTransferToEscrow
+--- PASS: TestGovernanceRejectsTransferToEscrow (0.00s)
+=== RUN   TestGovernanceRejectsClaimToEscrow
+--- PASS: TestGovernanceRejectsClaimToEscrow (0.00s)
+=== RUN   TestGovernanceEscrowSurplusWouldHaltInvariants
+--- PASS: TestGovernanceEscrowSurplusWouldHaltInvariants (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.011s

@@ -1,0 +1,47 @@
+=== RUN   TestGovernanceSigningBindsPayload
+--- PASS: TestGovernanceSigningBindsPayload (0.00s)
+=== RUN   TestGovernanceGenesisIsDisabledOnly
+--- PASS: TestGovernanceGenesisIsDisabledOnly (0.00s)
+=== RUN   TestGovernanceTransactionsFailClosedWithoutStateChange
+--- PASS: TestGovernanceTransactionsFailClosedWithoutStateChange (0.00s)
+=== RUN   TestGovernanceGenesisRequiresApprovedAuthorization
+--- PASS: TestGovernanceGenesisRequiresApprovedAuthorization (0.00s)
+=== RUN   TestGovernanceRequiresEnabledStaking
+--- PASS: TestGovernanceRequiresEnabledStaking (0.00s)
+=== RUN   TestGovernanceProposalLifecycle
+--- PASS: TestGovernanceProposalLifecycle (0.00s)
+=== RUN   TestGovernanceEscrowOutcomes
+=== RUN   TestGovernanceEscrowOutcomes/refund
+=== RUN   TestGovernanceEscrowOutcomes/burn
+=== RUN   TestGovernanceEscrowOutcomes/treasury
+--- PASS: TestGovernanceEscrowOutcomes (0.00s)
+    --- PASS: TestGovernanceEscrowOutcomes/refund (0.00s)
+    --- PASS: TestGovernanceEscrowOutcomes/burn (0.00s)
+    --- PASS: TestGovernanceEscrowOutcomes/treasury (0.00s)
+=== RUN   TestGovernanceSnapshotBlocksFlashStake
+--- PASS: TestGovernanceSnapshotBlocksFlashStake (0.00s)
+=== RUN   TestGovernanceRejectsUnapprovedStateOnLoad
+--- PASS: TestGovernanceRejectsUnapprovedStateOnLoad (0.00s)
+=== RUN   TestGovernanceMigrationBindsApproval
+--- PASS: TestGovernanceMigrationBindsApproval (0.00s)
+=== RUN   TestGovernanceRejectsRuntimeMutation
+--- PASS: TestGovernanceRejectsRuntimeMutation (0.00s)
+=== RUN   TestGovernanceApprovalRegistryIsImmutable
+--- PASS: TestGovernanceApprovalRegistryIsImmutable (0.00s)
+=== RUN   TestGovernanceApprovalHashBindsParamsAndTreasury
+--- PASS: TestGovernanceApprovalHashBindsParamsAndTreasury (0.00s)
+=== RUN   TestGovernanceDeterministicAcrossNodes
+--- PASS: TestGovernanceDeterministicAcrossNodes (0.00s)
+=== RUN   TestGovernanceInvariantsRejectEscrowMismatch
+--- PASS: TestGovernanceInvariantsRejectEscrowMismatch (0.00s)
+=== RUN   TestGovernanceRejectsNonTextProposal
+--- PASS: TestGovernanceRejectsNonTextProposal (0.00s)
+=== RUN   TestDisabledGovernanceStateRejectsAuthorization
+--- PASS: TestDisabledGovernanceStateRejectsAuthorization (0.00s)
+=== RUN   TestGovernanceInvariantsRejectInvalidVotePower
+--- PASS: TestGovernanceInvariantsRejectInvalidVotePower (0.00s)
+=== RUN   TestGovernanceInvariantsRejectTimelockOnVotingProposal
+--- PASS: TestGovernanceInvariantsRejectTimelockOnVotingProposal (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.017s
+EXIT=0

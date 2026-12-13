@@ -19,6 +19,7 @@ func TestPolicyValidate(t *testing.T) {
 		CheckpointSHA256: strings.Repeat("ab", 32),
 		MaxClockDrift:    10 * time.Second,
 		MaxHeaders:       100,
+		CheckpointMaxAge: 7 * 24 * time.Hour,
 	}
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("valid policy rejected: %v", err)
@@ -42,6 +43,10 @@ func TestPolicyValidate(t *testing.T) {
 		{"non-hex pin", func(p *Policy) { p.CheckpointSHA256 = strings.Repeat("zz", 32) }},
 		{"negative drift", func(p *Policy) { p.MaxClockDrift = -time.Second }},
 		{"zero headers", func(p *Policy) { p.MaxHeaders = 0 }},
+		{"zero max age", func(p *Policy) { p.CheckpointMaxAge = 0 }},
+		{"negative max age", func(p *Policy) { p.CheckpointMaxAge = -time.Hour }},
+		{"negative publisher threshold", func(p *Policy) { p.PublisherThreshold = -1 }},
+		{"publishers without threshold", func(p *Policy) { p.TrustedPublishers = map[string]string{"a": "b"} }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

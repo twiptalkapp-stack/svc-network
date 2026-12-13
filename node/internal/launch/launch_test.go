@@ -397,6 +397,57 @@ func TestReleaseTrustThreshold(t *testing.T) {
 	}
 }
 
+func TestReleaseTrustRejectsDuplicatePublicKeys(t *testing.T) {
+	canonical := base64.StdEncoding.EncodeToString(make([]byte, ed25519.PublicKeySize))
+	nonCanonical := canonical[:len(canonical)-2] + "B="
+	for _, tc := range []struct {
+		name   string
+		second string
+	}{
+		{"canonical", canonical},
+		{"non-canonical base64", nonCanonical},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := fmt.Sprintf(`{"schema_version":1,"threshold":2,"keys":[{"id":"a","public_key":%q},{"id":"b","public_key":%q}]}`, canonical, tc.second)
+			if _, err := DecodeReleaseTrust(strings.NewReader(raw)); err == nil || !strings.Contains(err.Error(), "share one public key") {
+				t.Fatalf("duplicate release public key was accepted: %v", err)
+			}
+		})
+	}
+}
+
+func TestReleaseTrustVerifyCountsDistinctPublicKeys(t *testing.T) {
+	homeDir := filepath.Join(t.TempDir(), "node")
+	bundleDir, _ := makeBundle(t, homeDir, "svc-local-launch-trust-dup-1")
+	b, err := LoadBundle(bundleDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := b.canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub := priv.Public().(ed25519.PublicKey)
+	encoded := base64.StdEncoding.EncodeToString(pub)
+	trust := &ReleaseTrustSet{SchemaVersion: 1, Threshold: 2, Keys: []ReleaseKey{
+		{ID: "a", PublicKey: encoded},
+		{ID: "b", PublicKey: encoded},
+	}}
+	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, raw))
+	b.Signatures = []Signature{
+		{KeyID: "a", PublicKey: encoded, Signature: sig},
+		{KeyID: "b", PublicKey: encoded, Signature: sig},
+	}
+	b.Signature = nil
+	if _, err := trust.Verify(b); err == nil || !strings.Contains(err.Error(), "distinct trusted key") {
+		t.Fatalf("one key under two IDs satisfied a two-key threshold: %v", err)
+	}
+}
+
 func TestReleaseTrustRejectsPlaceholders(t *testing.T) {
 	for _, raw := range []string{
 		`{"schema_version":1,"threshold":1,"keys":[{"id":"REQUIRED_KEY","public_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}]}`,

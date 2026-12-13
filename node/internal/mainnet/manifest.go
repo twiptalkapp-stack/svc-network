@@ -6,7 +6,6 @@ package mainnet
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -39,6 +38,8 @@ type Manifest struct {
 	MaxSupply       string                     `json:"max_supply"`
 	Allocations     []ledger.GenesisAllocation `json:"allocations"`
 	Staking         *ledger.StakingGenesis     `json:"staking"`
+	FeePolicy       *ledger.FeePolicy          `json:"fee_policy"`
+	ConsensusParams *ConsensusParams           `json:"consensus_params,omitempty"`
 	Validators      []Validator                `json:"validators"`
 	Seeds           []string                   `json:"seeds"`
 	PersistentPeers []string                   `json:"persistent_peers"`
@@ -146,14 +147,11 @@ func Validate(m *Manifest) error {
 	if err := placeholder("chain_id", m.ChainID); err != nil {
 		return err
 	}
-	if strings.HasPrefix(m.ChainID, "svc-local-") || strings.Contains(strings.ToLower(m.ChainID), "testnet") {
-		return fmt.Errorf("chain_id %q looks like a devnet or testnet identity", m.ChainID)
-	}
 	if err := placeholder("network_id", m.NetworkID); err != nil {
 		return err
 	}
-	if strings.HasPrefix(m.NetworkID, "svc-local-") || strings.Contains(strings.ToLower(m.NetworkID), "testnet") {
-		return fmt.Errorf("network_id %q looks like a devnet or testnet identity", m.NetworkID)
+	if err := ledger.ValidateProfileIdentity(ledger.ProfileMainnet, m.ChainID, m.NetworkID); err != nil {
+		return err
 	}
 	genesisTime, err := time.Parse(time.RFC3339, m.GenesisTime)
 	if err != nil {
@@ -177,8 +175,20 @@ func Validate(m *Manifest) error {
 	if m.Staking == nil {
 		return fmt.Errorf("staking genesis is required for a mainnet candidate; PoS parameters are a founder decision")
 	}
+	if !m.Staking.Params.Enabled {
+		return fmt.Errorf("mainnet candidate requires enabled staking")
+	}
 	if err := ledger.ValidateStakingGenesis(m.Staking, m.Allocations); err != nil {
 		return fmt.Errorf("invalid staking genesis: %w", err)
+	}
+	if m.FeePolicy == nil {
+		return fmt.Errorf("fee_policy is required for a mainnet candidate")
+	}
+	if err := m.FeePolicy.Validate(); err != nil {
+		return fmt.Errorf("invalid fee_policy: %w", err)
+	}
+	if err := EffectiveConsensusParams(m).Validate(); err != nil {
+		return fmt.Errorf("invalid consensus_params: %w", err)
 	}
 	if err := validateValidators(m); err != nil {
 		return err
@@ -222,21 +232,16 @@ func Validate(m *Manifest) error {
 	return nil
 }
 
-const (
-	minVestingMonthSeconds = 28 * 24 * 60 * 60
-	maxVestingMonthSeconds = 31 * 24 * 60 * 60
-)
-
-// validateVestingCadence rejects intervals that cannot represent the approved
-// monthly tranche schedule. The exact month length remains a founder decision;
-// the devnet uses 30 days and Assess reports any other value as an advisory.
+// validateVestingCadence pins this build to the fixed 30-day month used by
+// the ledger and genesis builder. The exact production month rule remains a
+// founder decision; a different choice needs a versioned binding.
 func validateVestingCadence(allocs []ledger.GenesisAllocation) error {
 	for _, a := range allocs {
 		if a.Kind != ledger.KindVesting {
 			continue
 		}
-		if a.IntervalSeconds < minVestingMonthSeconds || a.IntervalSeconds > maxVestingMonthSeconds {
-			return fmt.Errorf("allocation %s vesting interval %d seconds is outside the 28-31 day monthly cadence; the exact production month rule is a founder decision", a.ID, a.IntervalSeconds)
+		if a.IntervalSeconds != ledger.MonthSeconds {
+			return fmt.Errorf("allocation %s vesting interval %d seconds is not the fixed 30-day month %d supported by this build; the exact production month rule is a founder decision", a.ID, a.IntervalSeconds, ledger.MonthSeconds)
 		}
 	}
 	return nil
@@ -248,7 +253,6 @@ func validateValidators(m *Manifest) error {
 	}
 	seenKey := map[string]bool{}
 	seenOperator := map[string]bool{}
-	manifestKeys := map[string]bool{}
 	for i, v := range m.Validators {
 		prefix := fmt.Sprintf("validators[%d]", i)
 		if err := placeholder(prefix+".name", v.Name); err != nil {
@@ -264,15 +268,14 @@ func validateValidators(m *Manifest) error {
 			return fmt.Errorf("%s reuses operator %s", prefix, v.Operator)
 		}
 		seenOperator[v.Operator] = true
-		raw, err := base64.StdEncoding.DecodeString(v.ConsensusPubKey)
-		if err != nil || len(raw) != 32 {
+		cons, err := ledger.ConsensusAddressFromB64(v.ConsensusPubKey)
+		if err != nil {
 			return fmt.Errorf("%s.consensus_pubkey is not a base64 ed25519 public key", prefix)
 		}
-		if seenKey[v.ConsensusPubKey] {
+		if seenKey[cons] {
 			return fmt.Errorf("%s reuses a consensus public key", prefix)
 		}
-		seenKey[v.ConsensusPubKey] = true
-		manifestKeys[v.ConsensusPubKey] = true
+		seenKey[cons] = true
 		switch v.Signer.Mode {
 		case "hsm", "remote", "tpm", "kms":
 		default:
@@ -309,9 +312,25 @@ func validateValidators(m *Manifest) error {
 		if len(m.Staking.Validators) != len(m.Validators) {
 			return fmt.Errorf("staking genesis has %d validators but the manifest lists %d", len(m.Staking.Validators), len(m.Validators))
 		}
+		stakingKeys := map[string]ledger.GenesisValidator{}
 		for _, sv := range m.Staking.Validators {
-			if !manifestKeys[sv.ConsensusPubKey] {
-				return fmt.Errorf("staking validator %s is missing from the manifest validator list", sv.Moniker)
+			cons, err := ledger.ConsensusAddressFromB64(sv.ConsensusPubKey)
+			if err != nil {
+				return fmt.Errorf("staking validator %s: %w", sv.Moniker, err)
+			}
+			if _, ok := stakingKeys[cons]; ok {
+				return fmt.Errorf("staking validator %s reuses a consensus public key", sv.Moniker)
+			}
+			stakingKeys[cons] = sv
+		}
+		for _, v := range m.Validators {
+			cons, _ := ledger.ConsensusAddressFromB64(v.ConsensusPubKey)
+			sv, ok := stakingKeys[cons]
+			if !ok {
+				return fmt.Errorf("staking validator %s is missing from the manifest validator list", v.Name)
+			}
+			if sv.Operator != v.Operator {
+				return fmt.Errorf("validator %s operator %s does not match staking genesis operator %s", v.Name, v.Operator, sv.Operator)
 			}
 		}
 	}
@@ -386,6 +405,12 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if doc == nil {
 		return fmt.Errorf("genesis document is nil")
 	}
+	if doc.InitialHeight != 1 {
+		return fmt.Errorf("genesis initial_height must be 1, found %d", doc.InitialHeight)
+	}
+	if len(doc.AppHash) != 0 {
+		return fmt.Errorf("genesis app_hash must be empty, found %x", doc.AppHash)
+	}
 	if doc.ChainID != m.ChainID {
 		return fmt.Errorf("genesis chain_id %q does not match manifest chain_id %q", doc.ChainID, m.ChainID)
 	}
@@ -401,6 +426,10 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	var gs ledger.GenesisState
 	if err := dec.Decode(&gs); err != nil {
 		return fmt.Errorf("decode genesis app_state: %w", err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("unexpected trailing data after genesis app_state")
 	}
 	if gs.SchemaVersion != ledger.SchemaVersion {
 		return fmt.Errorf("genesis app_state schema_version %d does not match %d", gs.SchemaVersion, ledger.SchemaVersion)
@@ -425,6 +454,12 @@ func ValidateGenesisDoc(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	}
 	if !reflect.DeepEqual(gs.Staking, m.Staking) {
 		return fmt.Errorf("genesis staking state does not match the manifest staking state")
+	}
+	if !reflect.DeepEqual(gs.FeePolicy, m.FeePolicy) {
+		return fmt.Errorf("genesis fee_policy does not match the manifest fee_policy")
+	}
+	if !reflect.DeepEqual(doc.ConsensusParams, EffectiveConsensusParams(m).ToCometBFT()) {
+		return fmt.Errorf("genesis consensus_params do not match the manifest consensus_params")
 	}
 	return validateGenesisValidators(m, doc)
 }
@@ -457,14 +492,24 @@ func validateGenesisValidators(m *Manifest, doc *cmttypes.GenesisDoc) error {
 	if len(doc.Validators) != len(expected) {
 		return fmt.Errorf("genesis has %d validators but staking genesis defines %d", len(doc.Validators), len(expected))
 	}
+	seen := map[string]bool{}
 	for _, v := range doc.Validators {
 		cons := fmt.Sprintf("%X", v.Address)
 		want, ok := expected[cons]
 		if !ok {
 			return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
 		}
+		if seen[cons] {
+			return fmt.Errorf("genesis validator %s is duplicated", cons)
+		}
+		seen[cons] = true
 		if v.Power != want {
 			return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
+		}
+	}
+	for cons := range expected {
+		if !seen[cons] {
+			return fmt.Errorf("genesis is missing staking validator %s", cons)
 		}
 	}
 	return nil
@@ -478,6 +523,8 @@ func Digest(m *Manifest) (string, error) {
 	}
 	clone := *m
 	clone.Authorization = nil
+	effective := EffectiveConsensusParams(m)
+	clone.ConsensusParams = &effective
 	b, err := json.Marshal(clone)
 	if err != nil {
 		return "", err
@@ -531,7 +578,7 @@ func AssessWithAuthorization(m *Manifest, now time.Time, authorizationVerified b
 		AuthorizationVerified: authorizationVerified,
 	}
 	if len(m.Validators) < 4 {
-		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the six-validator physical test is still required")
+		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the founder-approved physical validator rehearsal is still required")
 	}
 	if len(m.Seeds) == 0 && len(m.PersistentPeers) == 0 {
 		r.Blockers = append(r.Blockers, "no seeds or persistent peers are configured")
@@ -556,7 +603,7 @@ func AssessWithAuthorization(m *Manifest, now time.Time, authorizationVerified b
 		r.Blockers = append(r.Blockers, "authorization signatures were not verified; run verify-authorization with the approved trust set")
 	}
 	r.Blockers = append(r.Blockers, "signer modes are declarations only; HSM or remote-signer hardware must be independently verified")
-	r.Blockers = append(r.Blockers, "independent security review and the physical six-validator test are external gates")
+	r.Blockers = append(r.Blockers, "independent security review and the founder-approved physical validator rehearsal are external gates")
 	if len(r.Blockers) > 0 {
 		r.OK = false
 	}

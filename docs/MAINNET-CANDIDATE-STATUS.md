@@ -6,11 +6,47 @@ Base: `main` at `ebdb0d4`
 Head: local commits `a42c7d1`, `757d987`, `cc6fd63`, `96aaa3c` plus this
 document's commit
 
-## 2026-12-11 update (current baseline)
+## 2026-12-12 update (current baseline)
 
-Current `main` is `de9ca75`. The verdict below is unchanged: **NO-GO for
-mainnet**. This section supersedes the old branch/head metadata for current
-status only; the historical snapshot is kept below.
+Current `main` is `302a1d0e741277706c35633ef7961db37c446154` (PR #54 merge).
+The verdict below is unchanged: **NO-GO for mainnet**. This section supersedes
+the old branch/head metadata for current status only; the historical snapshot
+is kept below.
+
+Current engineering advances, none of which activate mainnet:
+
+- The Low N-3 residual is closed in the local follow-up chain through
+  `282dac9` (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`):
+  `App.InitChain` binds the ABCI genesis time and validator set, and rejects
+  `InitialHeight != 1`. Fresh-context independent reviews approved `a7f77e5`,
+  `786e14c`, `bbbac5c` and `282dac9`. The branch is published as PR #59; the
+  exact head `45eeb9c` passed all five workflows and 19/19 check-runs. Evidence:
+  `docs/evidence/2026-12-12-initchain-binding/` and
+  `docs/evidence/2026-12-12-mainnet-s21-s25/`.
+- The launch-minimum A/B assessment and the canonical 25-gate software
+  register are in `docs/MAINNET-LAUNCH-MINIMUM.md` and
+  `docs/MAINNET-GO-GATE-CHECKLIST.md`. The software readiness is now
+  25/25 = 100.0%. S21-S24 (mainnet start path, genesis builder,
+  fee/spam-resistance enforcement and consensus-parameter binding) are
+  implemented, independently reviewed and exact-head CI verified at `45eeb9c`;
+  S25 evidence closeout is complete. This closes the software denominator, not
+  the launch: founder, physical, administrative, external and operational gates
+  remain open, so mainnet is still NO-GO.
+- Governance ledger state, transaction, deposit escrow, bonded-stake snapshot,
+  tally, timelock and text-proposal execution path implemented behind an empty
+  approval registry. Genesis, state load, migration and invariants reject
+  `enabled=true` without an approval that binds the exact parameters and
+  treasury address.
+- Light-client verification requires an explicit checkpoint maximum age and
+  supports an explicit publisher threshold with detached Ed25519 signatures.
+  Stale, weak-trust, wrong-pin and tampered-checkpoint cases are tested.
+- Both fixed-30-day and calendar-month UTC vesting schedules are computed and
+  tested; no rule is selected.
+- Post-quantum evaluation and a phased migration plan exist, plus an isolated
+  algorithm registry. No PQ code is wired into consensus, ledger or wallets.
+- Branch protection remains blocked by missing repository admin permission;
+  raw evidence and exact administrator steps are in
+  `docs/evidence/2026-12-12-branch-protection/`.
 
 Focused PRs with their own evidence:
 
@@ -30,6 +66,10 @@ Focused PRs with their own evidence:
 - PR #51 (merged): local-first launch bundle, Windows/Linux bootstrap wrappers,
   manifest-bound genesis verification and founder-failover simulation.
 - PR #52 (merged): records the merged launcher and mainnet genesis binding.
+- PR #53 (merged): release trust threshold, signer custody hardening and NO-GO
+  evidence.
+- PR #54 (merged): governance disabled ledger gate, decision packages,
+  checkpoint freshness/publisher policy, vesting comparison and PQ registry.
 - Mainnet GO engineering pass (`99f7253`): launch bundle path containment,
   `0600` backups, stderr-only harness logs and scale-safe C13; full evidence in
   `docs/evidence/2026-12-11-mainnet-go-hardening/`. Verdict remains NO-GO.
@@ -56,15 +96,21 @@ are linked from each PR.
 
 **NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The
 remaining gates require an independent auditor, real HSM or remote-signer
-hardware, six distinct physical machines, founder decisions and real-world
-network operations. None of those can be satisfied by code or local tests.
+hardware, distinct physical machines for the founder-approved active set (at
+least four), founder decisions and real-world network operations. None of those
+can be satisfied by code or local tests.
 
-**GO for a private six-laptop testnet rehearsal**, using the devnet profile and
-the file signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. That rehearsal is
-still a disposable test network, not a public testnet or mainnet.
+**GO for a private validator rehearsal**, using the devnet profile and the file
+signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. Six laptops is the
+recommended rehearsal size, not a protocol requirement. The one-fault-tolerance
+floor is four validators under the more-than-two-thirds quorum rule; adapt the
+rehearsal to the founder-approved active-set size. That rehearsal is still a
+disposable test network, not a public testnet or mainnet.
 
-The devnet-only startup refusal is unchanged. No mainnet genesis, chain ID,
-network ID, seed, validator set or economic parameter was created or activated.
+The devnet-only startup refusal was replaced by a gated mainnet candidate
+start path. A mainnet home still cannot start without both `--ack-mainnet` and
+a pinned manifest digest, and no mainnet genesis, chain ID, network ID, seed,
+validator set or economic parameter was created or activated.
 
 ## Local-first launch architecture (2026-12-11)
 
@@ -98,7 +144,7 @@ remain required.
 | A mainnet launch genesis must match the approved manifest exactly; drift in allocations, supply, staking or validator power is rejected | `TestValidateGenesisDocRejectsAllocationDrift`, `svc-node mainnet verify-genesis` |
 | `svc-node signer status/serve` works end to end with a throwaway local key | manual local CLI run, state file mode 0600 |
 | Fail-closed mainnet manifest with placeholder rejection, approved economics, validator/signer/peer checks and deterministic digest | `go test ./internal/mainnet` |
-| Ed25519 founder authorization threshold with duplicate-key rejection | `TestVerifyAuthorizationThreshold` |
+| Ed25519 founder authorization threshold; duplicate key IDs, signatures and public keys count once | `TestVerifyAuthorizationThreshold`, `TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs`, `TestDecodeTrustSetRejectsDuplicatePublicKeys` |
 | Encoded transaction limit of 64 KiB enforced before JSON decode in `CheckTx` and `FinalizeBlock` | `TestOversizedTransactionIsRejected` |
 | Bounded RPC, mempool and P2P defaults in generated config | `TestInitCreatesSecureHome` |
 | Multihost evidence verifier rejects orchestration-only, loopback, duplicate-machine, duplicate-operator, key-transfer, missing-restart and clock-skew evidence | `python3 -m unittest scripts/multihost/test_verify_evidence.py` |
@@ -165,7 +211,8 @@ treasury or participation bucket.
   paths.
 - Real HSM or remote-signer integration, with attestation and a tested
   anti-rollback mechanism.
-- Physical six-laptop test with distinct machine identities, non-loopback
+- Physical validator rehearsal at the founder-approved active-set size (six
+  laptops recommended), with distinct machine identities, non-loopback
   addresses, separate operators and signed attestation.
 - Public testnet operations: firewall/NAT, cross-site latency, monitoring,
   incident response and DDoS behaviour.
@@ -204,7 +251,8 @@ These are blockers, not passing tests:
 
 1. Founder fills the decision register and the mainnet manifest template.
 2. Founder approves or rejects the structural self-bond funding decision.
-3. Run the six-laptop rehearsal and commit verified evidence.
+3. Run the physical validator rehearsal at the founder-approved size (six
+   laptops recommended) and commit verified evidence.
 4. Engage an independent reviewer using the prepared package (separate budget
    and consent decision).
 5. Integrate a real HSM or remote signer and rehearse backup, restore and

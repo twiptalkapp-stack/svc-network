@@ -98,6 +98,7 @@ def main() -> int:
                         "--trusting-period", "24h",
                         "--trust-numerator", "1",
                         "--trust-denominator", "3",
+                        "--checkpoint-max-age", "168h",
                         "--target-height", str(target),
                         "--json"] + extra)
 
@@ -148,10 +149,20 @@ def main() -> int:
         record("tampered_block_rejected", bad_block.returncode != 0 and "block_hash" in bad_block.stderr,
                bad_block.stderr.strip().splitlines()[-1] if bad_block.stderr.strip() else "no stderr")
 
+        stale_doc = json.loads(cp_path.read_text())
+        stale_doc["created_at"] = "2020-01-01T00:00:00Z"
+        stale_path = workdir / "checkpoint-stale.json"
+        stale_path.write_text(json.dumps(stale_doc))
+        stale_sha = sha256_file(stale_path)
+        stale = verify(10, [], stale_path, stale_sha)
+        record("stale_checkpoint_rejected", stale.returncode != 0 and "stale" in stale.stderr,
+               stale.stderr.strip().splitlines()[-1] if stale.stderr.strip() else "no stderr")
+
         expired = run([str(svc), "light", "verify",
                        "--checkpoint", str(cp_path), "--checkpoint-sha256", cp_sha,
                        "--rpc", rpc, "--trusting-period", "1ns",
                        "--trust-numerator", "1", "--trust-denominator", "3",
+                       "--checkpoint-max-age", "168h",
                        "--target-height", "10", "--json"])
         record("expired_trust_rejected", expired.returncode != 0 and "expired" in expired.stderr,
                expired.stderr.strip().splitlines()[-1] if expired.stderr.strip() else "no stderr")
@@ -160,6 +171,7 @@ def main() -> int:
                     "--checkpoint", str(cp_path), "--checkpoint-sha256", cp_sha,
                     "--rpc", rpc, "--trusting-period", "24h",
                     "--trust-numerator", "1", "--trust-denominator", "4",
+                    "--checkpoint-max-age", "168h",
                     "--target-height", "10", "--json"])
         record("weak_trust_rejected", weak.returncode != 0 and "1/3" in weak.stderr,
                weak.stderr.strip().splitlines()[-1] if weak.stderr.strip() else "no stderr")

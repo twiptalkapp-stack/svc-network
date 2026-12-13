@@ -1,0 +1,30 @@
+Exact-head CI for d810fcb (PR #60), collected 2026-12-13
+
+Workflow runs:
+  devnet: 49067575297 success
+  simulation: 49067575236 success
+  launch-simulation: 49067575271 success
+  ops-alerts: 49067575260 success
+  build-windows-validator: 49068249638 success
+
+Check-runs: total 19, conclusions {'success': 19}
+
+  success  Build native Windows x64 package
+  success  Dependency and vulnerability audit
+  success  Deterministic simulation and fuzz smoke
+  success  Key custody and start-guard drill
+  success  Light-client smoke (single host)
+  success  Linux and Windows laptop packages
+  success  Linux x64 operator package
+  success  Local-first launch and founder-failover simulation
+  success  Multi-node alert and recovery exercise
+  success  Multi-node devnet verification
+  success  Multi-node incident drill
+  success  Ops monitor tests and live smoke
+  success  Reproducible laptop package
+  success  SSH harness orchestration smoke (single host)
+  success  Secret and safety scan
+  success  Secret and safety scan
+  success  Unit tests (Go and Rust)
+  success  Verify downloaded artifact
+  success  Windows x64 build, tests and package

@@ -18,19 +18,39 @@ import (
 // ErrDisabled is returned by operations that require active governance.
 var ErrDisabled = errors.New("governance is disabled; D10/D12 parameters are not approved")
 
+// DepositOutcome is the explicit rule for a proposal deposit when a proposal
+// reaches a terminal state. It has no default and is a founder decision.
+type DepositOutcome string
+
+const (
+	DepositRefund   DepositOutcome = "refund"
+	DepositBurn     DepositOutcome = "burn"
+	DepositTreasury DepositOutcome = "treasury"
+)
+
+func (d DepositOutcome) Valid() bool {
+	switch d {
+	case DepositRefund, DepositBurn, DepositTreasury:
+		return true
+	default:
+		return false
+	}
+}
+
 // Params is the complete governance configuration. There are no defaults. A
 // disabled configuration must be empty; an enabled configuration must set every
 // field explicitly.
 type Params struct {
-	Enabled            bool   `json:"enabled"`
-	Denom              string `json:"denom"`
-	MinDeposit         string `json:"min_deposit"`
-	VotingPeriodBlocks uint64 `json:"voting_period_blocks"`
-	TimelockBlocks     uint64 `json:"timelock_blocks"`
-	QuorumBps          uint32 `json:"quorum_bps"`
-	PassThresholdBps   uint32 `json:"pass_threshold_bps"`
-	VetoThresholdBps   uint32 `json:"veto_threshold_bps"`
-	MaxOpenProposals   uint32 `json:"max_open_proposals"`
+	Enabled            bool           `json:"enabled"`
+	Denom              string         `json:"denom"`
+	MinDeposit         string         `json:"min_deposit"`
+	VotingPeriodBlocks uint64         `json:"voting_period_blocks"`
+	TimelockBlocks     uint64         `json:"timelock_blocks"`
+	QuorumBps          uint32         `json:"quorum_bps"`
+	PassThresholdBps   uint32         `json:"pass_threshold_bps"`
+	VetoThresholdBps   uint32         `json:"veto_threshold_bps"`
+	MaxOpenProposals   uint32         `json:"max_open_proposals"`
+	DepositOutcome     DepositOutcome `json:"deposit_outcome"`
 }
 
 // Disabled returns the only safe configuration this build ships.
@@ -41,7 +61,7 @@ func (p Params) Validate() error {
 	if !p.Enabled {
 		if p.Denom != "" || p.MinDeposit != "" || p.VotingPeriodBlocks != 0 ||
 			p.TimelockBlocks != 0 || p.QuorumBps != 0 || p.PassThresholdBps != 0 ||
-			p.VetoThresholdBps != 0 || p.MaxOpenProposals != 0 {
+			p.VetoThresholdBps != 0 || p.MaxOpenProposals != 0 || p.DepositOutcome != "" {
 			return fmt.Errorf("disabled governance must not carry any parameter values")
 		}
 		return nil
@@ -72,6 +92,9 @@ func (p Params) Validate() error {
 	}
 	if p.MaxOpenProposals == 0 {
 		return fmt.Errorf("max_open_proposals must be greater than zero")
+	}
+	if !p.DepositOutcome.Valid() {
+		return fmt.Errorf("deposit_outcome must be refund, burn or treasury")
 	}
 	return nil
 }

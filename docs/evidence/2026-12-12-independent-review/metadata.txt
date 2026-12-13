@@ -1,0 +1,38 @@
+review_1:
+  context: fresh OpenHands conversation, independent of the implementation agent
+  conversation_id: 600b60dd74a24e08b9be2d5d4c2efc72
+  started_utc: 2026-12-12T13:05:06Z
+  final_report_utc: 2026-12-12T13:20:59Z
+  reviewed_branch: integration/mainnet-go-2026-12-12
+  reviewed_head: 00a6ce1612681f3b49cd3ebbc4663f9ce159262c
+  reviewed_code_commit: 69da5d2b30c9e999a5cf52dbd4dc1caca0ba736d
+  recommendation: REQUEST CHANGES
+  new_findings:
+    - N-1 Medium: governance escrow accepted as staking slash_destination
+    - N-2 Low: DecodeSignedTx accepted trailing ] and } bytes
+    - N-3 Low: devnet genesis.Validate and InitChain binding gaps
+    - N-4 Low: manifest/genesis vesting-month mismatch
+    - N-5 Low: integration evidence recorded PR #58 branch SHA
+    - N-6 Low/Medium: Windows preview release/build risk
+review_2:
+  context: fresh OpenHands conversation, independent of the implementation agent
+  conversation_id: c765e94ad704468a9845cd3de9af3855
+  start_task_id: 61ca59c8f9fe4430b58eaa0c838424dd
+  started_utc: 2026-12-12T13:31:00Z
+  final_report_utc: 2026-12-12T13:33:47Z
+  reviewed_branch: fix/mainnet-genesis-allocation-hardening
+  reviewed_head: 53bbe97da0edd77d65413a615dfa9686f8d1cd00
+  reviewed_parent: 67b42b1d4054b2fba3db63fad06fe2d034dfec94
+  recommendation: APPROVE
+  verified_fixed:
+    - N-1
+    - N-2
+    - N-3 genesis.Validate part
+  left_open:
+    - N-3 InitChain residual
+    - N-4
+    - N-5
+    - N-6
+integration_cherry_pick:
+  code_commit: 3f06104
+  note: same node tree as PR #58 head 53bbe97; the integration branch also contains the merged Windows preview PR #43

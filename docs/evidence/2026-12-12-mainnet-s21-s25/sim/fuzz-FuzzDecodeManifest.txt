@@ -1,0 +1,5 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/86 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 86/86 completed, now fuzzing with 4 workers
+fuzz: elapsed: 2s, execs: 12987 (6225/sec), new interesting: 13 (total: 99)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	2.107s

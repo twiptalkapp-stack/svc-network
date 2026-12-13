@@ -4,15 +4,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
 
 func cmdMainnet(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-genesis|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
 	}
 	switch args[0] {
 	case "template":
@@ -26,12 +28,14 @@ func cmdMainnet(args []string) error {
 		return cmdMainnetDigest(args[1:])
 	case "verify":
 		return cmdMainnetVerify(args[1:])
+	case "build-genesis":
+		return cmdMainnetBuildGenesis(args[1:])
 	case "verify-genesis":
 		return cmdMainnetVerifyGenesis(args[1:])
 	case "verify-authorization":
 		return cmdMainnetVerifyAuthorization(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|verify-genesis|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
 	}
 }
 
@@ -111,6 +115,50 @@ func cmdMainnetVerify(args []string) error {
 		return fmt.Errorf("manifest is structurally valid but not activatable: %d blocker(s)", len(report.Blockers))
 	}
 	return nil
+}
+
+func cmdMainnetBuildGenesis(args []string) error {
+	fs := newFlagSet("mainnet build-genesis")
+	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
+	out := fs.String("out", "", "output genesis file (required)")
+	force := fs.Bool("force", false, "overwrite an existing output file")
+	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *manifestPath == "" || *out == "" {
+		return fmt.Errorf("--manifest and --out are required")
+	}
+	if !*force {
+		if _, err := os.Stat(*out); err == nil {
+			return fmt.Errorf("output %s already exists; use --force to replace it", *out)
+		}
+	}
+	m, err := loadManifest(*manifestPath)
+	if err != nil {
+		return err
+	}
+	if err := mainnet.Validate(m); err != nil {
+		return err
+	}
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(*manifestDigest) == "" || !strings.EqualFold(strings.TrimSpace(*manifestDigest), digest) {
+		return fmt.Errorf("mainnet manifest digest %s does not match the required --manifest-digest", digest)
+	}
+	sum, err := mainnet.WriteGenesis(m, *out)
+	if err != nil {
+		return err
+	}
+	cp := mainnet.EffectiveConsensusParams(m)
+	return printJSON(map[string]any{
+		"ok": true, "profile": ledger.ProfileMainnet, "chain_id": m.ChainID,
+		"network_id": m.NetworkID, "genesis_sha256": sum, "file": *out,
+		"validators": len(m.Validators), "fee_policy": m.FeePolicy,
+		"consensus_params": cp,
+	})
 }
 
 func cmdMainnetVerifyGenesis(args []string) error {

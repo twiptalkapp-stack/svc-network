@@ -2,7 +2,10 @@
 
 Status: validator and tooling implemented and locally tested. No mainnet chain
 ID, genesis time, validator set, seed, staking parameter, governance rule or
-activation is approved. `svc-node` still refuses to start a mainnet profile.
+activation is approved. `svc-node` has a gated mainnet start path: `start` and
+`abci` require `--ack-mainnet` plus a pinned founder-published
+`--manifest-digest`, and refuse a local validator key. No mainnet chain is
+active.
 
 ## Purpose
 
@@ -32,12 +35,22 @@ svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genes
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
+
+# Build a candidate genesis only for a manifest pinned by its published digest.
+svc-node mainnet build-genesis \
+  --manifest mainnet.manifest.json \
+  --manifest-digest <published-sha256> \
+  --out genesis.json
+
+# Start or run ABCI only for the same pinned manifest. Both require ack-mainnet.
+svc-node start --home <dir> --ack-mainnet --manifest-digest <published-sha256>
+svc-node abci  --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 ```
 
 `mainnet verify` exits non-zero when the manifest has any blocker. That includes
-gates that code cannot satisfy, such as the physical six-validator test and the
-independent review. A zero exit means every blocker is closed; until then the
-network is not activatable.
+gates that code cannot satisfy, such as the physical validator rehearsal for the
+founder-approved active set and the independent review. A zero exit means every
+blocker is closed; until then the network is not activatable.
 
 ## Required decisions
 
@@ -92,7 +105,10 @@ Advisory blockers, reported but not schema errors:
   rule is a founder decision);
 - no signed founder authorization attached;
 - signer hardware and external watermark support are declarations only;
-- independent review and the physical six-validator test are external gates.
+- independent review and the physical validator rehearsal for the
+  founder-approved active set are external gates. The six-host kit is a
+  recommended drill target, not a protocol minimum; four validators is the
+  one-fault-tolerance floor under the more-than-two-thirds quorum rule.
 
 Each validator entry carries a signer declaration:
 
@@ -124,8 +140,11 @@ hold.
 
 `Digest` hashes a canonical JSON encoding of the manifest with the
 `authorization` envelope removed, prefixed with `svc-mainnet-manifest-v1\n`.
-Field order and map order therefore do not affect the digest. Founders sign the
-exact message:
+Field order and map order therefore do not affect the digest. The digest is a
+content pin, not proof of publisher identity: anyone who can rewrite the
+manifest can recompute it. Founder authenticity comes from
+`verify-authorization` with a separately distributed trust set. Founders sign
+the exact message:
 
 ```
 svc-mainnet-authorization-v1
@@ -145,17 +164,21 @@ The trust set is an explicit founder decision:
 }
 ```
 
-`verify-authorization` counts distinct trusted key IDs with valid signatures.
-Duplicate signatures from one key count once. Untrusted, malformed or
-non-verifying signatures are ignored, so the threshold fails closed. The
-authorization decision ID must match `activation.decision_id`. Signing is done
-with the founders' own tooling; this repository never handles founder private
-keys.
+`verify-authorization` counts distinct trusted public keys with valid
+signatures. A key registered under two IDs counts once, and duplicate signatures
+from one key count once. The trust-set decoder rejects duplicate public keys,
+including non-canonical base64 encodings that decode to the same bytes.
+Untrusted, malformed or non-verifying signatures are ignored, so the threshold
+fails closed. The authorization decision ID must match
+`activation.decision_id`. Signing is done with the founders' own tooling; this
+repository never handles founder private keys.
 
 ## What this does not do
 
-- It does not write a CometBFT genesis document or a mainnet `config.toml`.
-- It does not change the devnet-only startup refusal or any profile guard.
+- It does not write a CometBFT genesis document unless an operator supplies an
+  approved manifest and its pinned digest; the template always fails validation.
+- It does not approve or start a mainnet chain. `start` and `abci` are gated by
+  `--ack-mainnet` and a pinned manifest digest, and no approved manifest exists.
 - It does not approve a chain ID, genesis time, validator identity, staking
   parameter, seed, governance rule, founder signature or custody arrangement.
 - It does not claim an auditor is engaged or that an independent audit happened.
@@ -171,4 +194,6 @@ Covered: template fails closed, complete candidate validates, placeholder
 rejection, devnet identity rejection, file signer rejection, duplicate keys and
 operators, loopback peers, modified economics, missing staking genesis, advisory
 blockers, deterministic digest, threshold signature verification, duplicate
-signature rejection, tampering, unknown fields and trailing data.
+signature rejection, duplicate public key rejection (including non-canonical
+base64), one key registered under two IDs, tampering, unknown fields and
+trailing data.

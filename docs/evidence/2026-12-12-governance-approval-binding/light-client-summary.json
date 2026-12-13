@@ -1,0 +1,82 @@
+{
+  "schema": "svc-light-smoke/1",
+  "scope": "local-single-host",
+  "multi_host": false,
+  "public_network": false,
+  "chain_id": "svc-local-devnet-1",
+  "result": "PASS",
+  "error": "",
+  "checks": [
+    {
+      "name": "checkpoint_create",
+      "pass": true,
+      "detail": "height=5 sha256=9438dd7c648e8c265c7349d7028497f65489fa93324cfb9376ff5c7fd6530a0b"
+    },
+    {
+      "name": "non_adjacent",
+      "pass": true,
+      "detail": "mode=non-adjacent headers=1"
+    },
+    {
+      "name": "full_chain",
+      "pass": true,
+      "detail": "mode=full-chain headers=5"
+    },
+    {
+      "name": "max_headers_enforced",
+      "pass": true,
+      "detail": "error: full-chain verification needs more than max_headers=3 headers"
+    },
+    {
+      "name": "target_not_above_checkpoint_rejected",
+      "pass": true,
+      "detail": "error: target height 5 must be greater than checkpoint height 5"
+    },
+    {
+      "name": "adjacent",
+      "pass": true,
+      "detail": "mode=adjacent headers=1"
+    },
+    {
+      "name": "wrong_pin_rejected",
+      "pass": true,
+      "detail": "error: checkpoint file sha256 9438dd7c648e8c265c7349d7028497f65489fa93324cfb9376ff5c7fd6530a0b does not match pinned 0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "name": "tampered_block_rejected",
+      "pass": true,
+      "detail": "error: checkpoint block_hash does not match the trusted header"
+    },
+    {
+      "name": "stale_checkpoint_rejected",
+      "pass": true,
+      "detail": "error: checkpoint is stale: created_at 2020-01-01T00:00:00Z is older than max_age 168h0m0s"
+    },
+    {
+      "name": "expired_trust_rejected",
+      "pass": true,
+      "detail": "error: checkpoint at height 5 expired at 2026-12-12T10:36:25Z (trusting period 1ns)"
+    },
+    {
+      "name": "weak_trust_rejected",
+      "pass": true,
+      "detail": "error: trust level 1/4 is weaker than the 1/3 light-client safety floor"
+    },
+    {
+      "name": "mainnet_refused",
+      "pass": true,
+      "detail": "error: refusing a mainnet chain_id \"svc-mainnet-1\""
+    },
+    {
+      "name": "public_testnet_refused",
+      "pass": true,
+      "detail": "error: chain_id \"svc-testnet-1\" is not a private/disposable svc-local-* chain"
+    }
+  ],
+  "started_at": "2026-12-12T10:36:19Z",
+  "elapsed_seconds": 13.7,
+  "artifacts": {
+    "svc_node_sha256": null,
+    "cometbft_sha256": null
+  }
+}

@@ -1,0 +1,6 @@
+=== RUN   TestValidateRejectsDuplicateGenesisValidator
+--- PASS: TestValidateRejectsDuplicateGenesisValidator (0.00s)
+=== RUN   TestValidateBindsGenesisTimeAndAppStateTrailingData
+--- PASS: TestValidateBindsGenesisTimeAndAppStateTrailingData (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.012s

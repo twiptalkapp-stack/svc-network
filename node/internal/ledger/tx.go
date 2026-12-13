@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -259,7 +260,8 @@ func DecodeSignedTx(b []byte) (*SignedTx, error) {
 	if err := dec.Decode(&tx); err != nil {
 		return nil, fmt.Errorf("cannot decode transaction: %w", err)
 	}
-	if dec.More() {
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
 		return nil, fmt.Errorf("trailing data after transaction")
 	}
 	return &tx, nil
@@ -310,8 +312,8 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	default:
 		return fail(CodeUnknownType, "unsupported transaction type %q", tx.Type)
 	}
-	if IsGovernanceTx(tx.Type) {
-		return fail(CodeNotAllowed, "governance is disabled in this build; D10/D12 parameters are not approved")
+	if IsGovernanceTx(tx.Type) && !s.GovernanceEnabled() {
+		return fail(CodeNotAllowed, "governance is disabled in this build; D10/D12 parameters and an approved authorization are required")
 	}
 	if tx.ChainID != s.ChainID {
 		return fail(CodeChainID, "chain_id %q does not match network chain_id %q", tx.ChainID, s.ChainID)
@@ -322,8 +324,17 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	if len(tx.Memo) > maxMemoLen {
 		return fail(CodeInvalidFormat, "memo exceeds %d bytes", maxMemoLen)
 	}
-	if tx.Fee != "0" {
-		return fail(CodeFee, "this devnet has a zero fee policy; fee must be \"0\" (fee schedule requires founder approval)")
+	fee := "0"
+	if s.FeePolicy != nil {
+		if _, err := parseAmount(tx.Fee); err != nil {
+			return fail(CodeInvalidFormat, "fee: %v", err)
+		}
+		if cmpAmount(tx.Fee, s.FeePolicy.MinFee) < 0 {
+			return fail(CodeFee, "fee %s is below the network minimum %s", tx.Fee, s.FeePolicy.MinFee)
+		}
+		fee = tx.Fee
+	} else if tx.Fee != "0" {
+		return fail(CodeFee, "this network has a zero fee policy; fee must be \"0\"")
 	}
 	if IsStakingTx(tx.Type) && !s.StakingEnabled() {
 		return fail(CodeNotAllowed, "staking is not enabled on this network")
@@ -331,9 +342,9 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	if _, err := parseAmount(tx.Amount); err != nil {
 		return fail(CodeInvalidFormat, "%v", err)
 	}
-	if tx.Type == TxUnjail {
+	if tx.Type == TxUnjail || tx.Type == TxGovVote {
 		if tx.Amount != "0" {
-			return fail(CodeInvalidFormat, "unjail must use amount \"0\"")
+			return fail(CodeInvalidFormat, "%s must use amount \"0\"", tx.Type)
 		}
 	} else if isZeroAmount(tx.Amount) {
 		return fail(CodeInvalidFormat, "amount must be greater than zero")
@@ -342,6 +353,16 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 	case TxTransfer, TxClaim:
 		if !ValidAddress(tx.To) {
 			return fail(CodeInvalidFormat, "recipient is not a valid SVC address")
+		}
+		// The escrow account is a module account whose balance must equal the
+		// open deposits. A user credit would make every later block fail the
+		// committed invariant, so ordinary transfers cannot target it.
+		if tx.To == GovernanceEscrowAddress() {
+			return fail(CodeNotAllowed, "transfers to the governance escrow address are not allowed")
+		}
+	case TxGovSubmitProposal, TxGovVote:
+		if res := s.validateGovernance(tx); res.Code != CodeOK {
+			return res
 		}
 	}
 	if _, res := verifySignature(tx); res != nil {
@@ -359,6 +380,8 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 		if cmpAmount(s.Liquid(tx.Sender), tx.Amount) < 0 {
 			return fail(CodeFunds, "insufficient liquid balance: have %s, need %s", s.Liquid(tx.Sender), tx.Amount)
 		}
+	case TxGovSubmitProposal, TxGovVote:
+		// validateGovernance already checked the deposit and voting rules.
 	case TxClaim:
 		alloc := s.vestingAllocationByAddress(tx.Sender)
 		if alloc == nil {
@@ -369,7 +392,25 @@ func (s *State) validate(tx *SignedTx, blockTime int64, checkNonce bool) *Result
 			return fail(CodeNotAllowed, "claim of %s exceeds claimable amount %s", tx.Amount, claimable)
 		}
 	default:
-		return s.validateStaking(tx, blockTime)
+		if res := s.validateStaking(tx, blockTime); res.Code != CodeOK {
+			return res
+		}
+	}
+	required := fee
+	switch tx.Type {
+	case TxTransfer, TxCreateValidator, TxDelegate, TxFundRewards, TxGovSubmitProposal:
+		required = addAmount(tx.Amount, fee)
+	case TxClaim:
+		// A vesting account starts with no liquid balance. Withhold the fee
+		// from the claim proceeds so the first claim is possible; the full
+		// tranche is still marked claimed and the fee is credited to treasury.
+		if cmpAmount(tx.Amount, fee) < 0 {
+			return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, fee)
+		}
+		required = "0"
+	}
+	if cmpAmount(s.Liquid(tx.Sender), required) < 0 {
+		return fail(CodeFunds, "insufficient liquid balance for amount plus fee: have %s, need %s", s.Liquid(tx.Sender), required)
 	}
 	return OK()
 }
@@ -498,15 +539,47 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		return res, nil
 	}
 	from := s.ensureAccount(tx.Sender)
+	feeCharged := "0"
+	if s.FeePolicy != nil && !isZeroAmount(tx.Fee) && tx.Type != TxClaim {
+		treasury := s.TreasuryAddress()
+		if treasury == "" {
+			return fail(CodeState, "treasury allocation address is missing"), nil
+		}
+		next, err := subAmount(from.Liquid, tx.Fee)
+		if err != nil {
+			return fail(CodeState, "deduct fee: %v", err), nil
+		}
+		from.Liquid = next
+		to := s.ensureAccount(treasury)
+		to.Liquid = addAmount(to.Liquid, tx.Fee)
+		feeCharged = tx.Fee
+	}
 	if IsStakingTx(tx.Type) {
 		res, err := s.executeStaking(tx, from, blockTime)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
-		if res.Code == CodeOK {
-			from.Nonce++
-			s.TxCount++
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
 		}
+		from.Nonce++
+		s.TxCount++
+		return res, nil
+	}
+	if IsGovernanceTx(tx.Type) {
+		res, err := s.executeGovernance(tx, from)
+		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
+			return fail(CodeState, "%v", err), nil
+		}
+		if res.Code != CodeOK {
+			s.refundFee(tx.Sender, feeCharged)
+			return res, nil
+		}
+		from.Nonce++
+		s.TxCount++
 		return res, nil
 	}
 	to := s.ensureAccount(tx.To)
@@ -514,6 +587,7 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 	case TxTransfer:
 		next, err := subAmount(from.Liquid, tx.Amount)
 		if err != nil {
+			s.refundFee(tx.Sender, feeCharged)
 			return fail(CodeState, "%v", err), nil
 		}
 		from.Liquid = next
@@ -534,9 +608,23 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 		if alloc == nil {
 			return fail(CodeState, "vesting allocation disappeared"), nil
 		}
+		credit := tx.Amount
+		if s.FeePolicy != nil && !isZeroAmount(tx.Fee) {
+			treasury := s.TreasuryAddress()
+			if treasury == "" {
+				return fail(CodeState, "treasury allocation address is missing"), nil
+			}
+			next, err := subAmount(tx.Amount, tx.Fee)
+			if err != nil {
+				return fail(CodeFee, "claim amount %s is below the network fee %s", tx.Amount, tx.Fee), nil
+			}
+			credit = next
+			feeAccount := s.ensureAccount(treasury)
+			feeAccount.Liquid = addAmount(feeAccount.Liquid, tx.Fee)
+		}
 		alloc.Claimed = addAmount(alloc.Claimed, tx.Amount)
 		s.TotalClaimed = addAmount(s.TotalClaimed, tx.Amount)
-		to.Liquid = addAmount(to.Liquid, tx.Amount)
+		to.Liquid = addAmount(to.Liquid, credit)
 		from.Nonce++
 		s.TxCount++
 		return &Result{Code: CodeOK, Events: []Event{{
@@ -546,11 +634,31 @@ func (s *State) Execute(tx *SignedTx, blockTime int64) (*Result, error) {
 				{"sender", tx.Sender},
 				{"recipient", tx.To},
 				{"amount", tx.Amount},
+				{"fee", tx.Fee},
 				{"denom", s.Denom},
 			},
 		}}}, nil
 	}
 	return fail(CodeUnknownType, "unsupported transaction type"), nil
+}
+
+// refundFee reverses the fee transfer when execution fails after validation.
+// It rolls back only the fee. Partial state mutations from a failed execution
+// are not rolled back; the end-of-block invariant check is the backstop. The
+// treasury debit is skipped if it would underflow.
+func (s *State) refundFee(sender, fee string) {
+	if isZeroAmount(fee) {
+		return
+	}
+	if a := s.Accounts[sender]; a != nil {
+		a.Liquid = addAmount(a.Liquid, fee)
+	}
+	treasury := s.TreasuryAddress()
+	if t := s.Accounts[treasury]; t != nil {
+		if next, err := subAmount(t.Liquid, fee); err == nil {
+			t.Liquid = next
+		}
+	}
 }
 
 func (s *State) executeStaking(tx *SignedTx, from *Account, blockTime int64) (*Result, error) {

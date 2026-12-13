@@ -4,11 +4,17 @@ Status: **prepared, not executed.** No six-operator run has happened. This kit
 defines the minimum evidence and human attestations needed to make a six-host
 claim. It does not authorize a public testnet or mainnet.
 
+Six is a recommended drill target, not a protocol minimum. The one-fault-tolerance
+floor is four validators under the more-than-two-thirds quorum rule. Use the
+founder-approved active-set size; adapt the role counts and acceptance criteria
+if a different size is approved.
+
 Use this with `docs/SIX-VALIDATOR-LAN-RUNBOOK.md` (topology, firewall, harness)
-and `docs/physical/WINDOWS-10-11-VALIDATION-KIT.md` (Windows hosts). The harness
-can prove six distinct SSH targets and six non-loopback P2P addresses. It cannot
-prove physicality or independent human control; only signed attestations and
-review can do that.
+and `docs/physical/WINDOWS-10-11-VALIDATION-KIT.md` (Windows hosts). Record each
+power-loss, partition/rejoin, disk-full and clock-skew drill with
+`docs/templates/DRILL-EVIDENCE-TEMPLATE.md`. The harness can prove six distinct
+SSH targets and six non-loopback P2P addresses. It cannot prove physicality or
+independent human control; only signed attestations and review can do that.
 
 ## 1. Roles
 
