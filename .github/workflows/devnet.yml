@@ -9,6 +9,8 @@ on:
   pull_request:
     branches:
       - main
+      - integration/**
+      - readiness/**
 
 # Least privilege: every job only reads the repository.
 permissions:

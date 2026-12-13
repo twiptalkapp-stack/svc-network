@@ -27,6 +27,25 @@ POLICY_DECISION = (
     / "DECISION.md"
 )
 POLICY_ID = "F-POLICY-2026-12-13"
+F1_D1_DECISION = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "2026-12-13-founder-f1-decision-1-policy"
+    / "DECISION.md"
+)
+F1_D2_DECISION = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "2026-12-13-founder-f1-decision-2-policy"
+    / "DECISION.md"
+)
+F1_D1_ID = "F1-D1-2026-12-13"
+F1_D2_ID = "F1-D2-2026-12-13"
+CUSTODY_DOC = ROOT / "docs" / "MAINNET-ALLOCATION-CUSTODY.md"
+WALLET_DOC = ROOT / "docs" / "WALLET.md"
+F2_PACKAGE = ROOT / "docs" / "F2-STAKING-DECISION-PACKAGE.md"
 
 SOFTWARE_IDS = 25
 NON_SOFTWARE_IDS = 13
@@ -254,6 +273,159 @@ def check_policy_approval() -> None:
         fail("decision register does not record the working policy approval")
 
 
+def check_f1_decisions() -> None:
+    for path, ident in (
+        (F1_D1_DECISION, F1_D1_ID),
+        (F1_D2_DECISION, F1_D2_ID),
+    ):
+        if not path.is_file():
+            fail(f"F1 decision not found: {path}")
+        text = path.read_text()
+        normalized = " ".join(text.split()).lower()
+        if ident not in text:
+            fail(f"F1 decision missing ID {ident}")
+        for phrase in (
+            "policy only",
+            "four separate allocation",
+            "500,000,000",
+            "2,500,000,000",
+            "500,000,000",
+            "6,500,000,000",
+            "no single hot wallet",
+            "address-format",
+            "network-independent",
+            "no checksum",
+            "unresolved",
+            "protocol review",
+            "does not approve",
+            "production",
+        ):
+            if phrase.lower() not in normalized:
+                fail(f"{ident} missing phrase {phrase!r}")
+        if re.search(r"\bsvc[0-9a-f]{40}\b", text):
+            fail(f"{ident} contains a production-shaped address")
+
+    d1 = " ".join(F1_D1_DECISION.read_text().split()).lower()
+    for phrase in (
+        "multi-party custody",
+        "protocol-vested",
+        "distribution authority",
+        "protocol distribution",
+    ):
+        if phrase.lower() not in d1:
+            fail(f"{F1_D1_ID} missing custody phrase {phrase!r}")
+
+    d2 = " ".join(F1_D2_DECISION.read_text().split()).lower()
+    for phrase in (
+        "three independent custodians",
+        "at least two approvals",
+        "48-month vesting",
+        "documented distribution authorization",
+        "protocol-controlled distribution",
+        "not administrator-controlled",
+        "2-of-3",
+        "intended policy",
+        "technical and security validation",
+    ):
+        if phrase.lower() not in d2:
+            fail(f"{F1_D2_ID} missing custody phrase {phrase!r}")
+
+    decisions = " ".join(DECISION_REGISTER.read_text().split())
+    for required in (
+        F1_D1_ID,
+        F1_D2_ID,
+        "F1 decision 1",
+        "F1 decision 2",
+        "three independent custodians",
+        "at least two approvals",
+        "unresolved",
+        "protocol review",
+    ):
+        if required not in decisions:
+            fail(f"decision register missing F1 decision phrase {required!r}")
+
+    packages = " ".join(ACTION_PACKAGES.read_text().split())
+    for required in (
+        F1_D1_ID,
+        F1_D2_ID,
+        "three independent custodians",
+        "at least two approvals",
+        "address-format",
+    ):
+        if required not in packages:
+            fail(f"action packages missing F1 decision phrase {required!r}")
+
+    register = REGISTER.read_text()
+    f1_rows = [line for line in register.splitlines() if line.startswith("| F1 |")]
+    if not f1_rows:
+        fail("register has no F1 row")
+    f1_row = f1_rows[0]
+    for required in ("F1 decision 1", "F1 decision 2", "BLOCKED"):
+        if required not in f1_row:
+            fail(f"F1 register row missing {required!r}")
+
+    custody = " ".join(CUSTODY_DOC.read_text().split()).lower()
+    for required in (
+        "three independent custodians",
+        "at least two approvals",
+        "2-of-3",
+        "address-format risk",
+        "unresolved",
+        "protocol review",
+    ):
+        if required.lower() not in custody:
+            fail(f"custody doc missing F1 phrase {required!r}")
+
+    wallet = " ".join(WALLET_DOC.read_text().split()).lower()
+    for required in ("Unresolved risk", "protocol review"):
+        if required.lower() not in wallet:
+            fail(f"wallet doc missing address-format phrase {required!r}")
+
+
+def check_f2_package() -> None:
+    if not F2_PACKAGE.is_file():
+        fail(f"F2 decision package not found: {F2_PACKAGE}")
+    text = F2_PACKAGE.read_text()
+    normalized = " ".join(text.split()).lower().replace("*", "")
+    for required in (
+        "proposal only",
+        "no value in this document is approved",
+        "f2 remains blocked",
+        "structural blocker",
+        "unique operator",
+        "liquid",
+        "self-bond funder",
+        "min_self_bond",
+        "unbonding_seconds",
+        "evidence_max_age_seconds",
+        "slash_double_sign_bps",
+        "slash_downtime_bps",
+        "jail_seconds",
+        "downtime_window_blocks",
+        "max_downtime_blocks",
+        "power_scale",
+        "epoch_blocks",
+        "commission",
+        "zero inflation",
+    ):
+        if required not in normalized:
+            fail(f"F2 package missing {required!r}")
+    if re.search(r"\bsvc[0-9a-f]{40}\b", text):
+        fail("F2 package contains a production-shaped address")
+
+    packages = " ".join(ACTION_PACKAGES.read_text().split())
+    if "docs/F2-STAKING-DECISION-PACKAGE.md" not in packages:
+        fail("action packages do not reference the F2 decision package")
+    register = REGISTER.read_text()
+    f2_rows = [line for line in register.splitlines() if line.startswith("| F2 |")]
+    if not f2_rows:
+        fail("register has no F2 row")
+    if "docs/F2-STAKING-DECISION-PACKAGE.md" not in f2_rows[0]:
+        fail("F2 register row does not reference the decision package")
+    if "BLOCKED" not in f2_rows[0]:
+        fail("F2 register row is not BLOCKED")
+
+
 def main() -> int:
     if not REGISTER.is_file():
         fail(f"register not found: {REGISTER}")
@@ -283,6 +455,8 @@ def main() -> int:
     check_optional(table_rows(optional_section, "B"))
     check_action_packages()
     check_policy_approval()
+    check_f1_decisions()
+    check_f2_package()
     check_paths(text)
 
     print("blocker register check PASSED")

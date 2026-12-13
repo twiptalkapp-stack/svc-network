@@ -1,0 +1,50 @@
+# F1 decision 1 policy scope audit
+generated_utc: 2026-12-13T06:45:17Z
+base_commit: 549188704179c9b05a45f44c985e1542752bb105
+branch: docs/f1-allocation-custody-policy-2026-12-13
+
+## decision ID and status
+3:Decision ID: `F1-D1-2026-12-13`
+5:Status: **APPROVED - policy only**
+104:F1 remains **BLOCKED**. No production key, seed, address, keystore, genesis,
+
+## approved allocation constants
+25:	MaxSupply          = "1000000000000000000" // 10,000,000,000 SVC
+26:	TreasuryTotal      = "50000000000000000"   // 500,000,000 SVC
+27:	FounderTotal       = "250000000000000000"  // 2,500,000,000 SVC
+28:	FoundersTotal      = "50000000000000000"   // 500,000,000 SVC
+29:	ParticipationTotal = "650000000000000000"  // 6,500,000,000 SVC
+85:	MaxSupply     string              `json:"max_supply"`
+116:	MaxSupply     string                 `json:"max_supply"`
+160:	if g.MaxSupply != MaxSupply {
+161:		return fmt.Errorf("max_supply must be %s base units (10,000,000,000 SVC)", MaxSupply)
+201:		"treasury":      {TreasuryTotal, KindLiquid, 0},
+202:		"founder":       {FounderTotal, KindVesting, FounderTranches},
+203:		"founders":      {FoundersTotal, KindVesting, FoundersTranches},
+
+## F1 blocker status
+| F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8). Mainnet chain ID `svc-mainnet-1`, the working policy, F1 decision 1 and F1 decision 2 are approved 2026-12-13 as policy; actual addresses/custodians, 2-of-3 validation, address-format review, network ID, genesis time and hash remain open. | Manifest records the approved chain ID `svc-mainnet-1`, an approved network ID, genesis time and four actual allocation addresses with no plac
+
+## address-format risk
+42:| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, address-format protocol review, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
+78:network-independent, has no per-network prefix and has no checksum. Validation
+80:risk remains **unresolved** and requires a protocol review and recorded decision
+308:- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
+310:  lowercase hex. It is network-independent, has no per-network prefix and has no
+312:  valid. This risk is retained and unresolved. A protocol review and recorded
+317:  treasury arrangement, the address-format protocol review, and the published
+330:  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
+
+## ruleset state
+99:| R1 | Repository-admin | `main` branch protection, required checks, linear history and bypass policy (A10) | `GET /branches/main/protection` returns 200 with the 16 required contexts, `strict=true`, force pushes and deletions disabled, linear history and at least one approving review, or an equivalent active ruleset; a test PR with a failing required check cannot merge; a direct push is rejected. | 2026-12-13 recheck: ruleset `SVC Main Branch Protection` (id `29397647`) exists but is `enforcement: disabled` by founder preference; it must not be re-enabled, modified, deleted, bypassed or weakened by this work. When configured it covers `~DEFAULT_BRANCH` and `~ALL`: deletion, non-fast-forward, update, linear history, PR with 3 approvals/last-push approval/thread resolution, code quality and required signatures. No required-status-checks rule. `current_user_can_bypass: never`. `GET /branches/main/protection` returns HTTP 403 and the token has `admin=false`. `docs/GITHUB-BRANCH-PROTECTION.md`; `docs/evidence/2026-12-13-blocker-register-recheck/`. | Repository owner must decide when to re-enable the ruleset, scope linear history/signatures to `main` or exclude feature branches, add the 16 required contexts, and provide a signing path or narrowly scoped bypass. | Repository administrator | No | PREPARED (ruleset disabled by founder preference; required checks missing; R1 open) |
+209:4. **Branch protection.** Rechecked on 2026-12-13: ruleset `29397647` exists
+212:   `admin=false`, `maintain=false`. The ruleset must not be re-enabled,
+271:The `main` ruleset `29397647` is intentionally disabled by founder preference
+
+## register check output
+blocker register check PASSED
+  software: 25/25 VERIFIED
+  non-software: 13 rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED
+  optional: 10 rows, excluded from launch readiness
+  action packages: 7 blocked + 6 prepared, IDs match the register
+

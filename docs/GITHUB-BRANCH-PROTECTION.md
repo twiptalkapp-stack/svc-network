@@ -133,6 +133,19 @@ Deterministic simulation and fuzz smoke
 Local-first launch and founder-failover simulation
 ```
 
+### PR trigger scope
+
+The four PR workflows also run on `pull_request` targeting `integration/**` and
+`readiness/**`, in addition to `main`. This lets integration and readiness
+branches receive the same test, simulation and security coverage before they
+reach `main`. It broadens where CI runs; it does **not** change the required
+status-check list, which remains scoped to `main`.
+
+A stacked PR whose base is another feature branch (for example a docs or wallet
+branch) does not match these filters. Use `workflow_dispatch` on the exact head
+for validation, or retarget the PR to the documented integration branch with
+the owner's approval. Do not retarget an existing stacked PR silently.
+
 Do **not** require the `build-windows-validator` jobs (`Build native Windows
 x64 package`, `Verify downloaded artifact`). That workflow has no
 `pull_request` trigger, so those contexts never report on a PR and requiring

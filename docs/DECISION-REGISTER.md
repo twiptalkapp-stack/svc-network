@@ -39,7 +39,7 @@ founder decision and required evidence exist.
 
 | ID | Approved working policy | Still not approved |
 |---|---|---|
-| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. | Network ID, genesis time, genesis file/hash, allocation addresses, custody holders/arrangements, full D7/D8 decision. |
+| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, address-format protocol review, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
 | F2 | At least four independent initial validators; target six for the operational drill; permissionless participation with no arbitrary permanent validator cap; validate numeric staking/commission/slashing/unbonding parameters before separate founder approval. | All numeric parameters, validator identities, operator separation, self-bond funding source. |
 | F3 | Governance disabled at launch; later activation requires separate explicit approval and a verifiable process; no unilateral Siviio admin control over treasury funds or minting. | Governance decision ID/authority/model, written launch decision, treasury/participation spending policy and authority. |
 | F5 | Signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Trust set, signer identities, threshold, exact activation statement, signatures and independent verification. |
@@ -49,6 +49,60 @@ founder decision and required evidence exist.
 
 The policy approval does not change the fixed denominators or the status
 counts: the non-software register remains 0 CLOSED, 6 PREPARED and 7 BLOCKED.
+
+## F1 decision 1 - allocation addresses and custody policy (2026-12-13)
+
+Decision ID `F1-D1-2026-12-13`. The founder approved F1 decision 1 as policy
+only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`.
+
+Approved custody policy:
+
+- Four separate allocation addresses, one for each allocation.
+- Treasury: multi-party custody.
+- Founder: separately controlled and protocol-vested.
+- Other founders: separately controlled, with documented distribution
+  authority.
+- Participation: controlled by protocol distribution rules.
+- No single hot wallet controls the supply.
+- Preserve the exact allocations: 500,000,000 treasury, 2,500,000,000 founder,
+  500,000,000 other founders and 6,500,000,000 participation SVC; total
+  10,000,000,000 SVC.
+
+This does not approve actual public keys or addresses, custody holders or
+providers, a production ceremony, the genesis time, or production use. F1
+remains **BLOCKED**.
+
+The current address format is retained unchanged: `svc` plus the lowercase hex
+of the first 20 bytes of `SHA-256(ed25519_public_key)`. It is
+network-independent, has no per-network prefix and has no checksum. Validation
+is shape-only, so a mistyped address can still be valid. This address-format
+risk remains **unresolved** and requires a protocol review and recorded decision
+before production use. No checksum, prefix or encoding change is approved.
+
+## F1 decision 2 - allocation wallets and custody authorities (2026-12-13)
+
+Decision ID `F1-D2-2026-12-13`. The founder approved F1 decision 2 as policy
+only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+
+Approved custody authorities:
+
+- Four separate allocation wallets and custody authorities, one per allocation.
+- Treasury 500,000,000 SVC: three independent custodians, with at least two
+  approvals required for transactions.
+- Founder 2,500,000,000 SVC: the founder retains control, subject to
+  protocol-enforced 48-month vesting.
+- Other founders 500,000,000 SVC: a separate allocation wallet with documented
+  distribution authorization.
+- Participation 6,500,000,000 SVC: protocol-controlled distribution, not
+  administrator-controlled.
+- No single hot wallet controls the supply.
+
+The 2-of-3 treasury custody and the role assignments are **intended policy
+pending technical and security validation**. This decision does not approve
+named custodians, a provider, a signer implementation, actual addresses, a
+production ceremony or production use. F1 remains **BLOCKED**.
 
 ## Implementation status (2026-12-09)
 
@@ -117,6 +171,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** minimum self-bond, maximum active validators, delegation
   rules, commission bounds, and epoch length. **Blocking.**
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  records recommended values and the unique-operator/liquid-funder structural
+  blocker. No value is approved.
 
 ## D3. Slashing, jailing and evidence
 
@@ -134,6 +191,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** slash fractions, jail duration, evidence window, and
   whether slashed funds are burned or sent to the treasury. **Blocking.**
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes numeric slashing, jailing and evidence-window values. No value is
+  approved.
 
 ## D4. Unbonding period and redelegation
 
@@ -150,6 +210,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** unbonding duration and redelegation policy. **Blocking**
   for staking launch.
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes a 21-day unbonding period and a 14-day evidence window. No value is
+  approved.
 
 ## D5. Rewards, inflation and fee policy
 
@@ -167,6 +230,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** confirm zero inflation, and approve the fee market design
   (D6). **Blocking** before public launch.
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes zero inflation and an optional fixed treasury-funded reward pool. No
+  value is approved.
 
 ## D6. Transaction fees
 
@@ -222,7 +288,33 @@ current workstream matrix.
   independently secured, with no single hot wallet controlling supply.
   Addresses, custody holders and the custody arrangement remain open. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** allocation addresses, custody model, and the published
+- **F1 decision 1 - approved custody policy (2026-12-13):** four separate
+  allocation addresses with independent custody. Treasury is multi-party
+  custody; founder is separately controlled and protocol-vested; other founders
+  are separately controlled with documented distribution authority;
+  participation is controlled by protocol distribution rules. No single hot
+  wallet controls supply. This is policy only: actual public keys, addresses,
+  holders, providers, backups, attestations and ceremony are not approved. See
+  `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`.
+- **F1 decision 2 - approved custody authorities (2026-12-13):** four separate
+  allocation wallets and custody authorities. Treasury 500M: three independent
+  custodians with at least two approvals for transactions. Founder 2.5B:
+  founder retains control subject to protocol-enforced 48-month vesting. Other
+  founders 500M: separate allocation wallet with documented distribution
+  authorization. Participation 6.5B: protocol-controlled distribution, not
+  administrator-controlled. The 2-of-3 treasury custody and role assignments
+  are intended policy pending technical and security validation. See
+  `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
+  remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
+  lowercase hex. It is network-independent, has no per-network prefix and has no
+  checksum, so validation is shape-only and a mistyped address can still be
+  valid. This risk is retained and unresolved. A protocol review and recorded
+  decision are required before production use. No checksum, prefix or encoding
+  change is approved.
+- **Approval needed:** actual allocation public keys and addresses, named
+  custodians/providers, technical and security validation of the 2-of-3
+  treasury arrangement, the address-format protocol review, and the published
   genesis SHA-256. **Blocking.**
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into

@@ -92,6 +92,29 @@ The old line "No GitHub Actions ... was invoked" describes the historical
 snapshot below, not the current PRs. Current PRs use CI and their check results
 are linked from each PR.
 
+## 2026-12-13 update (policy and proposal only)
+
+- F1 decisions 1 and 2 are recorded as **policy only**:
+  `F1-D1-2026-12-13` approves four separate allocation addresses with
+  independent custody; `F1-D2-2026-12-13` approves four separate wallets and
+  custody authorities, including an intended 2-of-3 treasury arrangement.
+  Actual public keys/addresses, named custodians/providers, the 2-of-3
+  technical and security validation, the address-format protocol review, the
+  network ID and the genesis time/file/hash remain open. F1 is still
+  **BLOCKED**.
+- `docs/F2-STAKING-DECISION-PACKAGE.md` records a proposal-only numeric staking
+  package and a structural blocker: the manifest requires unique operator
+  addresses, while staking genesis requires every operator to have a liquid
+  allocation; only treasury is liquid. F2 is still **BLOCKED** pending the
+  founder's structural choice and numeric approval.
+- The four PR workflows now also run for `pull_request` events targeting
+  `integration/**` and `readiness/**`, in addition to `main`. Required checks
+  and the disabled ruleset `29397647` were not changed. Stacked PRs whose base
+  is another feature branch still need `workflow_dispatch` or owner-approved
+  retargeting.
+- No mainnet genesis, production key/seed, signature, release artifact,
+  deployment, public endpoint or network activation was created.
+
 ## Verdict
 
 **NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The

@@ -1,0 +1,237 @@
+# F2 founder decision package: staking, validators and self-bond funding
+
+Status: **PROPOSAL ONLY**. No value in this document is approved. No consensus
+parameter, genesis file, key, deployment or network was changed. F2 remains
+**BLOCKED**. The founder must approve the structural choice and the numeric
+values separately.
+
+## 1. What is already implemented
+
+The staking module is parameter-gated and disabled by default. It has no
+fallback economic or consensus values. A partial or zero-value configuration is
+rejected.
+
+- Parameters and validation: `node/internal/ledger/staking.go`
+  (`StakingParams`, `ValidateStakingParams`). The validator enforces positive
+  self-bond and delegation minimums, a positive `max_validators`, commission
+  bounds at or below 10,000 bps, `min_commission_bps <= max_commission_bps`, a
+  positive epoch length, positive unbonding, a positive power scale, slash
+  fractions at or below 10,000 bps, non-negative jail time, a positive downtime
+  window, `max_downtime_blocks < downtime_window_blocks`, a positive evidence
+  window, and `unbonding_seconds >= evidence_max_age_seconds`.
+- Genesis funding: `node/internal/ledger/state.go` (`ValidateStakingGenesis`).
+  Every staking operator and delegator must have a **liquid** genesis
+  allocation. Self-bonds and genesis delegations are debited from those
+  allocations, preserving the 10,000,000,000 SVC supply.
+- Active set: `node/internal/ledger/staking.go` (`selectActiveSet`,
+  `EndBlockStaking`). Eligible validators are sorted by bonded stake descending
+  and consensus address ascending, then capped by `max_validators`. The set is
+  recomputed at `height % epoch_blocks == 0`.
+- Slashing and jailing: `node/internal/ledger/staking.go` (`applySlash`,
+  `SlashDoubleSign`, `SlashDowntime`, `ProcessDowntime`,
+  `ProcessMisbehavior`). Double-sign evidence tombstones the validator and
+  removes it from the active set. Downtime jails the validator after the
+  configured missed-block threshold. Unbonding entries created at or after the
+  infraction height are slashable. Replayed, future, expired and
+  unknown-validator evidence is rejected and not recorded.
+- Rewards: `node/internal/ledger/staking.go` (`DistributeRewards`). The module
+  never mints. Rewards come only from an explicitly funded reward pool.
+  Commission is paid to the operator; the remainder is split between self-bond
+  and delegations proportionally. Rounding remains in the pool.
+- Manifest validation: `node/internal/mainnet/manifest.go`
+  (`validateValidators`, `validateGenesisValidators`, `Assess`). Mainnet
+  requires staking enabled, unique base64 ed25519 consensus keys, unique valid
+  operator addresses, an `hsm`/`remote`/`tpm`/`kms` signer with an external
+  watermark, and a staking validator set that matches the manifest validator
+  list. Fewer than four validators is recorded as a blocker and makes
+  `Assess` return `OK=false`.
+
+Representative tests:
+
+- `node/internal/ledger/staking_test.go`:
+  `TestStakingParamsRejectDefaultsAndPartialConfig`,
+  `TestStakingGenesisValidation`, `TestCreateValidatorDelegateAndEpochSelection`,
+  `TestUndelegateUnbondingAndMaturity`, `TestRewardsCommissionDistribution`,
+  `TestDoubleSignSlashTombstoneAndReplay`, `TestSlashDestinationTreasury`,
+  `TestDowntimeJailAndUnjail`, `TestDowntimeWindowCountsNonConsecutiveMisses`,
+  `TestCreateValidatorRequiresConsensusProof`,
+  `TestStakingDisabledRejectsStakingTransactions`,
+  `TestMaxValidatorsSelectionRotatesByStake`,
+  `TestStakingSupplyConservationUnderAllOperations`,
+  `TestDowntimeMaxMustBeLessThanWindow`,
+  `TestDowntimeJailsAtWindowBoundary`,
+  `TestDowntimeIgnoresValidatorsNotInLastCommit`.
+- `node/internal/ledger/staking_slashing_test.go`:
+  `TestUnbondingStakeIsSlashedForEvidence`,
+  `TestUnbondingCreatedBeforeInfractionIsNotSlashed`,
+  `TestExpiredEvidenceIsRejectedAndNotRecorded`,
+  `TestFutureEvidenceIsRejected`,
+  `TestEvidenceForUnknownValidatorIsRejectedAndNotRecorded`,
+  `TestEvidenceWindowMustFitInsideUnbonding`,
+  `TestReDelegateReactivatesInactiveValidator`,
+  `TestTombstonedValidatorCannotReturnToActiveSet`.
+- `node/internal/mainnet/manifest_test.go`:
+  `TestValidateAcceptsCompleteCandidate`,
+  `TestValidateRejectsDuplicateKeysAndOperators`,
+  `TestValidateRequiresStakingGenesis`, `TestAssessRecordsExternalGates`.
+
+## 2. Structural blocker: unique operators versus liquid self-bond funding
+
+This is a launch-blocking decision, not a numeric parameter.
+
+- `node/internal/mainnet/manifest.go` (`validateValidators`) rejects a duplicate
+  operator address. Each validator must have its own operator account.
+- `node/internal/ledger/state.go` (`ValidateStakingGenesis`) requires every
+  staking validator operator to have a **liquid** genesis allocation. The
+  self-bond is debited from that allocation.
+- The approved four-allocation table has only the treasury bucket liquid.
+  Founder and other-founders are vesting; participation is locked. See
+  `docs/MAINNET-CANDIDATE-STATUS.md` and `node/internal/ledger/state.go`.
+- Therefore a mainnet candidate with four to six **unique** operator addresses
+  cannot pass `ValidateStakingGenesis`: those operators have no liquid genesis
+  allocation. Using the treasury address for every validator fails the unique
+  operator check. Splitting the approved allocations is not permitted without a
+  new founder decision.
+
+### Options for founder decision
+
+| Option | What changes | Assessment |
+|---|---|---|
+| A. Add a separate self-bond funder to staking genesis (recommended) | Genesis schema and validation: a unique operator receives the self-bond, while an approved liquid funder (treasury) is debited. | Preserves unique operators and the approved four allocations. Requires code, tests and independent review before use. |
+| B. Split treasury into separate liquid operator allocations | The approved allocation table and `ValidateAllocationSet`. | Changes the approved 500M treasury allocation and the four-ID allocation set. Not recommended. |
+| C. Relax unique-operator enforcement | Manifest and/or staking validation. | Weakens operator separation and the manifest's defence against shared control. Not recommended. |
+| D. Use the treasury address as every validator operator | No code change. | Fails the current unique-operator check and collapses operator separation. Not recommended. |
+
+**Recommendation:** option A. It is the only option that preserves both the
+approved allocation table and the operator-separation requirement. It is a
+genesis schema/protocol change and must not be implemented silently.
+
+## 3. Recommended numeric values (proposal only)
+
+Units: 1 SVC = 100,000,000 base units.
+
+| Area | Parameter | Recommended value | Base units / notes | Status |
+|---|---|---|---|---|
+| Self-bond | `min_self_bond` | 10,000,000 SVC | 1,000,000,000,000,000 | Implemented parameter; value proposed |
+| Self-bond | Initial self-bond per validator | 25,000,000 SVC | 2,500,000,000,000,000 | Genesis value; proposed |
+| Delegation | `min_delegation` | 1,000 SVC | 100,000,000,000 | Implemented parameter; value proposed |
+| Active set | `max_validators` | 100 | Initial active-set cap; review at 50 active validators. Not a permanent hardcoded ceiling. | Implemented parameter; value proposed |
+| Commission | `min_commission_bps` | 500 (5%) | - | Implemented parameter; value proposed |
+| Commission | `max_commission_bps` | 2,000 (20%) | - | Implemented parameter; value proposed |
+| Commission | Change limits | Fixed at registration for launch | No commission-change transaction exists. A future change tx should allow at most one change per 30 days, at most 5 percentage points per change, with 7-day notice and the same 5%-20% bounds. | Protocol change required for change limits |
+| Epoch | `epoch_blocks` | 86,400 | About 24 hours at a 1-second block time; actual duration depends on block time. | Implemented parameter; value proposed |
+| Unbonding | `unbonding_seconds` | 1,814,400 (21 days) | - | Implemented parameter; value proposed |
+| Evidence | `evidence_max_age_seconds` | 1,209,600 (14 days) | Must be <= unbonding. Leaves a 7-day buffer before unbonding matures. | Implemented parameter; value proposed |
+| Double sign | `slash_double_sign_bps` | 500 (5% of bonded stake) | Permanent tombstone and removal from the active set. | Implemented behaviour; value proposed |
+| Downtime | `slash_downtime_bps` | 1 (0.01% of bonded stake) | One slash at jailing, not per missed block. | Implemented behaviour; value proposed |
+| Downtime | `jail_seconds` | 86,400 (24 hours) | Manual unjail and re-bond required. | Implemented parameter; value proposed |
+| Downtime | `downtime_window_blocks` | 10,000 | About 2.8 hours at 1-second blocks. | Implemented parameter; value proposed |
+| Downtime | `max_downtime_blocks` | 2,000 | 20% of the window; more than this triggers the downtime slash and jail. | Implemented parameter; value proposed |
+| Slashing | `slash_destination` | `burn` | Neutral destination; avoids directing penalties to a controlled account. | Implemented parameter; value proposed |
+| Power | `power_scale` | 1 SVC | 100,000,000 base units per consensus power unit. Total power remains far below the CometBFT limit. | Implemented parameter; value proposed |
+| Rewards | Inflation | Zero | No minting. Supply remains capped at 10,000,000,000 SVC. | Proposed policy; D5 approval required |
+| Rewards | Reward source | Transaction fees plus an optional fixed treasury-funded pool | If approved, a fixed 50,000,000 SVC pool over 24 months, funded in approved tranches, with no automatic top-up. | Proposed policy; D5/D6 approval required |
+
+### Initial validators and funding
+
+- At least four independent validators; target six for the operational drill.
+  Four is the one-fault-tolerance floor under the more-than-two-thirds quorum
+  rule. Six is a drill target, not a protocol minimum.
+- Each validator must have a unique operator address, a unique consensus public
+  key, a unique host/machine and an independent custody arrangement. The
+  manifest enforces unique operator addresses and consensus keys. It does not
+  enforce unique hosts or providers; the physical rehearsal and attestation
+  must do that.
+- Operator separation: the operator account that receives commission and funds
+  operations must be separate from the consensus key holder. No shared operator,
+  consensus key, host, cloud account or provider failure domain.
+- Self-bond funding: use the recommended option A. The treasury funds the
+  self-bonds through an approved liquid funder. A budget of 100,000,000 SVC
+  funds four validators at 25,000,000 SVC each; 150,000,000 SVC funds six. This
+  is 20-30% of the 500,000,000 SVC treasury, leaving 350-400M SVC for
+  operations and rewards. The founder must approve the exact budget and
+  operators.
+- Only public consensus keys and operator addresses are collected. No private
+  key, seed or passphrase is committed or shared.
+
+## 4. Safety implications
+
+- **Economic security at launch is limited.** Only the treasury bucket is
+  liquid. The recommended self-bond budget bonds 100-150M SVC, which is 1-1.5%
+  of total supply. The chain therefore relies on the known initial validator
+  set and social consensus as well as stake. A larger self-bond budget would
+  increase economic security but reduce treasury liquidity.
+- **Four validators tolerate one fault.** Five or six validators improve
+  resilience. The founder-approved physical rehearsal at the target size is
+  still an external gate.
+- **Unbonding versus evidence.** A 21-day unbonding period with a 14-day
+  evidence window keeps pending unbonding slashable for the whole window and
+  leaves a 7-day buffer. A residual window remains if evidence is included late;
+  this is a documented residual risk, not a solved problem.
+- **Double-sign versus downtime.** A 5% double-sign slash with permanent
+  tombstone is a strong safety penalty. A 0.01% one-time downtime slash plus a
+  24-hour jail is a liveness penalty. The current code applies the downtime
+  slash once at jailing, not per missed block.
+- **Commission is fixed at registration.** There is no commission-change
+  transaction. If the founder wants change limits, a new transaction type and
+  validation are required. Do not add a change path silently.
+- **Evidence replay map has no pruning.** It grows by one key per accepted
+  infraction. A retention policy is needed before a long-lived public network.
+  Pruning keys older than the evidence window is a possible protocol change, but
+  it needs review and a timestamped record.
+- **Manifest checks are not a substitute for independent review.** Unique
+  operators and keys are schema checks. Host independence, provider
+  independence, key custody and anti-rollback require physical evidence.
+- **No defaults.** Every value is explicit. A partial configuration fails
+  closed. This package does not change that behaviour.
+
+## 5. Exact founder decisions requested
+
+1. **Structural choice:** approve option A (separate self-bond funder), or
+   choose B, C or D with the stated trade-offs.
+2. **Numeric values:** approve or change the values in the table in section 3.
+3. **Initial validator set:** approve at least four validators and the target
+   six. Identities, public keys and operator addresses are collected after
+   approval; no private keys.
+4. **Self-bond funding:** approve the treasury-funded budget (100M SVC for four
+   validators, 150M SVC for six) and the exact funding source.
+5. **Reward policy:** approve zero inflation and either fees only or the fixed
+   50M SVC treasury-funded reward pool.
+6. **Commission changes:** approve fixed-at-registration for launch, or
+   authorise a future commission-change transaction with the proposed limits.
+7. **Protocol work:** authorise the code, tests and independent review needed
+   for option A and, if chosen, the commission-change transaction and evidence
+   retention policy.
+
+## 6. Validation plan after approval
+
+Do not run these against production data or create production keys.
+
+```bash
+cd node
+go vet ./...
+go test ./internal/ledger -run 'Staking|Slashing|Unbonding|Downtime|Reward' -count=1
+go test ./internal/mainnet -count=1
+go test ./... -count=1
+go test ./... -race -count=1
+```
+
+On a non-production manifest, after the founder supplies public keys and
+operator addresses:
+
+```bash
+svc-node mainnet validate-manifest --manifest <non-production-manifest>
+svc-node mainnet verify --manifest <non-production-manifest>
+```
+
+The mainnet candidate must also pass the independent review and the physical
+validator rehearsal. Those are external gates and are not satisfied by this
+document.
+
+## 7. Non-claims
+
+This package does not approve any parameter, create a genesis file, generate or
+derive a production key or address, sign an artifact, deploy software, expose an
+endpoint or launch a network. It does not change a consensus parameter or the
+address encoding. It does not claim an external audit or an independent
+security review. F2 remains **BLOCKED**.

@@ -1,0 +1,80 @@
+# PR CI trigger audit
+generated_utc: 2026-12-13T06:45:17Z
+
+## devnet.yml
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - readiness/**
+      - main
+  pull_request:
+    branches:
+      - main
+      - integration/**
+      - readiness/**
+
+
+## ops-alerts.yml
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - readiness/**
+      - main
+  pull_request:
+    branches:
+      - main
+      - integration/**
+      - readiness/**
+
+
+## simulation.yml
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - integration/**
+      - readiness/**
+  push:
+    branches: [main]
+
+
+## launch-simulation.yml
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - integration/**
+      - readiness/**
+  push:
+    branches: [main]
+
+
+## build-windows.yml
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build/windows-validator
+      - main
+
+
+## required-check scope note
+36:| Required status checks | **No** | Add the 16 PR contexts listed below |
+59:`302a1d0` is a merge commit in `main`. Because `required_linear_history`
+75:4. Add the 16 required status checks listed below.
+95:## Required settings for `refs/heads/main`
+105:| Required status checks | The pull-request CI contexts listed below |
+111:### Required status checks
+141:reach `main`. It broadens where CI runs; it does **not** change the required
+189:      "type": "required_status_checks",
+191:        "strict_required_status_checks_policy": true,
+192:        "required_status_checks": [
+239:  "required_status_checks": {
+305:    required_status_checks=absent
+337:# pull_request and required_status_checks
+355:- **Strict up-to-date checks.** `strict_required_status_checks_policy: true`
+

@@ -14,16 +14,20 @@ recorded.
 
 The founder approved the working policy for all seven blocked items on
 2026-12-13 (`F-POLICY-2026-12-13`,
-`docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`). The policy
-approval does not close any item and does not approve numeric parameters,
-allocation addresses or custody arrangements, genesis time, signing threshold,
+`docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`), F1
+decision 1 on 2026-12-13 (`F1-D1-2026-12-13`,
+`docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`) and F1
+decision 2 on 2026-12-13 (`F1-D2-2026-12-13`,
+`docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`). The
+approvals do not close any item and do not approve numeric parameters, actual
+allocation addresses or custody holders, genesis time, signing threshold,
 activation time, production keys/genesis/signatures/deployment or launch. All
 seven remain **BLOCKED**.
 
 | ID | Blocker | Evidence already complete | Remaining work and exact founder decision | OpenHands can execute now? | Exact user action | Evidence / PR |
 |---|---|---|---|---|---|---|
-| F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; four allocation public keys and canonical addresses; custody model, holders, backups and restore rehearsal; full D7/D8 decision. | No. Founder values and production custody are required. A founder-supplied public-key handoff can be validated. | Record the network ID, the post-GO genesis time, the four allocation public keys/addresses and the custody model; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61. |
-| F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators. | Numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses for the initial set; operator separation; self-bond funding source. | No. Founder values, operator identities and funding are required. | Approve the numeric staking/commission/slashing/unbonding values and validator identities after validation; approve the operator-separation policy and self-bond funding source; authorize a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; F1 decision 1 approved 2026-12-13: four separate allocation addresses with independent custody; F1 decision 2 approved 2026-12-13: four separate allocation wallets/custody authorities, treasury 3 independent custodians with at least 2 approvals, founder control subject to protocol-enforced 48-month vesting, other founders separate wallet with documented distribution authorization, participation protocol-controlled, not administrator-controlled; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Address-format protocol review (network-independent, no-checksum risk unresolved); 2-of-3 treasury technical/security validation; actual allocation public keys and canonical addresses; named custodians/providers, backups, attestations and restore rehearsal; Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; full D7/D8 decision. | No. Founder values, protocol review, security validation and production custody are required. A founder-supplied public-key handoff can be validated after the address-format review. | Approve the address-format review and record the decision; approve the 2-of-3 treasury validation; provide the four allocation public keys/addresses and named custodians; record the network ID, post-GO genesis time and genesis file/hash; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61. |
+| F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators; proposal package `docs/F2-STAKING-DECISION-PACKAGE.md` records recommended numeric values and the unique-operator/liquid-funder structural blocker. | Structural self-bond funding choice (unique operator plus a separate treasury funder, or an approved alternative); numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses for the initial set; operator separation; self-bond funding source. | No. Founder values, the structural funding decision, operator identities and funding are required. | Approve the structural self-bond funding option and the numeric staking/commission/slashing/unbonding values; approve validator identities after validation; approve the operator-separation policy and self-bond funding source; authorize a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F3 | Governance-disabled launch decision and treasury/participation authority (D10/D12) | Governance ledger is behind an immutable approval gate; the approval registry is empty; `governance.enabled=false` is enforced; policy: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, no unilateral Siviio admin control over treasury funds or minting. | Governance-disabled launch decision ID, authority and model; written launch decision; treasury/participation spending policy and authority, including signer set, threshold and timelock; confirmation the approval registry stays empty at launch. | Partially. Documentation and regression tests can be prepared; the decision is founder-only. | Approve the governance-disabled launch decision ID/authority/model and the treasury/participation spending policy; then a reviewer records them and runs `validate-manifest` plus the governance-disabled regression tests. | `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F5 | Explicit founder Mainnet activation authorization (A16) | `verify-authorization` implemented; trust-set duplicate-key rejection; manifest requires a signed authorization; policy: the signature binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Founder trust set, signer identities and threshold; exact activation statement and activation time; signatures over the exact manifest digest; `verify-authorization` exit 0; independent verification of the signer set and threshold. | No. Founder private keys and the signing ceremony are required. | Approve the trust set, signer identities and threshold; sign `svc-mainnet-authorization-v1\n<digest>` with the approved keys; provide the public authorization artifact for independent verification. | `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F6 | Mainnet genesis generation, signing and deployment (A17) | `build-genesis` and `verify-genesis` implemented and CI-verified (S22); deterministic manifest digest; SHA-256 sidecar; policy: production genesis and deployment only after every mandatory gate passes and an explicit Mainnet GO authorization. | Explicit Mainnet GO authorization; frozen approved manifest digest; production genesis and published sidecar; signed release bundle; deployment authorization naming authorized hosts; deployment logs and independent verification. | No. Production genesis, keys, signing and deployment authorization are required. | Issue the Mainnet GO authorization after all gates pass; approve the frozen manifest digest and authorized hosts; authorize the production genesis build, release signing and deployment; designate an independent verifier. | `node/cmd/svc-node/mainnet_cmd.go`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
@@ -113,35 +117,74 @@ kit's role counts and acceptance criteria are adapted to that size.
   secured, with no single hot wallet controlling supply. Exact record:
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. This is
   policy only; the remaining values are not approved.
+- **F1 decision 1 - approved custody policy (2026-12-13,
+  `F1-D1-2026-12-13`):** four separate allocation addresses with independent
+  custody. Treasury is multi-party custody; founder is separately controlled and
+  protocol-vested; other founders are separately controlled with documented
+  distribution authority; participation is controlled by protocol distribution
+  rules. No single hot wallet controls supply. This is policy only: actual public
+  keys, addresses, holders, providers, backups, attestations and ceremony are not
+  approved. See
+  `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`.
+- **F1 decision 2 - approved custody authorities (2026-12-13,
+  `F1-D2-2026-12-13`):** four separate allocation wallets and custody
+  authorities. Treasury 500M: three independent custodians with at least two
+  approvals for transactions. Founder 2.5B: founder retains control subject to
+  protocol-enforced 48-month vesting. Other founders 500M: separate allocation
+  wallet with documented distribution authorization. Participation 6.5B:
+  protocol-controlled distribution, not administrator-controlled. The 2-of-3
+  treasury custody and role assignments are intended policy pending technical
+  and security validation. See
+  `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
+  remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
+  lowercase hex. It is network-independent, has no per-network prefix and has no
+  checksum, so validation is shape-only and a mistyped address can still be
+  valid. The risk is retained and unresolved. A protocol review and recorded
+  decision are required before production use. No checksum, prefix or encoding
+  change is approved.
 - **Remaining founder decisions:** Mainnet network ID; genesis time (only after
-  the final GO); exact genesis file and SHA-256; four allocation public keys and
-  canonical addresses; custody model, holders, backups and restore rehearsal;
-  full D7/D8 decision.
-- **Prerequisites:** remaining D7/D8 values; approved allocation table;
-  custody provider and account-control evidence; treasury/legal confirmation;
-  no production key generation before the approved ceremony.
+  the final GO); exact genesis file and SHA-256; the four actual allocation
+  public keys and canonical addresses; named custodians/providers, backups,
+  attestations and restore rehearsal; technical and security validation of the
+  2-of-3 treasury arrangement; the address-format protocol review and recorded
+  decision; full D7/D8 decision.
+- **Prerequisites:** remaining D7/D8 values; approved allocation table; custody
+  provider and account-control evidence; treasury/legal confirmation; protocol
+  review of the address format; technical/security validation of the 2-of-3
+  treasury arrangement; no production key generation before the approved
+  ceremony.
 - **Steps:**
-  1. Record the approved chain ID `svc-mainnet-1`, plus the network ID,
-     genesis time, genesis hash policy, allocation addresses and custody model
-     in `docs/DECISION-REGISTER.md`.
-  2. Fill the mainnet manifest template with the approved values; keep all
+  1. Record the approved chain ID `svc-mainnet-1`, the F1 decision 1 and 2
+     custody policies, the network ID, genesis time, genesis hash policy, actual
+     allocation addresses and named custodians in `docs/DECISION-REGISTER.md`.
+  2. Complete the protocol review of the network-independent, no-checksum
+     address format and record the risk decision before production use.
+  3. Complete technical and security validation of the 2-of-3 treasury
+     arrangement, including signer implementation, role separation, recovery and
+     audit evidence.
+  4. Fill the mainnet manifest template with the approved values; keep all
      production placeholders until the founder signs the full decision.
-  3. Validate allocation sums, unique addresses, tranche counts and vesting
+  5. Validate allocation sums, unique addresses, tranche counts and vesting
      starts with `svc-node mainnet validate-manifest` on a non-production
      manifest and `svc-wallet allocation-preflight` on the four public keys.
-  4. Record the custody attestation and the account-control procedure in
+  6. Record the custody attestation and the account-control procedure in
      `docs/MAINNET-ALLOCATION-CUSTODY.md`.
-  5. Obtain independent review of the values and the validation output.
-- **Acceptance evidence:** founder decision record for the chain ID; founder
-  decisions for the remaining values; completed manifest fields;
-  `validate-manifest` exit 0; `allocation-preflight` exit 0; allocation total
-  exactly 10,000,000,000 SVC; unique valid addresses; custody attestation;
-  reviewer note. No production genesis, key or signature is required or
-  permitted for this package.
-- **Dependencies:** chain ID decision complete; remaining values depend on
-  founder input; F2-F6 depend on full F1.
-- **Remote executability:** No. **Status:** BLOCKED (chain ID and policy
-  approved; network ID/genesis/allocation/custody open).
+  7. Obtain independent review of the values, the address-format decision, the
+     2-of-3 validation and the validation output.
+- **Acceptance evidence:** founder decision record for the chain ID; F1
+  decision 1 and 2 policy records; founder decisions for the remaining values;
+  protocol review of the address format; 2-of-3 technical/security validation;
+  completed manifest fields; `validate-manifest` exit 0; `allocation-preflight`
+  exit 0; allocation total exactly 10,000,000,000 SVC; four unique valid
+  addresses; custody attestation; reviewer note. No production genesis, key or
+  signature is required or permitted for this package.
+- **Dependencies:** chain ID and F1 decision 1/2 policies complete; remaining
+  values, the address-format review and the 2-of-3 validation depend on founder,
+  protocol and security input; F2-F6 depend on full F1.
+- **Remote executability:** No. **Status:** BLOCKED (chain ID and F1 policy
+  decisions approved; actual addresses, named custodians, 2-of-3 validation,
+  address-format review, network ID and genesis open).
 
 ### F2 - Staking parameters, validator identities, operator separation and self-bond funding
 
@@ -153,33 +196,43 @@ kit's role counts and acceptance criteria are adapted to that size.
   staking, commission, slashing and unbonding parameters before a separate
   founder approval. Exact record:
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Remaining founder decisions:** numeric staking values (self-bond,
-  delegation, active-set rule/cap, commission bounds, epoch length); numeric
-  slashing values (fractions, jail duration, windows, destination); numeric
-  unbonding values; reward/inflation and fee policy; public consensus keys and
-  operator addresses for the initial set; operator-separation policy; self-bond
-  funding source.
-- **Prerequisites:** F1; D2-D5 values; candidate validator list; public
-  consensus and operator keys; operator-separation policy; approved source of
-  self-bond funds.
+- **Founder decision package (proposal only, 2026-12-13):**
+  `docs/F2-STAKING-DECISION-PACKAGE.md` proposes numeric staking values, the
+  initial validator requirements and a structural self-bond funding fix. No
+  value is approved. F2 remains blocked on the founder's structural choice and
+  numeric approval.
+- **Remaining founder decisions:** structural self-bond funding choice (unique
+  operator plus a separate treasury funder, or an approved alternative); numeric
+  staking values (self-bond, delegation, active-set rule/cap, commission bounds,
+  epoch length); numeric slashing values (fractions, jail duration, windows,
+  destination); numeric unbonding values; reward/inflation and fee policy;
+  public consensus keys and operator addresses for the initial set;
+  operator-separation policy; self-bond funding source.
+- **Prerequisites:** F1; D2-D5 values; the structural self-bond funding
+  decision; candidate validator list; public consensus and operator keys;
+  operator-separation policy; approved source of self-bond funds.
 - **Steps:**
   1. Record D2-D5: staking enablement, `max_validators`, unbonding and other
      approved staking values, and the founder-approved active-set size.
-  2. Collect only public consensus keys and operator addresses. Do not commit
+  2. Record the structural self-bond funding decision and, if option A is
+     chosen, implement the separate funder field with tests and independent
+     review before use.
+  3. Collect only public consensus keys and operator addresses. Do not commit
      private keys.
-  3. Validate unique consensus keys and unique operator addresses, and confirm
+  4. Validate unique consensus keys and unique operator addresses, and confirm
      the manifest validator list matches staking genesis.
-  4. Confirm the active set is at least four validators, or the larger
+  5. Confirm the active set is at least four validators, or the larger
      founder-approved size, and record why.
-  5. Record the self-bond funding source and operator-separation arrangement.
-  6. Run staking genesis validation on non-production data and obtain
+  6. Record the self-bond funding source and operator-separation arrangement.
+  7. Run staking genesis validation on non-production data and obtain
      independent review.
-- **Acceptance evidence:** signed D2-D5 record; staking genesis validation exit
-  0; unique keys and operators; manifest/staking set match; funding-source
-  approval; active-set decision with the four-validator floor; reviewer note.
+- **Acceptance evidence:** signed D2-D5 record; structural self-bond funding
+  decision; staking genesis validation exit 0; unique keys and operators;
+  manifest/staking set match; funding-source approval; active-set decision with
+  the four-validator floor; reviewer note.
 - **Dependencies:** F1.
 - **Remote executability:** No. **Status:** BLOCKED (policy approved; numeric
-  parameters/validator identities/funding open).
+  parameters, structural self-bond funding, validator identities/funding open).
 
 ### F3 - Governance-disabled launch decision
 

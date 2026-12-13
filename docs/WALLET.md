@@ -51,6 +51,12 @@ protocol decision (see D7/D8/D9) and must not be invented by a wallet
 implementation. The wallet therefore binds the *keystore* to a network and
 chain ID, while leaving the address format canonical.
 
+**Unresolved risk (2026-12-13):** the network-independent, no-checksum format is
+retained. It is not approved for production use until a protocol review records
+the risk decision. F1 decision 1 does not approve a format change, and no
+checksum, per-network prefix or encoding change may be added by wallet or
+application code.
+
 ## Public-key-only derivation and allocation preflight
 
 The following commands accept only public keys or public addresses. They never
