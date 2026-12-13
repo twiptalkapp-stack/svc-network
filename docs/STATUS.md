@@ -224,9 +224,15 @@ are intentionally absent from the code and are required before activation:
    pause/unpause authority identities, custodian separation, legacy `RewardPool`
    classification and activation date remain open. A 2026-12-13 review recommends
    a narrow on-chain schedule plan plus an off-chain signed binary release, with
-   fail-closed legacy pool isolation. Zero release remains the default. See
-   `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md` and
-   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`.
+   fail-closed legacy pool isolation. Zero release remains the default. A
+   2026-12-13 fresh-context independent security review found the U2 direction
+   sound but **NO-GO for design readiness as written** (canonical plan/hash,
+   authority enforcement, accounting, state-machine ordering, hard-fork
+   adoption and migration evidence); it is an internal review, not an external
+   audit. See `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`,
+   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`
+   and
+   `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`.
 9. **D11** public seed operators, DNS names and node IDs.
 10. **D13** light-client bootstrap trust model and weak-subjectivity period.
 

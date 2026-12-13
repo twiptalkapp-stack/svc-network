@@ -482,6 +482,17 @@ current workstream matrix.
   closed if the balance cannot be safely classified. No authority identities,
   thresholds or numeric values are approved. See
   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`.
+- **Independent security review (2026-12-13, review only):** a fresh-context,
+  read-only review found U2 directionally sound but **NO-GO for design
+  readiness as written**. Blocking gaps include an underspecified canonical
+  schedule plan/hash, a not-protocol-enforced "threshold" authority, ambiguous
+  supply accounting, proposal/cancel/activation block-ordering and validation
+  gaps, an undesigned hard-fork/adoption path, and underspecified legacy
+  classification evidence and schema chaining. No implementation, authority
+  identity/threshold, custodian, classification policy, numeric value or
+  activation is approved. This is an independent internal review, not an
+  external audit. See
+  `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`.
 - **Approval needed:** numeric release amounts/rates/epoch limits/start
   time/duration/curve, schedule-upgrade and pause/unpause authority identities
   and thresholds, custodian separation, legacy `RewardPool` classification
