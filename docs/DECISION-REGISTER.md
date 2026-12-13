@@ -173,6 +173,12 @@ current workstream matrix.
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into
   separate grants needs approval; the total and schedule are unchanged.
+- **Tooling status (2026-12-13):** `svc-wallet derive` and
+  `svc-wallet allocation-preflight` accept public keys only and validate the
+  four fixed allocations through `ledger.ValidateAllocationSet`. They do not
+  generate keys, create Mainnet keystores, build genesis or approve addresses.
+  The custody and address-generation procedure template is
+  `docs/MAINNET-ALLOCATION-CUSTODY.md`. D8 remains open.
 - **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
   The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
   28-31 days and flags the exact rule as unresolved. `node/internal/vesting`

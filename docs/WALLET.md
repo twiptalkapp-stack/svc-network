@@ -35,10 +35,71 @@ derivation is used by `node/internal/keys`, `node/internal/ledger` and
 network-independent: the same key produces the same address on a devnet,
 private testnet or mainnet.
 
-The protocol does not define a network prefix or a mnemonic standard today.
-Changing either is a protocol decision (see D7/D9) and must not be invented by a
-wallet implementation. The wallet therefore binds the *keystore* to a network
-and chain ID, while leaving the address format canonical.
+The protocol does not define a per-network prefix, checksum or mnemonic
+standard today. The `svc` prefix is global, not a Mainnet/testnet marker. The
+same public key therefore produces the same address on a devnet, private
+testnet or Mainnet. The approved Mainnet chain ID `svc-mainnet-1` does not
+change address derivation.
+
+Address validation is shape-only: exactly 43 characters, the `svc` prefix and
+40 lowercase hex characters. There is no checksum, so a mistyped address can
+still be shape-valid. The genesis allocation list and the keystore AAD are the
+authoritative bindings, not a checksum.
+
+Changing the prefix, adding a checksum or adopting a mnemonic standard is a
+protocol decision (see D7/D8/D9) and must not be invented by a wallet
+implementation. The wallet therefore binds the *keystore* to a network and
+chain ID, while leaving the address format canonical.
+
+## Public-key-only derivation and allocation preflight
+
+The following commands accept only public keys or public addresses. They never
+create a keystore, private key, seed phrase, genesis, signature or network
+authorization:
+
+```bash
+# Derive one canonical address from a base64 ed25519 public key.
+svc-wallet derive --public-key "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+
+# Validate one address's shape.
+svc-wallet validate-address --address svc21fe31dfa154a261626bf854046fd2271b7bed4b
+
+# Derive and validate the four genesis allocation addresses.
+svc-wallet allocation-preflight \
+  --treasury-public-key "<base64>" \
+  --founder-public-key "<base64>" \
+  --founders-public-key "<base64>" \
+  --participation-public-key "<base64>"
+```
+
+`allocation-preflight` checks the fixed totals, kinds, tranche counts, unique
+addresses, canonical shape and the governance-escrow exclusion through
+`ledger.ValidateAllocationSet`. It is a dry run with a synthetic timestamp; it
+does not build or approve a genesis. The four allocations are:
+
+| ID | Total (base units) | SVC | Kind | Tranches |
+|---|---|---|---|---|
+| `treasury` | `50000000000000000` | 500,000,000 | liquid | 0 |
+| `founder` | `250000000000000000` | 2,500,000,000 | vesting | 48 |
+| `founders` | `50000000000000000` | 500,000,000 | vesting | 24 |
+| `participation` | `650000000000000000` | 6,500,000,000 | locked | 0 |
+
+The four addresses must be distinct and must not equal the governance escrow
+address. The current ledger does not reject the governance burn address as an
+allocation address; do not use it.
+
+## Mainnet compatibility and remaining gap
+
+Mainnet addresses use the same canonical format. Public-key-only derivation is
+therefore Mainnet-compatible, but it is not a Mainnet keystore or a launch
+authorization. `svc-wallet create --network mainnet` and any chain ID containing
+`mainnet` remain rejected. Production key generation, custody and Mainnet
+keystore support are blocked on D8/D9 and the founder-approved ceremony. See
+`docs/MAINNET-ALLOCATION-CUSTODY.md`.
+
+The current protocol has no mnemonic, no address checksum, no multisig account
+type and no HSM-backed account signer. Those are design gaps, not features this
+wallet invents.
 
 ## Network separation and mainnet fail-closed
 
@@ -174,12 +235,15 @@ or prompting, then render exactly one of the states above.
 
 ```bash
 cd node
-go test ./internal/wallet/... -count=1
-go test ./internal/wallet/... -race -count=1
+go test ./internal/wallet/... ./cmd/svc-wallet/... -count=1
+go test ./internal/wallet/... ./cmd/svc-wallet/... -race -count=1
 ```
 
-Covered: canonical address agreement with the ledger/node, create/decrypt,
-wrong passphrase, wrong network, wrong chain ID, mainnet refusal, public
-testnet chain-ID refusal, AAD and ciphertext tamper detection, 0600 permissions,
-no-overwrite, legacy import, encrypted backup/restore, UI state transitions, and
-absence of private-key material in serialized output.
+Covered: canonical address agreement with the ledger/node, public-key-only
+derivation, malformed public-key and address rejection, the four-allocation
+preflight against `ledger.ValidateAllocationSet`, duplicate and escrow address
+rejection, create/decrypt, wrong passphrase, wrong network, wrong chain ID,
+mainnet refusal, public testnet chain-ID refusal, AAD and ciphertext tamper
+detection, 0600 permissions, no-overwrite, legacy import, encrypted
+backup/restore, UI state transitions, and absence of private-key material in
+serialized output.

@@ -1,0 +1,47 @@
+Four-allocation public-key-only preflight
+Date: 2026-12-13
+Inputs: four RFC 8032 test-vector public keys (public data only; no private keys or seeds).
+Command: svc-wallet allocation-preflight --treasury-public-key <rfc1> --founder-public-key <rfc2> --founders-public-key <rfc3> --participation-public-key <rfc4>
+Output:
+{
+  "allocations": [
+    {
+      "id": "treasury",
+      "address": "svc21fe31dfa154a261626bf854046fd2271b7bed4b",
+      "public_key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=",
+      "total": "50000000000000000",
+      "kind": "liquid",
+      "tranches": 0
+    },
+    {
+      "id": "founder",
+      "address": "svc39f713d0a644253f04529421b9f51b9b08979d08",
+      "public_key": "PUAXw+hDiVqStwqnTRt+vJyYLM8uxJaMwM1V8Sr0Zgw=",
+      "total": "250000000000000000",
+      "kind": "vesting",
+      "tranches": 48
+    },
+    {
+      "id": "founders",
+      "address": "svcdac073e0123bdea59dd9b3bda9cf6037f63aca82",
+      "public_key": "/FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU=",
+      "total": "50000000000000000",
+      "kind": "vesting",
+      "tranches": 24
+    },
+    {
+      "id": "participation",
+      "address": "svc91384c411e5af29648f17f922b402655b11ecaec",
+      "public_key": "J4EX/BRMcjQPZ9DyMW6Dhs7/vyskKMnFH+98WX8dQm4=",
+      "total": "650000000000000000",
+      "kind": "locked",
+      "tranches": 0
+    }
+  ],
+  "dry_run": true,
+  "network_independent": true,
+  "status": "ok",
+  "sum": "1000000000000000000",
+  "validation_note": "ledger.ValidateAllocationSet passed with a synthetic genesis time; no genesis file, key, signature or network authorization was created"
+}
+Exit: 0

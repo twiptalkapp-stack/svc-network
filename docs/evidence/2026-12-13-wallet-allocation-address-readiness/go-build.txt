@@ -1,0 +1,4 @@
+Command: go build -trimpath -o /tmp/svc-wallet ./cmd/svc-wallet
+Exit: 0
+Binary SHA-256: 246ed75154ff52aed0206e6db129a876fa69f4b4b0e96bce336e263e68f47065
+Version: 0.1.0

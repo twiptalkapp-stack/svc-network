@@ -98,14 +98,16 @@ kit's role counts and acceptance criteria are adapted to that size.
      production placeholders until the founder signs the full decision.
   3. Validate allocation sums, unique addresses, tranche counts and vesting
      starts with `svc-node mainnet validate-manifest` on a non-production
-     manifest.
-  4. Record the custody attestation and the account-control procedure.
+     manifest and `svc-wallet allocation-preflight` on the four public keys.
+  4. Record the custody attestation and the account-control procedure in
+     `docs/MAINNET-ALLOCATION-CUSTODY.md`.
   5. Obtain independent review of the values and the validation output.
 - **Acceptance evidence:** founder decision record for the chain ID; founder
   decisions for the remaining values; completed manifest fields;
-  `validate-manifest` exit 0; allocation total exactly 10,000,000,000 SVC;
-  unique valid addresses; custody attestation; reviewer note. No production
-  genesis, key or signature is required or permitted for this package.
+  `validate-manifest` exit 0; `allocation-preflight` exit 0; allocation total
+  exactly 10,000,000,000 SVC; unique valid addresses; custody attestation;
+  reviewer note. No production genesis, key or signature is required or
+  permitted for this package.
 - **Dependencies:** chain ID decision complete; remaining values depend on
   founder input; F2-F6 depend on full F1.
 - **Remote executability:** No. **Status:** BLOCKED (chain ID approved;

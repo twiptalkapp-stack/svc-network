@@ -12,6 +12,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
 )
 
@@ -26,7 +27,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("need a subcommand: create, inspect, status, address, import, backup, restore, verify")
+		return fmt.Errorf("need a subcommand: create, inspect, status, address, derive, validate-address, allocation-preflight, import, backup, restore, verify")
 	}
 	switch args[0] {
 	case "create":
@@ -37,6 +38,12 @@ func run(args []string) error {
 		return cmdStatus(args[1:])
 	case "address":
 		return cmdAddress(args[1:])
+	case "derive":
+		return cmdDerive(args[1:])
+	case "validate-address":
+		return cmdValidateAddress(args[1:])
+	case "allocation-preflight":
+		return cmdAllocationPreflight(args[1:])
 	case "import":
 		return cmdImport(args[1:])
 	case "backup", "restore":
@@ -61,6 +68,10 @@ func printHelp() {
   inspect  --key FILE
   status   --key FILE [--network testnet] [--chain-id ID]
   address  --key FILE [--network testnet] [--chain-id ID]
+  derive   --public-key BASE64
+  validate-address --address ADDR
+  allocation-preflight --treasury-public-key BASE64 --founder-public-key BASE64
+                       --founders-public-key BASE64 --participation-public-key BASE64
   import   --key LEGACY_FILE --out FILE --chain-id ID [--network testnet]
   backup   --key FILE --out FILE
   restore  --key FILE --out FILE
@@ -69,9 +80,11 @@ func printHelp() {
 The canonical address is "svc" + lowercase hex of
 SHA-256(ed25519 public key)[:20]. Addresses are protocol-level and
 network-independent; the encrypted keystore is bound to a network and chain ID.
-Mainnet is fail-closed and cannot be created by this build. The passphrase is
-read from SVC_WALLET_PASSPHRASE when set, otherwise prompted on a terminal.
-Never pass a passphrase on the command line.
+derive and allocation-preflight accept only public keys; they never create a
+keystore, private key, genesis or network authorization. Mainnet is fail-closed
+and cannot be created by this build. The passphrase is read from
+SVC_WALLET_PASSPHRASE when set, otherwise prompted on a terminal. Never pass a
+passphrase on the command line.
 `)
 }
 
@@ -182,6 +195,120 @@ func cmdAddress(args []string) error {
 	return printJSON(map[string]string{
 		"address": k.Address, "public_key": k.PublicKey,
 		"network": k.Network, "chain_id": k.ChainID,
+	})
+}
+
+func cmdDerive(args []string) error {
+	fs := newFlagSet("derive")
+	publicKey := fs.String("public-key", "", "base64 ed25519 public key (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *publicKey == "" {
+		return fmt.Errorf("--public-key is required")
+	}
+	address, err := wallet.DeriveAddress(*publicKey)
+	if err != nil {
+		return err
+	}
+	return printJSON(map[string]any{
+		"address":             address,
+		"public_key":          *publicKey,
+		"network_independent": true,
+		"note":                "address derivation only; no keystore, private key, chain ID binding or network authorization",
+	})
+}
+
+func cmdValidateAddress(args []string) error {
+	fs := newFlagSet("validate-address")
+	address := fs.String("address", "", "SVC address (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *address == "" {
+		return fmt.Errorf("--address is required")
+	}
+	if err := wallet.ValidateAddress(*address); err != nil {
+		return err
+	}
+	return printJSON(map[string]any{
+		"address": *address,
+		"valid":   true,
+		"note":    "shape-only validation; the address format has no checksum or network prefix",
+	})
+}
+
+type allocationPreflightEntry struct {
+	ID        string `json:"id"`
+	Address   string `json:"address"`
+	PublicKey string `json:"public_key"`
+	Total     string `json:"total"`
+	Kind      string `json:"kind"`
+	Tranches  uint64 `json:"tranches"`
+}
+
+func cmdAllocationPreflight(args []string) error {
+	fs := newFlagSet("allocation-preflight")
+	treasury := fs.String("treasury-public-key", "", "base64 ed25519 public key for the treasury allocation (required)")
+	founder := fs.String("founder-public-key", "", "base64 ed25519 public key for the founder allocation (required)")
+	founders := fs.String("founders-public-key", "", "base64 ed25519 public key for the other-founders allocation (required)")
+	participation := fs.String("participation-public-key", "", "base64 ed25519 public key for the participation allocation (required)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	inputs := map[string]string{
+		"treasury":      *treasury,
+		"founder":       *founder,
+		"founders":      *founders,
+		"participation": *participation,
+	}
+	specs := map[string]struct {
+		total    string
+		kind     string
+		tranches uint64
+	}{
+		"treasury":      {ledger.TreasuryTotal, ledger.KindLiquid, 0},
+		"founder":       {ledger.FounderTotal, ledger.KindVesting, ledger.FounderTranches},
+		"founders":      {ledger.FoundersTotal, ledger.KindVesting, ledger.FoundersTranches},
+		"participation": {ledger.ParticipationTotal, ledger.KindLocked, 0},
+	}
+	order := []string{"treasury", "founder", "founders", "participation"}
+	allocs := make([]ledger.GenesisAllocation, 0, len(order))
+	entries := make([]allocationPreflightEntry, 0, len(order))
+	for _, id := range order {
+		if inputs[id] == "" {
+			return fmt.Errorf("--%s-public-key is required", id)
+		}
+		address, err := wallet.DeriveAddress(inputs[id])
+		if err != nil {
+			return fmt.Errorf("%s public key: %w", id, err)
+		}
+		spec := specs[id]
+		alloc := ledger.GenesisAllocation{
+			ID: id, Address: address, Total: spec.total, Kind: spec.kind, Tranches: spec.tranches,
+		}
+		if spec.kind == ledger.KindVesting {
+			// A synthetic timestamp lets the existing validator check the
+			// vesting shape without creating or approving a genesis.
+			alloc.IntervalSeconds = ledger.MonthSeconds
+			alloc.StartTime = 1
+		}
+		allocs = append(allocs, alloc)
+		entries = append(entries, allocationPreflightEntry{
+			ID: id, Address: address, PublicKey: inputs[id],
+			Total: spec.total, Kind: spec.kind, Tranches: spec.tranches,
+		})
+	}
+	if err := ledger.ValidateAllocationSet(allocs, 1, ledger.MonthSeconds); err != nil {
+		return fmt.Errorf("allocation preflight failed: %w", err)
+	}
+	return printJSON(map[string]any{
+		"status":              "ok",
+		"dry_run":             true,
+		"network_independent": true,
+		"allocations":         entries,
+		"sum":                 ledger.MaxSupply,
+		"validation_note":     "ledger.ValidateAllocationSet passed with a synthetic genesis time; no genesis file, key, signature or network authorization was created",
 	})
 }
 
