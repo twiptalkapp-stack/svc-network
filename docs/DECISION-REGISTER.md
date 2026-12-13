@@ -493,6 +493,23 @@ current workstream matrix.
   activation is approved. This is an independent internal review, not an
   external audit. See
   `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`.
+- **U2 v2 specification (2026-12-13, specification only):** the v2 design
+  specification addresses C1-C6/H1-H5 at the specification level. It retains
+  the narrow on-chain `ParticipationSchedulePlan`, stores the full canonical
+  plan on-chain, binds the exact approved hash to an immutable approval, defines
+  an on-chain threshold or an explicit single-key-plus-founder-veto model,
+  fixes the begin/end block-phase ordering, specifies one exact supply
+  equation, bounds catch-up, adds the event/audit schema and the hard-fork
+  adoption/rollback runbook. A separate legacy `RewardPool` migration plan
+  keeps the legacy general pool distinct from participation funds, requires
+  independently verifiable classification evidence, and defines an atomic
+  migration chain coordinated with dual-funding. A dependency/decision register
+  separates engineering choices from the founder decisions still required. No
+  implementation, authority identity/threshold, custodian, classification
+  policy, numeric value, migration order or activation is approved. Zero
+  release remains the default; F3 remains BLOCKED. This is documentation only,
+  not an external audit. See
+  `docs/evidence/2026-12-13-d12-u2-v2-specification/`.
 - **Approval needed:** numeric release amounts/rates/epoch limits/start
   time/duration/curve, schedule-upgrade and pause/unpause authority identities
   and thresholds, custodian separation, legacy `RewardPool` classification

@@ -229,10 +229,14 @@ are intentionally absent from the code and are required before activation:
    sound but **NO-GO for design readiness as written** (canonical plan/hash,
    authority enforcement, accounting, state-machine ordering, hard-fork
    adoption and migration evidence); it is an internal review, not an external
-   audit. See `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`,
-   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`
-   and
-   `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`.
+   audit. A 2026-12-13 U2 v2 specification addresses those findings at the
+   specification level and records the remaining founder decisions in a
+   separate register; it is documentation only and does not authorize
+   implementation. See
+   `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`,
+   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`,
+   `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`
+   and `docs/evidence/2026-12-13-d12-u2-v2-specification/`.
 9. **D11** public seed operators, DNS names and node IDs.
 10. **D13** light-client bootstrap trust model and weak-subjectivity period.
 
