@@ -1,6 +1,6 @@
 # Mainnet GO gate checklist
 
-Last verified: 2026-12-12
+Last verified: 2026-12-13
 Baseline: PR #57 head `728ca18fc8513c23c14295fae7f3cf50bf744bfe` plus
 PR #58 head `53bbe97da0edd77d65413a615dfa9686f8d1cd00`, against `main` at
 `302a1d0e741277706c35633ef7961db37c446154`. The isolated integration
@@ -8,8 +8,11 @@ candidate `integration/mainnet-go-2026-12-12` also contains the resolved merge
 of PR #43 and carries the same node tree as PR #58. The follow-up is PR #59
 (`followup/initchain-binding`) at `ce6959649f0554bbda84922d27df8d1e004c02ea`;
 its code tree is `282dac9` (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`).
-The prior head `45eeb9c7758214fbefcfe2196d9599357526a712` and the current
-docs-only head `ce69596` both passed all five workflows and 19/19 check-runs.
+PR #60 (`docs/mainnet-blocker-register-2026-12-13`) is stacked on that head and
+adds the authoritative blocker register, action packages and a manifest-string
+reconciliation; its code head `d810fcb` passed all five workflows and 19/19
+check-runs. Docs-only follow-up commits are CI-verified in PR #60. The prior
+heads `45eeb9c7758214fbefcfe2196d9599357526a712` and `ce69596` also passed 19/19.
 The minimal protocol release candidate excludes the PR #43 Windows preview.
 Verdict: **MAINNET NO-GO**
 
@@ -62,7 +65,7 @@ excluded and classified `B` in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | S22 | Mainnet genesis builder | VERIFIED | `786e14c`; `mainnet build-genesis` requires the pinned digest, writes genesis plus SHA-256 sidecar; `verify-genesis` binds it; `TestMainnetBuildGenesisCommand`; exact-head CI `45eeb9c` passed |
 | S23 | Fee and spam-resistance enforcement | VERIFIED | `786e14c`; mainnet fee policy enforced, treasury credit, claim fee withheld; `fee_test.go`; exact-head CI `45eeb9c` passed; final D6 values remain a founder decision |
 | S24 | Consensus-parameter binding in manifest/genesis | VERIFIED | `786e14c`; effective consensus params bound into digest, genesis and start checks; `manifest_test.go`; exact-head CI `45eeb9c` passed |
-| S25 | Exact-head CI/simulation for the stack tip | VERIFIED | PR #59 `ce69596`: devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; 19/19 check-runs success. Prior head `45eeb9c`: devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; also 19/19 |
+| S25 | Exact-head CI/simulation for the stack tip | VERIFIED | PR #60 `d810fcb`: devnet `49067575297`, simulation `49067575236`, launch `49067575271`, ops `49067575260`, Windows `49068249638`; 19/19 check-runs success. Prior PR #59 `ce69596`: devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; 19/19. Prior head `45eeb9c`: devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 |
 
 Status count and arithmetic:
 
@@ -94,7 +97,7 @@ These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | Category | Gates |
 |---|---|
 | Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; devnet genesis validation; InitChain direct-start binding; independent security review; review follow-up N-1 to N-3; monitoring and operations software; upgrade and rollback software; production signer adapters (software); repository safety scan |
-| In progress | None in the software denominator. S21-S25 are implemented, independently reviewed and exact-head CI verified at PR #59 `ce69596` (and prior head `45eeb9c`). N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
+| In progress | None in the software denominator. S21-S25 are implemented, independently reviewed and exact-head CI verified at PR #60 `d810fcb` (stacked on PR #59 `ce69596`, with prior head `45eeb9c`). N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
 | Blocked by founder decision | D1-D13 launch inputs: chain ID/network ID/genesis time/genesis hash; allocation addresses and custody; staking parameters, validator identities, operator separation and self-bond funding; fee model; signer model; release trust keys/threshold; seeds/peers; governance-disabled launch decision; exact vesting-month rule; explicit activation authorization |
 | Blocked by repository administration | `main` branch protection, required checks, linear history and bypass policy |
 | Blocked by physical/external evidence | Physical validator hosts for the founder-approved active set (at least four; six-host kit is a drill target); HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations and network drills; independent third-party audit; signed release and independent artifact verification; production monitoring/on-call and incident response |

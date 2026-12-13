@@ -1,18 +1,10 @@
  M docs/MAINNET-BLOCKER-REGISTER.md
- M docs/MAINNET-CANDIDATE-STATUS.md
  M docs/MAINNET-GO-GATE-CHECKLIST.md
- M docs/MAINNET-LAUNCH-MINIMUM.md
- M docs/MAINNET-MANIFEST.md
- M docs/OPERATIONS-READINESS.md
- M docs/SIX-VALIDATOR-LAN-RUNBOOK.md
- M docs/STATUS.md
+ M docs/evidence/2026-12-13-blocker-action-packages/README.md
+ M docs/evidence/2026-12-13-blocker-action-packages/SHA256SUMS
+ M docs/evidence/2026-12-13-blocker-action-packages/evidence-checksums.txt
+ M docs/evidence/2026-12-13-blocker-action-packages/git-status.txt
  M docs/evidence/2026-12-13-blocker-register-recheck/README.md
  M docs/evidence/2026-12-13-blocker-register-recheck/SHA256SUMS
- M docs/evidence/2026-12-13-blocker-register-recheck/blocker-register-check.txt
  M docs/evidence/2026-12-13-blocker-register-recheck/evidence-checksums.txt
- M docs/physical/README.md
- M docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md
- M node/internal/mainnet/manifest.go
- M scripts/mainnet/check_blocker_register.py
-?? docs/MAINNET-BLOCKER-ACTION-PACKAGES.md
-?? docs/evidence/2026-12-13-blocker-action-packages/
+?? docs/evidence/2026-12-13-blocker-action-packages/ci-check-runs-d810fcb.txt

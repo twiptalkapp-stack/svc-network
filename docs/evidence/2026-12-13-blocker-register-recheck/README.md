@@ -5,7 +5,7 @@ production key, signing, governance activation, paid infrastructure or network
 start occurred.
 
 Register under test: `docs/MAINNET-BLOCKER-REGISTER.md`, SHA-256
-`991b89320de4dad9ed5ce376d15fdf6d54b2dc91a8d2b519cddccfa9de67be34`.
+`ebde12f68bdd137b10748b9db28b0e515d2f8d709e7bf6229a910a9222f2bd81`.
 Action-package evidence is in
 `docs/evidence/2026-12-13-blocker-action-packages/`.
 
@@ -24,9 +24,9 @@ GitHub Actions check-runs are the test evidence.
 | Check-runs for key heads | `GET /repos/.../commits/{sha}/check-runs` | All listed heads 100% success; see `ci-check-runs.txt` |
 | Workflow runs | `GET /repos/.../actions/runs` | Five current-head runs success; see `workflow-runs.txt` |
 | PR stack state | `GET /repos/.../pulls/{n}` | #55 non-draft; #56-#59 and #43 draft; #55-#59 clean; #43 dirty |
-| Evidence checksums | `python3 scripts/check-evidence.py` | PASS: 398 verified, 4 external, 0 failed |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS: 399 verified, 4 external, 0 failed |
 | Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
-| Blocker register consistency | `python3 scripts/mainnet/check_blocker_register.py` | PASS: 25/25 software, 13 non-software, 10 optional |
+| Blocker register consistency | `python3 scripts/mainnet/check_blocker_register.py` | PASS: 25/25 software, 13 non-software, 10 optional; action-package IDs match |
 | Testnet configuration | `grep REQUIRED_ config/testnet.toml` and `docs/NETWORKS.md` | Template only; no approved testnet parameters |
 
 ## Key current-state findings

@@ -154,7 +154,7 @@ Fixed denominator: **25**. All 25 are `VERIFIED`. Detailed evidence is in
 | S22 | Mainnet genesis builder | VERIFIED | Yes (CI) | `mainnet build-genesis` and `verify-genesis`; `node/cmd/svc-node/mainnet_cmd.go`; CI |
 | S23 | Fee and spam-resistance enforcement | VERIFIED | Yes (CI) | `node/internal/ledger/fees.go`; `fee_test.go`; final D6 values remain F2/founder |
 | S24 | Consensus-parameter binding in manifest/genesis | VERIFIED | Yes (CI) | `node/internal/mainnet/manifest.go`; `genesis.go`; CI |
-| S25 | Exact-head CI/simulation for the stack tip | VERIFIED | Yes (CI) | `ce69596` 19/19 check-runs; devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; `45eeb9c` also 19/19 |
+| S25 | Exact-head CI/simulation for the code head | VERIFIED | Yes (CI) | Current PR #60 code head `d810fcb`: 19/19 check-runs; devnet `49067575297`, simulation `49067575236`, launch `49067575271`, ops `49067575260`, Windows `49068249638`. Prior PR #59 head `ce69596`: 19/19; devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`. Prior `45eeb9c`: 19/19. |
 
 ## 5. Optional post-launch items B01-B10
 

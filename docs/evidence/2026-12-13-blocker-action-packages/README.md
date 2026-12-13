@@ -19,6 +19,7 @@ Draft PR: <https://github.com/twiptalkapp-stack/svc-network/pull/60>
 | Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
 | Python syntax | `python3 -m py_compile scripts/mainnet/check_blocker_register.py` | PASS |
 | Whitespace | `git diff --check` | Clean |
+| Exact-head CI | GitHub Actions for `d810fcb` | 19/19 check-runs success; see `ci-check-runs-d810fcb.txt` |
 
 ## Count reconciliation
 
@@ -37,6 +38,7 @@ a protocol hard requirement.
 - `blocker-register-check.txt` - checker output.
 - `counts.txt` - count and quorum summary.
 - `six-validator-evidence.txt` - source lines for the four/six reconciliation.
+- `ci-check-runs-d810fcb.txt` - 19/19 check-runs and workflow run IDs.
 - `repo-safety.txt` - repository safety output.
 - `evidence-checksums.txt` - global evidence checksum output.
 - `diff-check.txt` - whitespace check output.
