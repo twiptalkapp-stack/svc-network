@@ -4,6 +4,24 @@ Status: open items requiring founder approval. Nothing in this document is
 activated in code. The local devnet uses fixed local-only values and must not be
 read as a proposal for public parameters.
 
+## Delegated routine decision register (2026-12-13)
+
+A documentation-only register records the routine technical, design and
+operational choices made under a narrow delegation for F1, F2, F3, F5, F6, E2,
+O1 and D12/A2, with rationale:
+`docs/evidence/2026-12-13-delegated-founder-decision-register/DELEGATED-DECISION-REGISTER.md`.
+It also marks every numeric economic parameter as simulation-only and
+non-binding:
+`docs/evidence/2026-12-13-delegated-founder-decision-register/SIMULATION-ONLY-PARAMETERS.md`.
+
+That register approves nothing. It preserves the policies below (chain ID
+`svc-mainnet-1`, 10B cap with no inflation, rewards only from the 6.5B
+participation allocation, treasury-owned bond principal, four allocation roles
+with intended 2-of-3 treasury custody, governance disabled at launch, D12
+zero-release default, pause-only authority, legacy `RewardPool` never silently
+reclassified, and no unilateral admin minting). D12 Option A and A2 remain
+policy only. No gate is closed by documentation.
+
 Approved economics (founder direction, recorded here for traceability):
 
 | Bucket | Amount (SVC) | Share | Genesis treatment |

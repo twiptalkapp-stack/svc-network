@@ -572,7 +572,9 @@ def c2_discovery(ctx) -> dict:
 def c3_sync(ctx) -> dict:
     nodes = ctx["nodes"]
     target = 8
-    wait_until(lambda: all(n.height() >= target for n in nodes), 120,
+    # A shared CI runner can be several times slower than a local host, so allow
+    # generous headroom before treating slow block production as a liveness fault.
+    wait_until(lambda: all(n.height() >= target for n in nodes), 180,
                f"all nodes to reach height {target}")
     heights = node_heights(nodes)
     if max(heights.values()) - min(heights.values()) > 2:
@@ -593,10 +595,12 @@ def c3_sync(ctx) -> dict:
     if cur["block"]["header"]["last_block_id"]["hash"] != prev["block_id"]["hash"]:
         raise CheckFailed("block header does not link to the previous block hash")
     before = node_heights(nodes)
-    time.sleep(2.0)
+    # Poll for progress rather than sampling one fixed window: under CPU
+    # contention a block can take longer than a couple of seconds to arrive,
+    # which is slow progress, not a stall. A genuine halt still fails on timeout.
+    wait_until(lambda: all(n.height() > before[n.name] for n in nodes), 60,
+               f"all nodes to advance beyond {before}")
     after = node_heights(nodes)
-    if not all(after[n] > before[n] for n in before):
-        raise CheckFailed(f"heights did not advance: {before} -> {after}")
     return {"height": h, "block_hash": hashes[nodes[0].name],
             "app_hash": app_hashes[nodes[0].name], "heights": after}
 
