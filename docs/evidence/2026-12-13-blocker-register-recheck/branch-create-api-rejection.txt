@@ -1,0 +1,8 @@
+POST /repos/twiptalkapp-stack/svc-network/git/refs
+Body: {"ref":"refs/heads/feat/wallet-mainnet-address-readiness-2026-12-13","sha":"302a1d0e741277706c35633ef7961db37c446154"}
+HTTP 422
+{
+  "message": "Reference update failed",
+  "documentation_url": "https://docs.github.com/rest/git/refs#create-a-reference",
+  "status": "422"
+}

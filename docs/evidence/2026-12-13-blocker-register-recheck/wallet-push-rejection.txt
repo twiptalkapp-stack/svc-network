@@ -1,0 +1,19 @@
+remote: error: GH013: Repository rule violations found for refs/heads/feat/wallet-mainnet-address-readiness-2026-12-13.
+remote: Review all repository rules at https://github.com/twiptalkapp-stack/svc-network/rules?ref=refs%2Fheads%2Ffeat%2Fwallet-mainnet-address-readiness-2026-12-13
+remote:
+remote: - This branch must not contain merge commits.
+remote:   Found 1 violation:
+remote:
+remote:   302a1d0e741277706c35633ef7961db37c446154
+remote:
+remote: - Commits must have verified signatures.
+remote:   Found 4 violations:
+remote:
+remote:   c6005c702dbe6f542693e96e460c27dd9f7f24b0
+remote:   763158abae7451d6d6cfe46853e9e9fdf6a48b56
+remote:   02f3622f4957a2710b4ddf8eecbbd4f6e4a46977
+remote:   e21741b68d537fb227e5f4115b6ec66ad0a2dc73
+remote:
+To https://github.com/twiptalkapp-stack/svc-network.git
+ ! [remote rejected] feat/wallet-mainnet-address-readiness-2026-12-13 -> feat/wallet-mainnet-address-readiness-2026-12-13 (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/twiptalkapp-stack/svc-network.git'

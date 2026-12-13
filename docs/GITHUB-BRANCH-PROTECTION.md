@@ -41,6 +41,54 @@ either provide a signing path for the automation or apply the change through a
 signed human commit/PR. Do not weaken the signature requirement just to land
 documentation.
 
+### 2026-12-13 wallet branch push rejection
+
+A push of `feat/wallet-mainnet-address-readiness-2026-12-13` (head
+`c6005c7`) was rejected with GH013:
+
+```
+- This branch must not contain merge commits.
+  Found 1 violation: 302a1d0e741277706c35633ef7961db37c446154
+- Commits must have verified signatures.
+  Found 4 violations: c6005c7, 763158a, 02f3622, e21741b
+```
+
+`302a1d0` is a merge commit in `main`. Because `required_linear_history`
+applies to `~ALL`, **every branch based on `main` contains that commit and
+cannot be pushed**, even if the new commits are signed. This is not only a
+signing problem. Creating the branch through the API is also rejected:
+`POST /git/refs` returns HTTP 422 `Reference update failed`. The exact outputs
+are in
+`docs/evidence/2026-12-13-blocker-register-recheck/wallet-push-rejection.txt`
+and `.../branch-create-api-rejection.txt`.
+
+Exact owner action:
+
+1. Open **Settings → Rules → Rulesets → `SVC Main Branch Protection`**.
+2. Change **Target branches** from "All branches" to the default branch only,
+   or add an exclude for feature branches. Do not rewrite `main`.
+3. Keep linear history for `main`; choose squash/rebase for PR merges so `main`
+   stays linear.
+4. Add the 16 required status checks listed below.
+5. Keep the signature requirement for `main`. Provide a signing path for
+   automation or a narrowly scoped bypass. Do not remove the requirement just
+   to land documentation.
+
+Equivalent API action, as a repository administrator:
+
+```bash
+# Inspect the current payload first.
+gh api repos/twiptalkapp-stack/svc-network/rulesets/29397647 > ruleset.json
+
+# Edit conditions.ref_name.include to ["refs/heads/main"] (remove "~ALL"),
+# keep the rules, then PUT the edited payload.
+gh api -X PUT repos/twiptalkapp-stack/svc-network/rulesets/29397647 \
+  --input ruleset.json
+```
+
+The automation identity still has `push` but not `admin`, so it cannot perform
+this change.
+
 ## Required settings for `refs/heads/main`
 
 | Requirement | Setting |
@@ -231,13 +279,22 @@ GET /repos/twiptalkapp-stack/svc-network/branches/main/protection
 403 {"message": "Resource not accessible by integration"}
 
 GET /repos/twiptalkapp-stack/svc-network/rulesets
-200 []
+200 [{"id":29397647,"name":"SVC Main Branch Protection","enforcement":"active"}]
+
+GET /repos/twiptalkapp-stack/svc-network/rulesets/29397647
+200 conditions.include=["~DEFAULT_BRANCH","~ALL"]
+    rules=deletion,non_fast_forward,update,required_linear_history,
+          pull_request,code_quality,required_signatures
+    required_status_checks=absent
+    current_user_can_bypass=never
 ```
 
-Current API evidence (2026-12-12): `GET /branches/main/protection` returns
-HTTP 403 and `GET /rulesets` returns HTTP 200 with an empty array. No ruleset is
-active. Raw responses are in `docs/evidence/2026-12-12-branch-protection/`;
-`docs/evidence/2026-12-11-branch-protection/` records the earlier probe.
+Current API evidence (2026-12-13): `GET /branches/main/protection` returns
+HTTP 403. `GET /rulesets` returns HTTP 200 with active ruleset `29397647`.
+The full payload is in
+`docs/evidence/2026-12-13-blocker-register-recheck/ruleset-29397647.json`.
+Earlier probes are in `docs/evidence/2026-12-12-branch-protection/` and
+`docs/evidence/2026-12-11-branch-protection/`.
 
 To unblock, either:
 

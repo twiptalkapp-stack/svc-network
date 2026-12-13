@@ -5,7 +5,7 @@ production key, signing, governance activation, paid infrastructure or network
 start occurred.
 
 Register under test: `docs/MAINNET-BLOCKER-REGISTER.md`, SHA-256
-`f967d6ac637361d5993ae116dbc7b0721a1735be0120e90855257a12c132aca0`.
+`d060e50cc4be6f3e8396b9409c7719101c840ce63140002027b407fd78a8394c`.
 Action-package evidence is in
 `docs/evidence/2026-12-13-blocker-action-packages/`.
 
@@ -26,11 +26,11 @@ GitHub Actions check-runs are the test evidence.
 |---|---|---|
 | Repository permissions | `GET /repos/twiptalkapp-stack/svc-network` | HTTP 200; `admin=false`, `maintain=false`, `push=true`, `triage=true`, `pull=true` |
 | Classic branch protection | `GET /repos/twiptalkapp-stack/svc-network/branches/main/protection` | HTTP 403 `Resource not accessible by integration` |
-| Repository rulesets | `GET /repos/twiptalkapp-stack/svc-network/rulesets` | HTTP 200, `[]` |
+| Repository rulesets | `GET /repos/twiptalkapp-stack/svc-network/rulesets` | HTTP 200; active ruleset `29397647` `SVC Main Branch Protection`; see `rulesets.json` and `ruleset-29397647.json` |
 | Check-runs for key heads | `GET /repos/.../commits/{sha}/check-runs` | All listed heads 100% success; see `ci-check-runs.txt` |
 | Workflow runs | `GET /repos/.../actions/runs` | Five current-head runs success; see `workflow-runs.txt` |
 | PR stack state | `GET /repos/.../pulls/{n}` | #55 non-draft; #56-#59 and #43 draft; #55-#59 clean; #43 dirty |
-| Evidence checksums | `python3 scripts/check-evidence.py` | PASS: 399 verified, 4 external, 0 failed |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS; see `evidence-checksums.txt` |
 | Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
 | Blocker register consistency | `python3 scripts/mainnet/check_blocker_register.py` | PASS: 25/25 software, 13 non-software, 10 optional; action-package IDs match |
 | Testnet configuration | `grep REQUIRED_ config/testnet.toml` and `docs/NETWORKS.md` | Template only; no approved testnet parameters |
@@ -50,26 +50,46 @@ GitHub Actions check-runs are the test evidence.
 - The non-software hard-blocker denominator is 13. None is closed with direct
   evidence: 6 are prepared and 7 are blocked. No composite readiness percentage
   is claimed.
-- Branch protection is still not active. The automation identity has `push` but
-  not `admin`, so it cannot apply the rule. Exact UI and API steps remain in
-  `docs/GITHUB-BRANCH-PROTECTION.md`.
+- Branch protection is active but incomplete. Ruleset `29397647` applies to
+  `~DEFAULT_BRANCH` and `~ALL`; it has deletion, non-fast-forward, update,
+  linear-history, 3-approval pull-request, code-quality and signature rules.
+  Required status checks are absent and `current_user_can_bypass` is `never`.
+- The `~ALL` linear-history rule blocks every branch based on `main`, because
+  `main` contains merge commit `302a1d0e741277706c35633ef7961db37c446154`. A
+  push of `feat/wallet-mainnet-address-readiness-2026-12-13` was rejected with
+  GH013 for that merge commit and the unsigned local commits.
+  Signing the automation commits alone cannot clear the merge-commit violation.
+  Creating the same branch through the API was also rejected:
+  `POST /git/refs` returned HTTP 422 `Reference update failed`. Exact errors:
+  `wallet-push-rejection.txt` and `branch-create-api-rejection.txt`.
+- Exact owner action: edit ruleset `29397647` so its conditions include only
+  `refs/heads/main` (remove `~ALL`) or exclude feature branches; keep linear
+  history for `main`; add the 16 required status checks; and provide a signing
+  path or a narrowly scoped bypass for automation. Do not rewrite `main`.
+  Exact UI/API steps are in `docs/GITHUB-BRANCH-PROTECTION.md`.
 - `config/testnet.toml` is still a template with `REQUIRED_` placeholders and
   no approved chain ID, network ID, genesis file/hash or seeds. A testnet start
   is blocked; no testnet process was started and no endpoint was exposed.
 
 ## Toolchain limitation
 
-This container has Python 3.13 but no Go or Rust toolchain. Go and Rust results
-are taken from the GitHub Actions check-runs, not from a local rerun. The local
-checks that could run were the Python evidence verifier, the repository safety
-scan and the blocker register checker; all passed.
+At the initial recheck this container had Python 3.13 but no Go or Rust
+toolchain. Go and Rust results were taken from the GitHub Actions check-runs,
+not from a local rerun. For the wallet follow-up, Go 1.27.5 was installed
+locally and targeted wallet/CLI tests were run; see
+`docs/evidence/2026-12-13-wallet-allocation-address-readiness/`. Rust remains
+unavailable locally. The Python evidence verifier, repository safety scan and
+blocker register checker all pass.
 
 ## Files
 
 - `checked-at.txt` - UTC timestamp.
 - `repo.json`, `repo-status.txt` - repository metadata and HTTP status.
-- `branch-protection.json`, `branch-protection-status.txt` - protection probe.
-- `rulesets.json`, `rulesets-status.txt` - ruleset list probe.
+- `branch-protection.json`, `branch-protection-status.txt` - classic protection probe (HTTP 403).
+- `rulesets.json`, `rulesets-status.txt` - current ruleset list and summary.
+- `ruleset-29397647.json` - full active ruleset payload.
+- `wallet-push-rejection.txt` - exact GH013 rejection for the wallet branch.
+- `branch-create-api-rejection.txt` - HTTP 422 from `POST /git/refs`.
 - `ci-check-runs.txt` - check-run conclusions for main and the PR stack heads.
 - `pr-stack.json` - selected PR metadata.
 - `workflow-runs.txt` - recent workflow runs.
@@ -84,5 +104,6 @@ scan and the blocker register checker; all passed.
 ## Non-claims
 
 No physical host validation, external third-party audit, signed release, public
-testnet operation or production key custody is claimed. No PR was merged,
-closed, reopened or pushed by this work.
+testnet operation or production key custody is claimed. A branch push was
+attempted and rejected by the ruleset; no PR was created, merged, closed or
+reopened by this work.

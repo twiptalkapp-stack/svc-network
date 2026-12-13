@@ -1,1 +1,2 @@
-403
+GET /repos/twiptalkapp-stack/svc-network/branches/main/protection
+HTTP 403
