@@ -27,7 +27,7 @@ seven remain **BLOCKED**.
 | ID | Blocker | Evidence already complete | Remaining work and exact founder decision | OpenHands can execute now? | Exact user action | Evidence / PR |
 |---|---|---|---|---|---|---|
 | F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; F1 decision 1 approved 2026-12-13: four separate allocation addresses with independent custody; F1 decision 2 approved 2026-12-13: four separate allocation wallets/custody authorities, treasury 3 independent custodians with at least 2 approvals, founder control subject to protocol-enforced 48-month vesting, other founders separate wallet with documented distribution authorization, participation protocol-controlled, not administrator-controlled; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Address-format protocol review (network-independent, no-checksum risk unresolved); 2-of-3 treasury technical/security validation; actual allocation public keys and canonical addresses; named custodians/providers, backups, attestations and restore rehearsal; Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; full D7/D8 decision. | No. Founder values, protocol review, security validation and production custody are required. A founder-supplied public-key handoff can be validated after the address-format review. | Approve the address-format review and record the decision; approve the 2-of-3 treasury validation; provide the four allocation public keys/addresses and named custodians; record the network ID, post-GO genesis time and genesis file/hash; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61. |
-| F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators; proposal package `docs/F2-STAKING-DECISION-PACKAGE.md` records recommended numeric values and the unique-operator/liquid-funder structural blocker. | Structural self-bond funding choice (unique operator plus a separate treasury funder, or an approved alternative); numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses for the initial set; operator separation; self-bond funding source. | No. Founder values, the structural funding decision, operator identities and funding are required. | Approve the structural self-bond funding option and the numeric staking/commission/slashing/unbonding values; approve validator identities after validation; approve the operator-separation policy and self-bond funding source; authorize a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators; proposal package `docs/F2-STAKING-DECISION-PACKAGE.md` records recommended numeric values and the unique-operator/liquid-funder structural blocker; A2 (treasury-funded, treasury-owned self-bonds) recorded as policy only on 2026-12-13; two internal fresh-context reviews (not an external audit) conclude A2 is not safe to implement now and record the preconditions. | Numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); initial validator count and self-bond budget (four or six; 100M or 150M SVC); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses; treasury key control, operator accountability and slashing destination; A2 implementation (owner-keyed authority, schema/migration, tests); self-bond funding source. | No. Numeric values, validator identities, treasury/operator decisions and implementation authorization require founder approval. Internal reviews are done; implementation is not authorized. | Record F2 Decision 2 (four or six validators; 100M or 150M SVC); approve treasury key control, operator accountability, slashing destination, reward pool and post-genesis creation/replacement; approve numeric staking/slashing/unbonding values; provide public consensus keys and operator addresses; authorize A2 implementation and a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-f2-decision-1-a2/`; PR #63. |
 | F3 | Governance-disabled launch decision and treasury/participation authority (D10/D12) | Governance ledger is behind an immutable approval gate; the approval registry is empty; `governance.enabled=false` is enforced; policy: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, no unilateral Siviio admin control over treasury funds or minting. | Governance-disabled launch decision ID, authority and model; written launch decision; treasury/participation spending policy and authority, including signer set, threshold and timelock; confirmation the approval registry stays empty at launch. | Partially. Documentation and regression tests can be prepared; the decision is founder-only. | Approve the governance-disabled launch decision ID/authority/model and the treasury/participation spending policy; then a reviewer records them and runs `validate-manifest` plus the governance-disabled regression tests. | `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F5 | Explicit founder Mainnet activation authorization (A16) | `verify-authorization` implemented; trust-set duplicate-key rejection; manifest requires a signed authorization; policy: the signature binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Founder trust set, signer identities and threshold; exact activation statement and activation time; signatures over the exact manifest digest; `verify-authorization` exit 0; independent verification of the signer set and threshold. | No. Founder private keys and the signing ceremony are required. | Approve the trust set, signer identities and threshold; sign `svc-mainnet-authorization-v1\n<digest>` with the approved keys; provide the public authorization artifact for independent verification. | `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F6 | Mainnet genesis generation, signing and deployment (A17) | `build-genesis` and `verify-genesis` implemented and CI-verified (S22); deterministic manifest digest; SHA-256 sidecar; policy: production genesis and deployment only after every mandatory gate passes and an explicit Mainnet GO authorization. | Explicit Mainnet GO authorization; frozen approved manifest digest; production genesis and published sidecar; signed release bundle; deployment authorization naming authorized hosts; deployment logs and independent verification. | No. Production genesis, keys, signing and deployment authorization are required. | Issue the Mainnet GO authorization after all gates pass; approve the frozen manifest digest and authorized hosts; authorize the production genesis build, release signing and deployment; designate an independent verifier. | `node/cmd/svc-node/mainnet_cmd.go`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
@@ -196,43 +196,62 @@ kit's role counts and acceptance criteria are adapted to that size.
   staking, commission, slashing and unbonding parameters before a separate
   founder approval. Exact record:
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Founder decision 1 (2026-12-13):** A2 recorded as policy only:
+  treasury-funded and treasury-owned initial validator self-bonds. No
+  implementation, numeric value or validator identity is approved. Record:
+  `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md`.
+- **Internal design review (2026-12-13):** two fresh-context, read-only reviews
+  conclude A2 is **not safe to implement now**. They record treasury key
+  control, operator accountability, owner-keyed unbond/refund/reward/unjail
+  authority, schema/migration, signing binding and required tests as
+  preconditions. These are internal reviews, not an external audit; E2 remains
+  open. Record: `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
 - **Founder decision package (proposal only, 2026-12-13):**
   `docs/F2-STAKING-DECISION-PACKAGE.md` proposes numeric staking values, the
-  initial validator requirements and a structural self-bond funding fix. No
-  value is approved. F2 remains blocked on the founder's structural choice and
-  numeric approval.
-- **Remaining founder decisions:** structural self-bond funding choice (unique
-  operator plus a separate treasury funder, or an approved alternative); numeric
-  staking values (self-bond, delegation, active-set rule/cap, commission bounds,
-  epoch length); numeric slashing values (fractions, jail duration, windows,
-  destination); numeric unbonding values; reward/inflation and fee policy;
-  public consensus keys and operator addresses for the initial set;
-  operator-separation policy; self-bond funding source.
-- **Prerequisites:** F1; D2-D5 values; the structural self-bond funding
-  decision; candidate validator list; public consensus and operator keys;
+  initial validator requirements and the A2 ownership model. No numeric value
+  is approved. F2 remains blocked on numeric approval, validator identities and
+  implementation authorization.
+- **Next numeric decision (2026-12-13):** initial validator count and self-bond
+  budget. Verified options are four validators at 25M SVC each (100M budget) or
+  six at 25M SVC each (150M budget). Recommendation: six. Record:
+  `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md`.
+- **Remaining founder decisions:** initial validator count and self-bond budget;
+  numeric staking values (self-bond, delegation, active-set rule/cap, commission
+  bounds, epoch length); numeric slashing values (fractions, jail duration,
+  windows, destination); numeric unbonding values; reward/inflation and fee
+  policy; public consensus keys and operator addresses for the initial set;
+  treasury key control; operator accountability; post-genesis
+  creation/replacement; A2 implementation authorization.
+- **Prerequisites:** F1; A2 policy record; A2 preconditions approved; D2-D5
+  values; candidate validator list; public consensus and operator keys;
   operator-separation policy; approved source of self-bond funds.
 - **Steps:**
   1. Record D2-D5: staking enablement, `max_validators`, unbonding and other
      approved staking values, and the founder-approved active-set size.
-  2. Record the structural self-bond funding decision and, if option A is
-     chosen, implement the separate funder field with tests and independent
-     review before use.
+  2. Record F2 Decision 2 and approve the A2 preconditions. Implement A2
+     owner-keyed authority, schema/migration and the required tests only after
+     separate implementation authorization; obtain independent review before
+     use.
   3. Collect only public consensus keys and operator addresses. Do not commit
      private keys.
   4. Validate unique consensus keys and unique operator addresses, and confirm
      the manifest validator list matches staking genesis.
   5. Confirm the active set is at least four validators, or the larger
      founder-approved size, and record why.
-  6. Record the self-bond funding source and operator-separation arrangement.
-  7. Run staking genesis validation on non-production data and obtain
-     independent review.
-- **Acceptance evidence:** signed D2-D5 record; structural self-bond funding
-  decision; staking genesis validation exit 0; unique keys and operators;
-  manifest/staking set match; funding-source approval; active-set decision with
-  the four-validator floor; reviewer note.
+  6. Record the self-bond funding source (treasury under A2) and the
+     operator-separation arrangement.
+  7. Implement A2, run the required tests and staking genesis validation on
+     non-production data, and obtain independent review.
+- **Acceptance evidence:** signed D2-D5 record; A2 decision and review record;
+  F2 Decision 2 record; A2 implementation tests and migration evidence; staking
+  genesis validation exit 0; unique keys and operators; manifest/staking set
+  match; funding-source approval; active-set decision with the four-validator
+  floor; reviewer note. An external audit remains required for E2.
 - **Dependencies:** F1.
-- **Remote executability:** No. **Status:** BLOCKED (policy approved; numeric
-  parameters, structural self-bond funding, validator identities/funding open).
+- **Remote executability:** No. **Status:** BLOCKED (A2 policy recorded;
+  internal design review complete — not safe to implement now; numeric values,
+  validator identities, treasury/operator decisions and implementation
+  authorization open).
 
 ### F3 - Governance-disabled launch decision
 

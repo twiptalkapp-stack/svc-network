@@ -282,19 +282,29 @@ These are blockers, not passing tests:
    independent append-only record removes this risk.
 6. No validator key rotation transaction exists.
 
-## No-spend and no-CI confirmation
+## No-spend and CI status (2026-12-13)
 
-- No paid service, auditor, cloud VM, hosted build or CI workflow was used.
-- No GitHub Actions, workflow dispatch or remote build was invoked.
-- No source, key, secret, user data or audit material was transmitted.
-- No merge, deployment, release, network activation or real-value transaction
-  was performed.
-- No key was created outside throwaway local test homes, and those were deleted.
+The 2026-12-10 local assessment did not use a paid service, auditor, cloud VM,
+hosted build or CI. That historical statement is preserved here for the earlier
+snapshot. On 2026-12-13, repository CI was used on the readiness branch:
+
+- `devnet` push run `49091389207` — success, including secret/safety scan, unit
+  tests, devnet, key-custody, light-client and package jobs.
+- `ops-alerts` push run `49091389208` — success.
+- `simulation` workflow_dispatch run `49091420199` — success.
+- `launch-simulation` workflow_dispatch run `49091422227` — success.
+
+No paid service, external auditor or cloud VM was used. No source, key, secret,
+user data or audit material was transmitted. No merge, deployment, release,
+network activation or real-value transaction was performed. No key was created
+outside throwaway local test homes, and those were deleted.
 
 ## Next actions, in order
 
 1. Founder fills the decision register and the mainnet manifest template.
-2. Founder approves or rejects the structural self-bond funding decision.
+2. Founder records F2 Decision 2 (initial validator count and self-bond
+   budget) and approves the A2 preconditions; A2 is already recorded as policy
+   only.
 3. Run the physical validator rehearsal at the founder-approved size (six
    laptops recommended) and commit verified evidence.
 4. Engage an independent reviewer using the prepared package (separate budget
