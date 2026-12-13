@@ -14,14 +14,21 @@ launch.
 ## Files
 
 - `DECISION.md` - exact policy decision, scope and explicit non-approvals.
-- `policy-scope-audit.txt` - offline check that the policy record and the
-  authoritative documents do not claim closure or infer numeric values.
+- `policy-scope-audit.txt` - policy references, explicit non-approvals,
+  approved allocation constants, chain ID, fail-closed network flags, ruleset
+  state and the register-check output.
 - `seven-blocker-status.txt` - the seven-row status used in the action packages.
 - `register-check.txt` - output of `scripts/mainnet/check_blocker_register.py`.
 - `repo-safety.txt` - output of `scripts/check-repo-safety.sh`.
+- `base-ci-runs.txt` - five `workflow_dispatch` runs and 19 jobs on the PR #61
+  base commit `9640e00`, all successful.
+- `base-commit.txt` - the base commit and subject this branch is stacked on.
 - `evidence-checksums.txt` - output of `scripts/check-evidence.py`. This file is
   generated output and is not listed in `SHA256SUMS`.
 - `SHA256SUMS` - checksums for the other local files in this bundle.
+
+The exact-head workflow runs for this branch are recorded in PR #62. They are
+not duplicated here because adding a file would change the head they validate.
 
 ## What changed
 
