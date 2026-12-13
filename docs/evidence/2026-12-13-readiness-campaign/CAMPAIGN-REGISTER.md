@@ -36,10 +36,14 @@ register are unchanged.
 |---|---|
 | Branch | `docs/f1-address-format-protocol-review-2026-12-13` |
 | Base | `readiness/f1-f2-ci-2026-12-13` (`770bf6f`) |
+| PR | #65 (draft, not merged) |
+| Commit | `39e35d7ca58b8b77fcc81025801178cc6808ad1c` |
 | Artifact | `docs/evidence/2026-12-13-address-format-protocol-review/` |
 | Change | Engineering review of the network-independent, no-checksum address format; threat model; options; recommended off-chain controls. Independent Python spec check. |
 | Gate effect | F1 step 2 preparation advanced. **F1 remains BLOCKED** pending the founder risk decision. No protocol change. |
 | Local checks | `python3 scripts/security/address_format_check.py` PASS; `bash scripts/check-repo-safety.sh` PASS; `python3 scripts/check-evidence.py` PASS. |
+| CI | devnet `49167752947`, simulation `49167752952`, launch-simulation `49167752938`, ops-alerts `49167752937` — all success. Safety job `151251141072` ran the address-format check. |
+| Merge | **Not merged.** Awaiting independent review and the founder risk decision. |
 
 ## 2. Gate status and next action
 
