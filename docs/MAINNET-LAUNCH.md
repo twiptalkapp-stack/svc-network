@@ -1,8 +1,8 @@
 # SVC local-first mainnet launch architecture
 
-Status: implemented and tested in local simulation only. No mainnet chain ID,
-genesis, production key, seed, signed release or live network exists. Mainnet
-remains fail-closed.
+Status: implemented and tested in local simulation only. The Mainnet chain ID
+`svc-mainnet-1` is approved. No Mainnet genesis, production key, seed, signed
+release or live network exists. Mainnet remains fail-closed.
 
 This design lets the founder start the first validator from a Windows 10/11
 laptop using local, verified files. The laptop is a bootstrap operator, not a
@@ -68,6 +68,11 @@ mainnet-manifest.json        # mainnet profile only
 }
 ```
 
+The template keeps `REQUIRED_MAINNET_CHAIN_ID` because the full identity
+package is not approved. The approved Mainnet chain ID `svc-mainnet-1` is
+recorded in D7. Do not substitute it into a production bundle until the network
+ID, genesis file/hash, allocations, custody and activation are approved.
+
 `signature` (one object) is still accepted for older local-sim bundles, but a
 mainnet bundle is verified only against the founder release trust set.
 
@@ -124,9 +129,10 @@ Windows wrapper, but no production certificate is present in this repository.
    node ID, validator address and validator public key. The operator sends a
    public handoff, never a private key.
 2. The coordinator collects the approved public identities and builds the
-   founder-approved genesis and mainnet manifest. This step is blocked until
-   the founder supplies chain ID, network ID, genesis time, allocations,
-   staking parameters, governance decision and activation decision.
+   founder-approved genesis and mainnet manifest. The Mainnet chain ID
+   `svc-mainnet-1` is approved. This step remains blocked until the founder
+   supplies the network ID, genesis time, allocations, staking parameters,
+   governance decision and activation decision.
 3. The coordinator creates the bundle, signs it and publishes its SHA-256 and
    signature out of band.
 4. Every operator runs `svc-launcher verify --bundle <dir>` before preparing a
@@ -250,7 +256,7 @@ Not executed and not claimed:
 No production values are invented here. The following must be supplied and
 approved before a mainnet bundle can pass verification:
 
-- official mainnet chain ID and network ID;
+- official mainnet network ID (the chain ID `svc-mainnet-1` is approved);
 - genesis time and the exact monthly vesting month rule;
 - allocation addresses and custody for treasury, founder, other founders and
   participation pool;

@@ -81,7 +81,7 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 | A1 | Mainnet profile and start path | A | Gated mainnet start/ABCI path implemented: `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding. Exact-head CI at `ce69596` and prior `45eeb9c` passed. | `node/cmd/svc-node/start_cmd.go`, `start_cmd_test.go` | Software + founder values |
 | A2 | Mainnet genesis builder | A | `mainnet build-genesis` builds a deterministic genesis from a validated manifest, requires the pinned manifest digest and writes a SHA-256 sidecar; `verify-genesis` checks the result. Exact-head CI at `ce69596` and prior `45eeb9c` passed. | `node/cmd/svc-node/mainnet_cmd.go`, `node/internal/mainnet/genesis.go` | Software + founder values |
 | A3 | Fee and spam-resistance policy | A | Fee policy is enforced for mainnet transactions, credited to treasury, withheld from vesting claims and covered by regression tests. Founder must still choose the final minimum fee and any rate limits. | `node/internal/ledger/tx.go`, `fee_test.go`; D6 | Software + founder |
-| A4 | Chain ID, network ID, genesis time, genesis hash, allocation addresses and custody | A | None are approved. The manifest and network profiles contain placeholders only. | D7/D8; `docs/NETWORKS.md`; `docs/MAINNET-MANIFEST.md` | Founder |
+| A4 | Chain ID, network ID, genesis time, genesis hash, allocation addresses and custody | A | The Mainnet chain ID `svc-mainnet-1` is approved (2026-12-13). The network ID, genesis time, genesis hash, allocation addresses and custody are not approved; the manifest and network profiles remain placeholders. | D7/D8; `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/NETWORKS.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A5 | Staking parameters, validator identities, operator separation and self-bond funding | A | PoS is required by the manifest. D2-D5 values are undecided, and only the treasury bucket is liquid at genesis. | `docs/DECISION-REGISTER.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A6 | Production signer custody | A | Mainnet rejects the file signer and requires an HSM/remote/TPM/KMS signer with an external watermark. No physical device was tested. | `node/internal/mainnet/manifest.go:279,585`; D9 | Founder + physical |
 | A7 | Physical validators/operators for the founder-approved active set | A | The kit is prepared but not executed. No signed attestations, no distinct physical hosts, no power-loss or partition drill. At least four validators is the one-fault-tolerance floor; the six-host kit is a recommended drill target, not a protocol requirement. | `docs/physical/README.md`; `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` | Physical |
@@ -136,9 +136,9 @@ locally tested and exact-head CI verified at `ce69596` (and prior `45eeb9c`).
 A mainnet node still
 cannot start without `--ack-mainnet` and a founder-published manifest digest,
 and the builder requires the same digest before writing a genesis plus SHA-256
-sidecar. Founder values (chain ID, network ID, genesis time, allocations,
-staking parameters, validator identities and self-bond funding) are still
-required before a real genesis can be built.
+sidecar. The chain ID `svc-mainnet-1` is approved. Founder values for the
+network ID, genesis time, allocations, staking parameters, validator identities
+and self-bond funding are still required before a real genesis can be built.
 
 ### A3 — Fees
 

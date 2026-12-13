@@ -1,11 +1,12 @@
 # Mainnet manifest: fail-closed readiness package
 
-Status: validator and tooling implemented and locally tested. No mainnet chain
-ID, genesis time, validator set, seed, staking parameter, governance rule or
-activation is approved. `svc-node` has a gated mainnet start path: `start` and
-`abci` require `--ack-mainnet` plus a pinned founder-published
-`--manifest-digest`, and refuse a local validator key. No mainnet chain is
-active.
+Status: validator and tooling implemented and locally tested. The Mainnet chain
+ID `svc-mainnet-1` is approved as a founder decision. No Mainnet network ID,
+genesis time, genesis file/hash, validator set, seed, staking parameter,
+governance rule or activation is approved. `svc-node` has a gated mainnet start
+path: `start` and `abci` require `--ack-mainnet` plus a pinned
+founder-published `--manifest-digest`, and refuse a local validator key. No
+mainnet chain is active.
 
 ## Purpose
 
@@ -65,6 +66,12 @@ blocker is closed; until then the network is not activatable.
 | `seeds`, `persistent_peers` | D11 |
 | `governance.*` | D10, D12 |
 | `activation.*` | D7, D10 |
+
+The Mainnet chain ID is approved as `svc-mainnet-1` in
+`docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. The manifest
+template still uses `REQUIRED_MAINNET_CHAIN_ID` and fails validation because
+the network ID, genesis time, allocation addresses and custody model remain
+unapproved.
 
 The validator checks the shape and consistency of these values. It does not
 choose them, and it does not claim that a declared HSM exists.
@@ -179,8 +186,10 @@ repository never handles founder private keys.
   approved manifest and its pinned digest; the template always fails validation.
 - It does not approve or start a mainnet chain. `start` and `abci` are gated by
   `--ack-mainnet` and a pinned manifest digest, and no approved manifest exists.
-- It does not approve a chain ID, genesis time, validator identity, staking
-  parameter, seed, governance rule, founder signature or custody arrangement.
+- It does not approve a network ID, genesis time, genesis file/hash, validator
+  identity, staking parameter, seed, governance rule, founder signature or
+  custody arrangement. The chain ID approval is recorded separately in D7; this
+  template does not substitute it and still fails closed.
 - It does not claim an auditor is engaged or that an independent audit happened.
 
 ## Tests

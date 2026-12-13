@@ -83,25 +83,33 @@ kit's role counts and acceptance criteria are adapted to that size.
 
 - **Owner:** Founder (accountable); release engineer (executor); independent
   reviewer (evidence check).
-- **Prerequisites:** D7/D8 values; approved allocation table; custody provider
-  and account-control evidence; treasury/legal confirmation; no production key
-  generation before the approved ceremony.
+- **Partial founder decision (2026-12-13):** the permanent Mainnet chain ID is
+  `svc-mainnet-1`. The exact record is
+  `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. This
+  approves the chain ID only; F1 remains blocked on the remaining values.
+- **Prerequisites:** remaining D7/D8 values; approved allocation table;
+  custody provider and account-control evidence; treasury/legal confirmation;
+  no production key generation before the approved ceremony.
 - **Steps:**
-  1. Record chain ID, network ID, genesis time, genesis hash policy, allocation
-     addresses and custody model in `docs/DECISION-REGISTER.md`.
+  1. Record the approved chain ID `svc-mainnet-1`, plus the network ID,
+     genesis time, genesis hash policy, allocation addresses and custody model
+     in `docs/DECISION-REGISTER.md`.
   2. Fill the mainnet manifest template with the approved values; keep all
-     production placeholders until the founder signs the decision.
+     production placeholders until the founder signs the full decision.
   3. Validate allocation sums, unique addresses, tranche counts and vesting
      starts with `svc-node mainnet validate-manifest` on a non-production
      manifest.
   4. Record the custody attestation and the account-control procedure.
   5. Obtain independent review of the values and the validation output.
-- **Acceptance evidence:** signed founder decision; completed manifest fields;
+- **Acceptance evidence:** founder decision record for the chain ID; founder
+  decisions for the remaining values; completed manifest fields;
   `validate-manifest` exit 0; allocation total exactly 10,000,000,000 SVC;
   unique valid addresses; custody attestation; reviewer note. No production
   genesis, key or signature is required or permitted for this package.
-- **Dependencies:** none for the decision; F2-F6 depend on it.
-- **Remote executability:** No. **Status:** BLOCKED.
+- **Dependencies:** chain ID decision complete; remaining values depend on
+  founder input; F2-F6 depend on full F1.
+- **Remote executability:** No. **Status:** BLOCKED (chain ID approved;
+  network ID/genesis/allocation/custody open).
 
 ### F2 - Staking parameters, validator identities, operator separation and self-bond funding
 

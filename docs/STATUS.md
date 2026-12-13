@@ -207,7 +207,8 @@ are intentionally absent from the code and are required before activation:
 4. **D5** validator reward source. The implemented module only distributes an
    explicitly funded reward pool and never mints; it does not choose a reward
    rate or inflation.
-5. **D7** public chain ID, network ID, genesis file and published SHA-256.
+5. **D7** network ID, genesis file and published SHA-256. The Mainnet chain ID
+   `svc-mainnet-1` is approved (2026-12-13); the testnet chain ID remains open.
 6. **D8** allocation addresses and custody model.
 7. **D9** key encryption format, unlock flow, signer model (local/HSM/remote).
 8. **D10/D12** governance deposit, quorum, approval threshold, voting period,

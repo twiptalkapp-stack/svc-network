@@ -32,8 +32,9 @@ Out of scope:
   separately if needed.
 - The Windows supervisor and packaging, unless the founder includes them.
 - Any production HSM, KMS or remote-signer implementation; none exists.
-- Mainnet economics, governance, chain ID, genesis time, validator identities,
-  seeds and activation. These are open founder decisions, not code.
+- Mainnet economics, governance, network ID, genesis time (the chain ID
+  `svc-mainnet-1` is approved), validator identities, seeds and activation.
+  These are open founder decisions, not code.
 
 ## Threat model
 
@@ -139,8 +140,9 @@ genesis or start a network.
    book, PEX) fully excluded from any production path?
 9. What monitoring is missing for equivocation, partition, disk-full and
    signer-watermark anomalies?
-10. Which founder decisions (D2-D5, D7-D12) must be fixed before a reviewer can
-    assess economic security rather than mechanics?
+10. Which founder decisions (D2-D5, D7-D12; the D7 chain ID is already
+    approved) must be fixed before a reviewer can assess economic security
+    rather than mechanics?
 
 ## Building the package locally
 

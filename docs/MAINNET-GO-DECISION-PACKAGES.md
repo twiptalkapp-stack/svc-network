@@ -137,7 +137,8 @@ transaction fails closed, and the approval registry stays empty.
 
 Even after the above decisions, activation needs one explicit package:
 
-- final chain ID, network ID, genesis time and genesis SHA-256;
+- approved chain ID `svc-mainnet-1`, final network ID, genesis time and
+  genesis SHA-256;
 - allocation addresses and custody;
 - validator identities, operator separation and self-bond funding;
 - seeds, persistent peers and checkpoint publishers;

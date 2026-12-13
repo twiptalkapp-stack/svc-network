@@ -20,8 +20,9 @@ supervisor in this branch. This is an assessment, not a launch approval.
 
 ## 2. Canonical genesis and network identity protection
 
-- The repository ships **no** chain ID, network ID, genesis file, genesis hash
-  or seeds. Templates use `REQUIRED_` placeholders and mainnet is fail-closed.
+- The repository ships **no** network ID, genesis file, genesis hash or seeds.
+  The Mainnet chain ID `svc-mainnet-1` is approved as a founder decision, but
+  templates still use `REQUIRED_` placeholders and mainnet is fail-closed.
 - The canonical identity of SVC is defined by the official genesis file and its
   SHA-256, the chain ID, and the peer/seed set, not by this code repository.
 - Publish the canonical genesis and its SHA-256 through multiple independent
@@ -93,7 +94,8 @@ supervisor in this branch. This is an assessment, not a launch approval.
 
 ## 9. Steps to establish an authoritative canonical launch
 
-1. Freeze and publish the official genesis, chain ID, network ID and seed list.
+1. Freeze and publish the official genesis, approved chain ID, network ID and
+   seed list.
 2. Publish the genesis SHA-256 and release checksums via signed, independent
    channels.
 3. Produce reproducible, signed release artifacts and a verification guide.

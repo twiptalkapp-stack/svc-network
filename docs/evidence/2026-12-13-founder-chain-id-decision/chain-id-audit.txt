@@ -1,0 +1,94 @@
+SVC Mainnet chain-ID consistency audit
+Date: 2026-12-13
+Repository: twiptalkapp-stack/svc-network
+Decision under audit: approve `svc-mainnet-1` as the permanent SVC Mainnet chain ID.
+
+Search scope
+------------
+grep -RIn --exclude-dir=.git --exclude-dir=evidence \
+  "svc-mainnet-1|REQUIRED_MAINNET_CHAIN_ID|svc-mainnet-|svc-mainnet" \
+  docs config node scripts src
+
+Result
+------
+No conflicting approved Mainnet chain ID was found. The repository contains one
+approved Mainnet chain-ID decision value: `svc-mainnet-1`.
+
+Approved decision references
+----------------------------
+docs/DECISION-REGISTER.md D7
+docs/MAINNET-BLOCKER-REGISTER.md F1
+docs/MAINNET-BLOCKER-ACTION-PACKAGES.md F1
+docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md
+
+Current status documents updated to remove pre-decision claims
+--------------------------------------------------------------
+docs/NETWORKS.md
+docs/MAINNET-MANIFEST.md
+docs/MAINNET-LAUNCH.md
+docs/MAINNET-LAUNCH-MINIMUM.md
+docs/MAINNET-GO-GATE-CHECKLIST.md
+docs/MAINNET-GO-DECISION-PACKAGES.md
+docs/MAINNET-CANDIDATE-STATUS.md
+docs/STATUS.md
+docs/READINESS-AUDIT.md
+docs/THREAT-READINESS.md
+docs/OPERATIONS-READINESS.md
+docs/DELIVERABLES-REGISTER.md
+docs/AUDIT-PACKAGE.md
+docs/INSTALL-WINDOWS.md
+docs/VALIDATION-REPORT.md
+
+Intentional placeholders
+------------------------
+config/mainnet.toml: `chain_id = "REQUIRED_MAINNET_CHAIN_ID"`
+config/mainnet-launch-bundle.template.json: `"chain_id": "REQUIRED_MAINNET_CHAIN_ID"`
+docs/MAINNET-LAUNCH.md: launch-bundle template uses `REQUIRED_MAINNET_CHAIN_ID`
+node/internal/mainnet/template.go: manifest template uses `REQUIRED_MAINNET_CHAIN_ID`
+
+These are fail-closed templates, not competing identities. They remain
+placeholders because F1 is not closed: the network ID, genesis time, genesis
+file/hash, allocation addresses and custody model are still unapproved.
+
+Test and fixture references (not production identities)
+-------------------------------------------------------
+node/internal/home/home_test.go
+node/internal/ledger/ledger_test.go
+node/internal/lightclient/lightclient_test.go
+node/internal/genesis/genesis_test.go
+node/internal/launch/launch_test.go
+node/cmd/svc-node/validator_key_signer_test.go
+scripts/multihost/test_inventory.py
+scripts/light/smoke_light_verify.py
+src/config.rs
+
+`svc-mainnet-1` appears in tests as a mainnet-shaped identity and as a value
+that local, light-client and multihost safety paths must reject. Some launch
+tests also set `network_id` to `svc-mainnet-1`; that is a test fixture and does
+not approve a Mainnet network ID.
+
+Safety refusals (not conflicts)
+-------------------------------
+docs/LIGHT-CLIENT.md says `svc-mainnet-*` is refused by the light client.
+scripts/light/smoke_light_verify.py tests that refusal.
+scripts/multihost/test_inventory.py rejects `svc-mainnet-1` for local multihost
+inventories.
+These are intentional safety behaviours, not alternate chain IDs.
+
+Domain separators and display names (not chain IDs)
+---------------------------------------------------
+svc-mainnet-manifest-v1       manifest digest domain separator
+svc-mainnet-authorization-v1  founder authorization message domain separator
+svc-mainnet-validator         config/mainnet.toml moniker
+
+Historical documents
+--------------------
+Historical review and evidence files that predate 2026-12-13 may still describe
+the pre-decision state. They are not current status and were not rewritten.
+Examples include docs/INTERNAL-ADVERSARIAL-REVIEW.md and older evidence bundles.
+
+Conclusion
+----------
+The approved value is consistent across current authoritative documents. No
+competing approved Mainnet chain ID exists. F1 remains BLOCKED because the
+remaining identity, genesis and custody decisions are still open.

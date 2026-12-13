@@ -3,7 +3,10 @@
 Date: 2026-12-13
 Verdict: **NO-GO**
 Baseline: `main` at `302a1d0e741277706c35633ef7961db37c446154`
-Open stack tip: PR #59 `followup/initchain-binding` at
+Open stack: PR #60 branch docs/mainnet-blocker-register-2026-12-13 (code head
+`d810fcbe4c28c9ef6eb054322c41a7b3068d1775`; docs head
+`553f54ac7e867bb66a9715c66c9e797592a9238d`); prior PR #59
+`followup/initchain-binding` at
 `ce6959649f0554bbda84922d27df8d1e004c02ea` (code tree `282dac9`; prior
 code-and-docs head `45eeb9c7758214fbefcfe2196d9599357526a712`)
 Recheck evidence: `docs/evidence/2026-12-13-blocker-register-recheck/`
@@ -53,9 +56,9 @@ software gate, the checklist wins and this file must be corrected.
 
 The software fraction `25 / 25 = 100.0%` is carried forward unchanged from the
 prior canonical software register. It was not recalculated against a different
-denominator. Its current evidence is 19/19 successful check-runs at both
-`45eeb9c` and the docs-only successor `ce69596`, plus the five exact-head
-workflow runs recorded in section 6.
+denominator. Its current evidence is 19/19 successful check-runs at
+`45eeb9c`, `ce69596`, PR #60 code head `d810fcb` and PR #60 docs head
+`553f54a`, plus the five exact-head workflow runs recorded in section 6.
 
 The non-software fraction `0 / 13 = 0.0%` counts only items closed with direct
 evidence. Six items have prepared artifacts but do not meet acceptance; seven
@@ -87,7 +90,7 @@ authorized to be executed.
 
 | ID | Class | Blocker | Acceptance criteria | Evidence (current) | Dependency | Owner | Remotely executable | Status |
 |---|---|---|---|---|---|---|---|---|
-| F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8) | Manifest records the approved chain ID, network ID, genesis time and allocation addresses with no placeholder; the exact genesis SHA-256 is published; the custody model is written and approved; `svc-node mainnet verify` reports no identity or allocation blocker. | `config/mainnet.toml` and `config/testnet.toml` contain `REQUIRED_` placeholders; `docs/DECISION-REGISTER.md` D7/D8 open; `node/internal/mainnet/manifest.go` rejects placeholders. | None; founder input. | Founder | No | BLOCKED |
+| F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8). Mainnet chain ID `svc-mainnet-1` approved 2026-12-13; network ID, genesis time, genesis hash, allocations and custody remain open. | Manifest records the approved chain ID `svc-mainnet-1`, an approved network ID, genesis time and allocation addresses with no placeholder; the exact genesis SHA-256 is published; the custody model is written and approved; `svc-node mainnet verify` reports no identity or allocation blocker. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md` records the chain ID approval; `config/mainnet.toml` and `config/testnet.toml` still contain `REQUIRED_` placeholders; `docs/DECISION-REGISTER.md` D7/D8 partially open; `node/internal/mainnet/manifest.go` rejects placeholders. | None for the chain ID; founder input for the remaining values. | Founder | No | BLOCKED (chain ID approved; network ID/genesis/allocation/custody open) |
 | F2 | Founder decision | Staking parameters, validator identities, operator separation and self-bond funding (A5, D2-D5) | D2-D5 values approved; validator identities and operator separation recorded; the source of validator self-bond funding is explicitly approved; staking genesis validates with at least four validators. | `docs/DECISION-REGISTER.md` D2-D5 open; `docs/MAINNET-MANIFEST.md`; only the treasury bucket is liquid at genesis; `manifest.go` requires staking enabled and at least four validators. | F1 for allocation/custody context. | Founder | No | BLOCKED |
 | F3 | Founder decision | Governance-disabled launch decision and treasury/participation authority (A14, D10, D12) | Manifest records a non-placeholder governance decision ID, authority and model; `governance.enabled=false`; the immutable approval registry is empty; a written launch decision confirms governance stays disabled and states the treasury/participation spending policy. | `node/internal/mainnet/manifest.go` requires non-placeholder governance fields; `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; approval registry empty. | F1/F2 for the manifest package. | Founder | No | BLOCKED |
 | F4 | Founder decision | Exact vesting-month rule (A15, D8) | Founder selects fixed 30-day UTC or calendar-month UTC; the rule is recorded in the manifest and genesis; if calendar-month is selected, a versioned rule binding, migration and boundary tests are added. | `node/internal/vesting/schedule.go` computes both rules; `manifest.go` pins this build to fixed 30-day; `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2. | F1 for the allocation schedule. | Founder | No | PREPARED (code); decision open |
@@ -237,9 +240,10 @@ or pushed by this work.
 
 ## 8. Smallest next action
 
-The single smallest next action is for the founder to record the D7/D8 values
-in `docs/DECISION-REGISTER.md` and the mainnet manifest: chain ID, network ID,
-genesis time, allocation addresses and custody. That unblocks F1 and the
+The single smallest next action is for the founder to record the remaining
+D7/D8 values in `docs/DECISION-REGISTER.md` and the mainnet manifest: network
+ID, genesis time, allocation addresses and custody. The Mainnet chain ID
+`svc-mainnet-1` is already approved. The remaining values unblock F1 and the
 deterministic genesis build; F2-F6 remain dependent on it.
 
 If the founder is not available, the independent administrative action is for

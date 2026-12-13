@@ -121,7 +121,7 @@ as verified just because CI built it.
 | D12 | Sustained testnet soak | 6 | IN PROGRESS (two 30-min and one 60-min run) | 60 | 55 | `scripts/soak/run_soak.py`; PR #18: 30 min, 174 samples, max height 2142, 9 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-30min/`; second independent 30-min run: 177 samples, max height 2177, 5 restarts, 2 partitions, evidence `docs/evidence/2026-12-09-soak-30min-second/`; 60-min run: 352 samples, max height 4338, 11 restarts, 5 partitions, one app hash, evidence `docs/evidence/2026-12-09-soak-60min/`; PR #38 (open draft) records a 120-minute run but is not counted until merged; no multi-hour/72h merged run and no multi-host soak | OpenHands | Multi-hour local run; multi-host soak needs hosts |
 | D13 | CI, build reproducibility, dependency/security audit | 5 | IMPLEMENTED (govulncheck clean, reproducible package check; external audit open) | 95 | 95 | CI runs `48247472662`, `48247472759`, `48246742285`, `48253537844` success; `go vet`, `go test`, `go test -race`; Linux/Windows package jobs; PR #19 verifier tests and two independent builds; PR #23 laptop package CI builds and verifies both packages and uploads artifacts; PR #28 verifies committed evidence checksums; PR #33 adds a `package-reproducibility` job that rebuilds and compares linux/amd64 packages byte-for-byte; `security-audit` job runs `go mod verify` + `govulncheck v1.10.0`; govulncheck 0 called vulnerabilities on Go 1.26.12, `x/net v0.65.0` after the GO-2026-7052 remediation; evidence `docs/evidence/2026-12-09-dependency-audit/` and `docs/evidence/2026-12-11-dependency-audit/` | OpenHands | External audit; independent Windows ACL/firewall/reboot verification |
 | D14 | Operator documentation | 3 | IMPLEMENTED-UNVERIFIED (founder self-run; independent operator open) | 60 | 40 | `docs/LAPTOP-VALIDATOR.md`, `PRIVATE-TESTNET.md`, `WALLET.md`, `CHECKPOINTS.md`, `GOVERNANCE.md`, `VALIDATOR-KEY-CUSTODY.md`; founder completed the physical Windows laptop install/init/genesis/start/query path; not tested by an independent operator | OpenHands + founder-assisted operator | Independent operator rehearsal |
-| D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No public chain ID, genesis, seeds, checkpoint or activation | Founder | D7/D11 and explicit public-testnet authorization |
+| D15 | Public testnet activation and official parameters | 2 | BLOCKED | 0 | 0 | No approved public testnet chain ID, genesis, seeds, checkpoint or activation; the Mainnet chain ID `svc-mainnet-1` is approved separately | Founder | D7/D11 and explicit public-testnet authorization |
 
 ### Windows GUI/dashboard (planned, not implemented)
 
@@ -272,7 +272,7 @@ Implemented but not verified:
 Blocked on founder decisions:
 
 - D2-D5 PoS values and activation.
-- D7 public chain ID/network ID/genesis.
+- D7 network ID/genesis; the Mainnet chain ID `svc-mainnet-1` is approved.
 - D9 signer model.
 - D10/D12 governance and treasury authority.
 - D11 public seeds/operators.
