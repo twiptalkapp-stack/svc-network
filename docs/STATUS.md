@@ -217,7 +217,11 @@ are intentionally absent from the code and are required before activation:
 6. **D8** allocation addresses and custody model.
 7. **D9** key encryption format, unlock flow, signer model (local/HSM/remote).
 8. **D10/D12** governance deposit, quorum, approval threshold, voting period,
-   timelock, veto authority and treasury execution authority.
+   timelock, veto authority, treasury execution authority, and participation
+   reward release authority/model plus numeric schedule and limits. The
+   2026-12-13 D12 package is proposal-only and recommends zero release until a
+   separate founder decision approves both authority and schedule. See
+   `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md`.
 9. **D11** public seed operators, DNS names and node IDs.
 10. **D13** light-client bootstrap trust model and weak-subjectivity period.
 

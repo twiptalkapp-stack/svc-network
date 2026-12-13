@@ -456,8 +456,19 @@ current workstream matrix.
   and published spending policy remain open and require a separate founder
   approval. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** signer set, threshold, timelock, and published spending
-  policy. **Blocking.**
+- **D12 decision package (2026-12-13, proposal only):** authority to release
+  validator/participation rewards from the fixed 6.5B SVC participation
+  allocation. Recommended staged model: zero release now; deterministic
+  protocol-enforced schedule with bounded epochs (Option A) if a separate
+  founder decision approves the numeric schedule; bounded threshold-authorized
+  releases (Option B) only if needed; future governance (Option C) only after
+  separate activation. No schedule, rate, amount, custodian, threshold or
+  release authority is approved. See
+  `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md`.
+- **Approval needed:** release authority/model, numeric schedule and limits,
+  pause/unpause authority, signer/custodian separation, legacy `RewardPool`
+  treatment, and activation decision. Zero release remains the default.
+  **Blocking.**
 
 ## D13. Light client (Android) scope
 
