@@ -1,14 +1,91 @@
 # F2 founder decision package: staking, validators and self-bond funding
 
-Status: **PROPOSAL ONLY**. No value in this document is approved. No consensus
-parameter, genesis file, key, deployment or network was changed. F2 remains
-**BLOCKED**. The founder must approve the structural choice and the numeric
-values separately.
+Status: **PROPOSAL ONLY FOR NUMERIC VALUES; STRUCTURAL POLICY DECISION
+RECORDED**. No value in this document is approved. F2 Decision 1 = A2 is
+recorded as a founder policy decision only. No numeric value is approved and no
+implementation is authorized. No consensus parameter, genesis file, key,
+deployment or network was changed. F2 remains **BLOCKED**.
 
 Verification status (2026-12-13): every numeric proposal has been checked
 against the current implementation and tests. The structural blocker is
 confirmed. See `docs/evidence/2026-12-13-f2-proposal-verification/`. Verification
 is evidence only; it approves no value.
+
+## Recorded founder decision (2026-12-13)
+
+**F2 Decision 1 = A2: treasury-funded and treasury-owned initial validator
+self-bonds.** Recorded as founder policy/decision only. Treasury is debited and
+remains the bond owner/refund recipient; each unique operator is the validator
+operator and receives commission only; treasury receives the self-bond share of
+rewards and can unbond/replace; treasury bears slashing. Implementation is not
+authorized. Numeric values, validator identities and the self-bond budget remain
+open. See `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md`.
+
+## Independent design review status (2026-12-13)
+
+Two internal fresh-context, read-only reviewers examined A2 against the code at
+`b25247b80cbf3925bc25e59a393c67dbe66ae21f`. Both verdicts are **not safe to
+implement now**; A2 is conditionally implementable only after the preconditions
+below. These are internal reviews, **not an external audit**; E2 remains open.
+
+The reviews confirm the structural blocker and add these implementation-blocking
+findings:
+
+- A2 is not implemented. Adding only an owner field is unsafe: the operator-
+  keyed `TxUndelegate` path can still unbond the treasury bond, and
+  `MatureUnbonding` would refund the operator, transferring treasury principal.
+- Treasury is a single ed25519 account. The intended 2-of-3 custody is off-chain
+  and not protocol-enforceable. A compromised key can unbond every treasury bond
+  and remove the active set immediately; the 21-day unbonding does not prevent
+  the halt.
+- The operator has no principal at risk under A2. Slashing hits treasury only;
+  there is no operator deposit, commission escrow or operator-level tombstone.
+- Self-bond rewards, unbonding/refund authority, unjail authority, replacement,
+  slashing destination, schema/migration, manifest owner fields and ledger-level
+  operator uniqueness are undesigned or unchanged.
+- The reward pool has no on-chain tranche/vesting. The current code distributes
+  the whole pool at the next epoch, so a 50M pool funded at once is drained at
+  once, not over 24 months.
+- Any new owner/operator field must be bound in both `SigningBytes` and
+  `ConsensusRegistrationBytes`; otherwise a relayer can change the owner or
+  operator without invalidating the signature.
+
+Full reviews and the implementation-requirements proposal:
+`docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`,
+`reviewer-a-internal.md` and `reviewer-b-internal.md`.
+
+## A2 implementation preconditions (not authorized)
+
+A2 must not be implemented until all of these are recorded and separately
+approved:
+
+1. The A2 decision record is in the repository (this decision) and the decision
+   and blocker registers reflect it.
+2. Treasury key control is decided: on-chain threshold/multisig or timelock
+   with a guardian veto, or an explicit founder acceptance of the single-key
+   risk with compensating operational controls.
+3. Operator accountability is decided: accept no operator principal at risk, or
+   add an operator deposit/escrow that is slashable first, with an operator
+   tombstone.
+4. The ownership/authority matrix is approved: one authoritative
+   `SelfBondOwner`, owner-keyed unbond/refund, owner/operator reward split,
+   owner unjail, operator top-up rejected or routed to a separate bond, and a
+   defined replace/rotate path.
+5. The slashing destination is approved. To make "treasury bears slashing"
+   true, the destination must be a sink distinct from the owner (for example
+   burn); `treasury:<owner>` makes treasury whole and contradicts the policy.
+6. A schema/migration plan is approved and tested. Adding fields changes the
+   genesis and persisted-state schema; a 2->3 migration must set
+   `SelfBondOwner = Operator` and `RefundAddress = Delegator` for legacy state.
+7. The reward-pool schedule is approved: fees-to-pool or fees-to-treasury, pool
+   size, duration and per-epoch emission/tranches. The current code drains the
+   whole pool in one epoch.
+8. The tests and evidence listed in the design review are committed, including
+   the operator-cannot-unbond regression, signing-domain binding, migration,
+   manifest and fuzz tests; `go test ./... -race` passes; a second independent
+   review is complete. An external audit remains required for E2.
+9. No production key, genesis, signature, deployment or launch occurs before
+   F5/F6.
 
 ## 1. What is already implemented
 
@@ -110,12 +187,14 @@ This is a launch-blocking decision, not a numeric parameter.
 | D. Use the treasury address as every validator operator | No code change. | Fails the current unique-operator check and collapses operator separation. Not recommended. |
 | E. Single-validator bootstrap, then add validators post-genesis | No schema or allocation change; uses post-genesis transfers and `TxCreateValidator`. | Violates the four-independent-initial-validator policy and leaves a single-validator launch. Not recommended for mainnet without a founder policy change. |
 
-**Recommendation:** option A2. It preserves the approved allocation table and
-operator separation without transferring treasury principal to operators. The
-protocol change adds a self-bond funder/owner field and routes the funded bond's
-rewards and refund to the funder. It is a genesis schema/protocol change and
-must not be implemented silently. If the founder prefers operator-owned bonds,
-option A1 requires a lock/clawback and separate approval.
+**Recorded founder decision (2026-12-13):** option A2. It preserves the approved
+allocation table and operator separation without transferring treasury principal
+to operators. The protocol change adds a self-bond funder/owner field and routes
+the funded bond's rewards and refund to the funder. It is a genesis
+schema/protocol change and must not be implemented silently. Implementation is
+not authorized; it requires the independent design review, a written
+implementation proposal, tests and separate founder authorization. Option A1
+remains the alternative if the founder later changes direction.
 
 ## 3. Recommended numeric values (proposal only)
 
@@ -141,7 +220,7 @@ Units: 1 SVC = 100,000,000 base units.
 | Slashing | `slash_destination` | `burn` | Neutral destination; avoids directing penalties to a controlled account. | Implemented parameter; value proposed |
 | Power | `power_scale` | 1 SVC | 100,000,000 base units per consensus power unit. Total power remains far below the CometBFT limit. | Implemented parameter; value proposed |
 | Rewards | Inflation | Zero | No minting. Supply remains capped at 10,000,000,000 SVC. | Proposed policy; D5 approval required |
-| Rewards | Reward source | Transaction fees plus an optional fixed treasury-funded pool | If approved, a fixed 50,000,000 SVC pool over 24 months, funded in approved tranches, with no automatic top-up. | Proposed policy; D5/D6 approval required |
+| Rewards | Reward source | Transaction fees (credited to treasury by the current code) plus an optional fixed treasury-funded reward pool; fees are not automatically routed to the pool | If approved, a fixed 50,000,000 SVC pool over 24 months, funded in approved tranches, with no automatic top-up. | Proposed policy; D5/D6 approval required |
 
 ### Initial validators and funding
 
@@ -177,9 +256,10 @@ Units: 1 SVC = 100,000,000 base units.
   incomplete.
 - Four to six equal validators tolerate one fault, not two. Five or six improve
   redundancy, but seven equal validators are needed for two-fault tolerance.
-- The optional 50M/24-month reward pool implies 16.67-25% annual on a 25M
-  self-bond before fees and other stake. It is a policy choice, not a validated
-  market rate.
+- The optional 50M/24-month reward pool implies 16.67-25% gross annual yield to
+  the treasury on a 25M treasury-owned self-bond at four to six validators. The
+  operator receives only commission: about 0.83-5% annual on a 25M bond at
+  5-20% commission. It is a policy choice, not a validated market rate.
 - Full evidence: `docs/evidence/2026-12-13-f2-proposal-verification/`.
 
 ## 4. Safety implications
@@ -195,10 +275,12 @@ Units: 1 SVC = 100,000,000 base units.
   validators are needed for two faults. Unequal stake changes the percentages.
   The founder-approved physical rehearsal at the target size is still an
   external gate.
-- **The optional 50M reward pool implies 16.67-25% annual on a 25M self-bond
-  before fees and other stake.** It is 2,083,333 SVC/month total. This may be a
-  deliberate bootstrap subsidy, but it is not a market-validated rate. The
-  founder must approve the size, duration and funding source separately.
+- **The optional 50M reward pool implies 16.67-25% gross annual yield to the
+  treasury on a 25M treasury-owned self-bond at four to six validators; the
+  operator's commission is about 0.83-5% annual at 5-20% commission.** It is
+  2,083,333 SVC/month total. This may be a deliberate bootstrap subsidy, but it
+  is not a market-validated rate. The founder must approve the size, duration
+  and funding source separately.
 - **Unbonding versus evidence.** A 21-day unbonding period with a 14-day
   evidence window keeps pending unbonding slashable for the whole window and
   leaves a 7-day buffer. A residual window remains if evidence is included late;
@@ -222,10 +304,13 @@ Units: 1 SVC = 100,000,000 base units.
 
 ## 5. Exact founder decisions requested
 
-1. **Structural choice:** approve option A2 (treasury-funded, treasury-owned
-   self-bond, recommended) or A1 (operator-owned grant with lock/clawback), or
-   choose B, C, D or E with the stated trade-offs.
+1. **Structural choice:** recorded 2026-12-13 as option A2 (treasury-funded,
+   treasury-owned self-bond). This is policy only; implementation is not
+   authorized. The remaining numeric and identity decisions are still open.
 2. **Numeric values:** approve or change the values in the table in section 3.
+   The next numeric decision is the initial validator count and self-bond
+   budget (four or six validators; 100M or 150M SVC). See
+   `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md`.
 3. **Initial validator set:** approve at least four validators and the target
    six. Identities, public keys and operator addresses are collected after
    approval; no private keys.
@@ -272,4 +357,5 @@ derive a production key or address, sign an artifact, deploy software, expose an
 endpoint or launch a network. It does not change a consensus parameter or the
 address encoding. It does not claim an external audit or an independent
 security review. The 2026-12-13 verification bundle is evidence only and records
-no approval. F2 remains **BLOCKED**.
+no numeric approval. The 2026-12-13 A2 decision is recorded as policy only and
+authorizes no implementation. F2 remains **BLOCKED**.

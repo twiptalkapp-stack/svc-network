@@ -1,0 +1,8 @@
+=== RUN   TestF2Decision2ValidatorCountAndBudget
+    f2_decision2_verify_test.go:91: 4 validators: budget=100000000 SVC, treasury residual=400000000 SVC, total power=100000000, one-fault quorum=75.00%, two-fault quorum=50.00%
+    f2_decision2_verify_test.go:91: 6 validators: budget=150000000 SVC, treasury residual=350000000 SVC, total power=150000000, one-fault quorum=83.33%, two-fault quorum=66.67%
+    f2_decision2_verify_test.go:105: 4 validators: gross self-bond yield to treasury=25.00% APR; operator commission 5%=1.25%, 20%=5.00% APR on 25M
+    f2_decision2_verify_test.go:105: 6 validators: gross self-bond yield to treasury=16.67% APR; operator commission 5%=0.83%, 20%=3.33% APR on 25M
+--- PASS: TestF2Decision2ValidatorCountAndBudget (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.005s

@@ -9,6 +9,14 @@ The module lives in `node/internal/ledger/staking.go`, with transaction
 validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
 `node/internal/app/app.go`.
 
+F2 Decision 1 = A2 (treasury-funded, treasury-owned initial self-bonds) was
+recorded as founder policy on 2026-12-13. It is **not implemented**: the current
+code still requires the operator to hold the liquid self-bond and routes the
+self-bond reward/refund and unbond/unjail authority to the operator. Two internal
+fresh-context reviews conclude A2 is not safe to implement without owner-keyed
+authority, treasury key control, operator accountability, schema/migration and
+tests. See `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
+
 ## Safety model
 
 - `staking.params.enabled` defaults to `false`.

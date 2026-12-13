@@ -48,6 +48,27 @@ pending technical and security validation**. This document does not approve
 actual addresses, public keys, named custodians, providers, backup locations,
 attestations, a ceremony or production use.
 
+## 1.2 A2 treasury-owned validator bonds (policy only, 2026-12-13)
+
+F2 Decision 1 = A2 (`F2-D1-A2-2026-12-13`) selects treasury-funded and
+treasury-owned initial validator self-bonds. It is policy only and is **not
+implemented**.
+
+Under A2, at genesis treasury is debited 25,000,000 SVC per initial validator and
+the amount is bonded. Treasury remains the bond owner and refund recipient. The
+500,000,000 SVC allocation total is unchanged, but liquid treasury falls to
+400,000,000 SVC with four validators or 350,000,000 SVC with six, before the
+optional 50,000,000 SVC reward pool (350,000,000 or 300,000,000 SVC after it).
+The approved allocation table, the four allocation addresses and the 10B maximum
+supply are unchanged.
+
+The 2-of-3 treasury authority must sign any staking transaction that unbonds,
+re-bonds, replaces or unjails a treasury-owned validator. The current chain sees
+treasury as a single ed25519 account; the 2-of-3 arrangement is off-chain and is
+not protocol-enforced. Two internal reviews identify this as the largest A2
+risk. No production key, address, genesis or signature is created by this note.
+See `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
+
 ## 2. Address derivation and validation rules
 
 The only canonical account address rule is:

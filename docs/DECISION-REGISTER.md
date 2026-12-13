@@ -178,6 +178,22 @@ current workstream matrix.
   against the implementation and tests; see
   `docs/evidence/2026-12-13-f2-proposal-verification/`. The structural blocker
   is confirmed. Verification approves no value.
+- **Founder decision 1 (2026-12-13):** A2 recorded as policy:
+  treasury-funded and treasury-owned initial validator self-bonds. Policy only;
+  no implementation, numeric value or validator identity is approved. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md`.
+- **Independent design review (2026-12-13):** two internal fresh-context,
+  read-only reviews of A2 are complete. Both conclude A2 is **not safe to
+  implement now** and is conditionally implementable only after treasury key
+  control, operator accountability, owner-keyed authority, schema/migration,
+  signing-domain binding and the required tests are approved and recorded. The
+  reviews are not an external audit; E2 remains open. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
+- **Next numeric decision (2026-12-13):** initial validator count and self-bond
+  budget. Verified options are four validators at 25M SVC each (100M budget) or
+  six at 25M SVC each (150M budget). Recommendation: six. Awaiting founder
+  decision `F2-D2-2026-12-13`; no value is approved. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md`.
 
 ## D3. Slashing, jailing and evidence
 

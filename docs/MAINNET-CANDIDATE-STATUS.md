@@ -105,13 +105,28 @@ are linked from each PR.
 - `docs/F2-STAKING-DECISION-PACKAGE.md` records a proposal-only numeric staking
   package and a structural blocker: the manifest requires unique operator
   addresses, while staking genesis requires every operator to have a liquid
-  allocation; only treasury is liquid. F2 is still **BLOCKED** pending the
-  founder's structural choice and numeric approval.
+  allocation; only treasury is liquid. The founder recorded the structural
+  choice as A2 on 2026-12-13; F2 is still **BLOCKED** pending numeric approval,
+  validator identities and implementation authorization.
 - `docs/evidence/2026-12-13-f2-proposal-verification/` verifies every proposed
   numeric value against the implementation and tests and confirms the
   structural blocker. It recommends option A2 (treasury-funded, treasury-owned
   self-bond) as the structural direction, but records no approval. F2 remains
   **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md` records the founder's
+  2026-12-13 Decision 1 = A2 as policy only. It authorizes no implementation,
+  numeric value, validator identity, key, genesis, signature, deployment or
+  launch. F2 remains **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md` records two
+  internal fresh-context reviews. Both conclude A2 is **not safe to implement
+  now**; conditions include treasury key control, operator accountability,
+  owner-keyed unbond/refund/reward/unjail authority, schema/migration, signing
+  binding and the required tests. The reviews are internal, not an external
+  audit; E2 remains open. F2 remains **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md` presents the
+  next numeric decision: four or six initial validators at 25M SVC each
+  (100M or 150M budget). The arithmetic is verified against the implementation;
+  no value is approved.
 - The four PR workflows now also run for `pull_request` events targeting
   `integration/**` and `readiness/**`, in addition to `main`. Required checks
   and the disabled ruleset `29397647` were not changed. Stacked PRs whose base

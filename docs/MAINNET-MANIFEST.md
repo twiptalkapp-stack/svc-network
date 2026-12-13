@@ -89,8 +89,9 @@ Hard failures, all fail closed:
 - denom, decimals and maximum supply must match the approved economics exactly;
 - the four approved allocations must match their IDs, totals, kinds, tranche
   counts and unique valid addresses, and must sum to 10,000,000,000 SVC;
-- vesting allocations must have a 28-31 day monthly cadence and start at
-  genesis; the exact production month length remains a founder decision;
+- vesting allocations must use exactly the 30-day devnet month (`MonthSeconds`)
+  in this build and start at genesis; a 28-31 day production month rule remains
+  a founder decision and is not implemented;
 - staking genesis is required and must pass the same staking validator used by
   devnet genesis;
 - validators must have unique base64 ed25519 consensus keys, unique valid
@@ -142,6 +143,13 @@ needs an explicit founder decision on how operator self-bonds are funded. The
 manifest validator does not invent a split of the treasury or participation
 bucket; it rejects a staking genesis that spends funds an operator does not
 hold.
+
+A2 policy (`F2-D1-A2-2026-12-13`) selects treasury-funded and treasury-owned
+initial self-bonds. The manifest schema and staking ledger do not implement an
+owner field yet: the current validator requires unique operator addresses and
+requires the operator itself to hold the liquid allocation. A2 would require a
+separate `self_bond_owner` field, a cross-check against staking genesis and a
+schema bump. That is a proposal only; no code change is authorized.
 
 ## Deterministic digest and authorization
 
