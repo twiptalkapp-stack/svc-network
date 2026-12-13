@@ -18,6 +18,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTER = ROOT / "docs" / "MAINNET-BLOCKER-REGISTER.md"
 ACTION_PACKAGES = ROOT / "docs" / "MAINNET-BLOCKER-ACTION-PACKAGES.md"
+DECISION_REGISTER = ROOT / "docs" / "DECISION-REGISTER.md"
+POLICY_DECISION = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "2026-12-13-founder-seven-blocker-policy"
+    / "DECISION.md"
+)
+POLICY_ID = "F-POLICY-2026-12-13"
 
 SOFTWARE_IDS = 25
 NON_SOFTWARE_IDS = 13
@@ -183,6 +192,68 @@ def check_action_packages() -> None:
         fail("prepared ID list is missing or does not match the register")
 
 
+def check_policy_approval() -> None:
+    if not POLICY_DECISION.is_file():
+        fail(f"policy decision not found: {POLICY_DECISION}")
+    policy = POLICY_DECISION.read_text()
+    for required in (
+        POLICY_ID,
+        "Explicit non-approvals",
+        "Remaining founder decisions by blocker",
+    ):
+        if required not in policy:
+            fail(f"policy decision missing {required!r}")
+    for ident in BLOCKED_IDS:
+        if f"### {ident} - remaining" not in policy:
+            fail(f"policy decision missing remaining decisions for {ident}")
+    lowered = policy.lower()
+    for phrase in (
+        "does not approve",
+        "numeric",
+        "custody",
+        "genesis time",
+        "signing threshold",
+        "activation time",
+        "production key",
+        "deployment",
+        "launch",
+    ):
+        if phrase not in lowered:
+            fail(f"policy decision missing non-approval phrase {phrase!r}")
+
+    packages = ACTION_PACKAGES.read_text()
+    summary = section(
+        packages,
+        "## 0. Seven blocked blockers - execution summary",
+        "## 1. Count reconciliation",
+    )
+    rows = (
+        table_rows(summary, "F")
+        + table_rows(summary, "E")
+        + table_rows(summary, "O")
+    )
+    ids = [row[0] for row in rows]
+    if set(ids) != BLOCKED_IDS:
+        fail(f"seven-row summary ids {sorted(set(ids))} != {sorted(BLOCKED_IDS)}")
+    for row in rows:
+        if len(row) != 7:
+            fail(f"seven-row summary {row[0]} has {len(row)} columns, expected 7")
+        if not all(row[1:]):
+            fail(f"seven-row summary {row[0]} has an empty required field")
+
+    register = REGISTER.read_text()
+    if "Founder working policy approval (2026-12-13)" not in register:
+        fail("register does not record the working policy approval")
+    if "docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md" not in register:
+        fail("register does not reference the policy decision record")
+
+    decisions = DECISION_REGISTER.read_text()
+    if POLICY_ID not in decisions:
+        fail("decision register does not record the policy decision ID")
+    if "Founder working policy approval (2026-12-13)" not in decisions:
+        fail("decision register does not record the working policy approval")
+
+
 def main() -> int:
     if not REGISTER.is_file():
         fail(f"register not found: {REGISTER}")
@@ -211,6 +282,7 @@ def main() -> int:
     check_software(table_rows(software_section, "S"))
     check_optional(table_rows(optional_section, "B"))
     check_action_packages()
+    check_policy_approval()
     check_paths(text)
 
     print("blocker register check PASSED")

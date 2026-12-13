@@ -1,0 +1,38 @@
+Base validation: PR #61 head 9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0
+These workflow_dispatch runs validate the code and docs this policy branch is stacked on.
+PR #61 itself has no pull_request-triggered checks because it targets a feature branch.
+
+simulation run 49073340007: completed / success
+  event=workflow_dispatch head_sha=9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0 url=https://github.com/twiptalkapp-stack/svc-network/actions/runs/49073340007
+    - Deterministic simulation and fuzz smoke: completed / success
+
+devnet run 49073347579: completed / success
+  event=workflow_dispatch head_sha=9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0 url=https://github.com/twiptalkapp-stack/svc-network/actions/runs/49073347579
+    - Secret and safety scan: completed / success
+    - Windows x64 build, tests and package: completed / success
+    - Unit tests (Go and Rust): completed / success
+    - Key custody and start-guard drill: completed / success
+    - Multi-node devnet verification: completed / success
+    - Ops monitor tests and live smoke: completed / success
+    - Light-client smoke (single host): completed / success
+    - SSH harness orchestration smoke (single host): completed / success
+    - Reproducible laptop package: completed / success
+    - Linux and Windows laptop packages: completed / success
+    - Dependency and vulnerability audit: completed / success
+    - Multi-node incident drill: completed / success
+    - Linux x64 operator package: completed / success
+
+launch-simulation run 49073349143: completed / success
+  event=workflow_dispatch head_sha=9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0 url=https://github.com/twiptalkapp-stack/svc-network/actions/runs/49073349143
+    - Local-first launch and founder-failover simulation: completed / success
+
+ops-alerts run 49073350630: completed / success
+  event=workflow_dispatch head_sha=9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0 url=https://github.com/twiptalkapp-stack/svc-network/actions/runs/49073350630
+    - Multi-node alert and recovery exercise: completed / success
+
+build-windows-validator run 49073352281: completed / success
+  event=workflow_dispatch head_sha=9640e001aefdcb7f8854eb7d6cb2dff2d68acaa0 url=https://github.com/twiptalkapp-stack/svc-network/actions/runs/49073352281
+    - Secret and safety scan: completed / success
+    - Build native Windows x64 package: completed / success
+    - Verify downloaded artifact: completed / success
+

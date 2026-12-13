@@ -10,6 +10,26 @@ it. A package is not evidence. An item moves to `CLOSED` only when the acceptanc
 evidence exists, its verifier exits 0, and any required independent review is
 recorded.
 
+## 0. Seven blocked blockers - execution summary
+
+The founder approved the working policy for all seven blocked items on
+2026-12-13 (`F-POLICY-2026-12-13`,
+`docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`). The policy
+approval does not close any item and does not approve numeric parameters,
+allocation addresses or custody arrangements, genesis time, signing threshold,
+activation time, production keys/genesis/signatures/deployment or launch. All
+seven remain **BLOCKED**.
+
+| ID | Blocker | Evidence already complete | Remaining work and exact founder decision | OpenHands can execute now? | Exact user action | Evidence / PR |
+|---|---|---|---|---|---|---|
+| F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; four allocation public keys and canonical addresses; custody model, holders, backups and restore rehearsal; full D7/D8 decision. | No. Founder values and production custody are required. A founder-supplied public-key handoff can be validated. | Record the network ID, the post-GO genesis time, the four allocation public keys/addresses and the custody model; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61. |
+| F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators. | Numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses for the initial set; operator separation; self-bond funding source. | No. Founder values, operator identities and funding are required. | Approve the numeric staking/commission/slashing/unbonding values and validator identities after validation; approve the operator-separation policy and self-bond funding source; authorize a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| F3 | Governance-disabled launch decision and treasury/participation authority (D10/D12) | Governance ledger is behind an immutable approval gate; the approval registry is empty; `governance.enabled=false` is enforced; policy: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, no unilateral Siviio admin control over treasury funds or minting. | Governance-disabled launch decision ID, authority and model; written launch decision; treasury/participation spending policy and authority, including signer set, threshold and timelock; confirmation the approval registry stays empty at launch. | Partially. Documentation and regression tests can be prepared; the decision is founder-only. | Approve the governance-disabled launch decision ID/authority/model and the treasury/participation spending policy; then a reviewer records them and runs `validate-manifest` plus the governance-disabled regression tests. | `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| F5 | Explicit founder Mainnet activation authorization (A16) | `verify-authorization` implemented; trust-set duplicate-key rejection; manifest requires a signed authorization; policy: the signature binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Founder trust set, signer identities and threshold; exact activation statement and activation time; signatures over the exact manifest digest; `verify-authorization` exit 0; independent verification of the signer set and threshold. | No. Founder private keys and the signing ceremony are required. | Approve the trust set, signer identities and threshold; sign `svc-mainnet-authorization-v1\n<digest>` with the approved keys; provide the public authorization artifact for independent verification. | `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| F6 | Mainnet genesis generation, signing and deployment (A17) | `build-genesis` and `verify-genesis` implemented and CI-verified (S22); deterministic manifest digest; SHA-256 sidecar; policy: production genesis and deployment only after every mandatory gate passes and an explicit Mainnet GO authorization. | Explicit Mainnet GO authorization; frozen approved manifest digest; production genesis and published sidecar; signed release bundle; deployment authorization naming authorized hosts; deployment logs and independent verification. | No. Production genesis, keys, signing and deployment authorization are required. | Issue the Mainnet GO authorization after all gates pass; approve the frozen manifest digest and authorized hosts; authorize the production genesis build, release signing and deployment; designate an independent verifier. | `node/cmd/svc-node/mainnet_cmd.go`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| E2 | Signed release bundle, release trust keys and independent artifact verification (A11) | Reproducible build/package CI; `go mod verify` and `govulncheck`; checksums and package evidence; policy: signed reproducible release, independent verification and a separate security review; implementer tests are not independent verification. | Release trust keys, threshold and key-holder identities; signing ceremony and signed bundle; SBOM and checksums; a second person's independent rebuild and hash comparison; a separate security review. | Partially. Reproducible build and verification can be prepared; signing requires approved keys and a separate reviewer. | Approve release trust keys, threshold and signing ceremony; designate an independent verifier and a separate security reviewer; authorize signing. | `docs/OPERATIONS-READINESS.md`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-11-mainnet-go-final/package-reproducibility.txt`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+| O1 | Public testnet operations and real-network drills (A8) | Testnet profile template; local devnet and network-drill tooling; monitoring and incident runbooks; policy: a real public testnet with independent operators, monitoring, validator-failure drills and documented results before Mainnet activation. | Approved testnet chain ID, network ID, genesis and seeds; founder authorization for public operations; authorized infrastructure and endpoints; independent operators; firewall/NAT, cross-site latency, DDoS/alert-storm, partition/rejoin and validator-failure drills with documented results; monitoring for distinct hosts and an independent review. | Partially. Configuration and runbooks can be prepared; infrastructure and public operation require authorization. | Approve the testnet identity and public-operation authorization; provide authorized hosts/endpoints and independent operators; then the operations owner runs and documents the drills. | `config/testnet.toml`; `docs/NETWORKS.md`; `docs/INCIDENT-RUNBOOK.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
+
 ## 1. Count reconciliation
 
 Fixed non-software denominator: **13**. Reported split: **6 PREPARED + 7 BLOCKED
@@ -87,6 +107,16 @@ kit's role counts and acceptance criteria are adapted to that size.
   `svc-mainnet-1`. The exact record is
   `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. This
   approves the chain ID only; F1 remains blocked on the remaining values.
+- **Approved working policy (2026-12-13):** preserve `svc-mainnet-1` and the
+  500M/2.5B/500M/6.5B allocations; set the genesis time only after the final
+  Mainnet GO decision; allocation custody must be separately and independently
+  secured, with no single hot wallet controlling supply. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. This is
+  policy only; the remaining values are not approved.
+- **Remaining founder decisions:** Mainnet network ID; genesis time (only after
+  the final GO); exact genesis file and SHA-256; four allocation public keys and
+  canonical addresses; custody model, holders, backups and restore rehearsal;
+  full D7/D8 decision.
 - **Prerequisites:** remaining D7/D8 values; approved allocation table;
   custody provider and account-control evidence; treasury/legal confirmation;
   no production key generation before the approved ceremony.
@@ -110,13 +140,25 @@ kit's role counts and acceptance criteria are adapted to that size.
   permitted for this package.
 - **Dependencies:** chain ID decision complete; remaining values depend on
   founder input; F2-F6 depend on full F1.
-- **Remote executability:** No. **Status:** BLOCKED (chain ID approved;
-  network ID/genesis/allocation/custody open).
+- **Remote executability:** No. **Status:** BLOCKED (chain ID and policy
+  approved; network ID/genesis/allocation/custody open).
 
 ### F2 - Staking parameters, validator identities, operator separation and self-bond funding
 
 - **Owner:** Founder (parameters and funding); validator operations lead
   (identities); independent reviewer.
+- **Approved working policy (2026-12-13):** at least four independent initial
+  validators; target six for the operational drill; permissionless
+  participation with no arbitrary permanent validator cap; validate numeric
+  staking, commission, slashing and unbonding parameters before a separate
+  founder approval. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** numeric staking values (self-bond,
+  delegation, active-set rule/cap, commission bounds, epoch length); numeric
+  slashing values (fractions, jail duration, windows, destination); numeric
+  unbonding values; reward/inflation and fee policy; public consensus keys and
+  operator addresses for the initial set; operator-separation policy; self-bond
+  funding source.
 - **Prerequisites:** F1; D2-D5 values; candidate validator list; public
   consensus and operator keys; operator-separation policy; approved source of
   self-bond funds.
@@ -136,11 +178,20 @@ kit's role counts and acceptance criteria are adapted to that size.
   0; unique keys and operators; manifest/staking set match; funding-source
   approval; active-set decision with the four-validator floor; reviewer note.
 - **Dependencies:** F1.
-- **Remote executability:** No. **Status:** BLOCKED.
+- **Remote executability:** No. **Status:** BLOCKED (policy approved; numeric
+  parameters/validator identities/funding open).
 
 ### F3 - Governance-disabled launch decision
 
 - **Owner:** Founder (decision); protocol reviewer (manifest check).
+- **Approved working policy (2026-12-13):** governance is disabled at launch;
+  later activation requires a separate explicit founder approval and a
+  verifiable process; no unilateral Siviio administrative control over treasury
+  funds or minting. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** governance-disabled launch decision ID,
+  authority and model; written launch decision; treasury/participation spending
+  policy and authority, including signer set, threshold and timelock.
 - **Prerequisites:** F1/F2 context; governance code and approval-registry review.
 - **Steps:**
   1. Record the explicit decision that governance is disabled at launch.
@@ -157,11 +208,19 @@ kit's role counts and acceptance criteria are adapted to that size.
   governance activation is permitted.
 - **Dependencies:** F1, F2.
 - **Remote executability:** Partially (documentation and tests); the decision is
-  founder-only. **Status:** BLOCKED.
+  founder-only. **Status:** BLOCKED (policy approved; governance decision and
+  treasury policy open).
 
 ### F5 - Signed activation authorization
 
 - **Owner:** Founder; release trust key holders; independent verifier.
+- **Approved working policy (2026-12-13):** the signed authorization binds the
+  chain ID, genesis hash, release hash and activation time; multi-party signing
+  is preferred. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** trust set, signer identities and threshold;
+  exact activation statement and activation time; signatures over the exact
+  manifest digest; independent verification of the signer set and threshold.
 - **Prerequisites:** F1-F4; approved release trust set and threshold; P1 signer
   custody; E2 release process.
 - **Steps:**
@@ -178,12 +237,21 @@ kit's role counts and acceptance criteria are adapted to that size.
   independent verifier note. No production signing outside the approved
   ceremony.
 - **Dependencies:** F1-F4, P1, E2.
-- **Remote executability:** No. **Status:** BLOCKED.
+- **Remote executability:** No. **Status:** BLOCKED (policy approved; trust
+  set/threshold/signed authorization open).
 
 ### F6 - Mainnet genesis generation, signing and deployment
 
 - **Owner:** Founder (authorization); release engineer (build); independent
   verifier (artifact check); operations owner (deployment).
+- **Approved working policy (2026-12-13):** production genesis generation and
+  deployment occur only after every mandatory gate passes and the founder issues
+  an explicit Mainnet GO authorization. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** explicit Mainnet GO authorization; frozen
+  approved manifest digest; production genesis and published sidecar; signed
+  release bundle; deployment authorization naming authorized hosts; independent
+  deployment verification.
 - **Prerequisites:** F1-F5; P1; P2; E2; explicit deployment authorization.
 - **Steps:**
   1. Freeze the approved manifest and record its SHA-256 digest.
@@ -200,12 +268,20 @@ kit's role counts and acceptance criteria are adapted to that size.
   log; explicit activation authorization. No production key generation outside
   the approved ceremony.
 - **Dependencies:** F1-F5, P1, P2, E2.
-- **Remote executability:** No. **Status:** BLOCKED.
+- **Remote executability:** No. **Status:** BLOCKED (policy approved; GO
+  authorization/genesis/release/deployment open).
 
 ### E2 - Signed release bundle, release trust keys and independent artifact verification
 
 - **Owner:** Founder (trust keys and threshold); release engineer (build and
   sign); independent verifier (artifact check).
+- **Approved working policy (2026-12-13):** the release must be signed and
+  reproducible; independent verification and a separate security review are
+  required; implementer-run tests are not independent verification. Exact
+  record: `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** release trust keys, threshold and key-holder
+  identities; signing ceremony and signed bundle; SBOM and checksums; a second
+  person's independent rebuild and hash comparison; a separate security review.
 - **Prerequisites:** approved release trust model; reproducible build; signing
   keys and ceremony; SBOM and checksum publication process.
 - **Steps:**
@@ -219,12 +295,21 @@ kit's role counts and acceptance criteria are adapted to that size.
   no unsigned artifact in the release.
 - **Dependencies:** F1, F5, F6.
 - **Remote executability:** Partially (build and verification can be remote;
-  signing requires the approved keys). **Status:** BLOCKED.
+  signing requires the approved keys). **Status:** BLOCKED (policy approved;
+  keys/signing/independent verification open).
 
 ### O1 - Public testnet operations and real-network drills
 
 - **Owner:** Operations owner (execution); founder (public-operation
   authorization).
+- **Approved working policy (2026-12-13):** a real public testnet with
+  independent operators, monitoring, validator-failure drills and documented
+  results is required before Mainnet activation. Exact record:
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+- **Remaining founder decisions:** approved testnet chain ID, network ID,
+  genesis and seeds; founder authorization for public operations; authorized
+  infrastructure and endpoints; independent operators; drill results and an
+  independent review.
 - **Prerequisites:** approved testnet chain ID, network ID, genesis and seeds;
   authorized infrastructure; public-endpoint authorization; monitoring and
   incident runbooks; no production secrets.
@@ -243,7 +328,8 @@ kit's role counts and acceptance criteria are adapted to that size.
   founder authorization. No mainnet and no production keys.
 - **Dependencies:** F1, F2, founder authorization, authorized infrastructure.
 - **Remote executability:** Partially (config and runbooks); public
-  infrastructure needs authorization. **Status:** BLOCKED.
+  infrastructure needs authorization. **Status:** BLOCKED (policy approved;
+  testnet identity/infrastructure/drills open).
 
 ## 5. Prepared action packages (6)
 
@@ -260,22 +346,23 @@ kit's role counts and acceptance criteria are adapted to that size.
 
 - **Owner:** Repository administrator. **Prerequisites:** admin rights.
 - **Partial state (2026-12-13):** ruleset `SVC Main Branch Protection`
-  (id `29397647`) is active for `~DEFAULT_BRANCH` and `~ALL`. It enforces
+  (id `29397647`) exists but is `enforcement: disabled` by founder preference.
+  It must not be re-enabled, modified, deleted, bypassed or weakened by this
+  work. When configured it covers `~DEFAULT_BRANCH` and `~ALL` and enforces
   deletion, non-fast-forward, update, linear history, a PR with three approvals
   and last-push approval, code quality and required signatures. It does not
   enforce the 16 required status checks. `current_user_can_bypass` is `never`.
-  A wallet branch push was rejected because `~ALL` linear history sees main's
-  merge commit `302a1d0`; signing new commits alone cannot fix it.
-- **Steps:** scope linear history and signatures to `main` or exclude feature
-  branches; add the 16 PR contexts to the active ruleset in
-  `docs/GITHUB-BRANCH-PROTECTION.md`; enable strict status checks; decide the
-  automation signing or human-commit path; test with a failing-check PR and a
-  direct push.
+  The automation token has `admin=false`, so it cannot change the ruleset.
+- **Steps:** wait for the founder to authorize re-enabling the ruleset; scope
+  linear history and signatures to `main` or exclude feature branches; add the
+  16 PR contexts to the ruleset in `docs/GITHUB-BRANCH-PROTECTION.md`; enable
+  strict status checks; decide the automation signing or human-commit path; test
+  with a failing-check PR and a direct push.
 - **Acceptance evidence:** active ruleset with 16 required contexts;
   failing-check PR cannot merge; direct push rejected; signed or approved
   publication path recorded; audit-log or screenshot evidence. **Status:**
-  PREPARED (ruleset active; required checks missing; `~ALL` linear history and
-  signatures block automation push).
+  PREPARED (ruleset disabled by founder preference; required checks missing;
+  R1 open).
 
 ### P1 - Production signer hardware
 
@@ -331,14 +418,20 @@ Completed without founder, administrator, physical, auditor, production-secret
 or paid-infrastructure access:
 
 - reconciled the 13-row denominator and the 6 PREPARED / 7 BLOCKED split;
-- added the action packages above;
+- added the action packages above and the seven-row execution summary;
 - corrected the six-validator wording so the register uses the
   founder-approved active set with a four-validator one-fault-tolerance floor;
-- extended the offline register checker to verify the action-package coverage;
+- recorded the founder working-policy approval `F-POLICY-2026-12-13` in the
+  decision register, the blocker register and these packages;
+- extended the offline register checker to verify the action-package coverage,
+  the policy decision record and the seven-row summary;
 - recorded the validation output in
-  `docs/evidence/2026-12-13-blocker-action-packages/`.
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/`.
 
-No hard blocker was closed. No software readiness percentage changed.
+No hard blocker was closed. No numeric parameter, custody address or
+arrangement, genesis time, signing threshold, activation time, production key,
+genesis, signature, deployment or launch was approved. No software readiness
+percentage changed.
 
 ## 7. Non-claims
 

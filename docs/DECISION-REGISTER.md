@@ -22,6 +22,34 @@ Each item below lists the recommended option, alternatives and trade-offs, the
 security implications, and the exact approval needed. Items marked **blocking**
 prevent a public testnet or mainnet launch.
 
+## Founder working policy approval (2026-12-13)
+
+Decision ID `F-POLICY-2026-12-13`. The founder approved the working policy for
+the seven blocked Mainnet hard blockers F1, F2, F3, F5, F6, E2 and O1. The exact
+record is
+`docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+This is a policy approval only. It does not approve any numeric staking,
+commission, slashing or unbonding parameter; any allocation address, custody
+holder or custody arrangement; the genesis time; the signing threshold or
+signer set; the activation time; any production key, genesis, signature,
+release, deployment or launch; a testnet identity or operation; or an external
+audit. Every one of the seven items remains **BLOCKED** until its remaining
+founder decision and required evidence exist.
+
+| ID | Approved working policy | Still not approved |
+|---|---|---|
+| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. | Network ID, genesis time, genesis file/hash, allocation addresses, custody holders/arrangements, full D7/D8 decision. |
+| F2 | At least four independent initial validators; target six for the operational drill; permissionless participation with no arbitrary permanent validator cap; validate numeric staking/commission/slashing/unbonding parameters before separate founder approval. | All numeric parameters, validator identities, operator separation, self-bond funding source. |
+| F3 | Governance disabled at launch; later activation requires separate explicit approval and a verifiable process; no unilateral Siviio admin control over treasury funds or minting. | Governance decision ID/authority/model, written launch decision, treasury/participation spending policy and authority. |
+| F5 | Signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Trust set, signer identities, threshold, exact activation statement, signatures and independent verification. |
+| F6 | Production genesis and deployment only after all mandatory gates pass and explicit Mainnet GO authorization. | GO authorization, frozen manifest digest, production genesis, sidecar, signed release, deployment authorization, deployment evidence. |
+| E2 | Signed reproducible release, independent verification and separate security review; implementer tests are not independent verification. | Release trust keys/threshold, signing ceremony, signed bundle, SBOM/checksums, independent rebuild/verification, separate security review. |
+| O1 | Real public testnet with independent operators, monitoring, validator-failure drills and documented results before Mainnet activation. | Testnet identity/genesis/seeds, public-operation authorization, infrastructure/endpoints, drills and evidence. |
+
+The policy approval does not change the fixed denominators or the status
+counts: the non-software register remains 0 CLOSED, 6 PREPARED and 7 BLOCKED.
+
 ## Implementation status (2026-12-09)
 
 The PoS module now exists in `node/internal/ledger/staking.go` and is wired into
@@ -82,6 +110,11 @@ current workstream matrix.
   complexity. A static set is safe but contradicts permissionless intent.
 - **Security:** minimum stake must make a 51% attack economically costly;
   validator count and voting-power caps limit centralisation.
+- **Approved working policy (2026-12-13):** at least four independent initial
+  validators; target six for the operational drill; permissionless
+  participation with no arbitrary permanent validator cap. Numeric values remain
+  open and require a separate founder approval. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** minimum self-bond, maximum active validators, delegation
   rules, commission bounds, and epoch length. **Blocking.**
 
@@ -95,6 +128,10 @@ current workstream matrix.
   slashing weakens accountability.
 - **Security:** slashing must be deterministic and replay-safe; evidence must be
   verifiable by light clients.
+- **Approved working policy (2026-12-13):** numeric slashing and jailing
+  parameters must be validated before a separate founder approval. No numeric
+  value is approved by the policy. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** slash fractions, jail duration, evidence window, and
   whether slashed funds are burned or sent to the treasury. **Blocking.**
 
@@ -107,6 +144,10 @@ current workstream matrix.
   security guarantees for light clients.
 - **Security:** unbonding must exceed the weak-subjectivity period assumed by
   the Android light client.
+- **Approved working policy (2026-12-13):** numeric unbonding and redelegation
+  parameters must be validated before a separate founder approval. No numeric
+  value is approved by the policy. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** unbonding duration and redelegation policy. **Blocking**
   for staking launch.
 
@@ -120,6 +161,10 @@ current workstream matrix.
   validators until fee volume grows.
 - **Security:** any minting path is monetary policy and must be governance-gated
   with a timelock.
+- **Approved working policy (2026-12-13):** numeric staking and reward
+  parameters must be validated before a separate founder approval. No numeric
+  value or inflation policy is approved by the policy. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** confirm zero inflation, and approve the fee market design
   (D6). **Blocking** before public launch.
 
@@ -142,6 +187,10 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. This
   approves the chain ID only. It does not approve a network ID, genesis time,
   genesis file, genesis SHA-256 or activation.
+- **Approved working policy (2026-12-13):** preserve `svc-mainnet-1` and set the
+  genesis time only after the final Mainnet GO decision. This is policy only;
+  the network ID, genesis time, genesis file and SHA-256 remain open. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Still open:** Mainnet network ID, genesis time, exact genesis file and
   published SHA-256. Publish the genesis and SHA-256 before launch and pin the
   hash in the supervisor profile.
@@ -168,6 +217,11 @@ current workstream matrix.
   custody is simpler but less verifiable.
 - **Security:** genesis keys are the highest-value target. Require multisig,
   documented key ceremonies and no keys in CI or source.
+- **Approved working policy (2026-12-13):** preserve the approved
+  500M/2.5B/500M/6.5B allocations; allocation custody must be separately and
+  independently secured, with no single hot wallet controlling supply.
+  Addresses, custody holders and the custody arrangement remain open. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** allocation addresses, custody model, and the published
   genesis SHA-256. **Blocking.**
 - **Devnet implementation detail:** the approved 5% for other founders is
@@ -206,6 +260,10 @@ current workstream matrix.
 - **Still open:** physical HSM/TPM/KMS validation, custody ceremony, backup
   holders and rotation policy. HTTPS remote and command-backed signer adapters
   exist, but no physical device was tested.
+- **Approved working policy (2026-12-13):** multi-party signing is preferred for
+  the activation authorization. The signer set, signing threshold, key-holder
+  identities and custody arrangement remain open. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** signature scheme, address derivation, key encryption
   format, and validator signer model. **Blocking.**
 - **Post-quantum decision:** hybrid, PQ-only or defer. Options and migration
@@ -232,6 +290,12 @@ current workstream matrix.
   a canonical hash of the exact parameters and treasury address; that registry
   is empty. Execution cannot change
   parameters or spend treasury funds.
+- **Approved working policy (2026-12-13):** governance is disabled at launch.
+  Later activation requires a separate explicit founder approval and a
+  verifiable process. No unilateral Siviio administrative control over treasury
+  funds or minting is permitted. Numeric governance parameters and the
+  activation decision remain open. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** proposal deposit, quorum, pass threshold, timelock, veto
   authority, deposit outcome, and which parameters are governance-controlled.
   **Blocking.**
@@ -264,6 +328,11 @@ current workstream matrix.
 - **Current implementation:** governance execution is text-only. It cannot
   change protocol parameters or spend treasury funds. Deposit escrow settles
   only to the proposer, the burn address or the approved treasury address.
+- **Approved working policy (2026-12-13):** no unilateral Siviio administrative
+  control over treasury funds or minting. The signer set, threshold, timelock
+  and published spending policy remain open and require a separate founder
+  approval. See
+  `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** signer set, threshold, timelock, and published spending
   policy. **Blocking.**
 

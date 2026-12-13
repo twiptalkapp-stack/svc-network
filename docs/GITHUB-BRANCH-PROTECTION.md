@@ -1,19 +1,18 @@
 # GitHub `main` branch protection
 
-Status as of 2026-12-13T05:01: **partially enabled**. A repository ruleset
-named `SVC Main Branch Protection` (id `29397647`) is active for
-`~DEFAULT_BRANCH` and `~ALL` branches. It enforces deletion,
-non-fast-forward, update, linear history, a pull request with three approvals
-and last-push approval, code quality, and required signatures. It does **not**
-enforce the 16 required status checks. `current_user_can_bypass` is `never`.
+Status as of 2026-12-13: **disabled by founder preference**. The repository
+ruleset named `SVC Main Branch Protection` (id `29397647`) exists but its
+`enforcement` is `disabled`. It must not be re-enabled, modified, deleted,
+bypassed or weakened while this work proceeds. The configuration below is the
+intended target once the founder authorizes re-enabling it.
 
 The automation token still receives HTTP 403 from the classic
-`/branches/main/protection` endpoint. A direct push to the PR #60 branch was
-rejected with `Cannot update this protected ref` and `Commits must have
-verified signatures`. Raw responses are in
+`/branches/main/protection` endpoint. While the ruleset was active, a direct
+push to the PR #60 branch was rejected with `Cannot update this protected ref`
+and `Commits must have verified signatures`. Raw responses are in
 `docs/evidence/2026-12-13-founder-chain-id-decision/` and
-`docs/evidence/2026-12-13-blocker-register-recheck/`. R1 is therefore
-**partially applied, not closed**.
+`docs/evidence/2026-12-13-blocker-register-recheck/`. R1 is therefore **open and
+paused by founder preference**, not closed.
 
 Earlier checks on 2026-12-12 and 2026-12-13 before 05:01 found no ruleset and
 returned HTTP 403. The automation identity `siviioapp-arch` has `push` and
@@ -23,9 +22,12 @@ administrator checklist are in
 `docs/evidence/2026-12-12-branch-protection/`. The rest of this document records
 the target settings and the remaining gaps; it does not claim full protection
 is active.
-## Active ruleset and remaining gaps
+## Ruleset configuration and remaining gaps
 
-| Requirement | Active ruleset | Gap |
+The ruleset is currently disabled by founder preference. The table records the
+configured rules that would apply if the founder re-enables it.
+
+| Requirement | Configured ruleset | Gap |
 |---|---|---|
 | Block deletions | Yes | None |
 | Block force pushes | Yes (`non_fast_forward`) | None |
@@ -35,16 +37,17 @@ is active.
 | Signed commits | Yes | Automation cannot sign; direct push is rejected |
 | Bypass | `current_user_can_bypass: never` | No automation or admin bypass path |
 
-The active ruleset covers `~ALL` branches, not only `main`. That is why the
-unsigned direct push to the PR #60 branch was rejected. A repository owner must
-either provide a signing path for the automation or apply the change through a
-signed human commit/PR. Do not weaken the signature requirement just to land
-documentation.
+The configured ruleset covers `~ALL` branches, not only `main`. That is why the
+unsigned direct push to the PR #60 branch was rejected while it was active. A
+repository owner must either provide a signing path for the automation or apply
+the change through a signed human commit/PR. Do not weaken the signature
+requirement just to land documentation.
 
 ### 2026-12-13 wallet branch push rejection
 
-A push of `feat/wallet-mainnet-address-readiness-2026-12-13` (head
-`c6005c7`) was rejected with GH013:
+While the ruleset was active, a push of
+`feat/wallet-mainnet-address-readiness-2026-12-13` (head `c6005c7`) was rejected
+with GH013:
 
 ```
 - This branch must not contain merge commits.
@@ -279,10 +282,11 @@ GET /repos/twiptalkapp-stack/svc-network/branches/main/protection
 403 {"message": "Resource not accessible by integration"}
 
 GET /repos/twiptalkapp-stack/svc-network/rulesets
-200 [{"id":29397647,"name":"SVC Main Branch Protection","enforcement":"active"}]
+200 [{"id":29397647,"name":"SVC Main Branch Protection","enforcement":"disabled"}]
 
 GET /repos/twiptalkapp-stack/svc-network/rulesets/29397647
 200 conditions.include=["~DEFAULT_BRANCH","~ALL"]
+    enforcement=disabled
     rules=deletion,non_fast_forward,update,required_linear_history,
           pull_request,code_quality,required_signatures
     required_status_checks=absent
@@ -290,10 +294,12 @@ GET /repos/twiptalkapp-stack/svc-network/rulesets/29397647
 ```
 
 Current API evidence (2026-12-13): `GET /branches/main/protection` returns
-HTTP 403. `GET /rulesets` returns HTTP 200 with active ruleset `29397647`.
-The full payload is in
-`docs/evidence/2026-12-13-blocker-register-recheck/ruleset-29397647.json`.
-Earlier probes are in `docs/evidence/2026-12-12-branch-protection/` and
+HTTP 403. `GET /rulesets` returns HTTP 200 with ruleset `29397647`, currently
+`enforcement: disabled` by founder preference. The full active-state payload
+captured earlier is in
+`docs/evidence/2026-12-13-blocker-register-recheck/ruleset-29397647.json`; it
+records the configured rules, not the current enforcement state. Earlier probes
+are in `docs/evidence/2026-12-12-branch-protection/` and
 `docs/evidence/2026-12-11-branch-protection/`.
 
 To unblock, either:
@@ -306,10 +312,11 @@ To unblock, either:
 
 ## Verification
 
-After applying, confirm the settings are active:
+When the founder authorizes re-enabling, confirm the settings are active:
 
 ```bash
-# Rulesets: expect one active ruleset whose conditions include refs/heads/main
+# Rulesets: expect the founder-approved enforcement state
+# (currently disabled) and conditions that include refs/heads/main
 gh api repos/twiptalkapp-stack/svc-network/rulesets \
   --jq '.[] | {name, enforcement, target}'
 
@@ -321,7 +328,8 @@ gh api repos/twiptalkapp-stack/svc-network/rules/branches/main \
 
 Then open a throwaway pull request that fails one required check and confirm
 GitHub blocks the merge button. A second test should confirm a direct push to
-`main` is rejected.
+`main` is rejected. Do not re-enable, modify, delete, bypass or weaken the
+ruleset without explicit founder authorization.
 
 ## Trade-offs
 

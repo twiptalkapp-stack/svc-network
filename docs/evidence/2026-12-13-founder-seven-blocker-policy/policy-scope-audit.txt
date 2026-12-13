@@ -1,0 +1,85 @@
+# Policy scope audit (2026-12-13)
+
+Decision ID: F-POLICY-2026-12-13
+Decision record: docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md
+
+== policy references ==
+docs/DECISION-REGISTER.md:27:Decision ID `F-POLICY-2026-12-13`. The founder approved the working policy for
+docs/MAINNET-BLOCKER-REGISTER.md:254:(decision `F-POLICY-2026-12-13`). None is closed. The smallest next action is
+docs/MAINNET-BLOCKER-ACTION-PACKAGES.md:16:2026-12-13 (`F-POLICY-2026-12-13`,
+docs/MAINNET-BLOCKER-ACTION-PACKAGES.md:424:- recorded the founder working-policy approval `F-POLICY-2026-12-13` in the
+
+== explicit non-approvals ==
+## Explicit non-approvals
+
+This decision does not approve:
+
+- any numeric staking, commission, slashing or unbonding parameter;
+- any allocation address, custody holder or custody arrangement;
+- the genesis time;
+- the signing threshold, signer set or key-holder identities;
+- the activation time;
+- any production key, seed, genesis, signature, release bundle, deployment,
+  public endpoint or launch;
+- a testnet chain ID, network ID, genesis, seeds, infrastructure or public
+  operation;
+- an external auditor, audit engagement or audit result;
+- a claim that the seven blockers are closed.
+
+## Remaining founder decisions by blocker
+
+== approved allocation constants (code) ==
+25:	MaxSupply          = "1000000000000000000" // 10,000,000,000 SVC
+26:	TreasuryTotal      = "50000000000000000"   // 500,000,000 SVC
+27:	FounderTotal       = "250000000000000000"  // 2,500,000,000 SVC
+28:	FoundersTotal      = "50000000000000000"   // 500,000,000 SVC
+29:	ParticipationTotal = "650000000000000000"  // 6,500,000,000 SVC
+85:	MaxSupply     string              `json:"max_supply"`
+116:	MaxSupply     string                 `json:"max_supply"`
+160:	if g.MaxSupply != MaxSupply {
+161:		return fmt.Errorf("max_supply must be %s base units (10,000,000,000 SVC)", MaxSupply)
+201:		"treasury":      {TreasuryTotal, KindLiquid, 0},
+202:		"founder":       {FounderTotal, KindVesting, FounderTranches},
+203:		"founders":      {FoundersTotal, KindVesting, FoundersTranches},
+204:		"participation": {ParticipationTotal, KindLocked, 0},
+259:	if sum != MaxSupply {
+260:		return fmt.Errorf("allocations sum to %s, expected max supply %s", sum, MaxSupply)
+379:		MaxSupply:     g.MaxSupply,
+507:		"treasury":      {TreasuryTotal, KindLiquid, 0},
+508:		"founder":       {FounderTotal, KindVesting, FounderTranches},
+509:		"founders":      {FoundersTotal, KindVesting, FoundersTranches},
+510:		"participation": {ParticipationTotal, KindLocked, 0},
+658:	totalSupply, err := subAmount(s.MaxSupply, burned)
+660:		totalSupply = s.MaxSupply
+664:		"max_supply":        s.MaxSupply,
+
+== approved chain ID ==
+9:Approve `svc-mainnet-1` as the proposed permanent SVC Mainnet chain ID.
+11:Exact founder instruction: "approve `svc-mainnet-1` as the proposed permanent
+
+== fail-closed network flags ==
+config/mainnet.toml:50:allow_mainnet = false
+config/mainnet.toml:51:mainnet_acknowledged = false
+config/testnet.toml:51:allow_mainnet = false
+config/testnet.toml:52:mainnet_acknowledged = false
+config/devnet.toml:50:allow_mainnet = false
+config/devnet.toml:51:mainnet_acknowledged = false
+
+== ruleset state ==
+4:ruleset named `SVC Main Branch Protection` (id `29397647`) exists but its
+5:`enforcement` is `disabled`. It must not be re-enabled, modified, deleted,
+84:gh api repos/twiptalkapp-stack/svc-network/rulesets/29397647 > ruleset.json
+88:gh api -X PUT repos/twiptalkapp-stack/svc-network/rulesets/29397647 \
+285:200 [{"id":29397647,"name":"SVC Main Branch Protection","enforcement":"disabled"}]
+287:GET /repos/twiptalkapp-stack/svc-network/rulesets/29397647
+289:    enforcement=disabled
+297:HTTP 403. `GET /rulesets` returns HTTP 200 with ruleset `29397647`, currently
+298:`enforcement: disabled` by founder preference. The full active-state payload
+300:`docs/evidence/2026-12-13-blocker-register-recheck/ruleset-29397647.json`; it
+
+== blocker register check ==
+blocker register check PASSED
+  software: 25/25 VERIFIED
+  non-software: 13 rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED
+  optional: 10 rows, excluded from launch readiness
+  action packages: 7 blocked + 6 prepared, IDs match the register

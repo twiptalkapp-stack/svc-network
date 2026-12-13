@@ -1,0 +1,54 @@
+Seven blocked Mainnet hard blockers - status after policy approval F-POLICY-2026-12-13
+Policy approval: working policy only. All seven remain BLOCKED. No numeric parameter,
+custody address/arrangement, genesis time, signing threshold, activation time, production
+key/genesis/signature/deployment or launch is approved.
+
+F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8)
+  Evidence already complete: `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders.
+  Remaining work / exact founder decision: Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; four allocation public keys and canonical addresses; custody model, holders, backups and restore rehearsal; full D7/D8 decision.
+  OpenHands can execute now: No. Founder values and production custody are required. A founder-supplied public-key handoff can be validated.
+  Exact user action: Record the network ID, the post-GO genesis time, the four allocation public keys/addresses and the custody model; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest.
+  Evidence / PR: `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61.
+
+F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5)
+  Evidence already complete: PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators.
+  Remaining work / exact founder decision: Numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses for the initial set; operator separation; self-bond funding source.
+  OpenHands can execute now: No. Founder values, operator identities and funding are required.
+  Exact user action: Approve the numeric staking/commission/slashing/unbonding values and validator identities after validation; approve the operator-separation policy and self-bond funding source; authorize a non-production staking-genesis validation.
+  Evidence / PR: `docs/DECISION-REGISTER.md` D2-D5; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+F3 | Governance-disabled launch decision and treasury/participation authority (D10/D12)
+  Evidence already complete: Governance ledger is behind an immutable approval gate; the approval registry is empty; `governance.enabled=false` is enforced; policy: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, no unilateral Siviio admin control over treasury funds or minting.
+  Remaining work / exact founder decision: Governance-disabled launch decision ID, authority and model; written launch decision; treasury/participation spending policy and authority, including signer set, threshold and timelock; confirmation the approval registry stays empty at launch.
+  OpenHands can execute now: Partially. Documentation and regression tests can be prepared; the decision is founder-only.
+  Exact user action: Approve the governance-disabled launch decision ID/authority/model and the treasury/participation spending policy; then a reviewer records them and runs `validate-manifest` plus the governance-disabled regression tests.
+  Evidence / PR: `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+F5 | Explicit founder Mainnet activation authorization (A16)
+  Evidence already complete: `verify-authorization` implemented; trust-set duplicate-key rejection; manifest requires a signed authorization; policy: the signature binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred.
+  Remaining work / exact founder decision: Founder trust set, signer identities and threshold; exact activation statement and activation time; signatures over the exact manifest digest; `verify-authorization` exit 0; independent verification of the signer set and threshold.
+  OpenHands can execute now: No. Founder private keys and the signing ceremony are required.
+  Exact user action: Approve the trust set, signer identities and threshold; sign `svc-mainnet-authorization-v1\n<digest>` with the approved keys; provide the public authorization artifact for independent verification.
+  Evidence / PR: `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+F6 | Mainnet genesis generation, signing and deployment (A17)
+  Evidence already complete: `build-genesis` and `verify-genesis` implemented and CI-verified (S22); deterministic manifest digest; SHA-256 sidecar; policy: production genesis and deployment only after every mandatory gate passes and an explicit Mainnet GO authorization.
+  Remaining work / exact founder decision: Explicit Mainnet GO authorization; frozen approved manifest digest; production genesis and published sidecar; signed release bundle; deployment authorization naming authorized hosts; deployment logs and independent verification.
+  OpenHands can execute now: No. Production genesis, keys, signing and deployment authorization are required.
+  Exact user action: Issue the Mainnet GO authorization after all gates pass; approve the frozen manifest digest and authorized hosts; authorize the production genesis build, release signing and deployment; designate an independent verifier.
+  Evidence / PR: `node/cmd/svc-node/mainnet_cmd.go`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+E2 | Signed release bundle, release trust keys and independent artifact verification (A11)
+  Evidence already complete: Reproducible build/package CI; `go mod verify` and `govulncheck`; checksums and package evidence; policy: signed reproducible release, independent verification and a separate security review; implementer tests are not independent verification.
+  Remaining work / exact founder decision: Release trust keys, threshold and key-holder identities; signing ceremony and signed bundle; SBOM and checksums; a second person's independent rebuild and hash comparison; a separate security review.
+  OpenHands can execute now: Partially. Reproducible build and verification can be prepared; signing requires approved keys and a separate reviewer.
+  Exact user action: Approve release trust keys, threshold and signing ceremony; designate an independent verifier and a separate security reviewer; authorize signing.
+  Evidence / PR: `docs/OPERATIONS-READINESS.md`; `docs/MAINNET-LAUNCH.md`; `docs/evidence/2026-12-11-mainnet-go-final/package-reproducibility.txt`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
+O1 | Public testnet operations and real-network drills (A8)
+  Evidence already complete: Testnet profile template; local devnet and network-drill tooling; monitoring and incident runbooks; policy: a real public testnet with independent operators, monitoring, validator-failure drills and documented results before Mainnet activation.
+  Remaining work / exact founder decision: Approved testnet chain ID, network ID, genesis and seeds; founder authorization for public operations; authorized infrastructure and endpoints; independent operators; firewall/NAT, cross-site latency, DDoS/alert-storm, partition/rejoin and validator-failure drills with documented results; monitoring for distinct hosts and an independent review.
+  OpenHands can execute now: Partially. Configuration and runbooks can be prepared; infrastructure and public operation require authorization.
+  Exact user action: Approve the testnet identity and public-operation authorization; provide authorized hosts/endpoints and independent operators; then the operations owner runs and documents the drills.
+  Evidence / PR: `config/testnet.toml`; `docs/NETWORKS.md`; `docs/INCIDENT-RUNBOOK.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
+
