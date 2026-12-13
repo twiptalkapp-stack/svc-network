@@ -1,0 +1,13 @@
+Public-key-only address derivation
+Date: 2026-12-13
+Input: RFC 8032 test-vector public key, base64 11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=
+Independent expected address (Python sha256): svc21fe31dfa154a261626bf854046fd2271b7bed4b
+Command: svc-wallet derive --public-key <rfc8032-public-key>
+Output:
+{
+  "address": "svc21fe31dfa154a261626bf854046fd2271b7bed4b",
+  "network_independent": true,
+  "note": "address derivation only; no keystore, private key, chain ID binding or network authorization",
+  "public_key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+}
+Exit: 0

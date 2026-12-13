@@ -53,7 +53,7 @@ Status values: implemented, partial, docs-only, absent, unverified.
 | Transaction execution and validation | implemented | transfers and vesting claims; harness C5, C6, C7, C14; 30 Go tests including deterministic state hash |
 | Mempool | implemented | CometBFT mempool with ABCI `CheckTx`; harness C6 rejects 8 invalid transaction classes |
 | Wallet and key management | partial | `svc-wallet` encrypted keystore, address lifecycle, backup/restore and status implemented and tested; validator key is still plaintext at rest, no HSM/remote signer (D9) |
-| Genesis, chain ID, network ID | partial | shared genesis builder, public-key genesis assembly, devnet identity `svc-local-devnet-1`; tamper rejection (C15); public IDs absent (D7) |
+| Genesis, chain ID, network ID | partial | shared genesis builder, public-key genesis assembly, devnet identity `svc-local-devnet-1`; tamper rejection (C15); Mainnet chain ID `svc-mainnet-1` approved, public network ID/genesis absent (D7) |
 | Staking and validator selection | implemented, disabled | PR #5 `8855084`; validator registration, self bond, delegation, epoch selection and rotation; activation blocked on D2-D5 |
 | Slashing, unbonding, rewards | implemented, disabled | PR #5; double-sign evidence, downtime jailing, unbonding and reward-pool distribution; activation blocked on D3-D5 |
 | Governance | implemented behind approval gate, disabled | `node/internal/governance` params, tally and lifecycle library; `node/internal/ledger` proposal/vote transaction, deposit escrow, bonded-stake snapshot, timelock and text-proposal execution state; genesis/state load reject `enabled=true` without an approved decision and matching parameter hash; approval set empty (D10/D12) |
@@ -152,9 +152,10 @@ version is the pinned dependency.
 
 - **Can a user run an SVC node today?** Yes, on Linux x64 or Windows x64, from
   this branch or its packages, as a local devnet node.
-- **Can a user connect to an SVC testnet?** No. No public testnet exists. No
-  public chain ID, network ID, genesis hash or seed nodes are approved
-  (D7, D11). Nothing in this branch creates or joins one.
+- **Can a user connect to an SVC testnet?** No. No public testnet exists. The
+  Mainnet chain ID `svc-mainnet-1` is approved, but no public network ID,
+  genesis hash or seed nodes are approved (D7, D11). Nothing in this branch
+  creates or joins one.
 - **Can a user participate in consensus?** Yes on a local devnet they run
   themselves; the harness proves four independent validators reach BFT finality
   and survive restart and partition. No on any public network, because none
@@ -167,7 +168,8 @@ version is the pinned dependency.
 The shortest safe path to a public testnet needs explicit approval of:
 
 1. **D1** production consensus engine and finality rule.
-2. **D7** public chain ID, network ID, genesis file and published SHA-256.
+2. **D7** network ID, genesis file and published SHA-256. The Mainnet chain ID
+   `svc-mainnet-1` is approved; the testnet chain ID remains open.
 3. **D8** genesis allocation addresses and custody model.
 4. **D11** public seed operators, DNS names and node IDs.
 

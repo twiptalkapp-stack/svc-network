@@ -162,8 +162,9 @@ pwsh .\scripts\build-windows.ps1 -OutDir dist
 
 ## 9. Remaining founder actions
 
-1. Supply and verify official testnet/mainnet genesis, chain ID, network ID and
-   seed values; keep mainnet disabled until then.
+1. Supply and verify official testnet/mainnet genesis, network ID and seed
+   values. The Mainnet chain ID `svc-mainnet-1` is approved; keep mainnet
+   disabled until the remaining values and activation are approved.
 2. Complete independent security audits and a multi-validator testnet soak.
 3. Enable branch protection and required status checks on `main`.
 4. Decide on release signing and publish a release only with explicit approval.

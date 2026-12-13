@@ -132,15 +132,7 @@ func Address(pub ed25519.PublicKey) string {
 
 // ValidAddress reports whether s is a canonical SVC address.
 func ValidAddress(s string) bool {
-	if len(s) != len(AddressPrefix)+AddressHexLen || !strings.HasPrefix(s, AddressPrefix) {
-		return false
-	}
-	for _, c := range s[len(AddressPrefix):] {
-		if !(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f') {
-			return false
-		}
-	}
-	return true
+	return ValidateAddress(s) == nil
 }
 
 func validatePassphrase(passphrase []byte) error {

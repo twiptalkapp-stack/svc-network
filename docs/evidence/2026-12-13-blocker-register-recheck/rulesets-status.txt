@@ -1,1 +1,7 @@
-200
+GET /repos/twiptalkapp-stack/svc-network/rulesets
+HTTP 200
+Active ruleset: 29397647 SVC Main Branch Protection
+Conditions include: ~DEFAULT_BRANCH, ~ALL
+Rules: deletion, non_fast_forward, update, required_linear_history, pull_request (3 approvals, last-push approval), code_quality, required_signatures
+Required status checks: ABSENT
+current_user_can_bypass: never

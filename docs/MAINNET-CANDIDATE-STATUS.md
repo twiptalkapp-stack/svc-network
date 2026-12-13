@@ -109,8 +109,9 @@ disposable test network, not a public testnet or mainnet.
 
 The devnet-only startup refusal was replaced by a gated mainnet candidate
 start path. A mainnet home still cannot start without both `--ack-mainnet` and
-a pinned manifest digest, and no mainnet genesis, chain ID, network ID, seed,
-validator set or economic parameter was created or activated.
+a pinned manifest digest. The Mainnet chain ID `svc-mainnet-1` is approved as a
+founder decision, but no mainnet genesis, network ID, seed, validator set or
+economic parameter was created or activated.
 
 ## Local-first launch architecture (2026-12-11)
 
@@ -185,8 +186,8 @@ as evidence files.
 
 No value below is chosen by this work. The decision register remains open.
 
-- Chain ID and network ID (D7).
-- Genesis time (D7).
+- Network ID (D7); the Mainnet chain ID `svc-mainnet-1` is approved.
+- Genesis time and the genesis file/hash (D7).
 - Validator identities, count and operator separation (D2, D7).
 - Staking parameters: minimums, commission bounds, epoch length, active-set cap
   (D2).

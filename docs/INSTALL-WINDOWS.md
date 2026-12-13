@@ -26,9 +26,10 @@ It does **not** implement consensus and it does **not** contain the SVC chain
 node. It launches and supervises the official SVC validator node executable
 that you supply, with strict network separation around it.
 
-The SVC repository contains no consensus node source, genesis file, chain ID,
-network ID or seed addresses. Because of that, this package ships **no network
-parameters**. You must supply verified official values. Nothing is invented.
+The SVC repository contains no genesis file, network ID or seed addresses. The
+Mainnet chain ID `svc-mainnet-1` is approved as a founder decision, but this
+package still ships **no network parameters**. You must supply the remaining
+verified official values. Nothing is invented.
 
 ## Prerequisites
 

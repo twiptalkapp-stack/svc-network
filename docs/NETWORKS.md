@@ -3,15 +3,23 @@
 SVC ships two isolated profiles. Both use the same verified supervisor binary;
 only the profile configuration differs.
 
-## Verified parameters: none in this repository
+## Approved identity: Mainnet chain ID only
 
-The repository contains no authoritative network parameters. As of this build
-there is no genesis file, chain ID, network ID, seed or bootnode address in the
-repository or its git history. This document therefore does not state any, and
-the shipped templates contain placeholders rather than invented values.
+The founder decision recorded on 2026-12-13 approves `svc-mainnet-1` as the
+permanent SVC Mainnet chain ID. The exact record is
+`docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`.
 
-You must obtain verified official values out-of-band and pin them in the
-profile. The supervisor refuses to start while any value is a placeholder.
+This is a decision record, not a genesis or launch authorization. The repository
+still contains no approved Mainnet network ID, genesis file, genesis SHA-256,
+seed or bootnode address. The testnet chain ID remains unapproved; `svc-testnet-1`
+is only a candidate.
+
+The shipped profiles remain fail-closed templates with `REQUIRED_` placeholders.
+The approved chain ID is not substituted into `config/mainnet.toml` until the
+full identity package is approved; a chain ID alone would not make the profile
+launchable. You must obtain the remaining verified official values out-of-band
+and pin them in the profile. The supervisor refuses to start while any value is
+a placeholder.
 
 ## Profile comparison
 
@@ -63,9 +71,11 @@ svc-validator start --profile testnet --root "C:\ProgramData\SVC\svc-validator" 
 
 Mainnet remains fail-closed until all of the following are true:
 
-- [ ] Official mainnet genesis, chain ID, network ID and seeds are published.
-- [ ] Those values are verified out-of-band (hash, source, signer).
-- [ ] The genesis SHA-256 is pinned in `config/mainnet.toml`.
+- [x] Mainnet chain ID approved: `svc-mainnet-1` (2026-12-13 decision record).
+- [ ] Official mainnet genesis, network ID and seeds are published.
+- [ ] The remaining values are verified out-of-band (hash, source, signer).
+- [ ] The approved chain ID and genesis SHA-256 are pinned in
+  `config/mainnet.toml` when the full identity package is ready.
 - [ ] The security review is complete.
 - [ ] The founder explicitly approves mainnet activation.
 - [ ] Only then: set both security flags and `SVC_MAINNET_ACK`.

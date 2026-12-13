@@ -137,15 +137,25 @@ current workstream matrix.
 
 ## D7. Public chain ID, network ID and genesis hash
 
-- **Recommendation:** do not choose these yet. Reserve `svc-testnet-1` and
-  `svc-mainnet-1` as candidates, publish the exact genesis file and its SHA-256
-  before launch, and pin the hash in the supervisor profile.
+- **Approved founder decision (2026-12-13):** the permanent SVC Mainnet chain
+  ID is `svc-mainnet-1`. The exact decision is recorded in
+  `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. This
+  approves the chain ID only. It does not approve a network ID, genesis time,
+  genesis file, genesis SHA-256 or activation.
+- **Still open:** Mainnet network ID, genesis time, exact genesis file and
+  published SHA-256. Publish the genesis and SHA-256 before launch and pin the
+  hash in the supervisor profile.
+- **Testnet:** `svc-testnet-1` remains an unapproved candidate. This decision
+  does not approve a testnet identity.
+- **Recommendation for the remaining values:** choose a network ID and genesis
+  time, publish the exact genesis file and its SHA-256, and pin the hash.
 - **Alternatives:** versioned IDs (`svc-testnet-2`, ...) after a reset.
 - **Trade-offs:** IDs are permanent and cannot be reused safely after launch.
 - **Security:** a published genesis hash is the root of trust for nodes and
   light clients. An unpinned genesis enables network splitting.
-- **Approval needed:** exact chain ID, network ID, genesis file and SHA-256.
+- **Approval needed:** network ID, genesis time, genesis file and SHA-256.
   **Blocking.**
+- **Status:** Mainnet chain ID APPROVED; remaining D7 values BLOCKING.
 
 ## D8. Genesis allocations, custody and addresses
 
@@ -163,6 +173,12 @@ current workstream matrix.
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into
   separate grants needs approval; the total and schedule are unchanged.
+- **Tooling status (2026-12-13):** `svc-wallet derive` and
+  `svc-wallet allocation-preflight` accept public keys only and validate the
+  four fixed allocations through `ledger.ValidateAllocationSet`. They do not
+  generate keys, create Mainnet keystores, build genesis or approve addresses.
+  The custody and address-generation procedure template is
+  `docs/MAINNET-ALLOCATION-CUSTODY.md`. D8 remains open.
 - **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
   The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
   28-31 days and flags the exact rule as unresolved. `node/internal/vesting`

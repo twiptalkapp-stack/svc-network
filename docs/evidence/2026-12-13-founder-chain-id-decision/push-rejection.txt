@@ -1,0 +1,30 @@
+Direct push attempt to PR #60 branch
+Command: git push
+Result: rejected by repository ruleset 29397647
+
+remote: error: GH013: Repository rule violations found for refs/heads/docs/mainnet-blocker-register-2026-12-13.
+remote: Review all repository rules at https://github.com/twiptalkapp-stack/svc-network/rules?ref=refs%2Fheads%2Fdocs%2Fmainnet-blocker-register-2026-12-13
+remote:
+remote: - Cannot update this protected ref.
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+remote: - Commits must have verified signatures.
+remote:   Found 1 violation:
+remote:
+remote:   e21741b68d537fb227e5f4115b6ec66ad0a2dc73
+remote:
+To https://github.com/twiptalkapp-stack/svc-network.git
+ ! [remote rejected] docs/mainnet-blocker-register-2026-12-13 -> docs/mainnet-blocker-register-2026-12-13 (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/twiptalkapp-stack/svc-network.git'
+
+Ruleset details: ruleset.json
+- Name: SVC Main Branch Protection
+- ID: 29397647
+- Conditions: ~DEFAULT_BRANCH, ~ALL
+- Enforcement: active
+- Rules: deletion, non_fast_forward, update, required_linear_history,
+  pull_request (3 approvals, last-push approval, thread resolution),
+  code_quality, required_signatures
+- Missing: required_status_checks
+- current_user_can_bypass: never

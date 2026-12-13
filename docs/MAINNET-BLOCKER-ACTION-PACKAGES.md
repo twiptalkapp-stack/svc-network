@@ -83,25 +83,35 @@ kit's role counts and acceptance criteria are adapted to that size.
 
 - **Owner:** Founder (accountable); release engineer (executor); independent
   reviewer (evidence check).
-- **Prerequisites:** D7/D8 values; approved allocation table; custody provider
-  and account-control evidence; treasury/legal confirmation; no production key
-  generation before the approved ceremony.
+- **Partial founder decision (2026-12-13):** the permanent Mainnet chain ID is
+  `svc-mainnet-1`. The exact record is
+  `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`. This
+  approves the chain ID only; F1 remains blocked on the remaining values.
+- **Prerequisites:** remaining D7/D8 values; approved allocation table;
+  custody provider and account-control evidence; treasury/legal confirmation;
+  no production key generation before the approved ceremony.
 - **Steps:**
-  1. Record chain ID, network ID, genesis time, genesis hash policy, allocation
-     addresses and custody model in `docs/DECISION-REGISTER.md`.
+  1. Record the approved chain ID `svc-mainnet-1`, plus the network ID,
+     genesis time, genesis hash policy, allocation addresses and custody model
+     in `docs/DECISION-REGISTER.md`.
   2. Fill the mainnet manifest template with the approved values; keep all
-     production placeholders until the founder signs the decision.
+     production placeholders until the founder signs the full decision.
   3. Validate allocation sums, unique addresses, tranche counts and vesting
      starts with `svc-node mainnet validate-manifest` on a non-production
-     manifest.
-  4. Record the custody attestation and the account-control procedure.
+     manifest and `svc-wallet allocation-preflight` on the four public keys.
+  4. Record the custody attestation and the account-control procedure in
+     `docs/MAINNET-ALLOCATION-CUSTODY.md`.
   5. Obtain independent review of the values and the validation output.
-- **Acceptance evidence:** signed founder decision; completed manifest fields;
-  `validate-manifest` exit 0; allocation total exactly 10,000,000,000 SVC;
-  unique valid addresses; custody attestation; reviewer note. No production
-  genesis, key or signature is required or permitted for this package.
-- **Dependencies:** none for the decision; F2-F6 depend on it.
-- **Remote executability:** No. **Status:** BLOCKED.
+- **Acceptance evidence:** founder decision record for the chain ID; founder
+  decisions for the remaining values; completed manifest fields;
+  `validate-manifest` exit 0; `allocation-preflight` exit 0; allocation total
+  exactly 10,000,000,000 SVC; unique valid addresses; custody attestation;
+  reviewer note. No production genesis, key or signature is required or
+  permitted for this package.
+- **Dependencies:** chain ID decision complete; remaining values depend on
+  founder input; F2-F6 depend on full F1.
+- **Remote executability:** No. **Status:** BLOCKED (chain ID approved;
+  network ID/genesis/allocation/custody open).
 
 ### F2 - Staking parameters, validator identities, operator separation and self-bond funding
 
@@ -249,14 +259,23 @@ kit's role counts and acceptance criteria are adapted to that size.
 ### R1 - Branch protection and required checks
 
 - **Owner:** Repository administrator. **Prerequisites:** admin rights.
-- **Steps:** apply the `protect-main` ruleset or classic protection in
-  `docs/GITHUB-BRANCH-PROTECTION.md`; require the 16 PR contexts; enable strict
-  status checks, linear history and review; disable force pushes and deletions;
-  test with a failing-check PR and a direct push.
-- **Acceptance evidence:** `GET /branches/main/protection` HTTP 200 or an active
-  ruleset; 16 required contexts; failing-check PR cannot merge; direct push
-  rejected; audit-log or screenshot evidence. **Status:** PREPARED (exact steps);
-  not applied.
+- **Partial state (2026-12-13):** ruleset `SVC Main Branch Protection`
+  (id `29397647`) is active for `~DEFAULT_BRANCH` and `~ALL`. It enforces
+  deletion, non-fast-forward, update, linear history, a PR with three approvals
+  and last-push approval, code quality and required signatures. It does not
+  enforce the 16 required status checks. `current_user_can_bypass` is `never`.
+  A wallet branch push was rejected because `~ALL` linear history sees main's
+  merge commit `302a1d0`; signing new commits alone cannot fix it.
+- **Steps:** scope linear history and signatures to `main` or exclude feature
+  branches; add the 16 PR contexts to the active ruleset in
+  `docs/GITHUB-BRANCH-PROTECTION.md`; enable strict status checks; decide the
+  automation signing or human-commit path; test with a failing-check PR and a
+  direct push.
+- **Acceptance evidence:** active ruleset with 16 required contexts;
+  failing-check PR cannot merge; direct push rejected; signed or approved
+  publication path recorded; audit-log or screenshot evidence. **Status:**
+  PREPARED (ruleset active; required checks missing; `~ALL` linear history and
+  signatures block automation push).
 
 ### P1 - Production signer hardware
 

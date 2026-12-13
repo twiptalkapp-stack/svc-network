@@ -11,3 +11,14 @@ Six-validator reconciliation:
   Three equal validators, two signers = 66.7%: not greater than two-thirds.
   Six equal validators, five signers = 83.3%: one fault tolerated; four = 66.7%.
   Four is the one-fault-tolerance floor; six is a recommended drill target.
+
+F1 partial decision:
+  Mainnet chain ID `svc-mainnet-1` approved 2026-12-13.
+  F1 remains BLOCKED on network ID, genesis time, genesis file/hash,
+  allocation addresses and custody model. Counts unchanged.
+
+R1 partial state:
+  Ruleset 29397647 active for ~ALL branches; 3 approvals, signed commits,
+  linear history, code quality. Missing 16 required status checks.
+  current_user_can_bypass: never; unsigned automation push rejected.
+  R1 remains PREPARED, not CLOSED.
