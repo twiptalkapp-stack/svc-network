@@ -1,6 +1,6 @@
 # F1 decision 1 policy scope audit
-generated_utc: 2026-12-13T06:58:54Z
-base_commit: 33a304f43ecf59050858f82a2f4838f41d5acd15
+generated_utc: 2026-12-13T07:13:10Z
+base_commit: b99c4999773acbb2dfb8ff7f21f6111498d67607
 branch: readiness/f1-f2-ci-2026-12-13
 
 ## decision ID and status
@@ -23,7 +23,7 @@ branch: readiness/f1-f2-ci-2026-12-13
 203:		"founders":      {FoundersTotal, KindVesting, FoundersTranches},
 
 ## F1 blocker status
-| F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8). Mainnet chain ID `svc-mainnet-1`, the working policy, F1 decision 1 and F1 decision 2 are approved 2026-12-13 as policy; actual addresses/custodians, 2-of-3 validation, address-format review, network ID, genesis time and hash remain open. | Manifest records the approved chain ID `svc-mainnet-1`, an approved network ID, genesis time and four actual allocation addresses with no plac
+| F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8). Mainnet chain ID `svc-mainnet-1`, the working policy, F1 decision 1 and F1 decision 2 are approved 2026-12-13 as policy; actual addresses/custodians, 2-of-3 validation, address-format review, network ID, genesis time and hash remain open. | Manifest records the approved chain ID `svc-mainnet-1`, an approved network ID, genesis time and four actual allocation addresses with no placeholder; the exact genesis SHA-256 is published; the custody policy and named custodians are approved; the address-format protocol review is recorded; `svc-node mainnet verify` reports no identity or allocation blocker. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md` records the chain ID; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the working policy; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md` records four separate allocation addresses with independent custody; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md` records four separate wallets/custody authorities and the intended 2-of-3 treasury arrangement; `config/mainnet.toml` and `config/testnet.toml` still contain `REQUIRED_` placeholders; `docs/DECISION-REGISTER.md` D7/D8 partially open; `node/internal/mainnet/manifest.go` rejects placeholders; `svc-wallet derive` and `allocation-preflight` provide public-key-only preflight, but no allocation address is approved; procedure template `docs/MAINNET-ALLOCATION-CUSTODY.md`. | None for the chain ID and F1 policy decisions; founder, protocol and security input for the remaining values. | Founder | No | BLOCKED (chain ID and F1 policy decisions approved; actual addresses/custodians, 2-of-3 validation, address-format review, network ID/genesis open) |
 
 ## address-format risk
 42:| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, address-format protocol review, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
@@ -47,4 +47,3 @@ blocker register check PASSED
   non-software: 13 rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED
   optional: 10 rows, excluded from launch readiness
   action packages: 7 blocked + 6 prepared, IDs match the register
-

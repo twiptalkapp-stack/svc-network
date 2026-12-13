@@ -26,7 +26,8 @@ reviewed.
   blocker-register check output.
 - `register-check.txt` - output of `scripts/mainnet/check_blocker_register.py`.
 - `repo-safety.txt` - output of `scripts/check-repo-safety.sh`.
-- `diff-check.txt` - output of `git diff --check`.
+- `diff-check.txt` - output of `git diff --check 5491887` (base to working
+  tree), including the exit status.
 - `evidence-checksums.txt` - output of `scripts/check-evidence.py`. This file is
   generated output and is not listed in `SHA256SUMS`.
 - `SHA256SUMS` - checksums for the other local files in this bundle.
@@ -54,7 +55,7 @@ validate.
 python3 scripts/mainnet/check_blocker_register.py
 bash scripts/check-repo-safety.sh
 python3 scripts/check-evidence.py
-git diff --check
+git diff --check 5491887
 ```
 
 The exact commands and results are recorded in this bundle.
