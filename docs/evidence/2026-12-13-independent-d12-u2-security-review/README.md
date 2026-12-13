@@ -99,7 +99,8 @@ sha256sum -c docs/evidence/2026-12-13-founder-d12-option-a-policy/SHA256SUMS
 Results:
 
 - `git diff --check`: exit 0.
-- `check-evidence.py`: PASS, 485 verified, 4 external, 0 failed.
+- `check-evidence.py`: PASS, 485 verified at review time; 489 after this
+  bundle's four checksums were added; 4 external, 0 failed.
 - `check-repo-safety.sh`: PASS, all 6 checks.
 - `check_blocker_register.py`: PASS, 25/25 software verified; 13 non-software
   rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED; 10 optional; action packages 7 blocked
