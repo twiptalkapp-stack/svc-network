@@ -4,6 +4,11 @@ Status: prepared, not executed. No six-laptop run has happened. This runbook
 does not authorize a public testnet or mainnet. It uses only local binaries, a
 private LAN or WireGuard, and existing laptops.
 
+Six is a recommended drill target, not a protocol minimum. The one-fault-tolerance
+floor is four validators under the more-than-two-thirds quorum rule. Use the
+founder-approved active-set size; adapt the topology and acceptance criteria if
+a different size is approved.
+
 Windows 10/11 hosts should also use
 `docs/physical/WINDOWS-10-11-VALIDATION-KIT.md` for the exact PowerShell setup,
 evidence collector and W1-W10 observation table. Independent operators and

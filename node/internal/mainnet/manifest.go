@@ -578,7 +578,7 @@ func AssessWithAuthorization(m *Manifest, now time.Time, authorizationVerified b
 		AuthorizationVerified: authorizationVerified,
 	}
 	if len(m.Validators) < 4 {
-		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the six-validator physical test is still required")
+		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the founder-approved physical validator rehearsal is still required")
 	}
 	if len(m.Seeds) == 0 && len(m.PersistentPeers) == 0 {
 		r.Blockers = append(r.Blockers, "no seeds or persistent peers are configured")
@@ -603,7 +603,7 @@ func AssessWithAuthorization(m *Manifest, now time.Time, authorizationVerified b
 		r.Blockers = append(r.Blockers, "authorization signatures were not verified; run verify-authorization with the approved trust set")
 	}
 	r.Blockers = append(r.Blockers, "signer modes are declarations only; HSM or remote-signer hardware must be independently verified")
-	r.Blockers = append(r.Blockers, "independent security review and the physical six-validator test are external gates")
+	r.Blockers = append(r.Blockers, "independent security review and the founder-approved physical validator rehearsal are external gates")
 	if len(r.Blockers) > 0 {
 		r.OK = false
 	}

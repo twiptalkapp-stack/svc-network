@@ -96,12 +96,16 @@ are linked from each PR.
 
 **NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The
 remaining gates require an independent auditor, real HSM or remote-signer
-hardware, six distinct physical machines, founder decisions and real-world
-network operations. None of those can be satisfied by code or local tests.
+hardware, distinct physical machines for the founder-approved active set (at
+least four), founder decisions and real-world network operations. None of those
+can be satisfied by code or local tests.
 
-**GO for a private six-laptop testnet rehearsal**, using the devnet profile and
-the file signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. That rehearsal is
-still a disposable test network, not a public testnet or mainnet.
+**GO for a private validator rehearsal**, using the devnet profile and the file
+signer, following `docs/SIX-VALIDATOR-LAN-RUNBOOK.md`. Six laptops is the
+recommended rehearsal size, not a protocol requirement. The one-fault-tolerance
+floor is four validators under the more-than-two-thirds quorum rule; adapt the
+rehearsal to the founder-approved active-set size. That rehearsal is still a
+disposable test network, not a public testnet or mainnet.
 
 The devnet-only startup refusal was replaced by a gated mainnet candidate
 start path. A mainnet home still cannot start without both `--ack-mainnet` and
@@ -207,7 +211,8 @@ treasury or participation bucket.
   paths.
 - Real HSM or remote-signer integration, with attestation and a tested
   anti-rollback mechanism.
-- Physical six-laptop test with distinct machine identities, non-loopback
+- Physical validator rehearsal at the founder-approved active-set size (six
+  laptops recommended), with distinct machine identities, non-loopback
   addresses, separate operators and signed attestation.
 - Public testnet operations: firewall/NAT, cross-site latency, monitoring,
   incident response and DDoS behaviour.
@@ -246,7 +251,8 @@ These are blockers, not passing tests:
 
 1. Founder fills the decision register and the mainnet manifest template.
 2. Founder approves or rejects the structural self-bond funding decision.
-3. Run the six-laptop rehearsal and commit verified evidence.
+3. Run the physical validator rehearsal at the founder-approved size (six
+   laptops recommended) and commit verified evidence.
 4. Engage an independent reviewer using the prepared package (separate budget
    and consent decision).
 5. Integrate a real HSM or remote signer and rehearse backup, restore and

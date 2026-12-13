@@ -58,8 +58,9 @@ The smallest secure, operationally coherent Mainnet release is:
   approved manifest;
 - governance **disabled** at launch, with activation deferred;
 - a production signer with an external anti-rollback watermark;
-- six independent physical validators, public-testnet operations and real
-  network drills;
+- physical validators for the founder-approved active set (at least four, the
+  one-fault-tolerance floor; the six-host kit is a recommended drill target),
+  public-testnet operations and real network drills;
 - an independent third-party audit;
 - branch protection, a signed release bundle and independent artifact
   verification;
@@ -83,7 +84,7 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 | A4 | Chain ID, network ID, genesis time, genesis hash, allocation addresses and custody | A | None are approved. The manifest and network profiles contain placeholders only. | D7/D8; `docs/NETWORKS.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A5 | Staking parameters, validator identities, operator separation and self-bond funding | A | PoS is required by the manifest. D2-D5 values are undecided, and only the treasury bucket is liquid at genesis. | `docs/DECISION-REGISTER.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A6 | Production signer custody | A | Mainnet rejects the file signer and requires an HSM/remote/TPM/KMS signer with an external watermark. No physical device was tested. | `node/internal/mainnet/manifest.go:279,585`; D9 | Founder + physical |
-| A7 | Six independent physical validators/operators | A | The kit is prepared but not executed. No signed attestations, no distinct physical hosts, no power-loss or partition drill. | `docs/physical/README.md`; `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` | Physical |
+| A7 | Physical validators/operators for the founder-approved active set | A | The kit is prepared but not executed. No signed attestations, no distinct physical hosts, no power-loss or partition drill. At least four validators is the one-fault-tolerance floor; the six-host kit is a recommended drill target, not a protocol requirement. | `docs/physical/README.md`; `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` | Physical |
 | A8 | Public testnet and real-network drills | A | No public testnet, firewall/NAT, cross-site latency, DDoS or public incident exercise exists. | `docs/MAINNET-CANDIDATE-STATUS.md`; `docs/OPERATIONS-READINESS.md` | Physical/external |
 | A9 | Independent third-party audit | A | The fresh-context reviews are simulation reviews, not a signed third-party audit. The manifest lists the external review as a blocker. | `docs/evidence/2026-12-12-independent-review/`; `docs/evidence/2026-12-12-initchain-binding/`; `node/internal/mainnet/manifest.go:586` | External |
 | A10 | Branch protection and required checks | A | `main` protection is not active; the automation identity receives HTTP 403 and the ruleset list is empty. | `docs/evidence/2026-12-12-branch-protection/` | Repository admin |
@@ -218,7 +219,8 @@ Requires repository administrator:
 Requires physical/external operations:
 
 - HSM/TPM/KMS or remote signer with a tested anti-rollback watermark.
-- Six independent physical hosts and six signed operator attestations.
+- Physical hosts and signed operator attestations for the founder-approved
+  active set (at least four; the six-host kit is a recommended drill target).
 - Public testnet, firewall/NAT, cross-site latency, DDoS and public incident
   response.
 - Independent third-party audit and independent artifact verification.
@@ -234,9 +236,10 @@ Shortest mandatory list:
    an independent delta review.
 3. Production signer hardware is procured, configured, tested and independently
    reviewed (A6).
-4. Six independent physical validators and a public testnet exercise the
-   network, including power-loss, partition, disk-full, firewall/NAT and
-   restart drills (A7/A8/A12).
+4. Physical validators for the founder-approved active set (at least four) and
+   a public testnet exercise the network, including power-loss, partition,
+   disk-full, firewall/NAT and restart drills (A7/A8/A12). The six-host kit is
+   a recommended drill target, not a protocol requirement.
 5. An independent third-party audit is completed with no open Critical/High
    finding (A9).
 6. Branch protection is active, the release is reproducible and signed, and a
@@ -264,7 +267,8 @@ demonstrably satisfied. The hard blockers are:
   signer model, release trust, seeds, governance-disabled launch, vesting rule
   and activation authorization;
 - production signer hardware with anti-rollback;
-- six independent physical validators and public-testnet operations;
+- physical validators for the founder-approved active set (at least four) and
+  public-testnet operations;
 - independent third-party audit;
 - branch protection, signed release and independent artifact verification;
 - explicit founder mainnet authorization.

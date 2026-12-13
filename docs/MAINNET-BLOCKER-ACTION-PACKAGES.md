@@ -1,0 +1,329 @@
+# Mainnet blocker action packages (2026-12-13)
+
+Status: planning and evidence preparation only. No blocker is marked complete by
+this document. Mainnet remains **NO-GO**. The authoritative register is
+`docs/MAINNET-BLOCKER-REGISTER.md`.
+
+This document gives each non-software hard blocker an accountable owner,
+prerequisites, ordered steps and the exact acceptance evidence required to close
+it. A package is not evidence. An item moves to `CLOSED` only when the acceptance
+evidence exists, its verifier exits 0, and any required independent review is
+recorded.
+
+## 1. Count reconciliation
+
+Fixed non-software denominator: **13**. Reported split: **6 PREPARED + 7 BLOCKED
+= 13**. Optional post-launch items are excluded.
+
+| Class | IDs | Count | PREPARED | BLOCKED |
+|---|---|---:|---:|---:|
+| Founder decision | F1-F6 | 6 | 1 (F4) | 5 (F1, F2, F3, F5, F6) |
+| Repository-admin | R1 | 1 | 1 (R1) | 0 |
+| Physical/validator | P1-P2 | 2 | 2 (P1, P2) | 0 |
+| External third-party assurance | E1-E2 | 2 | 1 (E1) | 1 (E2) |
+| Operations | O1-O2 | 2 | 1 (O2) | 1 (O1) |
+| **Total** | **13** | **13** | **6** | **7** |
+
+Prepared IDs: `F4, R1, P1, P2, E1, O2`.
+
+Blocked IDs: `F1, F2, F3, F5, F6, E2, O1`.
+
+No percentage is claimed for this denominator. `0 / 13` remains the closed count.
+
+## 2. Status and evidence rules
+
+- `CLOSED` requires a repository path to the evidence, the command or verifier
+  output, and the named independent reviewer where the register requires one.
+- `PREPARED` means the package, runbook or software exists. It does not mean the
+  physical, administrative, external or founder action happened.
+- `BLOCKED` means at least one prerequisite is unavailable: a founder value, an
+  administrator right, physical hardware, an external auditor, production
+  secrets, paid infrastructure or explicit authorization.
+- Do not mark an item complete from a plan, a template, a local loopback run or a
+  simulation. Those are preparation, not closure.
+- Do not generate production genesis, production keys, signatures or a live
+  network while executing a package. Use non-production test values for
+  validation until the founder explicitly authorizes the production ceremony.
+
+Remote-executability values used in the register:
+
+- `Yes`: an authorized automation can execute the whole item.
+- `Partially`: software, documentation or validation can be prepared remotely;
+  closure needs a founder, administrator, physical or external action.
+- `No`: closure needs a founder, physical, external or production action.
+
+## 3. Six-validator reconciliation
+
+Six validators is **not** a protocol hard requirement. The architecture and
+quorum evidence support four as the one-fault-tolerance floor:
+
+- `docs/MAINNET-LAUNCH.md` states that consensus safety and liveness use
+  CometBFT's more-than-two-thirds voting-power rule. The launch `min_validators`
+  value is an operational readiness gate, not a consensus parameter.
+- With four equal validators, three signers are 75% of voting power, which is
+  greater than two-thirds. The set tolerates one faulty validator.
+- With three equal validators, two signers are exactly two-thirds, which is not
+  greater than two-thirds. The set does not tolerate one faulty validator.
+- With six equal validators, five signers are 83.3% and four are 66.7%. Six
+  tolerates one faulty validator but not two; it does not add a second fault
+  tolerance over four.
+- `node/internal/mainnet/manifest.go` reports fewer than four validators as an
+  advisory blocker. `docs/MAINNET-MANIFEST.md` records the same four-validator
+  floor. The launch simulation uses `min_validators: 4`.
+
+Therefore P2 requires the founder-approved active set with a floor of four
+validators. The six-host kit in
+`docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` is a recommended drill target,
+not a protocol requirement. If the founder approves six or another size, the
+kit's role counts and acceptance criteria are adapted to that size.
+
+## 4. Blocked action packages (7)
+
+### F1 - Chain identity, genesis time, allocation addresses and custody
+
+- **Owner:** Founder (accountable); release engineer (executor); independent
+  reviewer (evidence check).
+- **Prerequisites:** D7/D8 values; approved allocation table; custody provider
+  and account-control evidence; treasury/legal confirmation; no production key
+  generation before the approved ceremony.
+- **Steps:**
+  1. Record chain ID, network ID, genesis time, genesis hash policy, allocation
+     addresses and custody model in `docs/DECISION-REGISTER.md`.
+  2. Fill the mainnet manifest template with the approved values; keep all
+     production placeholders until the founder signs the decision.
+  3. Validate allocation sums, unique addresses, tranche counts and vesting
+     starts with `svc-node mainnet validate-manifest` on a non-production
+     manifest.
+  4. Record the custody attestation and the account-control procedure.
+  5. Obtain independent review of the values and the validation output.
+- **Acceptance evidence:** signed founder decision; completed manifest fields;
+  `validate-manifest` exit 0; allocation total exactly 10,000,000,000 SVC;
+  unique valid addresses; custody attestation; reviewer note. No production
+  genesis, key or signature is required or permitted for this package.
+- **Dependencies:** none for the decision; F2-F6 depend on it.
+- **Remote executability:** No. **Status:** BLOCKED.
+
+### F2 - Staking parameters, validator identities, operator separation and self-bond funding
+
+- **Owner:** Founder (parameters and funding); validator operations lead
+  (identities); independent reviewer.
+- **Prerequisites:** F1; D2-D5 values; candidate validator list; public
+  consensus and operator keys; operator-separation policy; approved source of
+  self-bond funds.
+- **Steps:**
+  1. Record D2-D5: staking enablement, `max_validators`, unbonding and other
+     approved staking values, and the founder-approved active-set size.
+  2. Collect only public consensus keys and operator addresses. Do not commit
+     private keys.
+  3. Validate unique consensus keys and unique operator addresses, and confirm
+     the manifest validator list matches staking genesis.
+  4. Confirm the active set is at least four validators, or the larger
+     founder-approved size, and record why.
+  5. Record the self-bond funding source and operator-separation arrangement.
+  6. Run staking genesis validation on non-production data and obtain
+     independent review.
+- **Acceptance evidence:** signed D2-D5 record; staking genesis validation exit
+  0; unique keys and operators; manifest/staking set match; funding-source
+  approval; active-set decision with the four-validator floor; reviewer note.
+- **Dependencies:** F1.
+- **Remote executability:** No. **Status:** BLOCKED.
+
+### F3 - Governance-disabled launch decision
+
+- **Owner:** Founder (decision); protocol reviewer (manifest check).
+- **Prerequisites:** F1/F2 context; governance code and approval-registry review.
+- **Steps:**
+  1. Record the explicit decision that governance is disabled at launch.
+  2. Set the manifest governance block to disabled with the decision ID and
+     approval reference.
+  3. Confirm activation requires a separate approved decision and cannot be
+     enabled by a self-supplied hash.
+  4. Run the manifest validation and the governance-disabled regression tests on
+     the candidate tree.
+  5. Record independent review of the decision and the test output.
+- **Acceptance evidence:** signed founder decision; manifest governance block
+  disabled with a decision ID; `validate-manifest` exit 0; regression test
+  showing governance cannot be enabled without approval; reviewer note. No
+  governance activation is permitted.
+- **Dependencies:** F1, F2.
+- **Remote executability:** Partially (documentation and tests); the decision is
+  founder-only. **Status:** BLOCKED.
+
+### F5 - Signed activation authorization
+
+- **Owner:** Founder; release trust key holders; independent verifier.
+- **Prerequisites:** F1-F4; approved release trust set and threshold; P1 signer
+  custody; E2 release process.
+- **Steps:**
+  1. Define the activation statement: chain identity, genesis hash, manifest
+     digest, release hash and the authorized activation time.
+  2. Approve the trust set and threshold, and record the key-holder identities.
+  3. Sign the statement with the approved keys in the approved ceremony.
+  4. Verify the signatures with `svc-node mainnet verify-authorization` and
+     record the exit code.
+  5. Obtain independent verification that the signer set matches the approved
+     trust set and the threshold is met.
+- **Acceptance evidence:** signed authorization artifact; `verify-authorization`
+  exit 0; threshold and signer identities match; founder decision record;
+  independent verifier note. No production signing outside the approved
+  ceremony.
+- **Dependencies:** F1-F4, P1, E2.
+- **Remote executability:** No. **Status:** BLOCKED.
+
+### F6 - Mainnet genesis generation, signing and deployment
+
+- **Owner:** Founder (authorization); release engineer (build); independent
+  verifier (artifact check); operations owner (deployment).
+- **Prerequisites:** F1-F5; P1; P2; E2; explicit deployment authorization.
+- **Steps:**
+  1. Freeze the approved manifest and record its SHA-256 digest.
+  2. Build the genesis with `svc-node mainnet build-genesis` using the pinned
+     digest; publish the genesis and SHA-256 sidecar.
+  3. Verify the genesis with `svc-node mainnet verify-genesis`.
+  4. Sign the release bundle and record the signatures and trust threshold.
+  5. Deploy only to the authorized hosts and record the deployment log and
+     hashes.
+  6. Obtain independent verification of the genesis hash, bundle signature and
+     deployed artifact before any activation.
+- **Acceptance evidence:** reproducible genesis hash; sidecar hash match;
+  `verify-genesis` exit 0; signed bundle; independent verifier note; deployment
+  log; explicit activation authorization. No production key generation outside
+  the approved ceremony.
+- **Dependencies:** F1-F5, P1, P2, E2.
+- **Remote executability:** No. **Status:** BLOCKED.
+
+### E2 - Signed release bundle, release trust keys and independent artifact verification
+
+- **Owner:** Founder (trust keys and threshold); release engineer (build and
+  sign); independent verifier (artifact check).
+- **Prerequisites:** approved release trust model; reproducible build; signing
+  keys and ceremony; SBOM and checksum publication process.
+- **Steps:**
+  1. Record release trust keys, threshold and key-holder identities.
+  2. Build the release artifacts reproducibly from the frozen candidate.
+  3. Sign the bundle and publish the SBOM, checksums and signatures.
+  4. Have a second person rebuild and compare the hashes independently.
+  5. Record the verification statement and any exceptions.
+- **Acceptance evidence:** signed bundle; reproducible hash match; independent
+  verifier statement; SBOM and checksums; trust threshold and signer identities;
+  no unsigned artifact in the release.
+- **Dependencies:** F1, F5, F6.
+- **Remote executability:** Partially (build and verification can be remote;
+  signing requires the approved keys). **Status:** BLOCKED.
+
+### O1 - Public testnet operations and real-network drills
+
+- **Owner:** Operations owner (execution); founder (public-operation
+  authorization).
+- **Prerequisites:** approved testnet chain ID, network ID, genesis and seeds;
+  authorized infrastructure; public-endpoint authorization; monitoring and
+  incident runbooks; no production secrets.
+- **Steps:**
+  1. Record the approved testnet configuration and keep production values
+     separate.
+  2. Deploy the testnet on authorized infrastructure and publish only the
+     approved endpoints.
+  3. Run firewall/NAT, cross-site latency, DDoS/alert-storm, partition/rejoin and
+     public incident exercises.
+  4. Collect monitoring, alert and incident evidence for distinct hosts.
+  5. Obtain independent review and founder authorization for continued public
+     testnet operations.
+- **Acceptance evidence:** approved testnet config; running public testnet;
+  drill evidence with timestamps; monitoring and alert records; incident log;
+  founder authorization. No mainnet and no production keys.
+- **Dependencies:** F1, F2, founder authorization, authorized infrastructure.
+- **Remote executability:** Partially (config and runbooks); public
+  infrastructure needs authorization. **Status:** BLOCKED.
+
+## 5. Prepared action packages (6)
+
+### F4 - Vesting-month rule
+
+- **Owner:** Founder. **Prerequisites:** D8 allocation context.
+- **Steps:** choose calendar month or fixed 30-day month; record the rule in the
+  decision register; validate the manifest vesting cadence on non-production
+  data; obtain review.
+- **Acceptance evidence:** signed decision; manifest cadence validation; reviewer
+  note. **Status:** PREPARED (decision template); not decided.
+
+### R1 - Branch protection and required checks
+
+- **Owner:** Repository administrator. **Prerequisites:** admin rights.
+- **Steps:** apply the `protect-main` ruleset or classic protection in
+  `docs/GITHUB-BRANCH-PROTECTION.md`; require the 16 PR contexts; enable strict
+  status checks, linear history and review; disable force pushes and deletions;
+  test with a failing-check PR and a direct push.
+- **Acceptance evidence:** `GET /branches/main/protection` HTTP 200 or an active
+  ruleset; 16 required contexts; failing-check PR cannot merge; direct push
+  rejected; audit-log or screenshot evidence. **Status:** PREPARED (exact steps);
+  not applied.
+
+### P1 - Production signer hardware
+
+- **Owner:** Founder; physical security engineer. **Prerequisites:** selected
+  HSM/TPM/KMS or remote signer; anti-rollback watermark.
+- **Steps:** configure the device; record attestation; attempt a watermark
+  rollback and confirm refusal; rehearse backup, restore and failover without
+  double-signing; independent review.
+- **Acceptance evidence:** device attestation; rollback-refusal log; backup and
+  failover records; independent reviewer note. **Status:** PREPARED (adapters);
+  no hardware.
+
+### P2 - Physical validators and operators
+
+- **Owner:** Founder-approved operators; coordinator; independent reviewer.
+- **Prerequisites:** founder-approved active set (at least four); distinct
+  physical hosts; signed operator attestations.
+- **Steps:** assign roles; verify host independence; run the six-host kit if six
+  are approved, otherwise adapt it to the approved size; run power-loss,
+  partition/rejoin, disk-full and clock-skew drills; run
+  `scripts/multihost/verify_evidence.py`; obtain review.
+- **Acceptance evidence:** `status: ok`; multi-host and non-orchestration-only
+  scope; distinct machines matching the approved size; signed attestations; one
+  genesis hash; zero key transfer; partition/rejoin timestamps; verifier exit 0;
+  drill records. **Status:** PREPARED (kit); not executed.
+
+### E1 - Independent third-party audit
+
+- **Owner:** Founder; external auditor. **Prerequisites:** funded engagement;
+  audit scope; candidate freeze.
+- **Steps:** engage the auditor; review `docs/AUDIT-PACKAGE.md`; deliver the
+  scope; receive a signed report; fix or explicitly accept every Critical/High
+  finding; record auditor identity and date.
+- **Acceptance evidence:** signed audit report; finding disposition; founder
+  acceptance for any residual risk; auditor identity and date. **Status:**
+  PREPARED (package); no auditor.
+
+### O2 - Production monitoring, alerting, on-call and incident response
+
+- **Owner:** Operations owner. **Prerequisites:** O1 or authorized production
+  infrastructure; monitoring stack; paging provider.
+- **Steps:** deploy monitoring with real retention and multi-host targets;
+  configure paging and escalation; approve a named on-call rotation and service
+  levels; run a real incident exercise with an independent reviewer and decision
+  log.
+- **Acceptance evidence:** monitoring deployment record; paging and escalation
+  configuration; approved rotation and service levels; incident exercise record;
+  reviewer note. **Status:** PREPARED (software); no production deployment.
+
+## 6. Remotely executable work in this round
+
+Completed without founder, administrator, physical, auditor, production-secret
+or paid-infrastructure access:
+
+- reconciled the 13-row denominator and the 6 PREPARED / 7 BLOCKED split;
+- added the action packages above;
+- corrected the six-validator wording so the register uses the
+  founder-approved active set with a four-validator one-fault-tolerance floor;
+- extended the offline register checker to verify the action-package coverage;
+- recorded the validation output in
+  `docs/evidence/2026-12-13-blocker-action-packages/`.
+
+No hard blocker was closed. No software readiness percentage changed.
+
+## 7. Non-claims
+
+This document does not claim physical host validation, external third-party
+audit, signed release, public testnet operation, production key custody,
+production genesis, deployment or launch. No merge, governance activation,
+paid infrastructure or public endpoint is authorized by this document.

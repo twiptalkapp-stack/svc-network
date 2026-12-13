@@ -80,10 +80,11 @@ software readiness:
   validator/self-bond inputs; A14 governance-disabled launch decision; A15
   vesting-month rule; A16 activation authorization; A17 genesis/signing.
 - Repository admin: A10 branch protection and required checks.
-- Physical/external: A6 production signer hardware; A7 six independent
-  physical validators; A8 public testnet and network drills; A9 independent
-  third-party audit; A11 signed release and independent artifact verification;
-  A12 production on-call/incident operations.
+- Physical/external: A6 production signer hardware; A7 physical validators for
+  the founder-approved active set (at least four; the six-host kit is a
+  recommended drill target); A8 public testnet and network drills; A9
+  independent third-party audit; A11 signed release and independent artifact
+  verification; A12 production on-call/incident operations.
 
 These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 
@@ -96,7 +97,7 @@ These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | In progress | None in the software denominator. S21-S25 are implemented, independently reviewed and exact-head CI verified at PR #59 `ce69596` (and prior head `45eeb9c`). N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
 | Blocked by founder decision | D1-D13 launch inputs: chain ID/network ID/genesis time/genesis hash; allocation addresses and custody; staking parameters, validator identities, operator separation and self-bond funding; fee model; signer model; release trust keys/threshold; seeds/peers; governance-disabled launch decision; exact vesting-month rule; explicit activation authorization |
 | Blocked by repository administration | `main` branch protection, required checks, linear history and bypass policy |
-| Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations and network drills; independent third-party audit; signed release and independent artifact verification; production monitoring/on-call and incident response |
+| Blocked by physical/external evidence | Physical validator hosts for the founder-approved active set (at least four; six-host kit is a drill target); HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations and network drills; independent third-party audit; signed release and independent artifact verification; production monitoring/on-call and incident response |
 
 ## Closed software and simulation gates
 

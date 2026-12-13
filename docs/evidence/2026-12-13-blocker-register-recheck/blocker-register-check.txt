@@ -2,3 +2,4 @@ blocker register check PASSED
   software: 25/25 VERIFIED
   non-software: 13 rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED
   optional: 10 rows, excluded from launch readiness
+  action packages: 7 blocked + 6 prepared, IDs match the register

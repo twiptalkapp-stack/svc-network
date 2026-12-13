@@ -1,0 +1,18 @@
+Quorum and validator-minimum evidence
+
+21:- Consensus safety and liveness use CometBFT's existing more-than-two-thirds
+22:  voting-power rule. The launch `min_validators` value is an operational
+56:  "min_validators": 0,
+
+581:		r.Blockers = append(r.Blockers, "fewer than four validators cannot tolerate one faulty validator; the founder-approved physical validator rehearsal is still required")
+606:	r.Blockers = append(r.Blockers, "independent security review and the founder-approved physical validator rehearsal are external gates")
+
+100:- fewer than four validators;
+111:  one-fault-tolerance floor under the more-than-two-thirds quorum rule.
+
+105:recommended rehearsal size, not a protocol requirement. The one-fault-tolerance
+107:rehearsal to the founder-approved active-set size. That rehearsal is still a
+214:- Physical validator rehearsal at the founder-approved active-set size (six
+
+14:        "min_validators": 4,
+43:        "min_validators": 4,

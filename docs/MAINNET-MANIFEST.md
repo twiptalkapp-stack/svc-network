@@ -48,9 +48,9 @@ svc-node abci  --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 ```
 
 `mainnet verify` exits non-zero when the manifest has any blocker. That includes
-gates that code cannot satisfy, such as the physical six-validator test and the
-independent review. A zero exit means every blocker is closed; until then the
-network is not activatable.
+gates that code cannot satisfy, such as the physical validator rehearsal for the
+founder-approved active set and the independent review. A zero exit means every
+blocker is closed; until then the network is not activatable.
 
 ## Required decisions
 
@@ -105,7 +105,10 @@ Advisory blockers, reported but not schema errors:
   rule is a founder decision);
 - no signed founder authorization attached;
 - signer hardware and external watermark support are declarations only;
-- independent review and the physical six-validator test are external gates.
+- independent review and the physical validator rehearsal for the
+  founder-approved active set are external gates. The six-host kit is a
+  recommended drill target, not a protocol minimum; four validators is the
+  one-fault-tolerance floor under the more-than-two-thirds quorum rule.
 
 Each validator entry carries a signer declaration:
 

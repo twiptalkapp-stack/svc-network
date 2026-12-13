@@ -5,8 +5,10 @@ register disagree, the register wins.
 
 Mainnet launch blockers: `docs/MAINNET-BLOCKER-REGISTER.md`. That is the single
 authoritative blocker register; this narrative is not a launch-readiness claim.
+Owner/prerequisite/step/evidence packages are in
+`docs/MAINNET-BLOCKER-ACTION-PACKAGES.md`.
 
-Last updated: 2026-12-12
+Last updated: 2026-12-13
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token
 economics, real-value transfers or Siviio control.

@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTER = ROOT / "docs" / "MAINNET-BLOCKER-REGISTER.md"
+ACTION_PACKAGES = ROOT / "docs" / "MAINNET-BLOCKER-ACTION-PACKAGES.md"
 
 SOFTWARE_IDS = 25
 NON_SOFTWARE_IDS = 13
@@ -29,6 +30,9 @@ CLASS_COUNTS = {
     "Operations": 2,
 }
 STATUS_COUNTS = {"CLOSED": 0, "PREPARED": 6, "BLOCKED": 7}
+BLOCKED_IDS = {"F1", "F2", "F3", "F5", "F6", "E2", "O1"}
+PREPARED_IDS = {"F4", "R1", "P1", "P2", "E1", "O2"}
+PACKAGE_HEADING_RE = re.compile(r"^### ([FRPEO]\d+)\b", re.MULTILINE)
 
 PATH_RE = re.compile(r"`((?:docs|scripts|node|config)/[^`\s]+)`")
 
@@ -147,6 +151,38 @@ def check_paths(text: str) -> None:
         fail(f"referenced paths do not exist: {sorted(set(missing))}")
 
 
+def check_action_packages() -> None:
+    if not ACTION_PACKAGES.is_file():
+        fail(f"action packages not found: {ACTION_PACKAGES}")
+    text = ACTION_PACKAGES.read_text()
+
+    total_row = "| **Total** | **13** | **13** | **6** | **7** |"
+    if total_row not in text:
+        fail("action packages total row does not show 13 = 6 PREPARED + 7 BLOCKED")
+
+    blocked_section = section(
+        text,
+        "## 4. Blocked action packages (7)",
+        "## 5. Prepared action packages (6)",
+    )
+    prepared_section = section(
+        text,
+        "## 5. Prepared action packages (6)",
+        "## 6. Remotely executable work in this round",
+    )
+    blocked = set(PACKAGE_HEADING_RE.findall(blocked_section))
+    prepared = set(PACKAGE_HEADING_RE.findall(prepared_section))
+    if blocked != BLOCKED_IDS:
+        fail(f"blocked action packages {sorted(blocked)} != {sorted(BLOCKED_IDS)}")
+    if prepared != PREPARED_IDS:
+        fail(f"prepared action packages {sorted(prepared)} != {sorted(PREPARED_IDS)}")
+
+    if "Blocked IDs: `F1, F2, F3, F5, F6, E2, O1`." not in text:
+        fail("blocked ID list is missing or does not match the register")
+    if "Prepared IDs: `F4, R1, P1, P2, E1, O2`." not in text:
+        fail("prepared ID list is missing or does not match the register")
+
+
 def main() -> int:
     if not REGISTER.is_file():
         fail(f"register not found: {REGISTER}")
@@ -174,12 +210,14 @@ def main() -> int:
     check_non_software(non_software)
     check_software(table_rows(software_section, "S"))
     check_optional(table_rows(optional_section, "B"))
+    check_action_packages()
     check_paths(text)
 
     print("blocker register check PASSED")
     print(f"  software: {SOFTWARE_IDS}/{SOFTWARE_IDS} VERIFIED")
     print(f"  non-software: {NON_SOFTWARE_IDS} rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED")
     print(f"  optional: {OPTIONAL_IDS} rows, excluded from launch readiness")
+    print("  action packages: 7 blocked + 6 prepared, IDs match the register")
     return 0
 
 
