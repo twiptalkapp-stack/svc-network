@@ -6,11 +6,17 @@ PR #58 head `53bbe97da0edd77d65413a615dfa9686f8d1cd00`, against `main` at
 `302a1d0e741277706c35633ef7961db37c446154`. The isolated integration
 candidate `integration/mainnet-go-2026-12-12` also contains the resolved merge
 of PR #43 and carries the same node tree as PR #58. The follow-up is PR #59
-(`followup/initchain-binding`) at `45eeb9c7758214fbefcfe2196d9599357526a712`;
-its code tree is `282dac9` (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`)
-and its exact head passed all five workflows. The minimal protocol release
-candidate excludes the PR #43 Windows preview.
+(`followup/initchain-binding`) at `ce6959649f0554bbda84922d27df8d1e004c02ea`;
+its code tree is `282dac9` (`a7f77e5` -> `786e14c` -> `bbbac5c` -> `282dac9`).
+The prior head `45eeb9c7758214fbefcfe2196d9599357526a712` and the current
+docs-only head `ce69596` both passed all five workflows and 19/19 check-runs.
+The minimal protocol release candidate excludes the PR #43 Windows preview.
 Verdict: **MAINNET NO-GO**
+
+The single authoritative full blocker register, including founder,
+repository-admin, physical, external and operations blockers, is
+`docs/MAINNET-BLOCKER-REGISTER.md`. This checklist remains the detailed
+software-only register for S01-S25.
 
 This checklist separates evidence that exists from decisions and physical work
 that does not. `DONE` means the software or evidence gate is closed, not that
@@ -56,7 +62,7 @@ excluded and classified `B` in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | S22 | Mainnet genesis builder | VERIFIED | `786e14c`; `mainnet build-genesis` requires the pinned digest, writes genesis plus SHA-256 sidecar; `verify-genesis` binds it; `TestMainnetBuildGenesisCommand`; exact-head CI `45eeb9c` passed |
 | S23 | Fee and spam-resistance enforcement | VERIFIED | `786e14c`; mainnet fee policy enforced, treasury credit, claim fee withheld; `fee_test.go`; exact-head CI `45eeb9c` passed; final D6 values remain a founder decision |
 | S24 | Consensus-parameter binding in manifest/genesis | VERIFIED | `786e14c`; effective consensus params bound into digest, genesis and start checks; `manifest_test.go`; exact-head CI `45eeb9c` passed |
-| S25 | Exact-head CI/simulation for `45eeb9c` | VERIFIED | PR #59; devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 check-runs success |
+| S25 | Exact-head CI/simulation for the stack tip | VERIFIED | PR #59 `ce69596`: devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; 19/19 check-runs success. Prior head `45eeb9c`: devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; also 19/19 |
 
 Status count and arithmetic:
 
@@ -87,7 +93,7 @@ These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | Category | Gates |
 |---|---|
 | Completed software/simulation | CI, build and dependency; Windows launch path; package reproducibility; deterministic PoS and fuzz; local devnet and recovery; launch bundle and failover; release trust and signer code; mainnet founder/release trust duplicate-key rejection; light-client verification code; tokenomics invariants; governance ledger behind approval; governance escrow transfer and allocation guards; mainnet genesis verifier hardening; devnet genesis validation; InitChain direct-start binding; independent security review; review follow-up N-1 to N-3; monitoring and operations software; upgrade and rollback software; production signer adapters (software); repository safety scan |
-| In progress | None in the software denominator. S21-S25 are implemented, independently reviewed and exact-head CI verified at `45eeb9c`/PR #59. N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
+| In progress | None in the software denominator. S21-S25 are implemented, independently reviewed and exact-head CI verified at PR #59 `ce69596` (and prior head `45eeb9c`). N-4 (vesting-month rule) needs a founder decision; N-6 (Windows preview release/build) is a release-process gate; N-5 is a historical evidence-traceability note. |
 | Blocked by founder decision | D1-D13 launch inputs: chain ID/network ID/genesis time/genesis hash; allocation addresses and custody; staking parameters, validator identities, operator separation and self-bond funding; fee model; signer model; release trust keys/threshold; seeds/peers; governance-disabled launch decision; exact vesting-month rule; explicit activation authorization |
 | Blocked by repository administration | `main` branch protection, required checks, linear history and bypass policy |
 | Blocked by physical/external evidence | Six independent physical hosts; HSM/TPM/KMS or remote signer with anti-rollback; public testnet operations and network drills; independent third-party audit; signed release and independent artifact verification; production monitoring/on-call and incident response |
@@ -125,8 +131,8 @@ These are classified in detail in `docs/MAINNET-LAUNCH-MINIMUM.md`.
 | Post-quantum scheme | BLOCKED; evaluation and registry implemented | `docs/POST-QUANTUM-READINESS.md` has scheme sizes and a phased migration plan; `node/internal/pqc` is isolated and not imported by consensus | Founder chooses hybrid, PQ-only or defer from `docs/MAINNET-GO-DECISION-PACKAGES.md`; no consensus change before approval |
 | Branch protection and release enforcement (N-6) | BLOCKED (admin permission) | `admin:false`, `maintain:false`; `GET /branches/main/protection` returns HTTP 403; ruleset list empty; raw evidence in `docs/evidence/2026-12-12-branch-protection/`. The Windows preview is a separate module outside the release package and required checks | Repository administrator applies the exact steps in that evidence directory or `docs/GITHUB-BRANCH-PROTECTION.md`; do not promote the Windows preview without required checks, signing and reproducibility |
 | Independent security review | DONE for the software candidate; external audit not commissioned | `docs/evidence/2026-12-12-independent-review/`, `docs/evidence/2026-12-12-mainnet-s21-s25/`; fresh-context reviews at `00a6ce1`, `53bbe97`, `a7f77e5`, `786e14c`, `bbbac5c` and `282dac9` | The `00a6ce1` review requested changes for N-1/N-2; `53bbe97` approved the fixes; `a7f77e5` approved the N-3 InitChain binding; `786e14c` approved S21-S24 with Low follow-ups; `bbbac5c` approved the follow-ups; `282dac9` approved the final test/comment-only delta. This is an independent simulation review, not a signed third-party audit |
-| Mainnet launch-minimum software gates (S21-S24) | VERIFIED | `docs/MAINNET-LAUNCH-MINIMUM.md`; `786e14c`, `bbbac5c`, `282dac9`; `docs/evidence/2026-12-12-mainnet-s21-s25/` | Gated start path, deterministic genesis builder, fee enforcement and consensus-parameter binding are implemented, independently reviewed and exact-head CI verified at `45eeb9c`/PR #59. Founder values A4/A5 remain required for end-to-end network verification |
-| Exact-head CI for the follow-up (S25) | VERIFIED | `45eeb9c`; PR #59; `docs/evidence/2026-12-12-mainnet-s21-s25/` | Devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 check-runs success |
+| Mainnet launch-minimum software gates (S21-S24) | VERIFIED | `docs/MAINNET-LAUNCH-MINIMUM.md`; `786e14c`, `bbbac5c`, `282dac9`; `docs/evidence/2026-12-12-mainnet-s21-s25/` | Gated start path, deterministic genesis builder, fee enforcement and consensus-parameter binding are implemented, independently reviewed and exact-head CI verified at PR #59 `ce69596` (and prior head `45eeb9c`). Founder values A4/A5 remain required for end-to-end network verification |
+| Exact-head CI for the follow-up (S25) | VERIFIED | `ce69596` and `45eeb9c`; PR #59; `docs/evidence/2026-12-12-mainnet-s21-s25/` | Current head: devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; 19/19. Prior head: devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 |
 
 ## Exact-head CI and simulation records
 
@@ -144,15 +150,16 @@ Authoritative workflow-run records checked through the GitHub Actions API on
 | Integration `d0be53f` | devnet `48980688168`, launch `48980690335`, simulation `48980692476`, windows-gui `48981482092` | all success; includes PR #43 |
 | `00a6ce1` | windows-gui `48977613532`, devnet `48978308500`, launch `48978310746` | all success |
 | PR #43 `c0265f4` | windows-gui `48796428014`, devnet `48796428080` | all success; separate preview |
-| Follow-up `45eeb9c` (PR #59) | devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196` | 19/19 check-runs success; code tree identical to `282dac9`; docs/evidence commit `45eeb9c` |
-| Follow-up code `282dac9` | covered by `45eeb9c` | no code change after `282dac9`; local vet/full/race and independent reviews APPROVE |
+| Follow-up `ce69596` (PR #59 current head) | devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097` | 19/19 check-runs success; docs-only after `45eeb9c`; code tree identical to `282dac9` |
+| Follow-up `45eeb9c` (PR #59 prior head) | devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196` | 19/19 check-runs success; code tree identical to `282dac9` |
+| Follow-up code `282dac9` | covered by `45eeb9c` and `ce69596` | no code change after `282dac9`; local vet/full/race and independent reviews APPROVE |
 | N-3 follow-up `a7f77e5` | none | historical local head; superseded by `786e14c` -> `bbbac5c` -> `282dac9` |
 
 The integration branch `d0be53f` contains the PR #43 Windows preview merge and
 is not the minimal protocol release candidate. The minimal candidate is the
 PR #58 node tree at `6b65903` plus PR #59 (`followup/initchain-binding`),
-whose code tree is `282dac9` and whose exact head is `45eeb9c`. PR #43 remains
-a separate Windows preview.
+whose code tree is `282dac9` and whose current exact head is `ce69596`
+(docs-only after `45eeb9c`). PR #43 remains a separate Windows preview.
 
 ## Change evidence (2026-12-12)
 
@@ -298,9 +305,10 @@ Reports are in `docs/evidence/2026-12-12-mainnet-s21-s25/`.
 | Repository safety | `bash scripts/check-repo-safety.sh` | PASS |
 | Evidence checksums | `python3 scripts/check-evidence.py` | PASS, 0 failed |
 
-Exact-head CI for the pushed follow-up head `45eeb9c` is complete: all five
-workflows and 19/19 check-runs succeeded. This closes S25. The code tree is
-identical to `282dac9`; the only commits after it are docs/evidence-only.
+Exact-head CI for the prior follow-up head `45eeb9c` and the current docs-only
+head `ce69596` is complete: all five workflows and 19/19 check-runs succeeded
+for both. This closes S25. The code tree is identical to `282dac9`; the only
+commits after it are docs/evidence-only.
 
 ## Blocked on founder decisions
 

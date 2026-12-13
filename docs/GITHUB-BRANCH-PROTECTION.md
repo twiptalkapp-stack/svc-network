@@ -1,9 +1,15 @@
 # GitHub `main` branch protection
 
-Status as of 2026-12-12: **not enabled**. The automation identity
-`siviioapp-arch` has `push` and `triage` permission but `admin:false` and
-`maintain:false`. It cannot read or write repository administration settings,
-so it cannot create a ruleset or classic branch protection. See
+Status as of 2026-12-13: **not enabled**. Rechecked on 2026-12-13:
+`GET /branches/main/protection` returned HTTP 403, the ruleset list returned
+`[]`, and the automation identity still reports `admin:false`,
+`maintain:false`. Raw responses are in
+`docs/evidence/2026-12-13-blocker-register-recheck/`.
+
+The 2026-12-12 check produced the same result. The automation identity
+`siviioapp-arch` has `push` and `triage` permission but not administration
+permission. It cannot read or write repository administration settings, so it
+cannot create a ruleset or classic branch protection. See
 [Blocker](#blocker-and-exact-error) below. Raw HTTP responses and a short
 administrator checklist are in
 `docs/evidence/2026-12-12-branch-protection/`. This document records the exact

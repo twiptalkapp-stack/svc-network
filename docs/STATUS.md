@@ -3,6 +3,9 @@
 Canonical register: `docs/DELIVERABLES-REGISTER.md`. If this narrative and the
 register disagree, the register wins.
 
+Mainnet launch blockers: `docs/MAINNET-BLOCKER-REGISTER.md`. That is the single
+authoritative blocker register; this narrative is not a launch-readiness claim.
+
 Last updated: 2026-12-12
 Scope: private/local devnet engineering toward a credible public-testnet
 candidate. Nothing in this register activates a public network, token

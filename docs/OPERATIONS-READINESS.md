@@ -3,6 +3,10 @@
 Status: internal assessment for a private testnet. Not a production operations
 claim. Mainnet remains fail-closed.
 
+The authoritative blocker register is `docs/MAINNET-BLOCKER-REGISTER.md`. Record
+each operational drill with `docs/templates/DRILL-EVIDENCE-TEMPLATE.md` and
+verify the bundle with `python3 scripts/check-evidence.py`.
+
 ## 1. Matrix
 
 | Area | Implemented | Exercised | Gap before mainnet |

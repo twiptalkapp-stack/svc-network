@@ -2,6 +2,7 @@
 
 Date: 2026-12-12
 Verdict: **NO-GO**
+Single authoritative full blocker register: `docs/MAINNET-BLOCKER-REGISTER.md`.
 Canonical software-only register: `docs/MAINNET-GO-GATE-CHECKLIST.md`,
 section "Canonical software-only gate register".
 
@@ -24,7 +25,7 @@ activate governance or authorize mainnet.
 | PR #58 docs head | `6b659039658835a3e1e03a00026409a56a322785` | 14/14 check-runs success; devnet `48980638104` and simulation `48980639904` success; docs/evidence-only after `53bbe97` |
 | Integration branch | `d0be53f1eb7d6cc306068ce87b4e89add16e9497` | Devnet `48980688168`, launch `48980690335`, simulation `48980692476`, windows-gui `48981482092` success. Contains the PR #43 merge `02991b7`; not the minimal protocol release candidate |
 | PR #43 Windows preview | `c0265f4e1236ad869f0cdd11437f0cae75a15b54` | windows-gui `48796428014`, devnet `48796428080` success. Separate preview; excluded from the protocol launch minimum |
-| S21-S25 follow-up | `45eeb9c7758214fbefcfe2196d9599357526a712` | PR #59 (`followup/initchain-binding`), stacked on PR #58 head `6b65903`; code tree `282dac9`. Devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; 19/19 check-runs success; independent reviews APPROVE at `786e14c`, `bbbac5c` and `282dac9` |
+| S21-S25 follow-up | `ce6959649f0554bbda84922d27df8d1e004c02ea` | PR #59 (`followup/initchain-binding`), stacked on PR #58 head `6b65903`; code tree `282dac9`; docs-only after prior head `45eeb9c7758214fbefcfe2196d9599357526a712`. Current head: devnet `49003198668`, simulation `49003201226`, launch `49003204087`, ops `49003206602`, Windows `49003209097`; 19/19 check-runs success. Prior head: devnet `49001974157`, simulation `49001976307`, launch `49001978643`, ops `49001981015`, Windows `49001983196`; also 19/19. Independent reviews APPROVE at `786e14c`, `bbbac5c` and `282dac9` |
 
 PR stack dependencies:
 
@@ -35,11 +36,12 @@ PR stack dependencies:
 - The integration branch combines #55-#58 and the resolved PR #43 merge.
 - The minimal protocol release candidate is the PR #58 node tree at `6b65903`
   (code `53bbe97`) plus PR #59 (`followup/initchain-binding`), whose code tree
-  is `282dac9` and exact head is `45eeb9c`. PR #43 is not part of that minimum.
+  is `282dac9` and current exact head is `ce69596` (docs-only after `45eeb9c`).
+  PR #43 is not part of that minimum.
 
-The exact head `45eeb9c` passed devnet, simulation, launch-simulation,
-ops-alerts and Windows workflows, 19/19 check-runs. No code changed after
-`282dac9`; the later commit is docs/evidence-only.
+Both `45eeb9c` and `ce69596` passed devnet, simulation, launch-simulation,
+ops-alerts and Windows workflows, 19/19 check-runs each. No code changed after
+`282dac9`; later commits are docs/evidence-only.
 
 ## 2. Launch-minimum definition
 
@@ -75,8 +77,8 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 
 | ID | Item / PR / finding | Class | Rationale | Evidence | Closure owner |
 |---|---|---|---|---|---|
-| A1 | Mainnet profile and start path | A | Gated mainnet start/ABCI path implemented: `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding. Exact-head CI at `45eeb9c` passed. | `node/cmd/svc-node/start_cmd.go`, `start_cmd_test.go` | Software + founder values |
-| A2 | Mainnet genesis builder | A | `mainnet build-genesis` builds a deterministic genesis from a validated manifest, requires the pinned manifest digest and writes a SHA-256 sidecar; `verify-genesis` checks the result. Exact-head CI at `45eeb9c` passed. | `node/cmd/svc-node/mainnet_cmd.go`, `node/internal/mainnet/genesis.go` | Software + founder values |
+| A1 | Mainnet profile and start path | A | Gated mainnet start/ABCI path implemented: `--ack-mainnet` plus a pinned manifest digest, remote signer checks, genesis sidecar and manifest binding. Exact-head CI at `ce69596` and prior `45eeb9c` passed. | `node/cmd/svc-node/start_cmd.go`, `start_cmd_test.go` | Software + founder values |
+| A2 | Mainnet genesis builder | A | `mainnet build-genesis` builds a deterministic genesis from a validated manifest, requires the pinned manifest digest and writes a SHA-256 sidecar; `verify-genesis` checks the result. Exact-head CI at `ce69596` and prior `45eeb9c` passed. | `node/cmd/svc-node/mainnet_cmd.go`, `node/internal/mainnet/genesis.go` | Software + founder values |
 | A3 | Fee and spam-resistance policy | A | Fee policy is enforced for mainnet transactions, credited to treasury, withheld from vesting claims and covered by regression tests. Founder must still choose the final minimum fee and any rate limits. | `node/internal/ledger/tx.go`, `fee_test.go`; D6 | Software + founder |
 | A4 | Chain ID, network ID, genesis time, genesis hash, allocation addresses and custody | A | None are approved. The manifest and network profiles contain placeholders only. | D7/D8; `docs/NETWORKS.md`; `docs/MAINNET-MANIFEST.md` | Founder |
 | A5 | Staking parameters, validator identities, operator separation and self-bond funding | A | PoS is required by the manifest. D2-D5 values are undecided, and only the treasury bucket is liquid at genesis. | `docs/DECISION-REGISTER.md`; `docs/MAINNET-MANIFEST.md` | Founder |
@@ -129,7 +131,8 @@ Closed findings, listed for completeness and not remaining blockers:
 ### A1/A2 — Mainnet start and genesis builder
 
 The gated mainnet start path and deterministic genesis builder are implemented,
-locally tested and exact-head CI verified at `45eeb9c`. A mainnet node still
+locally tested and exact-head CI verified at `ce69596` (and prior `45eeb9c`).
+A mainnet node still
 cannot start without `--ack-mainnet` and a founder-published manifest digest,
 and the builder requires the same digest before writing a genesis plus SHA-256
 sidecar. Founder values (chain ID, network ID, genesis time, allocations,
@@ -179,8 +182,8 @@ values. Both are launch blockers for a secure public network.
 Closed today:
 
 - N-3 `InitChain` direct-start binding: `a7f77e5` plus the `InitialHeight == 1`
-  gate at `282dac9`; independent review APPROVE, exact-head CI at `45eeb9c`
-  passed.
+  gate at `282dac9`; independent review APPROVE, exact-head CI at `ce69596`
+  (and prior `45eeb9c`) passed.
 - N-5 evidence traceability: exact heads recorded in the traceability file.
 
 Software-verified but not release-closed:
@@ -191,7 +194,7 @@ Software-verified but not release-closed:
 - A13 consensus-parameter binding in the manifest/genesis.
 
 These four are implemented, unit-tested and exact-head CI verified at
-`45eeb9c`. They cannot be verified end-to-end until the founder supplies the
+`ce69596` (and prior `45eeb9c`). They cannot be verified end-to-end until the founder supplies the
 values in A4/A5, and they cannot be released until the physical, admin and
 external gates are closed.
 
@@ -277,6 +280,7 @@ treated as a real independent production validator.
   candidate; it includes the PR #43 Windows preview.
 - The fresh-context reviews are independent simulation reviews, not a signed
   third-party audit.
-- The follow-up through `282dac9` is exact-head CI verified at `45eeb9c`
-  (PR #59); evidence includes local tests, simulation and independent reviews.
+- The follow-up through `282dac9` is exact-head CI verified at PR #59
+  `ce69596` (docs-only after `45eeb9c`); evidence includes local tests,
+  simulation and independent reviews.
 - MAINNET remains **NO-GO**.
