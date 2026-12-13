@@ -76,14 +76,30 @@ Rationale:
 - No consensus parameter, genesis, ledger, staking, governance or protocol code
   is touched.
 
+## Follow-up: timeout diagnostics restored (review finding)
+
+The polling change above removed the previous `before -> after` height print on
+failure. When the 60 s advance wait times out, the harness now appends a
+best-effort snapshot to the error:
+
+- baseline heights captured before the wait;
+- latest heights read from each node at timeout, with any unreachable node
+  recorded as `None` plus its query error;
+- the last predicate error, if the wait observed one.
+
+Diagnostics use a 5 s per-node RPC timeout and never mask the original timeout
+error. No timing budget or pass/fail rule changed. Covered by
+`scripts/devnet/test_run_devnet_diagnostics.py`.
+
 ## Verification performed in this environment
 
 | Check | Command | Result |
 |---|---|---|
 | Python syntax | `python3 -m py_compile scripts/devnet/run_devnet.py` | PASS |
+| Timeout diagnostics tests | `python3 scripts/devnet/test_run_devnet_diagnostics.py` | PASS (3 tests) |
 | Polling semantics (standalone) | slow-advance passes; stall raises | PASS |
 | Repo safety | `bash scripts/check-repo-safety.sh` | PASS |
-| Evidence checksums | `python3 scripts/check-evidence.py` | PASS (496 verified, 4 external, 0 failed) |
+| Evidence checksums | `python3 scripts/check-evidence.py` | PASS (500 verified, 4 external, 0 failed) |
 
 ## Verification NOT performed here (explicit limitation)
 
