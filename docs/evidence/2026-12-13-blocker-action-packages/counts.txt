@@ -16,3 +16,9 @@ F1 partial decision:
   Mainnet chain ID `svc-mainnet-1` approved 2026-12-13.
   F1 remains BLOCKED on network ID, genesis time, genesis file/hash,
   allocation addresses and custody model. Counts unchanged.
+
+R1 partial state:
+  Ruleset 29397647 active for ~ALL branches; 3 approvals, signed commits,
+  linear history, code quality. Missing 16 required status checks.
+  current_user_can_bypass: never; unsigned automation push rejected.
+  R1 remains PREPARED, not CLOSED.

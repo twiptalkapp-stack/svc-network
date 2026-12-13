@@ -32,6 +32,10 @@ is approved (2026-12-13). F1 remains BLOCKED on the network ID, genesis time,
 genesis file/hash, allocation addresses and custody model. The 6/7 count is
 unchanged. See `docs/evidence/2026-12-13-founder-chain-id-decision/`.
 
+R1 is partially applied: ruleset `29397647` is active, but the 16 required
+status checks are missing and signed commits block the automation push. R1
+remains PREPARED, not CLOSED.
+
 ## Six-validator reconciliation
 
 `six-validator-evidence.txt` records the source lines used to classify four as

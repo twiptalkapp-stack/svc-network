@@ -257,14 +257,21 @@ kit's role counts and acceptance criteria are adapted to that size.
 ### R1 - Branch protection and required checks
 
 - **Owner:** Repository administrator. **Prerequisites:** admin rights.
-- **Steps:** apply the `protect-main` ruleset or classic protection in
-  `docs/GITHUB-BRANCH-PROTECTION.md`; require the 16 PR contexts; enable strict
-  status checks, linear history and review; disable force pushes and deletions;
-  test with a failing-check PR and a direct push.
-- **Acceptance evidence:** `GET /branches/main/protection` HTTP 200 or an active
-  ruleset; 16 required contexts; failing-check PR cannot merge; direct push
-  rejected; audit-log or screenshot evidence. **Status:** PREPARED (exact steps);
-  not applied.
+- **Partial state (2026-12-13T05:01):** ruleset `SVC Main Branch Protection`
+  (id `29397647`) is active for `~ALL` branches. It enforces deletion,
+  non-fast-forward, update, linear history, a PR with three approvals and
+  last-push approval, code quality and required signatures. It does not enforce
+  the 16 required status checks. `current_user_can_bypass` is `never`, and an
+  unsigned automation push is rejected.
+- **Steps:** add the 16 PR contexts to the active ruleset in
+  `docs/GITHUB-BRANCH-PROTECTION.md`; enable strict status checks; decide the
+  automation signing or human-commit path; test with a failing-check PR and a
+  direct push.
+- **Acceptance evidence:** active ruleset with 16 required contexts;
+  failing-check PR cannot merge; direct push rejected; signed or approved
+  publication path recorded; audit-log or screenshot evidence. **Status:**
+  PREPARED (ruleset active; required checks missing; signed commits block
+  automation push).
 
 ### P1 - Production signer hardware
 

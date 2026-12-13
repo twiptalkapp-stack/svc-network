@@ -5,13 +5,15 @@ production key, signing, governance activation, paid infrastructure or network
 start occurred.
 
 Register under test: `docs/MAINNET-BLOCKER-REGISTER.md`, SHA-256
-`fb6f0e7a3bde115f100a9f8458f296acb8defdc753e6a9b5f1b9215efb4f1cf6`.
+`f967d6ac637361d5993ae116dbc7b0721a1735be0120e90855257a12c132aca0`.
 Action-package evidence is in
 `docs/evidence/2026-12-13-blocker-action-packages/`.
 
 Update 2026-12-13: F1 records a partial founder decision approving the Mainnet
 chain ID `svc-mainnet-1`. F1 remains BLOCKED and the 6/7 count is unchanged.
-See `docs/evidence/2026-12-13-founder-chain-id-decision/`.
+R1 is partially applied: ruleset `29397647` is active, but the required status
+checks are missing and signed commits block the automation push. See
+`docs/evidence/2026-12-13-founder-chain-id-decision/`.
 
 This bundle records the current-state checks used by
 `docs/MAINNET-BLOCKER-REGISTER.md`. It reuses the existing PR stack and

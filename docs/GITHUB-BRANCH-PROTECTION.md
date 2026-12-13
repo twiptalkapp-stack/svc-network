@@ -1,19 +1,45 @@
 # GitHub `main` branch protection
 
-Status as of 2026-12-13: **not enabled**. Rechecked on 2026-12-13:
-`GET /branches/main/protection` returned HTTP 403, the ruleset list returned
-`[]`, and the automation identity still reports `admin:false`,
-`maintain:false`. Raw responses are in
-`docs/evidence/2026-12-13-blocker-register-recheck/`.
+Status as of 2026-12-13T05:01: **partially enabled**. A repository ruleset
+named `SVC Main Branch Protection` (id `29397647`) is active for
+`~DEFAULT_BRANCH` and `~ALL` branches. It enforces deletion,
+non-fast-forward, update, linear history, a pull request with three approvals
+and last-push approval, code quality, and required signatures. It does **not**
+enforce the 16 required status checks. `current_user_can_bypass` is `never`.
 
-The 2026-12-12 check produced the same result. The automation identity
-`siviioapp-arch` has `push` and `triage` permission but not administration
-permission. It cannot read or write repository administration settings, so it
-cannot create a ruleset or classic branch protection. See
+The automation token still receives HTTP 403 from the classic
+`/branches/main/protection` endpoint. A direct push to the PR #60 branch was
+rejected with `Cannot update this protected ref` and `Commits must have
+verified signatures`. Raw responses are in
+`docs/evidence/2026-12-13-founder-chain-id-decision/` and
+`docs/evidence/2026-12-13-blocker-register-recheck/`. R1 is therefore
+**partially applied, not closed**.
+
+Earlier checks on 2026-12-12 and 2026-12-13 before 05:01 found no ruleset and
+returned HTTP 403. The automation identity `siviioapp-arch` has `push` and
+`triage` permission but not administration permission. See
 [Blocker](#blocker-and-exact-error) below. Raw HTTP responses and a short
 administrator checklist are in
-`docs/evidence/2026-12-12-branch-protection/`. This document records the exact
-settings an administrator must apply; it does not claim they are active.
+`docs/evidence/2026-12-12-branch-protection/`. The rest of this document records
+the target settings and the remaining gaps; it does not claim full protection
+is active.
+## Active ruleset and remaining gaps
+
+| Requirement | Active ruleset | Gap |
+|---|---|---|
+| Block deletions | Yes | None |
+| Block force pushes | Yes (`non_fast_forward`) | None |
+| Require linear history | Yes | None |
+| Pull request before merge | Yes, 3 approvals, last-push approval, thread resolution | Stricter than the recommended 1 approval; acceptable |
+| Required status checks | **No** | Add the 16 PR contexts listed below |
+| Signed commits | Yes | Automation cannot sign; direct push is rejected |
+| Bypass | `current_user_can_bypass: never` | No automation or admin bypass path |
+
+The active ruleset covers `~ALL` branches, not only `main`. That is why the
+unsigned direct push to the PR #60 branch was rejected. A repository owner must
+either provide a signing path for the automation or apply the change through a
+signed human commit/PR. Do not weaken the signature requirement just to land
+documentation.
 
 ## Required settings for `refs/heads/main`
 

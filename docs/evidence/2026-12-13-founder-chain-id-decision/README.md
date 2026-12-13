@@ -8,7 +8,19 @@ and the remaining F1 decisions.
 
 - Decision record: `DECISION.md`
 - Audit: `chain-id-audit.txt`
+- Ruleset snapshot: `ruleset.json`
+- Push rejection: `push-rejection.txt`
 - Checksums: `SHA256SUMS`
+
+## Remote publication status
+
+The documentation change is committed locally as
+`e21741b68d537fb227e5f4115b6ec66ad0a2dc73`, but the direct push to PR #60 was
+rejected. Repository ruleset `29397647` is active for `~ALL` branches and
+requires signed commits, a pull request and three approvals. The automation
+token cannot sign commits and `current_user_can_bypass` is `never`. The PR
+branch therefore remains at `553f54a` until a repository owner supplies a
+signing path or lands the change through a signed human commit/PR.
 
 ## What changed
 
