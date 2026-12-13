@@ -288,16 +288,18 @@ The 2026-12-10 local assessment did not use a paid service, auditor, cloud VM,
 hosted build or CI. That historical statement is preserved here for the earlier
 snapshot. On 2026-12-13, repository CI was used on the readiness branch:
 
-- `devnet` push run `49091389207` — success, including secret/safety scan, unit
+- `devnet` push run `49092187224` — success, including secret/safety scan, unit
   tests, devnet, key-custody, light-client and package jobs.
-- `ops-alerts` push run `49091389208` — success.
-- `simulation` workflow_dispatch run `49091420199` — success.
-- `launch-simulation` workflow_dispatch run `49091422227` — success.
+- `ops-alerts` push run `49092187242` — success.
+- `simulation` workflow_dispatch run `49092189991` — success.
+- `launch-simulation` workflow_dispatch run `49092191956` — success.
 
-No paid service, external auditor or cloud VM was used. No source, key, secret,
-user data or audit material was transmitted. No merge, deployment, release,
-network activation or real-value transaction was performed. No key was created
-outside throwaway local test homes, and those were deleted.
+No paid service, external auditor or cloud VM was used. No key, secret, user
+data or audit material was transmitted. Documentation and evidence were
+committed to the repository; no production key, seed, address, genesis or
+signature was created. No merge, deployment, release, network activation or
+real-value transaction was performed. No key was created outside throwaway
+local test homes, and those were deleted.
 
 ## Next actions, in order
 
