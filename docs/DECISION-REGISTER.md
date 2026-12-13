@@ -178,8 +178,9 @@ current workstream matrix.
 ## D3. Slashing, jailing and evidence
 
 - **Recommendation:** slash for double-signing (evidence-based, e.g. 5% of
-  bonded stake, tombstoned) and jail for downtime (e.g. 0.01% per missed block
-  window). Parameters are examples only and are **not** approved values.
+  bonded stake, tombstoned) and jail for downtime (e.g. 0.01% of bonded stake,
+  slashed once at jailing, not per missed block). Parameters are examples only
+  and are **not** approved values.
 - **Alternatives:** downtime slashing only, or no slashing (weakens safety).
 - **Trade-offs:** aggressive slashing punishes operational mistakes; weak
   slashing weakens accountability.

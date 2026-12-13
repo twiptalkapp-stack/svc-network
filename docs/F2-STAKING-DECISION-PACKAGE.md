@@ -26,7 +26,8 @@ rejected.
 - Active set: `node/internal/ledger/staking.go` (`selectActiveSet`,
   `EndBlockStaking`). Eligible validators are sorted by bonded stake descending
   and consensus address ascending, then capped by `max_validators`. The set is
-  recomputed at `height % epoch_blocks == 0`.
+  recomputed at `height % epoch_blocks == 0`, or when a pending validator
+  update exists.
 - Slashing and jailing: `node/internal/ledger/staking.go` (`applySlash`,
   `SlashDoubleSign`, `SlashDowntime`, `ProcessDowntime`,
   `ProcessMisbehavior`). Double-sign evidence tombstones the validator and

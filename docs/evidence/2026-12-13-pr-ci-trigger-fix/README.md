@@ -13,10 +13,10 @@ The PR workflows only matched `pull_request` events whose **base branch** was
 - `.github/workflows/simulation.yml`
 - `.github/workflows/launch-simulation.yml`
 
-A stacked PR whose base is a feature, docs or integration branch therefore
-receives no automatic PR check-runs. This is why the current stacked PRs (#60,
-#61 and the docs branch) did not trigger the PR workflows. The workflows were
-available through `workflow_dispatch`, which is what prior heads used.
+A stacked PR whose base is a feature or docs branch therefore receives no
+automatic PR check-runs. This is why the current stacked PRs #61 and #62 and the
+docs branch used `workflow_dispatch`. PR #60 targets `main`, so it did receive
+automatic `pull_request` runs.
 
 ## Change
 
@@ -55,6 +55,21 @@ retargeted by this change.
 
 Exact workflow runs for the branch head are recorded in the draft PR. No
 required check was changed, so no branch-protection state was modified.
+
+## Workflow runs (head `33a304f`)
+
+All five `workflow_dispatch` runs completed successfully:
+
+- devnet: https://github.com/twiptalkapp-stack/svc-network/actions/runs/49078301375
+- simulation: https://github.com/twiptalkapp-stack/svc-network/actions/runs/49078303683
+- launch-simulation: https://github.com/twiptalkapp-stack/svc-network/actions/runs/49078305733
+- ops-alerts: https://github.com/twiptalkapp-stack/svc-network/actions/runs/49078308058
+- build-windows-validator: https://github.com/twiptalkapp-stack/svc-network/actions/runs/49078310293
+
+The push-triggered devnet and ops-alerts runs were initially cancelled by the
+`workflow_dispatch` concurrency group. Both were rerun and passed:
+`49078282469` (devnet) and `49078282521` (ops-alerts). PR #63 shows 14/14
+check-runs passing.
 
 ## Non-claims
 

@@ -1,7 +1,7 @@
 # F1 decision 2 policy scope audit
-generated_utc: 2026-12-13T06:45:17Z
-base_commit: 549188704179c9b05a45f44c985e1542752bb105
-branch: docs/f1-allocation-custody-policy-2026-12-13
+generated_utc: 2026-12-13T06:58:54Z
+base_commit: 33a304f43ecf59050858f82a2f4838f41d5acd15
+branch: readiness/f1-f2-ci-2026-12-13
 
 ## decision ID and status
 3:Decision ID: `F1-D2-2026-12-13`
@@ -37,11 +37,11 @@ branch: docs/f1-allocation-custody-policy-2026-12-13
 42:| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, address-format protocol review, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
 78:network-independent, has no per-network prefix and has no checksum. Validation
 80:risk remains **unresolved** and requires a protocol review and recorded decision
-308:- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
-310:  lowercase hex. It is network-independent, has no per-network prefix and has no
-312:  valid. This risk is retained and unresolved. A protocol review and recorded
-317:  treasury arrangement, the address-format protocol review, and the published
-330:  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
+309:- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
+311:  lowercase hex. It is network-independent, has no per-network prefix and has no
+313:  valid. This risk is retained and unresolved. A protocol review and recorded
+318:  treasury arrangement, the address-format protocol review, and the published
+331:  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
 
 ## ruleset state
 99:| R1 | Repository-admin | `main` branch protection, required checks, linear history and bypass policy (A10) | `GET /branches/main/protection` returns 200 with the 16 required contexts, `strict=true`, force pushes and deletions disabled, linear history and at least one approving review, or an equivalent active ruleset; a test PR with a failing required check cannot merge; a direct push is rejected. | 2026-12-13 recheck: ruleset `SVC Main Branch Protection` (id `29397647`) exists but is `enforcement: disabled` by founder preference; it must not be re-enabled, modified, deleted, bypassed or weakened by this work. When configured it covers `~DEFAULT_BRANCH` and `~ALL`: deletion, non-fast-forward, update, linear history, PR with 3 approvals/last-push approval/thread resolution, code quality and required signatures. No required-status-checks rule. `current_user_can_bypass: never`. `GET /branches/main/protection` returns HTTP 403 and the token has `admin=false`. `docs/GITHUB-BRANCH-PROTECTION.md`; `docs/evidence/2026-12-13-blocker-register-recheck/`. | Repository owner must decide when to re-enable the ruleset, scope linear history/signatures to `main` or exclude feature branches, add the 16 required contexts, and provide a signing path or narrowly scoped bypass. | Repository administrator | No | PREPARED (ruleset disabled by founder preference; required checks missing; R1 open) |
