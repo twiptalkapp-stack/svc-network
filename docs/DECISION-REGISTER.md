@@ -472,10 +472,20 @@ current workstream matrix.
   approved policy model; the package remains the record of the alternatives and
   technical prerequisites. See
   `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md`.
+- **Upgrade-timelock review (2026-12-13, proposal only):** recommended a
+  narrow on-chain `ParticipationSchedulePlan` plus an off-chain signed binary
+  release to enforce the pending schedule hash, timelock, cancellation and
+  activation height without a general upgrade module or governance activation.
+  Schedule-upgrade authority, pause authority and treasury custody remain
+  separate. A pre-existing general `RewardPool` must be frozen/isolated as
+  legacy, never reclassified as participation rewards, and migration must fail
+  closed if the balance cannot be safely classified. No authority identities,
+  thresholds or numeric values are approved. See
+  `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`.
 - **Approval needed:** numeric release amounts/rates/epoch limits/start
-  time/duration/curve, pause/unpause authority identities and threshold,
-  custodian separation, legacy `RewardPool` treatment, and activation date.
-  Zero release remains the default. **Blocking.**
+  time/duration/curve, schedule-upgrade and pause/unpause authority identities
+  and thresholds, custodian separation, legacy `RewardPool` classification
+  policy, and activation date. Zero release remains the default. **Blocking.**
 
 ## D13. Light client (Android) scope
 
