@@ -440,10 +440,21 @@ current workstream matrix.
 
 ## D12. Treasury and participation disbursement authority
 
-- **Recommendation:** treasury spending and participation grants require a
-  governance proposal plus multisig execution with a timelock; no unilateral
-  Siviio admin key.
-- **Alternatives:** foundation multisig with published policy.
+- **Approved policy (2026-12-13):** **Option A — deterministic
+  protocol-enforced participation reward release schedule.** Releases, if later
+  authorized, are protocol epoch releases under a bounded schedule; there is no
+  discretionary administrator release key. Schedule changes require a protocol
+  upgrade with timelock and the exact approved schedule hash. A pause-only
+  authority may stop releases but cannot release, redirect, amend amounts or
+  unpause outside the approved process. Destination is fixed to the
+  participation reward pool; bounded epoch/cumulative limits and
+  replay/double-release protections are required. No numeric amounts, rates,
+  epoch limits, start time, duration, curve, pause/unpause authority identities,
+  custodians or activation date are approved. Zero release remains the default
+  until a separate explicit approval of the numeric schedule and activation.
+  See `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`.
+- **Alternatives:** foundation multisig with published policy; threshold
+  release instructions; future governance after separate activation.
 - **Trade-offs:** governance approval is slow; unilateral control contradicts
   the founder direction.
 - **Security:** any unilateral mint or transfer path is a centralisation and
@@ -456,19 +467,15 @@ current workstream matrix.
   and published spending policy remain open and require a separate founder
   approval. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **D12 decision package (2026-12-13, proposal only):** authority to release
-  validator/participation rewards from the fixed 6.5B SVC participation
-  allocation. Recommended staged model: zero release now; deterministic
-  protocol-enforced schedule with bounded epochs (Option A) if a separate
-  founder decision approves the numeric schedule; bounded threshold-authorized
-  releases (Option B) only if needed; future governance (Option C) only after
-  separate activation. No schedule, rate, amount, custodian, threshold or
-  release authority is approved. See
+- **Proposal package (2026-12-13, historical):** options A/B/C for
+  validator/participation reward release authority. Option A is now the
+  approved policy model; the package remains the record of the alternatives and
+  technical prerequisites. See
   `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md`.
-- **Approval needed:** release authority/model, numeric schedule and limits,
-  pause/unpause authority, signer/custodian separation, legacy `RewardPool`
-  treatment, and activation decision. Zero release remains the default.
-  **Blocking.**
+- **Approval needed:** numeric release amounts/rates/epoch limits/start
+  time/duration/curve, pause/unpause authority identities and threshold,
+  custodian separation, legacy `RewardPool` treatment, and activation date.
+  Zero release remains the default. **Blocking.**
 
 ## D13. Light client (Android) scope
 
