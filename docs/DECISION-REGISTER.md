@@ -174,6 +174,10 @@ current workstream matrix.
 - **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
   records recommended values and the unique-operator/liquid-funder structural
   blocker. No value is approved.
+- **Verification (2026-12-13):** every proposed numeric value was checked
+  against the implementation and tests; see
+  `docs/evidence/2026-12-13-f2-proposal-verification/`. The structural blocker
+  is confirmed. Verification approves no value.
 
 ## D3. Slashing, jailing and evidence
 

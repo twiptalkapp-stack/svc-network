@@ -107,6 +107,11 @@ are linked from each PR.
   addresses, while staking genesis requires every operator to have a liquid
   allocation; only treasury is liquid. F2 is still **BLOCKED** pending the
   founder's structural choice and numeric approval.
+- `docs/evidence/2026-12-13-f2-proposal-verification/` verifies every proposed
+  numeric value against the implementation and tests and confirms the
+  structural blocker. It recommends option A2 (treasury-funded, treasury-owned
+  self-bond) as the structural direction, but records no approval. F2 remains
+  **BLOCKED**.
 - The four PR workflows now also run for `pull_request` events targeting
   `integration/**` and `readiness/**`, in addition to `main`. Required checks
   and the disabled ruleset `29397647` were not changed. Stacked PRs whose base

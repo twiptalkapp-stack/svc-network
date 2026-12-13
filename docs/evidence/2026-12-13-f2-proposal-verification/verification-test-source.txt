@@ -1,0 +1,219 @@
+// TEMPORARY VERIFICATION TEST — NOT COMMITTED TO THE REPOSITORY.
+// Reproduce by copying this file to node/internal/ledger/f2_verify_test.go, running
+// `go test ./internal/ledger -run "^TestF2" -count=1 -v`, then deleting it.
+// It uses test-only deterministic keys and a devnet chain ID; it creates no production key or genesis.
+
+package ledger
+
+import (
+"crypto/ed25519"
+"encoding/base64"
+"fmt"
+"strings"
+"testing"
+)
+
+func f2ProposalParams() StakingParams {
+return StakingParams{
+Enabled:               true,
+MinSelfBond:           "1000000000000000", // 10,000,000 SVC
+MinDelegation:         "100000000000",     // 1,000 SVC
+MaxValidators:         100,
+MinCommissionBps:      500,
+MaxCommissionBps:      2000,
+EpochBlocks:           86400,
+UnbondingSeconds:      1814400,
+PowerScale:            "100000000", // 1 SVC
+SlashDoubleSignBps:    500,
+SlashDowntimeBps:      1,
+JailSeconds:           86400,
+DowntimeWindowBlocks:  10000,
+MaxDowntimeBlocks:     2000,
+SlashDestination:      SlashDestinationBurn,
+EvidenceMaxAgeSeconds: 1209600,
+}
+}
+
+func f2Allocations() []GenesisAllocation {
+genesisTime := int64(1700000000)
+alloc := func(id string, keySeed byte, total, kind string, tranches uint64) GenesisAllocation {
+pub := stakingTestKey(keySeed).Public().(ed25519.PublicKey)
+a := GenesisAllocation{ID: id, Address: AddressFromPublicKey(pub), Total: total, Kind: kind, Tranches: tranches}
+if kind == KindVesting {
+a.StartTime = genesisTime
+a.IntervalSeconds = MonthSeconds
+}
+return a
+}
+return []GenesisAllocation{
+alloc("treasury", 1, TreasuryTotal, KindLiquid, 0),
+alloc("founder", 2, FounderTotal, KindVesting, FounderTranches),
+alloc("founders", 3, FoundersTotal, KindVesting, FoundersTranches),
+alloc("participation", 4, ParticipationTotal, KindLocked, 0),
+}
+}
+
+func f2Validator(i int, operator, selfBond string) GenesisValidator {
+pub := stakingTestKeyN(100 + i).Public().(ed25519.PublicKey)
+return GenesisValidator{
+Operator:        operator,
+ConsensusPubKey: base64.StdEncoding.EncodeToString(pub),
+Moniker:         fmt.Sprintf("f2-validator-%d", i),
+CommissionBps:   500,
+SelfBond:        selfBond,
+}
+}
+
+func TestF2ProposalParamsValidate(t *testing.T) {
+p := f2ProposalParams()
+if err := ValidateStakingParams(&p); err != nil {
+t.Fatalf("proposed params rejected: %v", err)
+}
+t.Logf("proposed params accepted: min_self_bond=%s min_delegation=%s max_validators=%d commission=%d-%d epoch=%d unbonding=%d evidence=%d jail=%d window=%d max_missed=%d double_sign_bps=%d downtime_bps=%d power_scale=%s slash_destination=%s",
+p.MinSelfBond, p.MinDelegation, p.MaxValidators, p.MinCommissionBps, p.MaxCommissionBps,
+p.EpochBlocks, p.UnbondingSeconds, p.EvidenceMaxAgeSeconds, p.JailSeconds,
+p.DowntimeWindowBlocks, p.MaxDowntimeBlocks, p.SlashDoubleSignBps, p.SlashDowntimeBps,
+p.PowerScale, p.SlashDestination)
+if p.UnbondingSeconds-p.EvidenceMaxAgeSeconds != 604800 {
+t.Fatalf("unbonding/evidence buffer = %d, want 604800", p.UnbondingSeconds-p.EvidenceMaxAgeSeconds)
+}
+if p.MaxDowntimeBlocks*100/p.DowntimeWindowBlocks != 20 {
+t.Fatalf("downtime threshold is not 20%% of window")
+}
+power, err := PowerForBonded(p, "2500000000000000")
+if err != nil {
+t.Fatal(err)
+}
+if power != 25000000 {
+t.Fatalf("25M SVC power = %d, want 25000000", power)
+}
+if power*6 >= MaxTotalVotingPower {
+t.Fatalf("6-validator power %d is at or above CometBFT limit %d", power*6, MaxTotalVotingPower)
+}
+t.Logf("25M SVC self-bond -> %d consensus power; 6 validators -> %d, CometBFT limit %d", power, power*6, MaxTotalVotingPower)
+}
+
+func TestF2UniqueOperatorsNeedLiquidAllocation(t *testing.T) {
+p := f2ProposalParams()
+allocs := f2Allocations()
+var vals []GenesisValidator
+for i := 0; i < 4; i++ {
+operator := AddressFromPublicKey(stakingTestKey(byte(5 + i)).Public().(ed25519.PublicKey))
+vals = append(vals, f2Validator(i, operator, "2500000000000000"))
+}
+err := ValidateStakingGenesis(&StakingGenesis{Params: p, Validators: vals}, allocs)
+if err == nil {
+t.Fatal("unique non-treasury operators unexpectedly passed")
+}
+t.Logf("expected rejection: %v", err)
+if !strings.Contains(err.Error(), "no liquid genesis allocation") {
+t.Fatalf("unexpected error: %v", err)
+}
+}
+
+func TestF2TreasuryOperatorPassesLedgerButViolatesManifestSeparation(t *testing.T) {
+p := f2ProposalParams()
+allocs := f2Allocations()
+treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+var vals []GenesisValidator
+for i := 0; i < 4; i++ {
+vals = append(vals, f2Validator(i, treasury, "2500000000000000"))
+}
+if err := ValidateStakingGenesis(&StakingGenesis{Params: p, Validators: vals}, allocs); err != nil {
+t.Fatalf("treasury-operator ledger genesis unexpectedly failed: %v", err)
+}
+t.Logf("ledger ValidateStakingGenesis accepts four validators sharing treasury operator; manifest validateValidators rejects duplicate operators (see TestValidateRejectsDuplicateKeysAndOperators)")
+}
+
+func TestF2TreasuryDelegationDoesNotReplaceSelfBondLiquidity(t *testing.T) {
+p := f2ProposalParams()
+allocs := f2Allocations()
+treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+var vals []GenesisValidator
+for i := 0; i < 4; i++ {
+operator := AddressFromPublicKey(stakingTestKey(byte(5 + i)).Public().(ed25519.PublicKey))
+v := f2Validator(i, operator, "1000000000000000") // minimum self-bond
+v.Delegations = []GenesisDelegation{{Delegator: treasury, Amount: "1500000000000000"}}
+vals = append(vals, v)
+}
+err := ValidateStakingGenesis(&StakingGenesis{Params: p, Validators: vals}, allocs)
+if err == nil {
+t.Fatal("treasury delegation unexpectedly replaced operator self-bond liquidity")
+}
+t.Logf("expected rejection: %v", err)
+if !strings.Contains(err.Error(), "no liquid genesis allocation") {
+t.Fatalf("unexpected error: %v", err)
+}
+}
+
+func TestF2TreasuryFundedSelfBondSupplyConservation(t *testing.T) {
+p := f2ProposalParams()
+allocs := f2Allocations()
+treasury := AddressFromPublicKey(stakingTestKey(1).Public().(ed25519.PublicKey))
+var vals []GenesisValidator
+for i := 0; i < 4; i++ {
+vals = append(vals, f2Validator(i, treasury, "2500000000000000"))
+}
+g := &GenesisState{
+SchemaVersion: SchemaVersion,
+Profile:       ProfileDevnet,
+ChainID:       "svc-local-f2-verification-1",
+NetworkID:     "svc-local-f2-verification-1",
+Denom:         Denom,
+Decimals:      Decimals,
+MaxSupply:     MaxSupply,
+GenesisTime:   1700000000,
+Allocations:   allocs,
+Staking:       &StakingGenesis{Params: p, Validators: vals},
+}
+st, err := NewState(g)
+if err != nil {
+t.Fatalf("treasury-funded self-bond state failed: %v", err)
+}
+view := st.SupplyView()
+if view["bonded"] != "10000000000000000" {
+t.Fatalf("bonded = %s, want 10000000000000000", view["bonded"])
+}
+if view["circulating"] != "40000000000000000" {
+t.Fatalf("circulating = %s, want 40000000000000000", view["circulating"])
+}
+if view["total_supply"] != MaxSupply {
+t.Fatalf("total_supply = %s, want %s", view["total_supply"], MaxSupply)
+}
+t.Logf("treasury-funded 4x25M self-bond: bonded=%s circulating=%s total_supply=%s", view["bonded"], view["circulating"], view["total_supply"])
+}
+
+func TestF2BudgetAndFaultToleranceArithmetic(t *testing.T) {
+// All amounts are SVC units for readability; base units are 1e8 per SVC.
+selfBond := int64(25_000_000)
+treasury := int64(500_000_000)
+supply := int64(10_000_000_000)
+for _, n := range []int64{4, 6} {
+budget := selfBond * n
+if budget > treasury {
+t.Fatalf("%d-validator budget %d exceeds treasury %d", n, budget, treasury)
+}
+t.Logf("%d validators: self-bond budget=%d SVC (%.0f%% treasury, %.1f%% supply), treasury residual before reward pool=%d SVC",
+n, budget, float64(budget)*100/float64(treasury), float64(budget)*100/float64(supply), treasury-budget)
+// One fault remains above 2/3; two faults do not for equal 4-6 validator sets.
+oneFault := float64(n-1) / float64(n)
+twoFault := float64(n-2) / float64(n)
+t.Logf("%d validators: one fault=%.2f%% (>66.67%%), two faults=%.2f%% (not >66.67%%)", n, oneFault*100, twoFault*100)
+if oneFault <= 2.0/3.0 {
+t.Fatalf("%d validators do not tolerate one fault", n)
+}
+if n >= 4 && twoFault > 2.0/3.0 {
+t.Fatalf("%d validators tolerate two faults under equal stake; expected not to", n)
+}
+}
+rewardPool := int64(50_000_000)
+months := int64(24)
+perMonth := float64(rewardPool) / float64(months)
+for _, n := range []float64{4, 6} {
+perValidatorMonth := perMonth / n
+apr := perValidatorMonth * 12 / float64(selfBond) * 100
+t.Logf("50M pool over 24 months: %.2f SVC/month total; %.2f SVC/month per validator at %d validators; %.2f%% annual on 25M self-bond (before fees/other stake)",
+perMonth, perValidatorMonth, int(n), apr)
+}
+t.Logf("treasury residual after self-bond plus 50M reward pool: 4 validators=%d SVC, 6 validators=%d SVC", treasury-4*selfBond-rewardPool, treasury-6*selfBond-rewardPool)
+}

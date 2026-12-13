@@ -5,6 +5,11 @@ parameter, genesis file, key, deployment or network was changed. F2 remains
 **BLOCKED**. The founder must approve the structural choice and the numeric
 values separately.
 
+Verification status (2026-12-13): every numeric proposal has been checked
+against the current implementation and tests. The structural blocker is
+confirmed. See `docs/evidence/2026-12-13-f2-proposal-verification/`. Verification
+is evidence only; it approves no value.
+
 ## 1. What is already implemented
 
 The staking module is parameter-gated and disabled by default. It has no
@@ -98,14 +103,19 @@ This is a launch-blocking decision, not a numeric parameter.
 
 | Option | What changes | Assessment |
 |---|---|---|
-| A. Add a separate self-bond funder to staking genesis (recommended) | Genesis schema and validation: a unique operator receives the self-bond, while an approved liquid funder (treasury) is debited. | Preserves unique operators and the approved four allocations. Requires code, tests and independent review before use. |
-| B. Split treasury into separate liquid operator allocations | The approved allocation table and `ValidateAllocationSet`. | Changes the approved 500M treasury allocation and the four-ID allocation set. Not recommended. |
+| A1. Treasury-funded grant; operator owns the self-bond | Genesis schema/validation: a unique operator receives the self-bond, while an approved liquid funder (treasury) is debited. | Preserves allocations and unique operators, but is a 100-150M SVC grant unless a lock/clawback or enforceable off-chain agreement is added. Not safe without those controls. |
+| A2. Treasury-funded, treasury-owned self-bond (recommended) | Genesis schema/validation: treasury is debited and remains bond owner/refund recipient; the unique operator receives commission only; treasury receives the self-bond share of rewards and can unbond/replace. | Preserves allocations and unique operators without a permanent principal transfer. Requires ownership, reward-routing and unbonding-authority changes plus tests/review. Centralises initial validator control in treasury. |
+| B. Split treasury into separate liquid operator allocations | The approved allocation table and `ValidateAllocationSet`. | Changes the approved 500M treasury allocation and the four-ID allocation set. Requires a separate allocation decision. Not recommended now. |
 | C. Relax unique-operator enforcement | Manifest and/or staking validation. | Weakens operator separation and the manifest's defence against shared control. Not recommended. |
 | D. Use the treasury address as every validator operator | No code change. | Fails the current unique-operator check and collapses operator separation. Not recommended. |
+| E. Single-validator bootstrap, then add validators post-genesis | No schema or allocation change; uses post-genesis transfers and `TxCreateValidator`. | Violates the four-independent-initial-validator policy and leaves a single-validator launch. Not recommended for mainnet without a founder policy change. |
 
-**Recommendation:** option A. It is the only option that preserves both the
-approved allocation table and the operator-separation requirement. It is a
-genesis schema/protocol change and must not be implemented silently.
+**Recommendation:** option A2. It preserves the approved allocation table and
+operator separation without transferring treasury principal to operators. The
+protocol change adds a self-bond funder/owner field and routes the funded bond's
+rewards and refund to the funder. It is a genesis schema/protocol change and
+must not be implemented silently. If the founder prefers operator-owned bonds,
+option A1 requires a lock/clawback and separate approval.
 
 ## 3. Recommended numeric values (proposal only)
 
@@ -146,14 +156,31 @@ Units: 1 SVC = 100,000,000 base units.
 - Operator separation: the operator account that receives commission and funds
   operations must be separate from the consensus key holder. No shared operator,
   consensus key, host, cloud account or provider failure domain.
-- Self-bond funding: use the recommended option A. The treasury funds the
-  self-bonds through an approved liquid funder. A budget of 100,000,000 SVC
-  funds four validators at 25,000,000 SVC each; 150,000,000 SVC funds six. This
-  is 20-30% of the 500,000,000 SVC treasury, leaving 350-400M SVC for
-  operations and rewards. The founder must approve the exact budget and
-  operators.
+- Self-bond funding: use option A2 (treasury-funded, treasury-owned) or A1
+  (operator-owned grant with lock/clawback). A budget of 100,000,000 SVC funds
+  four validators at 25,000,000 SVC each; 150,000,000 SVC funds six. This is
+  20-30% of the 500,000,000 SVC treasury, leaving 400M/350M SVC before the
+  optional 50M reward pool, or 350M/300M if that pool is also treasury-funded.
+  The founder must approve the exact budget, ownership model and operators.
 - Only public consensus keys and operator addresses are collected. No private
   key, seed or passphrase is committed or shared.
+
+### Verification notes (2026-12-13)
+
+- Every numeric value in section 3 passes the current `ValidateStakingParams`
+  constraints. The 25,000,000 SVC self-bond produces 25,000,000 consensus power
+  with `power_scale = 1 SVC`; six validators produce 150,000,000 power, far
+  below CometBFT's `MaxTotalVotingPower`.
+- The treasury residual after 100M/150M self-bond is 400M/350M SVC before the
+  optional 50M reward pool. If the pool is also treasury-funded, the residual is
+  350M/300M. The earlier "350-400M for operations and rewards" wording was
+  incomplete.
+- Four to six equal validators tolerate one fault, not two. Five or six improve
+  redundancy, but seven equal validators are needed for two-fault tolerance.
+- The optional 50M/24-month reward pool implies 16.67-25% annual on a 25M
+  self-bond before fees and other stake. It is a policy choice, not a validated
+  market rate.
+- Full evidence: `docs/evidence/2026-12-13-f2-proposal-verification/`.
 
 ## 4. Safety implications
 
@@ -162,9 +189,16 @@ Units: 1 SVC = 100,000,000 base units.
   of total supply. The chain therefore relies on the known initial validator
   set and social consensus as well as stake. A larger self-bond budget would
   increase economic security but reduce treasury liquidity.
-- **Four validators tolerate one fault.** Five or six validators improve
-  resilience. The founder-approved physical rehearsal at the target size is
-  still an external gate.
+- **Four to six equal validators tolerate one fault, not two.** Five or six
+  improve redundancy and reduce correlated-failure probability, but do not raise
+  the BFT fault-tolerance count above one under equal stake; seven equal
+  validators are needed for two faults. Unequal stake changes the percentages.
+  The founder-approved physical rehearsal at the target size is still an
+  external gate.
+- **The optional 50M reward pool implies 16.67-25% annual on a 25M self-bond
+  before fees and other stake.** It is 2,083,333 SVC/month total. This may be a
+  deliberate bootstrap subsidy, but it is not a market-validated rate. The
+  founder must approve the size, duration and funding source separately.
 - **Unbonding versus evidence.** A 21-day unbonding period with a 14-day
   evidence window keeps pending unbonding slashable for the whole window and
   leaves a 7-day buffer. A residual window remains if evidence is included late;
@@ -188,21 +222,23 @@ Units: 1 SVC = 100,000,000 base units.
 
 ## 5. Exact founder decisions requested
 
-1. **Structural choice:** approve option A (separate self-bond funder), or
-   choose B, C or D with the stated trade-offs.
+1. **Structural choice:** approve option A2 (treasury-funded, treasury-owned
+   self-bond, recommended) or A1 (operator-owned grant with lock/clawback), or
+   choose B, C, D or E with the stated trade-offs.
 2. **Numeric values:** approve or change the values in the table in section 3.
 3. **Initial validator set:** approve at least four validators and the target
    six. Identities, public keys and operator addresses are collected after
    approval; no private keys.
 4. **Self-bond funding:** approve the treasury-funded budget (100M SVC for four
-   validators, 150M SVC for six) and the exact funding source.
+   validators, 150M SVC for six), the ownership model (A2 treasury-owned or A1
+   operator-owned with lock/clawback), and the exact funding source.
 5. **Reward policy:** approve zero inflation and either fees only or the fixed
    50M SVC treasury-funded reward pool.
 6. **Commission changes:** approve fixed-at-registration for launch, or
    authorise a future commission-change transaction with the proposed limits.
 7. **Protocol work:** authorise the code, tests and independent review needed
-   for option A and, if chosen, the commission-change transaction and evidence
-   retention policy.
+   for the chosen structural option (A2 or A1) and, if chosen, the
+   commission-change transaction and evidence retention policy.
 
 ## 6. Validation plan after approval
 
@@ -235,4 +271,5 @@ This package does not approve any parameter, create a genesis file, generate or
 derive a production key or address, sign an artifact, deploy software, expose an
 endpoint or launch a network. It does not change a consensus parameter or the
 address encoding. It does not claim an external audit or an independent
-security review. F2 remains **BLOCKED**.
+security review. The 2026-12-13 verification bundle is evidence only and records
+no approval. F2 remains **BLOCKED**.
