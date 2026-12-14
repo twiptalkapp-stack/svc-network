@@ -132,6 +132,20 @@ Operators pass the published manifest digest and genesis SHA-256 so a
 structurally valid but different manifest or genesis file fails closed. Without
 the pins the command only checks structural agreement with the manifest.
 
+The launcher takes the same pins for the bundle itself:
+
+```text
+svc-launcher verify --bundle BUNDLE_DIR --trust release-trust.json \
+  --expect-digest <published-bundle-digest> \
+  --expect-genesis-sha256 <published-genesis-sha256>
+```
+
+Both values are optional and both are 64 hex characters, compared without case.
+A malformed value fails before any bundle file is read. A mismatch prints the
+published and the computed value, so an operator can tell a substituted bundle
+from a wrong publication. Without the flags the launcher prints the computed
+digest and checks nothing against a publication.
+
 The signature is over the canonical JSON with the `signature` and `signatures`
 fields removed. The release signing key, certificate, threshold and publication
 channel are founder decisions. The launcher also supports Authenticode verification through the
