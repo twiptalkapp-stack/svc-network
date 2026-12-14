@@ -1,0 +1,36 @@
+# Transcript: verifier binary binding
+
+Date: 2026-12-14 (UTC).
+
+## 1. Verifier tests
+```
+$ python3 scripts/multihost/test_verify_evidence.py
+Ran 25 tests in 0.010s
+
+OK
+```
+
+## 2. Negative case: verify_evidence.py reverted (tests kept)
+```
+FAIL: test_different_binary_build_fails (__main__.VerifyEvidenceTest.test_different_binary_build_fails)
+FAIL: test_malformed_binary_hash_fails (__main__.VerifyEvidenceTest.test_malformed_binary_hash_fails)
+FAIL: test_missing_binary_upload_fails (__main__.VerifyEvidenceTest.test_missing_binary_upload_fails)
+Ran 25 tests in 0.010s
+FAILED (failures=3)
+```
+
+## 3. Historical harness evidence is unaffected by the new rule
+```
+docs/evidence/2026-12-09-multihost-orchestration/evidence.json
+  binary-related problems: []
+docs/evidence/2026-12-09-multihost-preflight/full-run-evidence.json
+  binary-related problems: []
+```
+
+
+## 4. Repository checks
+```
+REPO SAFETY CHECK PASSED
+evidence checksums: 557 verified, 4 external, 2 failed
+blocker register check PASSED
+```

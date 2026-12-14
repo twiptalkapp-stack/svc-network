@@ -97,6 +97,10 @@ readiness percentage.
     canonically and alerts when nodes disagree, when a pinned genesis does not
     match, or when the genesis chain ID differs from `/status`; two Prometheus
     rules added. `REPO` evidence.
+22. Verifier binary binding: multihost evidence must record a SHA-256 for
+    `svc-node`, `svc-wallet` and `cometbft` on every host and one build across
+    hosts, so `H2_binaries: passed` cannot stand for a divergent binary.
+    `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol
