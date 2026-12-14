@@ -339,15 +339,24 @@ if [ -f "$H/svc-node.pid" ]; then
 else
   emit pid_running 0
 fi
+# A listening socket is not the only thing that blocks a wildcard bind: any
+# socket bound to the port on any local address does, including an outbound
+# connection whose local address is this host's private IP. The node binds
+# 0.0.0.0, so a listener-only check reports such a port free and the start then
+# fails with "address already in use".
 port_in_use() {{
   p="$1"
-  if command -v ss >/dev/null 2>&1; then
-    ss -H -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
-  elif command -v netstat >/dev/null 2>&1; then
-    netstat -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
-  else
+  if [ -r /proc/net/tcp ]; then
     hex=$(printf '%04X' "$p")
     grep -qiE ":$hex " /proc/net/tcp /proc/net/tcp6 2>/dev/null && return 0
+    return 1
+  fi
+  if command -v ss >/dev/null 2>&1; then
+    ss -H -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+    ss -H -tan 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+    netstat -ant 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
   fi
   return 1
 }}

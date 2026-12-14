@@ -101,7 +101,10 @@ log "ssh loopback OK"
 export SVC_WALLET_PASSPHRASE='orchestration-only-passphrase'
 export PATH="$BIN_DIR:$PATH"
 CHAIN="svc-local-orch-$(date +%s)-1"
-BASE_P2P="$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));p=s.getsockname()[1];s.close();print(p if p%10==0 else p - p%10 + 10)')"
+# Probe the wildcard address, which is what the node binds, and stay below the
+# ephemeral range: a runner's outbound connection can hold a port on its private
+# IP while a loopback probe still reports the port free.
+BASE_P2P="$(python3 "$ROOT/scripts/multihost/free_ports.py" --hosts 4 --step 10 --extra 3)"
 BASE_RPC=$((BASE_P2P + 1))
 BASE_ABCI=$((BASE_P2P + 2))
 mkdir -p "$WORK/hosts"
