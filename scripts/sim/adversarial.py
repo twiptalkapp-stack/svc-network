@@ -58,12 +58,21 @@ class Attack:
 
 
 def rpc_surface_check() -> Step:
-    """Generate a node home, run doctor and require the RPC rows to be safe."""
+    """Generate a node home, run doctor and require the RPC rows to be safe.
+
+    The home gets an ephemeral RPC port. With the default port, doctor attaches
+    to whatever else listens there, and a devnet node running beside this check
+    made rpc_network report a foreign chain. The check must not depend on what
+    else is running.
+    """
     script = (
         "set -euo pipefail; "
         'w=$(mktemp -d); trap \'rm -rf "$w"\' EXIT; '
         'cd node; go build -o "$w/svc-node" ./cmd/svc-node; '
-        '"$w/svc-node" init --home "$w/h" --chain-id svc-local-adversarial-1 >/dev/null; '
+        'port=$(python3 -c \'import socket;s=socket.socket();s.bind(("127.0.0.1",0));'
+        'print(s.getsockname()[1]);s.close()\'); '
+        '"$w/svc-node" init --home "$w/h" --chain-id svc-local-adversarial-1 '
+        '--rpc-port "$port" >/dev/null; '
         '("$w/svc-node" doctor --home "$w/h" || true) | python3 -c \''
         "import json,sys\n"
         "text=sys.stdin.read()\n"

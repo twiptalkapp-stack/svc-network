@@ -3,7 +3,9 @@
 
 import importlib.util
 import socket
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -142,6 +144,78 @@ class BasePortSelectionTests(unittest.TestCase):
             self.assertFalse(run_devnet.block_free(run_devnet.BASE_PORT, 3))
         finally:
             sock.close()
+
+
+def make_node(name: str = "v1", home: Path | None = None) -> "run_devnet.Node":
+    return run_devnet.Node(
+        name=name, home=home or Path("/nonexistent"), rpc_port=1, p2p_port=2,
+        abci_port=3, validator=True,
+    )
+
+
+class NodeFailClosedTests(unittest.TestCase):
+    """A stopped or dead node must say so, not raise AttributeError."""
+
+    def test_never_started_node_names_itself(self):
+        node = make_node("orch-node1")
+        with self.assertRaises(run_devnet.CheckFailed) as ctx:
+            node.running_pid()
+        self.assertIn("orch-node1", str(ctx.exception))
+        self.assertIn("not running", str(ctx.exception))
+
+    def test_exited_node_reports_status_and_log_path(self):
+        node = make_node("v2")
+        node.log_path = Path("/tmp/v2.log")
+        node.proc = subprocess.Popen(["/bin/sh", "-c", "exit 3"])
+        node.proc.wait()
+        with self.assertRaises(run_devnet.CheckFailed) as ctx:
+            node.running_pid()
+        message = str(ctx.exception)
+        self.assertIn("v2", message)
+        self.assertIn("status 3", message)
+        self.assertIn("/tmp/v2.log", message)
+
+    def test_running_node_returns_its_pid(self):
+        node = make_node("v3")
+        node.proc = subprocess.Popen(["/bin/sleep", "5"])
+        try:
+            self.assertEqual(node.running_pid(), node.proc.pid)
+        finally:
+            node.proc.kill()
+            node.proc.wait()
+
+    def test_isolate_on_a_stopped_node_fails_closed(self):
+        node = make_node("v4")
+        with self.assertRaises(run_devnet.CheckFailed):
+            node.isolate("signal")
+        with self.assertRaises(run_devnet.CheckFailed):
+            node.restore("signal")
+
+    def test_missing_committed_state_is_a_check_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            node = make_node("v5", Path(tmp))
+            with self.assertRaises(run_devnet.CheckFailed) as ctx:
+                node.committed_height()
+            self.assertIn("v5", str(ctx.exception))
+            self.assertIn("committed state is missing", str(ctx.exception))
+
+    def test_committed_state_without_height_is_a_check_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "data").mkdir()
+            (Path(tmp) / "data" / "svc-app-state.json").write_text('{"height": "x"}')
+            node = make_node("v6", Path(tmp))
+            with self.assertRaises(run_devnet.CheckFailed) as ctx:
+                node.committed_height()
+            self.assertIn("no integer height", str(ctx.exception))
+
+    def test_committed_state_that_is_not_json_is_a_check_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "data").mkdir()
+            (Path(tmp) / "data" / "svc-app-state.json").write_text("{")
+            node = make_node("v7", Path(tmp))
+            with self.assertRaises(run_devnet.CheckFailed) as ctx:
+                node.committed_height()
+            self.assertIn("is not JSON", str(ctx.exception))
 
 
 if __name__ == "__main__":
