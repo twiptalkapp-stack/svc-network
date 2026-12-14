@@ -148,13 +148,23 @@ close any gate.
 
 | Gate | Class | Status | Evidence class of the remaining work | External / authority prerequisite | Next safe action |
 |---|---|---|---|---|---|
-| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling is implemented in PR (branch `feat/wallet-address-safeguards-2026-12-13`); the two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
+| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling merged as `d38e9b5` (PR #66) and the format decision F1-D3 is recorded. The two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
 | F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
-| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling is implemented in PR (branch `feat/f5-authorization-statement-2026-12-13`): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
-| F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Await GO and release authorization. Do not build production genesis or keys. |
+| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
+| F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
 | E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Do not start a public testnet or expose endpoints. |
+
+### Resume instructions
+
+- `AGENTS.md` describes branch policy, the checks to run, the evidence convention
+  and the authority boundaries.
+- Re-read sections 1 and 2 here, then check live GitHub state (`gh pr list`,
+  exact-head check-runs) instead of trusting a previous report.
+- Pick the highest-value safe software blocker, reproduce it, fix it with the
+  smallest change, add regression tests and evidence, and open one focused PR
+  into `readiness/f1-f2-ci-2026-12-13`.
 
 ## 3. External prerequisites that cannot be closed from this repository
 
