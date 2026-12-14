@@ -113,9 +113,16 @@ func cmdMainnetAuthorizationStatement(args []string) error {
 		}
 		if _, err := f.Write(statement); err != nil {
 			f.Close()
+			os.Remove(*out)
+			return err
+		}
+		if err := f.Sync(); err != nil {
+			f.Close()
+			os.Remove(*out)
 			return err
 		}
 		if err := f.Close(); err != nil {
+			os.Remove(*out)
 			return err
 		}
 		result["written"] = *out
@@ -217,11 +224,21 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	fs := newFlagSet("mainnet verify-genesis")
 	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
 	genesisPath := fs.String("genesis", "", "candidate genesis.json (required)")
+	expectSHA := fs.String("expect-sha256", "", "published genesis SHA-256; a mismatch fails closed (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *manifestPath == "" || *genesisPath == "" {
 		return fmt.Errorf("--manifest and --genesis are required")
+	}
+	expected := strings.ToLower(strings.TrimSpace(*expectSHA))
+	if expected != "" {
+		if len(expected) != 64 {
+			return fmt.Errorf("--expect-sha256 must be 64 hex characters")
+		}
+		if _, err := hex.DecodeString(expected); err != nil {
+			return fmt.Errorf("--expect-sha256 must be 64 hex characters: %w", err)
+		}
 	}
 	m, err := loadManifest(*manifestPath)
 	if err != nil {
@@ -242,10 +259,17 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	if err != nil {
 		return err
 	}
-	return printJSON(map[string]any{
+	if expected != "" && expected != strings.ToLower(sha) {
+		return fmt.Errorf("genesis sha256 %s does not match the published %s", sha, expected)
+	}
+	result := map[string]any{
 		"ok": true, "chain_id": m.ChainID, "manifest_digest": digest,
 		"genesis_sha256": sha, "validators": len(doc.Validators),
-	})
+	}
+	if expected != "" {
+		result["genesis_sha256_verified"] = true
+	}
+	return printJSON(result)
 }
 
 func cmdMainnetVerifyAuthorization(args []string) error {

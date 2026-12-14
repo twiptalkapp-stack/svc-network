@@ -344,7 +344,9 @@ kit's role counts and acceptance criteria are adapted to that size.
   1. Freeze the approved manifest and record its SHA-256 digest.
   2. Build the genesis with `svc-node mainnet build-genesis` using the pinned
      digest; publish the genesis and SHA-256 sidecar.
-  3. Verify the genesis with `svc-node mainnet verify-genesis`.
+  3. Verify the genesis with `svc-node mainnet verify-genesis
+     --expect-sha256 <published>` so a structurally valid but different file
+     fails closed.
   4. Sign the release bundle and record the signatures and trust threshold.
   5. Deploy only to the authorized hosts and record the deployment log and
      hashes.

@@ -36,8 +36,9 @@ svc-node mainnet authorization-statement \
   --manifest mainnet.manifest.json \
   --out authorization-statement.txt
 
-# Verify founder signatures over the digest with an approved trust set.
-svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json
+# Verify the genesis against the manifest and the published hash.
+svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json \
+  --expect-sha256 <published-sha256>
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
