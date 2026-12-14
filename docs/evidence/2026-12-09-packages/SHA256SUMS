@@ -1,2 +1,5 @@
 0963cf4de6e18770e29796ccf83c65e8ee6700682a3b61416409c1aa66717bd6  /tmp/pkgtest3/svc-laptop-0.1.0-linux-amd64.tar.gz
 2bf45a2987a06eeb759e2256c09009907b2fe4cddf4cbea645fde90129a2d98c  /tmp/pkgtest3/svc-laptop-0.1.0-windows-amd64.zip
+bd77676746393b6e6772163ca0eaef31460d8e5dd35b766503b5291fd7369422  linux-BUILD-INFO.txt
+74aa9f96ab0611d96791c6c36fa0dd49f5cac421b3d2369733955fcb3c8587f6  verification.txt
+1f7adf8a61d6937cb0312e67620705317e2190d9e8c20bea7155f04ecc40971d  windows-BUILD-INFO.txt

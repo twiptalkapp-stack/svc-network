@@ -71,6 +71,8 @@ jobs:
         run: python3 scripts/multihost/test_restart_poll.py
       - name: Multi-host evidence verifier tests
         run: python3 scripts/multihost/test_verify_evidence.py
+      - name: Evidence checksum coverage tests
+        run: python3 scripts/test_check_evidence.py
       - name: Devnet harness timeout diagnostics tests
         run: python3 scripts/devnet/test_run_devnet_diagnostics.py
 

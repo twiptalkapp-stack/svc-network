@@ -291,6 +291,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. Defence in depth; the node's own chain-ID check is unchanged. |
 | Evidence | `docs/evidence/2026-12-14-tx-chain-confirmation/`. |
 | Evidence class | `REPO` |
+| Merge | Merged as `21e2a07` (PR #81) with expected head `ebb2d44`; 16/16 check-runs passed. Not for `main`. |
+
+### 1.20 Require complete evidence checksum coverage
+
+| Item | Value |
+|---|---|
+| Branch | `fix/evidence-coverage-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`21e2a07`, after PR #81) |
+| Gap | `scripts/check-evidence.py` verified the manifests it found but ignored evidence directories without one, and never noticed files added after the checksums were written. 13 directories had no manifest and 51 files were unlisted, so those artifacts were not integrity-checked at all. |
+| Change | Every evidence directory must carry `SHA256SUMS`, the manifest must list every file in the directory (including nested ones), and stale or malformed entries still fail. Existing directories were backfilled: 13 manifests created, 51 entries appended. |
+| Tests | `scripts/test_check_evidence.py` (new, 9 cases) covers full coverage, missing manifest, unlisted file, digest mismatch, stale entry, nested file, empty directory, external entry and missing evidence root; wired into CI. |
+| Numbers | 552 local digests verified, 4 external artifacts reported, 0 failures. |
+| Gate effect | None. Integrity of the evidence record only; no gate state changes. |
+| Evidence | `docs/evidence/2026-12-14-evidence-coverage/`. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
