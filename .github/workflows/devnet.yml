@@ -114,6 +114,28 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  simulation-matrix:
+    name: Mainnet-like simulation matrix (fast tier)
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run fast simulation matrix
+        run: python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir "$RUNNER_TEMP/sim-fast"
+      - name: Upload simulation evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-simulation-matrix-fast
+          path: ${{ runner.temp }}/sim-fast
+          if-no-files-found: error
+          retention-days: 30
+
   devnet:
     name: Multi-node devnet verification
     needs: unit
