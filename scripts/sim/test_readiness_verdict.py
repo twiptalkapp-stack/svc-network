@@ -38,6 +38,8 @@ def adv_doc(attacks: list[dict], blockers: list[dict]) -> dict:
             "launch_blockers": blockers, "mainnet_ready": not blockers}
 
 
+PASSED_ATTACK = {"id": "A01", "name": "replay", "severity": "high", "status": "passed"}
+
 EXTERNAL = {"id": "ADV-005", "severity": "high", "status": "external",
             "title": "independent adversarial review", "reason": "REAL-WORLD: external audit."}
 UNTESTED = {"id": "ADV-004", "severity": "medium", "status": "untested",
@@ -71,9 +73,33 @@ class VerdictTests(unittest.TestCase):
 
     def test_skipped_platform_windows_is_not_a_pass(self):
         v = rv.verdict(matrix_doc({"S01-a": "passed"}, windows="skipped-platform"),
-                       adv_doc([], []))
+                       adv_doc([PASSED_ATTACK], []))
         self.assertEqual(v["windows_package"][0]["status"], "skipped-platform")
         self.assertIn("skipped-platform", v["matrix"])
+
+    def test_empty_matrix_is_rejected(self):
+        with self.assertRaises(ValueError):
+            rv.verdict({"scenarios": []}, adv_doc([PASSED_ATTACK], []))
+
+    def test_empty_adversarial_results_are_rejected(self):
+        with self.assertRaises(ValueError):
+            rv.verdict(matrix_doc({"S01-a": "passed"}), adv_doc([], []))
+
+    def test_unknown_scenario_status_blocks(self):
+        v = rv.verdict(matrix_doc({"S01-a": "crashed"}), adv_doc([PASSED_ATTACK], []))
+        self.assertFalse(v["mainnet_ready"])
+        self.assertIn("S01-a", v["repo_failures"])
+
+    def test_unknown_attack_status_blocks(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}),
+                       adv_doc([{"id": "A07", "name": "n", "severity": "high", "status": "error"}], []))
+        self.assertFalse(v["mainnet_ready"])
+        self.assertIn("AA07", v["repo_failures"])
+
+    def test_skipped_tier_is_not_a_repository_failure(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}),
+                       adv_doc([{"id": "A02", "name": "n", "severity": "high", "status": "skipped-tier"}], []))
+        self.assertEqual(v["repo_failures"], [])
 
     def test_matrix_results_shape_is_counted(self):
         """matrix.py writes `results`, not `scenarios`; a mismatch silently read zero."""
@@ -89,13 +115,13 @@ class VerdictTests(unittest.TestCase):
         doc = matrix_run({"S01": "passed"})
         doc["results"][-1]["steps"] = []
         doc["results"][-1]["detail"] = "requires windows"
-        v = rv.verdict(doc, adv_doc([], [EXTERNAL]))
+        v = rv.verdict(doc, adv_doc([PASSED_ATTACK], [EXTERNAL]))
         self.assertEqual(v["windows_package"][0]["detail"], "requires windows")
 
     def test_markdown_states_mainnet_not_ready_and_lists_blockers(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
-            v = rv.verdict(matrix_doc({"S01-a": "passed"}), adv_doc([], [EXTERNAL]))
+            v = rv.verdict(matrix_doc({"S01-a": "passed"}), adv_doc([PASSED_ATTACK], [EXTERNAL]))
             rv.write_markdown(out / "V.md", v)
             text = (out / "V.md").read_text()
         self.assertIn("`mainnet_ready: false`", text)
@@ -107,7 +133,7 @@ class VerdictTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "m.json").write_text(json.dumps(matrix_doc({"S01-a": "passed"})))
-            (tmp / "a.json").write_text(json.dumps(adv_doc([], [EXTERNAL])))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [EXTERNAL])))
             strict = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
                                      "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "o")],
                                     capture_output=True, text=True, timeout=60)
@@ -122,7 +148,7 @@ class VerdictTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "m.json").write_text(json.dumps(matrix_doc({"S01-a": "failed"})))
-            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
             res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
                                   "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "o"),
                                   "--allow-blockers"], capture_output=True, text=True, timeout=60)
@@ -136,7 +162,7 @@ class WindowsMergeTests(unittest.TestCase):
         base = matrix_run({"S11-a": "passed"}, windows="skipped-platform")
         win = {"results": [{"id": "S14-package-lifecycle-windows", "status": "passed",
                             "area": "E2", "steps": [{"name": "lifecycle", "status": "passed"}]}]}
-        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([], []))
+        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([PASSED_ATTACK], []))
         self.assertEqual(v["windows_package"][0]["status"], "passed")
         self.assertEqual(v["windows_package"][0]["id"], "S14-package-lifecycle-windows")
         self.assertEqual(v["matrix"], {"passed": 2})
@@ -145,7 +171,7 @@ class WindowsMergeTests(unittest.TestCase):
         base = matrix_run({"S11-a": "passed"})
         win = {"results": [{"id": "S14-package-lifecycle-windows", "status": "failed",
                             "area": "E2", "steps": [{"name": "uninstall", "status": "failed"}]}]}
-        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([], []))
+        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([PASSED_ATTACK], []))
         self.assertIn("S14-package-lifecycle-windows", v["repo_failures"])
         self.assertFalse(v["mainnet_ready"])
 
@@ -165,7 +191,7 @@ class WindowsMergeTests(unittest.TestCase):
             (tmp / "w.json").write_text(json.dumps(
                 {"results": [{"id": "S14-package-lifecycle-windows", "status": "passed",
                               "steps": []}]}))
-            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
             ok = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
                                  "--adversarial", str(tmp / "a.json"),
                                  "--windows-matrix", str(tmp / "w.json"),
@@ -184,12 +210,23 @@ class WindowsMergeTests(unittest.TestCase):
             self.assertEqual(missing.returncode, 2, missing.stderr)
             self.assertIn("--require-windows needs --windows-matrix", missing.stderr)
 
+    def test_cli_rejects_an_empty_matrix_with_exit_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps({"scenarios": []}))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "out")],
+                                 capture_output=True, text=True)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("no scenarios", res.stderr)
+
     def test_cli_rejects_an_unusable_windows_matrix(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "m.json").write_text(json.dumps(matrix_run({"S11-a": "passed"})))
             (tmp / "w.json").write_text(json.dumps({"results": []}))
-            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
             res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
                                   "--adversarial", str(tmp / "a.json"),
                                   "--windows-matrix", str(tmp / "w.json"),
