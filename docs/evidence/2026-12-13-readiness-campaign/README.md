@@ -74,8 +74,12 @@ readiness percentage.
     and emits one criterion per run; `scripts/multihost/test_restart_poll.py`
     covers the polling helper. `REPO` evidence; O1 and F6 remain BLOCKED.
 16. `start --check-only`: runs the whole mainnet start gate and reports the
-    resolved identity without opening app state, binding the ABCI port or
+    resolved identity without creating app state, binding the ABCI port or
     executing CometBFT, so an operator can rehearse a mainnet home safely.
+    `REPO` evidence; O1 and F6 remain BLOCKED.
+17. App state identity: the start gate refuses a persisted app state whose
+    chain ID, network ID or profile belongs to another chain, which closes the
+    restored-backup and swapped-genesis path that `InitChain` cannot catch.
     `REPO` evidence; O1 and F6 remain BLOCKED.
 
 ## Non-claims

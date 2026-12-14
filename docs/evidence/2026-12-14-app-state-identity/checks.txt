@@ -1,0 +1,39 @@
+# Transcript: app state identity refusal
+
+Date: 2026-12-14 (UTC).
+
+## 1. Tests
+```
+$ go test -count=1 -run "AppState" -v ./cmd/svc-node/
+=== RUN   TestStartAcceptsAppStateFromTheSameChain
+--- PASS: TestStartAcceptsAppStateFromTheSameChain (0.01s)
+=== RUN   TestStartRejectsForeignAppState
+=== RUN   TestStartRejectsForeignAppState/chain_id
+=== RUN   TestStartRejectsForeignAppState/network_id
+--- PASS: TestStartRejectsForeignAppState (0.01s)
+    --- PASS: TestStartRejectsForeignAppState/chain_id (0.01s)
+    --- PASS: TestStartRejectsForeignAppState/network_id (0.00s)
+=== RUN   TestStartRejectsUnreadableAppState
+--- PASS: TestStartRejectsUnreadableAppState (0.00s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.037s
+```
+
+## 2. Negative case: identity call removed
+```
+--- FAIL: TestStartRejectsForeignAppState
+    --- FAIL: TestStartRejectsForeignAppState/chain_id
+        start_cmd_test.go: foreign app state accepted: <nil>
+    --- FAIL: TestStartRejectsForeignAppState/network_id
+--- FAIL: TestStartRejectsUnreadableAppState
+```
+
+## 3. Full Go suite
+```
+no failures above
+```
+
+## 4. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```

@@ -155,7 +155,10 @@ start path. A mainnet home still cannot start without both `--ack-mainnet` and
 a pinned manifest digest. `svc-node start --check-only` (and the same flag on
 `abci`) runs every one of those checks and prints the resolved identity without
 starting anything, so an operator can rehearse a mainnet start on the real home
-without a CometBFT binary or a running chain. The Mainnet chain ID `svc-mainnet-1` is approved as a
+without a CometBFT binary or a running chain. The start gate also refuses an
+app state file whose chain ID, network ID or profile belongs to a different
+chain, because `InitChain` only runs on an empty state and a restored backup
+would otherwise be applied to foreign state. The Mainnet chain ID `svc-mainnet-1` is approved as a
 founder decision, but no mainnet genesis, network ID, seed, validator set or
 economic parameter was created or activated.
 

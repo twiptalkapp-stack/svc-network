@@ -241,11 +241,26 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Branch | `fix/start-check-only-2026-12-14` |
 | Base | `readiness/f1-f2-ci-2026-12-13` (`c4a8bb1`, after PR #77) |
 | Gap | The mainnet start gate could only be exercised by starting a node, so a rehearsal failed after CometBFT was spawned; `svc-node doctor` is deliberately devnet-only and errors on a mainnet home. |
-| Change | `start` and `abci` accept `--check-only`, which returns immediately after `loadStartInputs` — after every refusal, before `app.New`, the ABCI listener or `findCometBFT` — and prints the resolved identity as JSON. |
+| Change | `start` and `abci` accept `--check-only`, which returns immediately after `loadStartInputs` — after every refusal, before `app.New`, the ABCI listener or `findCometBFT` — and prints the resolved identity as JSON. It reads an existing app state file but never creates one. |
 | Why it cannot drift | The branch is inside the same function that decides a real start, so a rehearsal cannot pass where a real start would fail. |
 | Tests | `TestStartCheckOnlyPassesWithoutStarting`, `TestStartCheckOnlyKeepsTheMainnetGates` (ack, digest, wrong digest), `TestABCICheckOnlyPassesWithoutStarting`. Negative case: `if false && *checkOnly` makes the positive test fail with the missing-CometBFT error. |
 | Evidence | `docs/evidence/2026-12-14-start-check-only/`. |
 | Gate effect | None. It exercises the existing gate; it does not close it. O1 and F6 remain BLOCKED. |
+| Evidence class | `REPO` |
+| Merge | Merged as `188de08` (PR #78) with expected head `24f1eb1`; 16/16 checks passed. Not for `main`. |
+
+### 1.17 Refuse to start over app state from another chain
+
+| Item | Value |
+|---|---|
+| Branch | `fix/app-state-identity-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`188de08`, after PR #78) |
+| Gap | `App.InitChain` only runs on an empty state, so a home whose app state came from another chain (a restored backup, or a genesis swapped after the first run) would start and apply new blocks to foreign state. The start gate compared genesis, manifest, sidecar and home identity, but never the persisted app state. |
+| Change | `verifyAppStateIdentity` runs inside `loadStartInputs`: if the app state exists it is loaded with `ledger.LoadState` (schema and invariant checks) and its `chain_id`, `network_id` and `profile` must equal the genesis identity. An unreadable state is refused rather than ignored. |
+| Tests | `TestStartAcceptsAppStateFromTheSameChain`, `TestStartRejectsForeignAppState` (chain ID, network ID), `TestStartRejectsUnreadableAppState`. Negative case: removing the call accepts foreign state with `<nil>`. |
+| Scope note | A restored *devnet* state is already refused one layer earlier by the ledger's profile invariants; this check covers the well-formed-but-foreign case that only the identity comparison can catch. |
+| Evidence | `docs/evidence/2026-12-14-app-state-identity/`. |
+| Gate effect | None. Tightens an existing refusal; O1 and F6 remain BLOCKED. |
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
