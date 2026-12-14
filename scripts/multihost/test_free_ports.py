@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,6 +22,29 @@ def non_loopback_ip() -> str | None:
     except OSError:
         return None
     return None if ip.startswith("127.") else ip
+
+
+class EphemeralRangeTest(unittest.TestCase):
+    def test_allocation_stays_below_the_kernel_ephemeral_range(self) -> None:
+        low = free_ports.ephemeral_low()
+        base = free_ports.allocate_block(hosts=4, step=10, extra=3)
+        self.assertLess(base + 3 * 10 + 2, low,
+                        f"block starting at {base} reaches into {low}+")
+
+    def test_a_low_ephemeral_boundary_shrinks_the_search_space(self) -> None:
+        with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20100):
+            base = free_ports.allocate_block(hosts=4, step=10, extra=3, low=20000, high=32000)
+            self.assertLess(base + 3 * 10 + 2, 20100)
+
+    def test_a_boundary_below_the_block_size_is_rejected(self) -> None:
+        with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20020):
+            with self.assertRaises(ValueError):
+                free_ports.allocate_block(hosts=4, step=10, extra=3, low=20000, high=32000)
+
+    def test_boundary_from_the_sysctl_is_used_when_present(self) -> None:
+        text = Path("/proc/sys/net/ipv4/ip_local_port_range").read_text()
+        if text.split()[0]:
+            self.assertEqual(free_ports.ephemeral_low(), int(text.split()[0]))
 
 
 class WildcardProbeTest(unittest.TestCase):

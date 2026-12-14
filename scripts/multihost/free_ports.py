@@ -20,11 +20,26 @@ from __future__ import annotations
 import argparse
 import random
 import socket
+from pathlib import Path
 
 DEFAULT_LOW = 20000
 DEFAULT_HIGH = 32000
 DEFAULT_STEP = 10
 DEFAULT_EXTRA = 3
+
+
+def ephemeral_low(default: int = DEFAULT_HIGH) -> int:
+    """Return the first port the kernel hands to an outbound connection.
+
+    Below that boundary a port cannot be taken between allocation and use. The
+    sysctl is the authority; the constant is the fallback for a host that does
+    not expose it.
+    """
+    try:
+        text = Path("/proc/sys/net/ipv4/ip_local_port_range").read_text()
+        return int(text.split()[0])
+    except (OSError, ValueError, IndexError):
+        return default
 
 
 def wildcard_free(port: int, host: str = "0.0.0.0") -> bool:
@@ -61,6 +76,7 @@ def allocate_block(
     """Return a base port whose whole block is free on the wildcard address."""
     if hosts < 1 or step < extra or extra < 1:
         raise ValueError("need hosts>=1, step>=extra, extra>=1")
+    high = min(high, ephemeral_low(high))
     last_base = high - (hosts - 1) * step
     if last_base <= low:
         raise ValueError("range too small for the requested block")
