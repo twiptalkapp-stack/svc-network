@@ -103,3 +103,10 @@ asserted that two calls pick different blocks, while the deleted
 `test_two_runs_get_different_blocks` also bound a port inside the first block
 before asking again. The surviving test now binds that port, so the union of
 both copies is kept and nothing that ran before the fix stopped running.
+
+## Manifest maintenance
+
+`SHA256SUMS` pins `.github/workflows/devnet.yml`, a live repository file, so the entry is
+refreshed whenever that file changes (this refresh: Windows package reproducibility work).
+The manifest therefore attests the file as it exists at the commit that last touched it;
+`git log -- .github/workflows/devnet.yml` shows the version this bundle was written against.

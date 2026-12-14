@@ -456,6 +456,19 @@ jobs:
       - name: Independently verify downloaded package layout
         run: |
           scripts/verify-package.sh dist/*.tar.gz --sums dist/SHA256SUMS.txt
+      - name: Verify the package is reproducible
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          VERSION=0.1.0 OUT=dist-again ./scripts/package-devnet.sh >/dev/null
+          first=$(sha256sum dist/*.tar.gz | cut -d' ' -f1)
+          second=$(sha256sum dist-again/*.tar.gz | cut -d' ' -f1)
+          echo "package 1: $first"
+          echo "package 2: $second"
+          if [ "$first" != "$second" ]; then
+            echo "the Linux package is not reproducible across two builds" >&2
+            exit 1
+          fi
       - name: Upload package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -527,11 +540,39 @@ jobs:
         shell: pwsh
         env:
           COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+          # MSVC stamps the PE header with the link time and a fresh PDB GUID, so
+          # the same source produced a different svc-validator.exe on every build.
+          RUSTFLAGS: -C link-arg=/Brepro
         run: |
           cargo build --release --locked --bin svc-validator
           ./scripts/package-devnet.ps1 -OutDir dist `
             -CometBftVersion $env:COMETBFT_VERSION `
             -SupervisorExe target/release/svc-validator.exe
+      - name: Verify the supervisor binary is reproducible
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C link-arg=/Brepro
+          CARGO_TARGET_DIR: target-repro
+        run: |
+          cargo build --release --locked --bin svc-validator
+          $first = (Get-FileHash target/release/svc-validator.exe -Algorithm SHA256).Hash.ToLower()
+          $second = (Get-FileHash target-repro/release/svc-validator.exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "build 1: $first"
+          Write-Host "build 2: $second"
+          if ($first -ne $second) { throw 'svc-validator.exe is not reproducible across two builds' }
+      - name: Verify the package is reproducible
+        shell: pwsh
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          ./scripts/package-devnet.ps1 -OutDir dist-again `
+            -CometBftVersion $env:COMETBFT_VERSION `
+            -SupervisorExe target/release/svc-validator.exe
+          $first = (Get-FileHash (Get-ChildItem dist -Filter *.zip).FullName -Algorithm SHA256).Hash.ToLower()
+          $second = (Get-FileHash (Get-ChildItem dist-again -Filter *.zip).FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Host "package 1: $first"
+          Write-Host "package 2: $second"
+          if ($first -ne $second) { throw 'the Windows package is not reproducible across two builds' }
       - name: Verify package
         shell: pwsh
         run: |
