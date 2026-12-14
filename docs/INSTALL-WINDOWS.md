@@ -151,8 +151,9 @@ Then validate:
 svc-validator validate --profile testnet --root "C:\ProgramData\SVC\svc-validator"
 ```
 
-Validation fails closed on placeholders, hash mismatches, wrong ports, wrong
-network, a non-x64 node binary, or a data directory outside the profile root.
+Validation fails closed on placeholders, hash mismatches, a genesis document
+whose `chain_id` is not the configured chain, wrong ports, wrong network, a
+non-x64 node binary, or a data directory outside the profile root.
 
 ## Day-to-day workflow
 
@@ -195,11 +196,13 @@ The supervisor enforces all of the following:
 - listener ports must be inside the profile's range
   (testnet `26000-26999`, mainnet `36000-36999`);
 - `node.home_dir` must resolve inside the profile root;
-- the genesis file SHA-256 must match the pinned value;
+- the genesis file SHA-256 must match the pinned value, and the genesis
+  document's own `chain_id` must equal `chain.chain_id`;
 - the node binary must be a Windows x64 PE.
 
 A testnet profile cannot accidentally point at mainnet data, ports or identity,
-and vice versa.
+and vice versa. Pinning a mainnet genesis hash into a testnet profile fails
+because the genesis document names a different chain.
 
 ## Mainnet is fail-closed
 

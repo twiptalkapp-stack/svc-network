@@ -1,0 +1,55 @@
+# Transcript: validator genesis identity binding
+
+Date: 2026-12-14 (UTC). rustc 1.100.1 (20ddd0171 2026-11-25). cargo 1.100.1 (3acc79c0c 2026-11-05).
+
+## 1. Targeted tests
+```
+$ cargo test genesis::
+test genesis::tests::decodes_escapes ... ok
+test genesis::tests::ignores_nested_chain_id ... ok
+test genesis::tests::reads_a_cometbft_shaped_document ... ok
+test genesis::tests::last_duplicate_wins ... ok
+test genesis::tests::rejects_excessive_nesting ... ok
+test genesis::tests::reads_top_level_chain_id ... ok
+test genesis::tests::rejects_malformed_documents ... ok
+test genesis::tests::reads_from_file ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+```
+```
+$ cargo test config::tests::rejects_genesis
+test config::tests::rejects_genesis_from_another_network ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+```
+
+## 2. Full Rust suite, repeated to show no shared-fixture race
+```
+$ cargo test   # run 1
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+```
+```
+$ cargo test   # run 2
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+```
+```
+$ cargo test   # run 3
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+```
+
+## 3. Build warnings
+```
+$ cargo build
+warning count: 0
+```
+
+## 4. Repository checks
+```
+$ bash scripts/check-repo-safety.sh && python3 scripts/check-evidence.py && python3 scripts/mainnet/check_blocker_register.py
+REPO SAFETY CHECK PASSED
+EVIDENCE CHECKSUM CHECK PASSED
+blocker register check PASSED
+```
