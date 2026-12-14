@@ -183,6 +183,10 @@ jobs:
           cache-dependency-path: node/go.sum
       - name: Install OpenSSH server for loopback
         run: sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server
+      - name: Test the port allocator and port probe
+        run: |
+          python3 scripts/multihost/test_free_ports.py
+          python3 scripts/multihost/test_probe_ports.py
       - name: Build operator binaries
         run: |
           mkdir -p "$RUNNER_TEMP/orch-bin"

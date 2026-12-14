@@ -126,6 +126,12 @@ readiness percentage.
     instead of searching for literal strings, so `unsafe=true` or a CORS list
     containing `"*"` can no longer report `ok`; a non-loopback RPC bind now
     warns. `REPO` evidence.
+31. Orchestration smoke port collision: the smoke chose ports by probing
+    loopback and rounding into the ephemeral range, so node 1 died with
+    `bind: address already in use`. The allocator now probes the wildcard
+    address below the ephemeral range and the harness port check reads the
+    kernel socket table. `REPO` evidence; the run stays orchestration-only.
+
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

@@ -441,6 +441,23 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Merged into `readiness/f1-f2-ci-2026-12-13` (PR #91). Not `main`. |
 
+### 1.31 Orchestration smoke port collision (O1 tooling defect)
+
+| Item | Value |
+|---|---|
+| Branch | `fix/orchestration-port-alloc-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`28d9c83`) |
+| Observed failure | CI run `49284961216`, job `151637983583`, head `c5dd481`: `H8_start` failed on `orch-node1` with `listen tcp 0.0.0.0:48820: bind: address already in use`; `H9_health` then failed because node 1 never joined while nodes 2-4 reached height 209. |
+| Root cause | The smoke picked the port block by binding `127.0.0.1:0` and rounding up into the ephemeral range. A node binds `0.0.0.0`, and any socket held on the port by another local address (a runner's outbound connection on its private IP) blocks the wildcard bind while the loopback probe reports the port free. Reproduced locally: `10.8.53.7:42252` leaves `127.0.0.1:42252` bindable and `0.0.0.0:42252` unbindable. The harness preflight had the same blind spot: `port_in_use` listed listeners only. |
+| Change | `scripts/multihost/free_ports.py` probes the wildcard address for every port the hosts need and allocates below the ephemeral range; the smoke script uses it. `port_in_use` now reads `/proc/net/tcp` and `/proc/net/tcp6` so a bound socket on any local address counts as used, with `ss -tan` and `netstat -ant` fallbacks. |
+| Tests | `scripts/multihost/test_free_ports.py` (7 tests: wildcard probe sees a bound socket, the loopback probe misses it, block rejection, allocation, ephemeral-range bound, CLI) and `scripts/multihost/test_probe_ports.py` (3 tests: free port, listener, socket connected on a private address). Both run in the `orchestration-smoke` job before the smoke. |
+| Verification | Local: 7 + 3 + 13 harness tests OK; allocator returns a base below 32768 whose 12 ports bind. CI: the `orchestration-smoke` job on this head is the end-to-end proof. |
+| Boundaries | `REPO`. The smoke remains `orchestration_only=true`, `multi_host=false`. Not physical multi-host, operator or gate evidence. |
+| Gate effect | None. O1 still needs real independent operators, authorized infrastructure and founder authorization. |
+| Evidence | `docs/evidence/2026-12-14-orchestration-port-collision/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
