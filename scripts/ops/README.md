@@ -38,7 +38,9 @@ document canonically (sorted keys, no whitespace) and:
   serve;
 - alerts `critical` when a node's genesis `chain_id` differs from the network it
   reports in `/status`;
-- alerts `warning` when the genesis document cannot be read or canonicalised.
+- alerts `warning` when the genesis document cannot be read or canonicalised,
+  unless `--genesis-file` pins a digest: then an unreadable document is
+  `critical`, because the check the operator asked for did not run.
 
 ```bash
 # Pin the genesis the operator believes in
