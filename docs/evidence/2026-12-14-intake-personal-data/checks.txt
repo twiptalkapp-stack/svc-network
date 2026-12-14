@@ -1,0 +1,56 @@
+# Transcript: intake personal-data rejection
+
+Date: 2026-12-14 (UTC).
+
+## 1. Intake checker tests
+```
+$ python3 scripts/ops/test_check_operator_intake.py
+Ran 24 tests in 0.179s
+
+OK
+```
+
+## 2. Negative case: personal-data check disabled
+```
+$ python3 scripts/ops/test_check_operator_intake.py   # check disabled
+FAIL: test_email_address_is_rejected (__main__.IntakeTests.test_email_address_is_rejected)
+FAIL: test_ipv4_address_is_rejected (__main__.IntakeTests.test_ipv4_address_is_rejected)
+FAIL: test_ipv6_addresses_are_rejected (__main__.IntakeTests.test_ipv6_addresses_are_rejected)
+FAIL: test_personal_data_inside_drill_windows_is_rejected (__main__.IntakeTests.test_personal_data_inside_drill_windows_is_rejected)
+FAIL: test_phone_number_is_rejected (__main__.IntakeTests.test_phone_number_is_rejected)
+Ran 24 tests in 0.183s
+FAILED (failures=5)
+$ # restored
+OK
+```
+
+## 3. False-positive probe that rejected the first phone rule
+```
+$ python3 -c "from check_operator_intake import _looks_personal; ..."
+first rule r'\+?\d[\d ()-]{7,}\d':
+  '2026-01-10'            -> True   (WRONG: ISO date refused)
+  'SN-20231234567'        -> True   (WRONG: asset tag refused)
+  '1234567890'            -> True   (WRONG: numeric machine ID refused)
+narrowed rule:
+  '2026-01-10'             -> False
+  '1234567890'             -> False
+  'SN-20231234567'         -> False
+  '+44 20 7946 0958'       -> True
+  '(020) 7946 0958'        -> True
+  'alice@example.com'      -> True
+  'fe80::1'                -> True
+  '10.0.22631'             -> False
+```
+
+## 4. Pre-fix reproduction
+```
+$ # with the pre-fix checker, these records were accepted:
+operator_id = alice@example.com            -> errors: []
+host.provider = 203.0.113.7                -> errors: []
+drills.available_windows = [alice@example.com] -> errors: []
+```
+
+## 5. Repository checks
+```
+REPO SAFETY CHECK PASSED
+```

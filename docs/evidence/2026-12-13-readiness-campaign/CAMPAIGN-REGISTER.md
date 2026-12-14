@@ -368,6 +368,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.26 Intake checker rejects personal and network data
+
+| Item | Value |
+|---|---|
+| Branch | `fix/intake-personal-data-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`5ed7c8a`) |
+| Gap | The recruitment package tells candidates to keep names, email addresses, phone numbers and public IPs out of the intake record, and that record is committed. The checker did not enforce it: `operator_id: alice@example.com` and `host.provider: 203.0.113.7` both passed with no errors, so a candidate who ignored the guidance published personal data with `"ok": true`. |
+| Change | `_looks_personal` rejects email addresses, IPv4 addresses, phone numbers and IPv6 addresses (compressed or eight-group) in any string value, including drill-window list items. Octets are range-checked so build numbers like `10.0.22631` pass, IPv6 needs `::` or eight groups so clock times pass, and a phone number needs 9-15 digits with `+`, parentheses or spaces and no `YYYY-MM-DD` date, so ISO dates and numeric asset tags pass. |
+| Tests | Eight cases added (24 total). Disabling the check fails the five rejection cases and leaves 19 passing. The first phone rule was rejected in review for matching `2026-01-10` inside any value; the probe is recorded in the evidence. |
+| Boundaries | No change to schema, required fields, independence rules, outreach or handling policy. |
+| Gate effect | None. Protects candidates from publishing personal data; F2/O1 stay BLOCKED. |
+| Evidence | `docs/evidence/2026-12-14-intake-personal-data/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

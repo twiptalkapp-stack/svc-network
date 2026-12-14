@@ -74,6 +74,42 @@ SECRET_VALUE_PATTERNS = (
 )
 
 
+# The intake record is committed to the repository, so personal and network
+# identifiers must fail closed. Octets are range-checked so a build number like
+# "10.0.22631" is not mistaken for an address, and IPv6 is only flagged when the
+# token is compressed ("::") or fully expanded, so clock times still pass.
+_OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_PHONE_SHAPE = re.compile(r"^\+?[\d ()-]{9,}$")
+PERSONAL_DATA_PATTERNS = (
+    re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
+    re.compile(rf"\b{_OCTET}(?:\.{_OCTET}){{3}}\b"),
+)
+
+
+def _looks_phone(value: str) -> bool:
+    token = value.strip()
+    if not _PHONE_SHAPE.match(token) or _DATE.search(token):
+        return False
+    digits = re.sub(r"\D", "", token)
+    if not 9 <= len(digits) <= 15:
+        return False
+    # A bare digit run is an asset tag or machine ID, not a phone number.
+    return "+" in token or "(" in token or " " in token
+
+
+def _looks_ipv6(value: str) -> bool:
+    for token in re.split(r"[\s,;/]+", value):
+        if token.count(":") < 2:
+            continue
+        parts = token.split(":")
+        if not all(len(p) <= 4 and re.fullmatch(r"[0-9A-Fa-f]*", p) for p in parts):
+            continue
+        if "::" in token or token.count(":") == 7:
+            return True
+    return False
+
+
 def _is_placeholder(value) -> bool:
     if not isinstance(value, str):
         return False
@@ -82,6 +118,11 @@ def _is_placeholder(value) -> bool:
 
 def _looks_secret(value: str) -> bool:
     return any(p.search(value.strip()) for p in SECRET_VALUE_PATTERNS)
+
+
+def _looks_personal(value: str) -> bool:
+    return (any(p.search(value) for p in PERSONAL_DATA_PATTERNS)
+            or _looks_ipv6(value) or _looks_phone(value))
 
 
 def _walk(value, schema, path, errors, warnings):
@@ -107,6 +148,10 @@ def _walk(value, schema, path, errors, warnings):
             for i, item in enumerate(value):
                 if not isinstance(item, str) or _is_placeholder(item):
                     errors.append(f"{path}[{i}]: not a usable window")
+                elif _looks_secret(item):
+                    errors.append(f"{path}[{i}]: value looks like key material")
+                elif _looks_personal(item):
+                    errors.append(f"{path}[{i}]: value looks like personal or network data")
         return
 
     if isinstance(value, str):
@@ -114,6 +159,11 @@ def _walk(value, schema, path, errors, warnings):
             errors.append(f"{path}: placeholder value {value!r}")
         if _looks_secret(value):
             errors.append(f"{path}: value looks like key material; intake records must not carry keys")
+        if _looks_personal(value):
+            errors.append(
+                f"{path}: value looks like an email address, IP address or phone number; "
+                "intake records stay pseudonymous"
+            )
     return
 
 
