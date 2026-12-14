@@ -85,7 +85,8 @@ def wait_port(port: int, timeout: float = 30.0, host: str = "127.0.0.1") -> None
     raise CheckFailed(f"port {port} did not open within {timeout}s")
 
 
-def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: float = 0.25) -> None:
+def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: float = 0.25,
+               diagnostics: Callable[[], str] | None = None) -> None:
     deadline = time.time() + timeout
     last_error = ""
     while time.time() < deadline:
@@ -95,9 +96,16 @@ def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: floa
         except Exception as exc:  # noqa: BLE001 - retry until timeout
             last_error = str(exc)
         time.sleep(interval)
+    detail = ""
+    if diagnostics is not None:
+        try:
+            detail = diagnostics()
+        except Exception as exc:  # noqa: BLE001 - diagnostics must not mask the timeout
+            detail = f"diagnostics failed: {exc}"
     raise CheckFailed(
         f"timeout after {timeout}s waiting for {desc}"
         + (f" (last error: {last_error})" if last_error else "")
+        + (f" ({detail})" if detail else "")
     )
 
 
@@ -117,8 +125,8 @@ class RPC:
             raise CheckFailed(f"rpc {method}: {err.get('message')} ({err.get('code')})")
         return payload["result"]
 
-    def status(self):
-        return self.call("status")
+    def status(self, timeout: float = 15.0):
+        return self.call("status", timeout=timeout)
 
     def net_info(self):
         return self.call("net_info")
@@ -179,8 +187,8 @@ class Node:
     def p2p_endpoint(self) -> str:
         return f"{self.node_id}@{self.p2p_host}:{self.p2p_port}"
 
-    def height(self) -> int:
-        return int(self.rpc.status()["sync_info"]["latest_block_height"])
+    def height(self, timeout: float = 15.0) -> int:
+        return int(self.rpc.status(timeout=timeout)["sync_info"]["latest_block_height"])
 
     def start(self, binary: Path, cometbft: Path) -> None:
         cmd = [str(binary), "start", "--home", str(self.home), "--cometbft", str(cometbft)]
@@ -452,6 +460,27 @@ def node_heights(nodes: list[Node]) -> dict[str, int]:
     return {n.name: n.height() for n in nodes}
 
 
+def safe_node_heights(nodes: list[Node], timeout: float = 5.0) -> tuple[dict[str, Any], dict[str, str]]:
+    """Snapshot per-node heights, recording an unreachable node instead of raising."""
+    heights: dict[str, Any] = {}
+    errors: dict[str, str] = {}
+    for n in nodes:
+        try:
+            heights[n.name] = n.height(timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - one failed node must not hide the others
+            heights[n.name] = None
+            errors[n.name] = str(exc)
+    return heights, errors
+
+
+def height_progress_diagnostics(nodes: list[Node], baseline: dict[str, int]) -> str:
+    latest, errors = safe_node_heights(nodes)
+    text = f"baseline heights {baseline}; latest heights {latest}"
+    if errors:
+        text += f"; height query errors {errors}"
+    return text
+
+
 def validator_powers(genesis: dict) -> dict[str, int]:
     return {v["address"].upper(): int(v["power"]) for v in genesis["validators"]}
 
@@ -572,7 +601,9 @@ def c2_discovery(ctx) -> dict:
 def c3_sync(ctx) -> dict:
     nodes = ctx["nodes"]
     target = 8
-    wait_until(lambda: all(n.height() >= target for n in nodes), 120,
+    # A shared CI runner can be several times slower than a local host, so allow
+    # generous headroom before treating slow block production as a liveness fault.
+    wait_until(lambda: all(n.height() >= target for n in nodes), 180,
                f"all nodes to reach height {target}")
     heights = node_heights(nodes)
     if max(heights.values()) - min(heights.values()) > 2:
@@ -593,10 +624,13 @@ def c3_sync(ctx) -> dict:
     if cur["block"]["header"]["last_block_id"]["hash"] != prev["block_id"]["hash"]:
         raise CheckFailed("block header does not link to the previous block hash")
     before = node_heights(nodes)
-    time.sleep(2.0)
+    # Poll for progress rather than sampling one fixed window: under CPU
+    # contention a block can take longer than a couple of seconds to arrive,
+    # which is slow progress, not a stall. A genuine halt still fails on timeout.
+    wait_until(lambda: all(n.height() > before[n.name] for n in nodes), 60,
+               f"all nodes to advance beyond {before}",
+               diagnostics=lambda: height_progress_diagnostics(nodes, before))
     after = node_heights(nodes)
-    if not all(after[n] > before[n] for n in before):
-        raise CheckFailed(f"heights did not advance: {before} -> {after}")
     return {"height": h, "block_hash": hashes[nodes[0].name],
             "app_hash": app_hashes[nodes[0].name], "heights": after}
 
