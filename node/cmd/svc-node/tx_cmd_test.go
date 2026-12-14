@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -62,6 +63,107 @@ func writeTxKey(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+const (
+	aliceAddress = "svc0123456789abcdef0123456789abcdef01234567"
+	bobAddress   = "svc1111111111111111111111111111111111111111"
+)
+
+// captureStderr swaps os.Stderr for a pipe while fn runs.
+func captureStderr(t *testing.T, fn func() error) (string, error) {
+	t.Helper()
+	old := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	defer func() { os.Stderr = old }()
+	done := make(chan string, 1)
+	go func() {
+		var sb strings.Builder
+		buf := make([]byte, 4096)
+		for {
+			n, err := r.Read(buf)
+			sb.Write(buf[:n])
+			if err != nil {
+				break
+			}
+		}
+		done <- sb.String()
+	}()
+	runErr := fn()
+	w.Close()
+	return <-done, runErr
+}
+
+func TestTxRejectsNonCanonicalRecipient(t *testing.T) {
+	for _, to := range []string{
+		"svc0123",
+		"svc0123456789ABCDEF0123456789abcdef01234567",
+		"svx0123456789abcdef0123456789abcdef01234567",
+	} {
+		srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+		err := cmdTxSubmit("transfer", []string{
+			"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+			"--to", to, "--amount", "1", "--rpc", srv.URL,
+		})
+		if err == nil || !strings.Contains(err.Error(), "canonical SVC address") {
+			t.Fatalf("recipient %q accepted: %v", to, err)
+		}
+		if broadcasts.Load() != 0 {
+			t.Fatalf("recipient %q was signed and broadcast", to)
+		}
+	}
+}
+
+func TestTxRefusesMismatchedExpectTo(t *testing.T) {
+	srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+	err := cmdTxSubmit("transfer", []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--to", aliceAddress, "--expect-to", bobAddress, "--amount", "1", "--rpc", srv.URL,
+	})
+	if err == nil || !strings.Contains(err.Error(), "does not match") {
+		t.Fatalf("mismatched --expect-to accepted: %v", err)
+	}
+	if !strings.Contains(err.Error(), "fingerprint") {
+		t.Fatalf("the refusal does not show the fingerprints: %v", err)
+	}
+	if broadcasts.Load() != 0 {
+		t.Fatalf("a mismatched recipient was signed and broadcast")
+	}
+}
+
+func TestTxAcceptsMatchingExpectTo(t *testing.T) {
+	srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+	if err := cmdTxSubmit("transfer", []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--to", aliceAddress, "--expect-to", aliceAddress, "--amount", "1", "--rpc", srv.URL,
+	}); err != nil {
+		t.Fatalf("matching --expect-to rejected: %v", err)
+	}
+	if broadcasts.Load() != 1 {
+		t.Fatalf("broadcasts = %d, want 1", broadcasts.Load())
+	}
+}
+
+func TestTxPrintsTheDestinationBeforeSigning(t *testing.T) {
+	srv, _ := stubChain(t, "svc-local-devnet-1")
+	stderr, err := captureStderr(t, func() error {
+		return cmdTxSubmit("transfer", []string{
+			"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+			"--to", aliceAddress, "--amount", "1", "--rpc", srv.URL,
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{aliceAddress, "fingerprint", "chain-id svc-local-devnet-1", "does not encode the network"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr is missing %q: %q", want, stderr)
+		}
+	}
 }
 
 func TestTxRefusesChainIDMismatch(t *testing.T) {
