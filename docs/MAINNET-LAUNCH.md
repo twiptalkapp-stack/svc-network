@@ -69,7 +69,9 @@ mainnet-manifest.json        # mainnet profile only
 ```
 
 The template keeps `REQUIRED_MAINNET_CHAIN_ID` because the full identity
-package is not approved. The approved Mainnet chain ID `svc-mainnet-1` is
+package is not approved. A test and the repository safety check fail if any
+identity, hash or signature field in the shipped template stops being a
+`REQUIRED` placeholder; populating it is a founder release action. The approved Mainnet chain ID `svc-mainnet-1` is
 recorded in D7. Do not substitute it into a production bundle until the network
 ID, genesis file/hash, allocations, custody and activation are approved.
 

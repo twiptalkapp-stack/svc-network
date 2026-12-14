@@ -166,6 +166,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-launch-bundle-genesis-identity/` (README, transcript, SHA256SUMS). |
 | Gate effect | None. O1 and F6 remain BLOCKED on approved testnet identity, authorized infrastructure, independent operators, founder authorization and an explicit Mainnet GO. |
 | Evidence class | `REPO` |
+| Merge | Merged as `f7d61ea` (PR #73) into `readiness/f1-f2-ci-2026-12-13` with expected head `632ab5b`; 16/16 checks passed. Not for `main`. |
+
+### 1.11 Shipped launch bundle template guard
+
+| Item | Value |
+|---|---|
+| Branch | `test/launch-bundle-template-guard-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`f7d61ea`, after PR #73) |
+| Gap | `config/mainnet-launch-bundle.template.json` had no test or check. A routine edit that filled in the approved chain ID, a hash or a signature would have shipped a bundle document describing a specific network. |
+| Change | `TestShippedLaunchBundleTemplateStaysAPlaceholder` decodes the shipped file with the strict bundle decoder and requires every identity, hash, bootstrap-note and signature field to stay `REQUIRED`; it also asserts `VerifyBundle` rejects the file. `check-repo-safety.sh` section 7 enforces the same placeholders in shell. |
+| Tests | The guard test, its negative case (chain ID replaced with `svc-mainnet-1` fails both guards), the full Go suite and the repository checks. |
+| Evidence | `docs/evidence/2026-12-14-launch-bundle-template-guard/`. |
+| Gate effect | None. Populating the template remains a founder release action; O1 and F6 remain BLOCKED. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action

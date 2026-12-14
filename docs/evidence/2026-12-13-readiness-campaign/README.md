@@ -49,7 +49,13 @@ readiness percentage.
     whose genesis `chain_id`/`app_state.network_id` is not the bundle identity,
     or a non-mainnet bundle carrying a mainnet app-state profile, and reports
     both identities; evidence in
-    `docs/evidence/2026-12-14-launch-bundle-genesis-identity/`. `REPO` evidence;
+    `docs/evidence/2026-12-14-launch-bundle-genesis-identity/`. Merged as
+    `f7d61ea` (PR #73). `REPO` evidence; O1 and F6 remain BLOCKED.
+11. Shipped launch bundle template guard: a Go test and
+    `check-repo-safety.sh` section 7 fail if any identity, hash or signature
+    field in `config/mainnet-launch-bundle.template.json` stops being a
+    `REQUIRED` placeholder; evidence in
+    `docs/evidence/2026-12-14-launch-bundle-template-guard/`. `REPO` evidence;
     O1 and F6 remain BLOCKED.
 
 ## Non-claims

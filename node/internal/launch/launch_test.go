@@ -1,6 +1,7 @@
 package launch
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
@@ -602,5 +603,47 @@ func TestVerifyReportsGenesisIdentity(t *testing.T) {
 	if v.GenesisChainID != v.Bundle.ChainID || v.GenesisNetworkID != v.Bundle.NetworkID {
 		t.Fatalf("verified bundle reported genesis identity %s/%s for bundle %s/%s",
 			v.GenesisChainID, v.GenesisNetworkID, v.Bundle.ChainID, v.Bundle.NetworkID)
+	}
+}
+
+func TestShippedLaunchBundleTemplateStaysAPlaceholder(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "config", "mainnet-launch-bundle.template.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var b Bundle
+	if err := dec.Decode(&b); err != nil {
+		t.Fatalf("shipped launch bundle template is not a valid bundle document: %v", err)
+	}
+	placeholders := map[string]string{
+		"chain_id":            b.ChainID,
+		"network_id":          b.NetworkID,
+		"genesis_sha256":      b.GenesisSHA256,
+		"node_binary_sha256":  b.NodeBinarySHA256,
+		"comet_binary_sha256": b.CometBinarySHA256,
+		"bootstrap.note":      b.Bootstrap.Note,
+	}
+	if b.Signature != nil {
+		placeholders["signature.key_id"] = b.Signature.KeyID
+		placeholders["signature.public_key"] = b.Signature.PublicKey
+		placeholders["signature.signature"] = b.Signature.Signature
+	}
+	for name, value := range placeholders {
+		if !strings.HasPrefix(value, "REQUIRED") {
+			t.Errorf("shipped template %s must stay a REQUIRED placeholder, got %q", name, value)
+		}
+	}
+	if b.Profile != "mainnet" {
+		t.Errorf("shipped template profile must be mainnet, got %q", b.Profile)
+	}
+
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "launch-bundle.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := VerifyBundle(dir); err == nil {
+		t.Fatal("shipped launch bundle template verified as a real bundle")
 	}
 }
