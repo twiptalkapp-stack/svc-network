@@ -1,0 +1,45 @@
+# Transcript: intake minimums and drill windows
+
+Date: 2026-12-14 (UTC).
+
+## 1. Intake checker tests
+```
+$ python3 scripts/ops/test_check_operator_intake.py
+Ran 20 tests in 0.173s
+
+OK
+```
+
+## 2. Example record still validates
+```
+$ python3 scripts/ops/check_operator_intake.py --allow-example config/operator-intake.example.json
+{
+  "ok": true,
+  "records": 1,
+  "errors": [],
+  "warnings": []
+```
+
+## 3. Negative case: minimum check removed
+```
+$ python3 scripts/ops/test_check_operator_intake.py   # minimums removed
+FAIL: test_host_below_documented_minimums_is_rejected (__main__.IntakeTests.test_host_below_documented_minimums_is_rejected)
+Ran 20 tests in 0.169s
+FAILED (failures=1)
+```
+
+## 4. Negative case: window rules removed
+```
+$ python3 scripts/ops/test_check_operator_intake.py   # window rules removed
+FAIL: test_duplicate_drill_windows_are_rejected (__main__.IntakeTests.test_duplicate_drill_windows_are_rejected)
+FAIL: test_single_drill_window_is_rejected (__main__.IntakeTests.test_single_drill_window_is_rejected)
+Ran 20 tests in 0.171s
+FAILED (failures=2)
+$ # restored
+OK
+```
+
+## 5. Repository checks
+```
+REPO SAFETY CHECK PASSED
+```

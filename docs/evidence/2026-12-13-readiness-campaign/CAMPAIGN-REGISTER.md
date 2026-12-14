@@ -395,6 +395,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.27 Intake record enforces documented minimums and two drill windows
+
+| Item | Value |
+|---|---|
+| Branch | `fix/intake-minimums-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`5ed7c8a`) |
+| Gap | `docs/LAPTOP-VALIDATOR.md` documents 2 cores, 2 GB RAM and 10 GB free disk per validator. The intake record had no CPU field and the checker accepted any positive integer for memory and disk, so a 1 GB host passed. One drill window was also accepted for work the runbook schedules as two drills. |
+| Change | `host.cpu_cores` required; `cpu_cores < 2`, `mem_gb < 2`, `disk_free_gb < 10` rejected with the minimum named; at least two distinct drill windows required; `schema_version` 2 so a v1 record is refused instead of read with a missing CPU field. |
+| Tests | Four cases added. Removing the minimum check fails one; removing the window rules fails two. |
+| Boundaries | Uses the package's own documented minimums. No protocol or tokenomics parameter. |
+| Gate effect | None. F2/O1 still need real hosts; a declaration is not verification. |
+| Evidence | `docs/evidence/2026-12-14-intake-minimums/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

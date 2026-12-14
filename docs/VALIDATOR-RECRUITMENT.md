@@ -38,7 +38,7 @@ means anything.
 | Area | Requirement | Why |
 |---|---|---|
 | Independent control | Controls the host personally or through their own organisation; not employed by, contracted to, or directed by the coordinator | Six VMs owned by one person are one operator |
-| Hardware | A dedicated x86_64 Linux host (or Windows 10/11 host for the Windows kit) that they can power-cycle | Power-loss and partition drills need physical access |
+| Hardware | A dedicated x86_64 Linux host (or Windows 10/11 host for the Windows kit) with at least 2 CPU cores, 2 GB RAM and 10 GB free disk, that they can power-cycle | Power-loss and partition drills need physical access; the minimums are the ones the package documents |
 | Network | A stable connection with a routable, non-loopback address for P2P, and the ability to change firewall rules | The harness rejects loopback P2P |
 | Access | Their own SSH account and key; no shared login with another candidate | Duplicate SSH targets are rejected as non-independent |
 | Time | Availability for the scheduled drill windows, including one restart and one partition/rejoin | Half-attended drills are not evidence |
@@ -84,7 +84,7 @@ harness verifies what it can at preflight.
 | `host.machine_id` | What does the OS report as machine ID? |
 | `host.provider`, `host.region` | Who provides the network and where is the host? |
 | `host.power_control` | Can you power-cycle it yourself, on site or via a console? |
-| `host.disk_free_gb`, `host.mem_gb` | How much free disk and memory does it have? |
+| `host.cpu_cores`, `host.mem_gb`, `host.disk_free_gb` | How many cores, how much memory and how much free disk does it have? |
 | `host.p2p_advertise_kind` | Is the P2P address public, NAT-forwarded, or VPN-tunnelled? |
 | `host.firewall_changeable` | Can you open and close ports yourself? |
 | `access.ssh_account_owner` | Whose account and key will be used? |
@@ -92,6 +92,13 @@ harness verifies what it can at preflight.
 | `keys.watermark` | Does your signer have an independent watermark or state file? |
 | `drills.available_windows` | Which windows can you attend for restart and partition drills? |
 | `attestation.*` | Do you accept the three statements in section 0? |
+
+The minimums are the ones the package documents in `docs/LAPTOP-VALIDATOR.md`:
+2 CPU cores, 2 GB RAM and 10 GB free disk per validator. The checker rejects a
+host below any of them, and requires at least two distinct drill windows, because
+one restart and one partition/rejoin drill cannot both fit in a single window.
+Records carry `schema_version: 2`; a record written against an earlier schema is
+refused rather than silently reinterpreted.
 
 Do not put names, email addresses, phone numbers, public IPs or key material in
 the intake file. Contact details are handled out of band by the founder; the
