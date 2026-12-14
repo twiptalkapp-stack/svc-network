@@ -21,7 +21,12 @@ readiness percentage.
 3. Founder decision `F1-D3-2026-12-13` (Option A): retain the address format and
    approve off-chain safeguards. Recorded in
    `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
-   `FOUNDER-AUTH` evidence for the decision; F1 remains BLOCKED.
+   `FOUNDER-AUTH` evidence for the decision; F1 remains BLOCKED. Recorded
+   through PR #65, merged into `readiness/f1-f2-ci-2026-12-13` as `e653206`.
+4. Wallet address safeguards (tooling): fingerprint, full-address confirmation
+   and network banner in `svc-wallet`; evidence in
+   `docs/evidence/2026-12-13-wallet-address-safeguards/`. `REPO` evidence;
+   F1 remains BLOCKED.
 
 ## Non-claims
 
