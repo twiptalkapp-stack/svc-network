@@ -740,7 +740,43 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Live run | Run `49368016491` on head `c10e47acf6b2`: matrix `{"passed": 3}` (S11, S12, S13), adversarial `{"failed": 0, "passed": 15, "launch_blockers": 3}`, summary success. Artifacts `16796343913`, `16797468883`. |
 | Boundaries | `REPO` evidence for one head. Not a dispatch run, not the combined verdict, not any `REAL-WORLD` gate. `launch_blockers: 3` is the suite reporting the real-world blockers it cannot close. |
 | Evidence | `docs/evidence/2026-12-14-strict-tiers-on-pr/`. |
-| Merge | Pending exact-head CI and review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | PR #109, head `fbc3db75`, squash-merged as `1bb31b90` into `readiness/f1-f2-ci-2026-12-13` after the label run `49377134363` passed on that head. Not for `main`. |
+
+### 1.50 A genesis with a non-positive validator power is rejected
+
+| Item | Value |
+|---|---|
+| Branch | `fix/genesis-nonpositive-power-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Defect | `genesis.Validate` accepted a validator entry whose `power` was zero or negative, so a genesis could name a validator that can never sign and the node would still start. |
+| Change | `node/internal/genesis/genesis.go` rejects a non-positive power with the offending validator named; `genesis_test.go` covers zero and negative power. |
+| Evidence class | `REPO` (unit tests). No gate changes state. |
+| Merge | PR #111, squash-merged as `7f522f35` into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.51 The cometbft install is retried and no test class hides behind `__main__`
+
+| Item | Value |
+|---|---|
+| Branch | `fix/devnet-install-retry-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`7f522f35`) |
+| Defect | Strict tiers run `49374200490` at head `fbc3db7` failed A01, A03 and A04 at the same line: `go install github.com/cometbft/cometbft/cmd/cometbft@v0.38.27` hit a transient `proxy.golang.org` stream error before any node started. Separately, `scripts/devnet/test_run_devnet_diagnostics.py` and `scripts/sim/test_matrix.py` defined classes after their `__main__` block, so `ReproducibilityDiagnosticsTests` and `EvidenceManifestTests` never ran while the suites still printed `OK`. |
+| Change | `run_retry()` (4 attempts, backoff, fails closed with the attempt count) wraps the cometbft install only; both `__main__` blocks moved to the end of their files; the shadowed duplicate `BasePortSelectionTests` removed with its held-port case folded into the surviving test; `check-repo-safety.sh` section 9 fails on either pattern. |
+| Local verification | devnet suite 23 tests OK (was 16 executed), sim matrix 27 OK (was 25), repo safety PASSED, evidence checksums PASSED. Mutation checks: single-shot install fails the transient test; a class after `__main__` or a duplicate class name trips section 9. |
+| Evidence class | `REPO`. The strict-tier failure was environmental; this makes it attributable and retried, not proven absent. |
+| Merge | PR #112, head `7a098bd6`, squash-merged as `836c3e10` into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.52 A failed launch simulation now names its reason, and devnet port locks are released
+
+| Item | Value |
+|---|---|
+| Branch | `fix/devnet-port-lock-leak-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`836c3e10`) |
+| Defect A | Run `49377804799` failed `Local-first launch and founder-failover simulation` with only `exit code 1`: `simulate_launch.py` prints its report to stdout (redirected to the evidence file) and `launch-simulation.yml` uploaded that file only on success, so the failure reason was discarded. |
+| Defect B | `choose_base_port` locked a candidate block, skipped it when the bind probe failed, and kept the lock until process exit. A long-lived caller could reserve every candidate and then report `no free devnet port block` while those blocks were idle. The pinned `--base-port` path leaked the same way. |
+| Change | `emit(report)` mirrors a failure to stderr; the launcher `go build` uses `run_retry`; the report uploads with `if: always()`; `_PORT_LOCKS` maps base to fd with `_release_block(base)` called on a failed probe in both paths; new `scripts/devnet/test_port_blocks.py` and `scripts/launch/test_simulate_launch.py` wired into CI. |
+| Local verification | Port tests 3 OK (2 fail with the release calls removed); emit tests 3 OK; full launch simulation end-to-end `ok: true`, 8 checks; devnet suite 23 OK; repo safety and evidence checksums PASSED. |
+| Evidence class | `REPO`. Harness hygiene; no chain behaviour, parameter or gate changes. |
+| Merge | PR #113, head `f31618ff`, squash-merged as `5678ab62` into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
 
@@ -863,3 +899,33 @@ represented as real-world gate closure.
      the shipped templates, so a placeholder leak is caught by CI.
 - Do not start F2/A2 implementation, generate keys or genesis, sign, deploy,
   activate a network or merge to `main`.
+
+### 2026-12-14 session (third continuation)
+
+- Live state at session start: campaign head `906195a5` on
+  `readiness/f1-f2-ci-2026-12-13`; `main` at `302a1d0` and untouched. PR #64
+  (head `bc914c337974`, merge `80b4d92a`) and PR #65 (head `b96db1e75f37`,
+  which contains `f65113fe`, merge `e653206d`) were already merged into the
+  campaign branch and are absent from `main`; no merge action was needed.
+- Merged this session, each reviewed at its exact head with its non-skipped
+  checks green and merged with the expected head SHA into
+  `readiness/f1-f2-ci-2026-12-13`:
+  - #109 `fbc3db75` -> `1bb31b90` (strict tiers on a PR head via a label;
+    label run `49377134363` green on that head).
+  - #112 `7a098bd6` -> `836c3e10` (cometbft install retry; test classes that
+    sat behind `__main__` now run; safety guard section 9).
+  - #113 `f31618ff` -> `5678ab62` (launch simulation names its failure reason
+    and uploads on failure; devnet port block locks are released).
+- Nothing was merged to `main`; no key, genesis, signature, deployment or
+  network activation happened; no policy, tokenomics or protocol identity
+  changed.
+- Next safe increments, in value order:
+  1. Add a regression test that `mainnet preflight` and `mainnet verify` fail on
+     the shipped `config/mainnet.toml` and `config/testnet.toml` templates, so a
+     placeholder leak is caught by CI.
+  2. Extend `check-repo-safety.sh` to reject a tracked file that names a
+     production-shaped `svc...` address, matching the template guard.
+  3. Let `readiness_verdict.py` ingest the Windows matrix artifact so
+     `windows_package` is populated instead of `[]` in the combined verdict.
+  4. Make the strict tiers reachable from any pull request without a manual
+     label, or fail the verdict when the label run is absent for the merged head.
