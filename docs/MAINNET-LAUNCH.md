@@ -115,12 +115,12 @@ The same binding is available offline as:
 
 ```text
 svc-node mainnet verify-genesis --manifest mainnet-manifest.json --genesis genesis.json \
-  --expect-sha256 <published-genesis-sha256>
+  --expect-digest <published-manifest-digest> --expect-sha256 <published-genesis-sha256>
 ```
 
-Operators pass the published genesis SHA-256 so a structurally valid but
-different genesis file fails closed. Without the flag the command only checks
-structural agreement with the manifest.
+Operators pass the published manifest digest and genesis SHA-256 so a
+structurally valid but different manifest or genesis file fails closed. Without
+the pins the command only checks structural agreement with the manifest.
 
 The signature is over the canonical JSON with the `signature` and `signatures`
 fields removed. The release signing key, certificate, threshold and publication

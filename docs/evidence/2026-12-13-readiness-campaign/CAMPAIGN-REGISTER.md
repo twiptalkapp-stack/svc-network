@@ -115,6 +115,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Code and tests merged as `c8789e9` (PR #67); that head also carried the F6 changes, so the F5 review covers them. This entry's evidence README, checksums and register rows land in PR #68. Not for `main`. |
 
+### 1.7 Manifest digest pinning (F6)
+
+| Item | Value |
+|---|---|
+| Branch | `feat/manifest-digest-pin-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`a9c1dd3`) |
+| Change | `svc-node mainnet verify-genesis --expect-digest <published>` compares the recomputed manifest digest with the frozen published value and fails closed on a mismatch or a malformed value. `--expect-sha256` and `--expect-digest` share one 64-hex parser that accepts upper case. Optional, so existing callers are unchanged. |
+| Tests | Both pins recorded as verified; unpinned run makes no claim; wrong and malformed digests rejected; upper case pins accepted. |
+| Evidence | `docs/evidence/2026-12-13-manifest-digest-pin/`. |
+| Gate effect | Gives the frozen manifest digest a verification step, so a different but internally consistent manifest/genesis pair cannot pass. No production manifest, genesis or approval is created. **F6 remains BLOCKED**; counts unchanged. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

@@ -225,20 +225,20 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
 	genesisPath := fs.String("genesis", "", "candidate genesis.json (required)")
 	expectSHA := fs.String("expect-sha256", "", "published genesis SHA-256; a mismatch fails closed (optional)")
+	expectDigest := fs.String("expect-digest", "", "published manifest digest; a mismatch fails closed (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *manifestPath == "" || *genesisPath == "" {
 		return fmt.Errorf("--manifest and --genesis are required")
 	}
-	expected := strings.ToLower(strings.TrimSpace(*expectSHA))
-	if expected != "" {
-		if len(expected) != 64 {
-			return fmt.Errorf("--expect-sha256 must be 64 hex characters")
-		}
-		if _, err := hex.DecodeString(expected); err != nil {
-			return fmt.Errorf("--expect-sha256 must be 64 hex characters: %w", err)
-		}
+	expected, err := parsePinnedHash("--expect-sha256", *expectSHA)
+	if err != nil {
+		return err
+	}
+	expectedDigestValue, err := parsePinnedHash("--expect-digest", *expectDigest)
+	if err != nil {
+		return err
 	}
 	m, err := loadManifest(*manifestPath)
 	if err != nil {
@@ -262,6 +262,9 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	if expected != "" && expected != strings.ToLower(sha) {
 		return fmt.Errorf("genesis sha256 %s does not match the published %s", sha, expected)
 	}
+	if expectedDigestValue != "" && expectedDigestValue != strings.ToLower(digest) {
+		return fmt.Errorf("manifest digest %s does not match the published %s", digest, expectedDigestValue)
+	}
 	result := map[string]any{
 		"ok": true, "chain_id": m.ChainID, "manifest_digest": digest,
 		"genesis_sha256": sha, "validators": len(doc.Validators),
@@ -269,7 +272,24 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	if expected != "" {
 		result["genesis_sha256_verified"] = true
 	}
+	if expectedDigestValue != "" {
+		result["manifest_digest_verified"] = true
+	}
 	return printJSON(result)
+}
+
+func parsePinnedHash(flag, value string) (string, error) {
+	trimmed := strings.ToLower(strings.TrimSpace(value))
+	if trimmed == "" {
+		return "", nil
+	}
+	if len(trimmed) != 64 {
+		return "", fmt.Errorf("%s must be 64 hex characters", flag)
+	}
+	if _, err := hex.DecodeString(trimmed); err != nil {
+		return "", fmt.Errorf("%s must be 64 hex characters: %w", flag, err)
+	}
+	return trimmed, nil
 }
 
 func cmdMainnetVerifyAuthorization(args []string) error {
