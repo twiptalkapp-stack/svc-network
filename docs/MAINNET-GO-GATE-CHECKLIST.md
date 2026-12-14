@@ -165,6 +165,25 @@ PR #58 node tree at `6b65903` plus PR #59 (`followup/initchain-binding`),
 whose code tree is `282dac9` and whose current exact head is `ce69596`
 (docs-only after `45eeb9c`). PR #43 remains a separate Windows preview.
 
+## Recheck (2026-12-14, readiness head `a973381`)
+
+Nothing in the 25-gate software denominator changed state. The recheck confirms
+the earlier evidence still holds at the readiness head and records two items
+that were open in prose but are now settled or newly constrained:
+
+| Item | Result at `a973381` |
+|---|---|
+| Exact-head CI | `devnet.yml` `workflow_dispatch` run [`49400308259`](https://github.com/twiptalkapp-stack/svc-network/actions/runs/49400308259) — 20/20 jobs success, including the slow-tier matrix, the strict adversarial set and the combined readiness verdict |
+| Combined verdict | `mainnet_ready: false`; matrix 4 passed, adversarial 15 passed / 0 failed, `repo_failures: []`; the only blockers are `ADV-003`, `ADV-004`, `ADV-005`, all `REAL-WORLD` |
+| Windows matrix in the verdict | Settled: `windows_package` is populated (`S14-package-lifecycle-windows` passed) and `--require-windows` is enforced in both verdict jobs |
+| Linux package reproducibility | Verified: `svc-devnet-0.1.0-linux-x64.tar.gz` is byte-identical across two runs at the same commit (`41f48574…a168c`) |
+| Windows package reproducibility | **Regression found**: the two runs produced different zips because MSVC stamped `svc-validator.exe` with the link time and a PDB GUID, and `Compress-Archive` recorded real mtimes. PR #116 links with `/Brepro`, pins zip entry timestamps and adds fail-closed rebuild comparisons |
+| Mainnet start guard | Strengthened at `6049ab6` (PR #115): `start` and `start --check-only` now refuse a `config.toml` commit timeout below the 1s mainnet floor, not only `init` |
+
+The `Linux/Windows package reproducibility` row above stays `DONE` for the
+laptop package and for the Linux devnet package; the Windows devnet package is
+tracked by PR #116 until a green double-build exists.
+
 ## Change evidence (2026-12-12)
 
 Local verification with Go `1.26.12`. The baseline `main` is
