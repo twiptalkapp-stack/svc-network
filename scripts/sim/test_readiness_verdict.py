@@ -129,5 +129,75 @@ class VerdictTests(unittest.TestCase):
             self.assertEqual(res.returncode, 1)
 
 
+class WindowsMergeTests(unittest.TestCase):
+    """A Linux `skipped-platform` must not survive a real Windows result."""
+
+    def test_windows_result_replaces_the_linux_placeholder(self):
+        base = matrix_run({"S11-a": "passed"}, windows="skipped-platform")
+        win = {"results": [{"id": "S14-package-lifecycle-windows", "status": "passed",
+                            "area": "E2", "steps": [{"name": "lifecycle", "status": "passed"}]}]}
+        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([], []))
+        self.assertEqual(v["windows_package"][0]["status"], "passed")
+        self.assertEqual(v["windows_package"][0]["id"], "S14-package-lifecycle-windows")
+        self.assertEqual(v["matrix"], {"passed": 2})
+
+    def test_a_failed_windows_result_is_a_repository_failure(self):
+        base = matrix_run({"S11-a": "passed"})
+        win = {"results": [{"id": "S14-package-lifecycle-windows", "status": "failed",
+                            "area": "E2", "steps": [{"name": "uninstall", "status": "failed"}]}]}
+        v = rv.verdict(rv.merge_windows_results(base, win), adv_doc([], []))
+        self.assertIn("S14-package-lifecycle-windows", v["repo_failures"])
+        self.assertFalse(v["mainnet_ready"])
+
+    def test_empty_windows_matrix_is_rejected(self):
+        with self.assertRaises(ValueError):
+            rv.merge_windows_results(matrix_run({"S11-a": "passed"}), {"results": []})
+
+    def test_windows_matrix_without_an_s14_scenario_is_rejected(self):
+        with self.assertRaises(ValueError):
+            rv.merge_windows_results(matrix_run({"S11-a": "passed"}),
+                                     {"results": [{"id": "S01-a", "status": "passed"}]})
+
+    def test_cli_records_the_windows_source_and_requires_it_when_asked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps(matrix_run({"S11-a": "passed"})))
+            (tmp / "w.json").write_text(json.dumps(
+                {"results": [{"id": "S14-package-lifecycle-windows", "status": "passed",
+                              "steps": []}]}))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            ok = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                 "--adversarial", str(tmp / "a.json"),
+                                 "--windows-matrix", str(tmp / "w.json"),
+                                 "--require-windows", "--out", str(tmp / "o")],
+                                capture_output=True, text=True, timeout=60)
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            data = json.loads((tmp / "o" / "READINESS-VERDICT.json").read_text())
+            self.assertEqual(data["windows_matrix"]["passed"], 1)
+            self.assertEqual(data["windows_package"][0]["status"], "passed")
+            self.assertIn("Merged from a Windows runner", (tmp / "o" / "READINESS-VERDICT.md").read_text())
+
+            missing = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                      "--adversarial", str(tmp / "a.json"),
+                                      "--require-windows", "--out", str(tmp / "o2")],
+                                     capture_output=True, text=True, timeout=60)
+            self.assertEqual(missing.returncode, 2, missing.stderr)
+            self.assertIn("--require-windows needs --windows-matrix", missing.stderr)
+
+    def test_cli_rejects_an_unusable_windows_matrix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps(matrix_run({"S11-a": "passed"})))
+            (tmp / "w.json").write_text(json.dumps({"results": []}))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--windows-matrix", str(tmp / "w.json"),
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("windows matrix unusable", res.stderr)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -47,6 +47,28 @@ def matrix_summary(matrix: dict) -> dict:
     }
 
 
+WINDOWS_SCENARIO_PREFIX = "S14"
+
+
+def merge_windows_results(base: dict, windows: dict) -> dict:
+    """Fold a Windows runner's matrix into the Linux one, scenario by scenario.
+
+    The Linux run reports a Windows-only scenario as `skipped-platform`. Keeping
+    that entry when a real Windows result exists would understate coverage, so a
+    scenario present in both is taken from the Windows run.
+    """
+    scenarios = windows.get("scenarios") or windows.get("results") or []
+    if not scenarios:
+        raise ValueError("the Windows matrix contains no scenarios")
+    if not any(sc.get("id", "").startswith(WINDOWS_SCENARIO_PREFIX) for sc in scenarios):
+        raise ValueError(f"the Windows matrix contains no {WINDOWS_SCENARIO_PREFIX} scenario")
+    win_ids = {sc["id"] for sc in scenarios}
+    base_scenarios = base.get("scenarios") or base.get("results") or []
+    merged = [sc for sc in base_scenarios if sc.get("id") not in win_ids]
+    merged += [dict(sc, source="windows") for sc in scenarios]
+    return {**base, "results": merged}
+
+
 def scenario_detail(sc: dict) -> str:
     """Name the steps that did not pass, so the verdict says what is missing."""
     bad = [st.get("name", "?") for st in sc.get("steps", []) if st.get("status") != "passed"]
@@ -102,6 +124,10 @@ def write_markdown(path: Path, v: dict) -> None:
     for status, count in sorted(v["matrix"].items()):
         lines.append(f"| {status} | {count} |")
     lines += ["", "### Windows package scenario", ""]
+    src = v.get("windows_matrix")
+    if src:
+        lines += [f"Merged from a Windows runner: `{src['path']}` "
+                  f"({src['scenarios']} scenario(s), {src['passed']} passed).", ""]
     if v["windows_package"]:
         lines += ["| Scenario | Status | Detail |", "|---|---|---|"]
         for sc in v["windows_package"]:
@@ -148,9 +174,31 @@ def main() -> int:
     ap.add_argument("--out", default="readiness-verdict", help="output directory")
     ap.add_argument("--allow-blockers", action="store_true",
                     help="exit 0 even while a real-world launch blocker remains")
+    ap.add_argument("--windows-matrix", default="",
+                    help="results.json from a Windows runner, merged over the base matrix")
+    ap.add_argument("--require-windows", action="store_true",
+                    help="exit 2 when no Windows scenario is present")
     args = ap.parse_args()
 
-    v = verdict(load(args.matrix), load(args.adversarial))
+    matrix = load(args.matrix)
+    windows_meta = None
+    if args.windows_matrix:
+        try:
+            windows = load(args.windows_matrix)
+            scenarios = windows.get("scenarios") or windows.get("results") or []
+            matrix = merge_windows_results(matrix, windows)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"windows matrix unusable: {exc}", file=sys.stderr)
+            return 2
+        windows_meta = {"path": args.windows_matrix, "scenarios": len(scenarios),
+                        "passed": sum(1 for sc in scenarios if sc.get("status") == "passed")}
+    if args.require_windows and not windows_meta:
+        print("--require-windows needs --windows-matrix", file=sys.stderr)
+        return 2
+
+    v = verdict(matrix, load(args.adversarial))
+    if windows_meta:
+        v["windows_matrix"] = windows_meta
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "READINESS-VERDICT.json").write_text(json.dumps(v, indent=2) + "\n")
