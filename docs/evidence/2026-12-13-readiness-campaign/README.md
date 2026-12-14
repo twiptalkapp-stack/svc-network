@@ -85,7 +85,10 @@ readiness percentage.
     chain ID, network ID and genesis hash, and requires every host identity to
     match them, so evidence from another chain cannot be cited for a drill.
     `REPO` evidence; P2 remains BLOCKED.
-
+19. Transaction chain confirmation: `svc-node tx` reads the endpoint's
+    `node_info.network` and refuses to sign when it differs from `--chain-id`,
+    so a transaction cannot be signed against the wrong network; offline
+    `--dry-run --nonce` is unchanged. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

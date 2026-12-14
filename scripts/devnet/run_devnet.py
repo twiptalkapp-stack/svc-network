@@ -714,7 +714,26 @@ def c6_rejections(ctx) -> dict:
             raise CheckFailed(f"{label}: code {code}, want {want_code} ({body})")
         cases[label] = {"code": code, "log": body.get("log", "")}
 
-    expect_fail("wrong_chain_id", ["--amount", "1", "--chain-id", "svc-local-other-1"], 6)
+    # The tx client refuses to sign for a chain id the endpoint does not report,
+    # so this case signs offline for a foreign chain id and broadcasts the bytes
+    # directly to prove the node still rejects them on its own.
+    treasury_addr = key_address(svc, treasury)
+    acct = validators[0].rpc.query_json("/account", treasury_addr.encode())
+    foreign = json.loads(run([
+        str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", "svc-local-other-1",
+        "--to", ctx["alice"], "--amount", "1", "--nonce", str(int(acct["nonce"])), "--dry-run",
+        "--rpc", rpc0,
+    ]).stdout)
+    res = validators[0].rpc.broadcast(json.dumps(foreign["tx"]).encode())
+    if res["check_tx"]["code"] != 6:
+        raise CheckFailed(f"wrong_chain_id: code {res['check_tx']['code']}, want 6")
+    cases["wrong_chain_id"] = {"code": res["check_tx"]["code"], "log": res["check_tx"].get("log", "")}
+
+    proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", "svc-local-other-1",
+                "--to", ctx["alice"], "--amount", "1", "--rpc", rpc0], check=False)
+    if proc.returncode == 0 or "does not match endpoint chain" not in proc.stderr:
+        raise CheckFailed(f"wrong_chain_id: client did not refuse to sign ({proc.returncode}) {proc.stderr}")
+    cases["wrong_chain_id_client_refusal"] = {"stderr": proc.stderr.strip()}
     expect_fail("overspend", ["--amount", str(500_000_000 * ASVC)], 4)
     expect_fail("zero_amount", ["--amount", "0"], 1)
     expect_fail("non_zero_fee", ["--amount", "1", "--fee", "1"], 9)
