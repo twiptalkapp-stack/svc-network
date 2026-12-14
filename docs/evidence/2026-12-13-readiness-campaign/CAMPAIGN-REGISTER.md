@@ -76,6 +76,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `FOUNDER-AUTH` for the decision; `REPO` for the review, record and checks; no `REAL-WORLD` evidence. |
 | Merge | Recorded through PR #65 (not merged to `main`). |
 
+### 1.4 Wallet address safeguards (F1 decision 3 tooling)
+
+| Item | Value |
+|---|---|
+| Branch | `feat/wallet-address-safeguards-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`e653206`) |
+| Change | New `wallet.Fingerprint` (display-only, domain-separated 4-byte second hash). `derive`, `validate-address` and `allocation-preflight` print `fingerprint`. `validate-address --expect` and `allocation-preflight --expect-<id>-address` compare the full address and fail closed. `derive`, `validate-address`, `allocation-preflight`, `address` and `verify` print a `network_banner` that names the bound network/chain ID or states that no network is bound. |
+| Tests | New `node/internal/wallet/fingerprint_test.go` (determinism, display shape, non-canonical rejection, distinctness) and five new `node/cmd/svc-wallet` tests (fingerprint fields, `--expect` match/mismatch/non-canonical, allocation fingerprints, fail-closed allocation expectation, banner text). Full `go test ./...` in `node/` passes locally. |
+| Evidence | `docs/evidence/2026-12-13-wallet-address-safeguards/` with the reproducible test and CLI transcript. |
+| Gate effect | Implements the tooling parts of the approved safeguards. The human two-person comparison and the actual allocation keys/addresses are not evidenced. **F1 remains BLOCKED**; counts unchanged. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -83,7 +96,7 @@ close any gate.
 
 | Gate | Class | Status | Evidence class of the remaining work | External / authority prerequisite | Next safe action |
 |---|---|---|---|---|---|
-| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Implement and verify the approved address safeguards (`REPO`); then record the remaining values after the founder supplies them. |
+| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling is implemented in PR (branch `feat/wallet-address-safeguards-2026-12-13`); the two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
 | F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
 | F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Await founder keys and signing ceremony. `verify-authorization` software is already tested. |
