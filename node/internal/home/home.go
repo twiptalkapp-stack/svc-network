@@ -21,6 +21,11 @@ import (
 
 const MetaSchemaVersion = 1
 
+// MinMainnetCommitTimeout is the mainnet commit-timeout floor. Init enforces it
+// when the home is created and CheckMainnetConsensusConfig enforces it again at
+// start, because config.toml can be edited or restored from a backup after init.
+const MinMainnetCommitTimeout = time.Second
+
 type Meta struct {
 	SchemaVersion int    `json:"schema_version"`
 	Profile       string `json:"profile"`
@@ -136,10 +141,10 @@ func Init(opts InitOptions) (*Info, error) {
 			return nil, fmt.Errorf("mainnet profile requires a non-loopback --p2p-host")
 		}
 		if opts.TimeoutCommit <= 0 {
-			opts.TimeoutCommit = time.Second
+			opts.TimeoutCommit = MinMainnetCommitTimeout
 		}
-		if opts.TimeoutCommit < time.Second {
-			return nil, fmt.Errorf("mainnet commit timeout must be at least 1s")
+		if opts.TimeoutCommit < MinMainnetCommitTimeout {
+			return nil, fmt.Errorf("mainnet commit timeout must be at least %s", MinMainnetCommitTimeout)
 		}
 	}
 	p := New(opts.Home)
@@ -335,6 +340,62 @@ func writeJSON(path string, v any, mode os.FileMode) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, '\n'), mode)
+}
+
+// CheckMainnetConsensusConfig refuses a mainnet home whose config.toml would run
+// CometBFT below the commit-timeout floor. Init sets the floor once; a hand
+// edit, a restored backup or a copied template can lower it afterwards.
+func CheckMainnetConsensusConfig(p Paths) error {
+	b, err := os.ReadFile(p.ConfigFile())
+	if err != nil {
+		return fmt.Errorf("read config.toml: %w", err)
+	}
+	section := ""
+	raw := ""
+	found := 0
+	for _, line := range strings.Split(string(b), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			section = strings.Trim(trimmed, "[]")
+			continue
+		}
+		if section != "consensus" || !strings.HasPrefix(trimmed, "timeout_commit") {
+			continue
+		}
+		value, ok := tomlStringValue(trimmed)
+		if !ok {
+			return fmt.Errorf("config.toml consensus.timeout_commit is not a quoted duration")
+		}
+		raw = value
+		found++
+	}
+	if found != 1 {
+		return fmt.Errorf("config.toml must contain exactly one consensus.timeout_commit, found %d", found)
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return fmt.Errorf("config.toml consensus.timeout_commit %q: %w", raw, err)
+	}
+	if d < MinMainnetCommitTimeout {
+		return fmt.Errorf("mainnet consensus.timeout_commit %s is below the %s floor", d, MinMainnetCommitTimeout)
+	}
+	return nil
+}
+
+func tomlStringValue(line string) (string, bool) {
+	_, value, ok := strings.Cut(line, "=")
+	if !ok {
+		return "", false
+	}
+	value = strings.TrimSpace(value)
+	if !strings.HasPrefix(value, `"`) {
+		return "", false
+	}
+	end := strings.Index(value[1:], `"`)
+	if end < 0 {
+		return "", false
+	}
+	return value[1 : 1+end], true
 }
 
 // SetPeers rewrites the p2p persistent_peers and seeds entries in config.toml.

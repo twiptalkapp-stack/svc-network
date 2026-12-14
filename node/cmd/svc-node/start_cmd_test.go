@@ -389,3 +389,33 @@ func TestStartRejectsUnreadableAppState(t *testing.T) {
 		t.Fatalf("unreadable app state accepted: %v", err)
 	}
 }
+
+func TestStartRefusesAMainnetCommitTimeoutBelowTheFloor(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfgPath := home.New(dir).ConfigFile()
+	original, err := os.ReadFile(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lowered := strings.Replace(string(original), `timeout_commit = "1s"`, `timeout_commit = "500ms"`, 1)
+	if lowered == string(original) {
+		t.Fatalf("config.toml has no 1s commit timeout to lower:\n%s", original)
+	}
+	if err := os.WriteFile(cfgPath, []byte(lowered), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err = cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"})
+	if err == nil || !strings.Contains(err.Error(), "below the 1s floor") {
+		t.Fatalf("check-only start accepted a 500ms mainnet commit timeout: %v", err)
+	}
+	if err := os.WriteFile(cfgPath, original, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"}); err != nil {
+		t.Fatalf("restored config was rejected: %v", err)
+	}
+}

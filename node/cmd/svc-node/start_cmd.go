@@ -56,6 +56,9 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 				return nil, fmt.Errorf("refuse to start: mainnet home contains a local validator key; use the configured remote signer")
 			}
 		}
+		if err := home.CheckMainnetConsensusConfig(paths); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
 	default:
 		return nil, fmt.Errorf("refuse to start: unsupported node home profile %q", meta.Profile)
 	}
