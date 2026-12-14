@@ -23,9 +23,11 @@ import (
 
 	"github.com/cometbft/cometbft/p2p"
 	"github.com/cometbft/cometbft/privval"
+	cmttypes "github.com/cometbft/cometbft/types"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/securefile"
 )
@@ -62,11 +64,13 @@ type Signature struct {
 }
 
 type Verified struct {
-	Bundle  *Bundle
-	Dir     string
-	Digest  string
-	Trusted bool
-	Signers []string
+	Bundle           *Bundle
+	Dir              string
+	Digest           string
+	Trusted          bool
+	Signers          []string
+	GenesisChainID   string
+	GenesisNetworkID string
 }
 
 type State struct {
@@ -238,11 +242,15 @@ func verifyBundle(dir string, trust *ReleaseTrustSet) (*Verified, error) {
 	if err := verifyFile(genesisPath, b.GenesisSHA256, "genesis"); err != nil {
 		return nil, err
 	}
+	doc, err := genesis.Load(genesisPath)
+	if err != nil {
+		return nil, fmt.Errorf("load genesis: %w", err)
+	}
+	gs, err := checkGenesisIdentity(b, doc)
+	if err != nil {
+		return nil, err
+	}
 	if manifest != nil {
-		doc, err := genesis.Load(genesisPath)
-		if err != nil {
-			return nil, fmt.Errorf("load genesis for manifest binding: %w", err)
-		}
 		if err := mainnet.ValidateGenesisDoc(manifest, doc); err != nil {
 			return nil, fmt.Errorf("genesis does not match mainnet manifest: %w", err)
 		}
@@ -287,7 +295,31 @@ func verifyBundle(dir string, trust *ReleaseTrustSet) (*Verified, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Verified{Bundle: b, Dir: dir, Digest: digest, Trusted: trusted, Signers: signers}, nil
+	return &Verified{
+		Bundle: b, Dir: dir, Digest: digest, Trusted: trusted, Signers: signers,
+		GenesisChainID: doc.ChainID, GenesisNetworkID: gs.NetworkID,
+	}, nil
+}
+
+// checkGenesisIdentity binds the genesis file to the bundle identity. Without
+// it a bundle could carry a genesis from another network and still verify,
+// because only the file hash was compared. Mainnet bundles are additionally
+// checked against the manifest by the caller.
+func checkGenesisIdentity(b *Bundle, doc *cmttypes.GenesisDoc) (*ledger.GenesisState, error) {
+	if doc.ChainID != b.ChainID {
+		return nil, fmt.Errorf("genesis chain_id %q does not match launch bundle chain_id %q", doc.ChainID, b.ChainID)
+	}
+	gs, err := genesis.AppState(doc)
+	if err != nil {
+		return nil, fmt.Errorf("genesis app_state: %w", err)
+	}
+	if gs.NetworkID != b.NetworkID {
+		return nil, fmt.Errorf("genesis network_id %q does not match launch bundle network_id %q", gs.NetworkID, b.NetworkID)
+	}
+	if b.Profile != "mainnet" && gs.Profile == ledger.ProfileMainnet {
+		return nil, fmt.Errorf("launch bundle profile %q must not carry a mainnet genesis", b.Profile)
+	}
+	return gs, nil
 }
 
 func verifyFile(path, want, label string) error {

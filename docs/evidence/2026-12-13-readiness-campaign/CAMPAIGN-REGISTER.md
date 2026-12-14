@@ -154,6 +154,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Merged as `4c68968` (PR #71) into `readiness/f1-f2-ci-2026-12-13` with expected head `06f207e`. Not for `main`. |
 
+### 1.10 Launch bundle genesis identity binding (O1 separation)
+
+| Item | Value |
+|---|---|
+| Branch | `fix/launch-bundle-genesis-identity-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`aee80f5`) |
+| Gap | `VerifyBundle` compared the genesis file only to the hash in the bundle. A `local-sim` bundle could carry an `svc-mainnet-1` genesis, or a genesis from another network, and still verify. Reproduced: a `svc-local-repro-1` bundle verified with a genesis whose `chain_id` was `svc-mainnet-1`. |
+| Change | The genesis is loaded after the hash check and bound to the bundle identity for every profile: `chain_id` must match, `app_state.network_id` must match, a non-mainnet bundle must not carry a `mainnet` app-state profile, and an unloadable genesis fails closed. `Verified` and `svc-launcher verify` report `genesis_chain_id` and `genesis_network_id`. |
+| Tests | Five new tests in `node/internal/launch/launch_test.go`; full Go suite, `go vet` and `gofmt` clean. |
+| Evidence | `docs/evidence/2026-12-14-launch-bundle-genesis-identity/` (README, transcript, SHA256SUMS). |
+| Gate effect | None. O1 and F6 remain BLOCKED on approved testnet identity, authorized infrastructure, independent operators, founder authorization and an explicit Mainnet GO. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -167,7 +181,7 @@ close any gate.
 | F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
 | F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
 | E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
-| O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Do not start a public testnet or expose endpoints. |
+| O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
 
 ### Resume instructions
 
