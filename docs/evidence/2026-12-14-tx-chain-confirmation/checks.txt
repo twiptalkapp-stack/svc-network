@@ -1,0 +1,24 @@
+# Transcript: tx chain confirmation
+
+Date: 2026-12-14 (UTC).
+
+## 1. New tests
+```
+$ go test -count=1 -run TestTx -v ./cmd/svc-node/
+--- PASS: TestTxRefusesChainIDMismatch
+--- PASS: TestTxConfirmsChainIDBeforeBroadcast
+--- PASS: TestTxOfflineDryRunNeedsNoEndpoint
+--- PASS: TestTxReportsChainIDInOutput
+```
+
+## 2. Negative case: tx_cmd.go change reverted
+```
+--- FAIL: TestTxRefusesChainIDMismatch
+    tx_cmd_test.go:75: mismatched chain id accepted: <nil>
+```
+
+## 3. Full package suite
+```
+$ go test -count=1 ./...
+all packages ok
+```

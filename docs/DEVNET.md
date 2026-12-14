@@ -156,6 +156,11 @@ height. Compare `/block?height=N` across nodes and confirm
   --amount 5208333333333333 --rpc tcp://127.0.0.1:27607
 ```
 
+Before signing, `tx` reads the endpoint's `node_info.network` and refuses when
+it differs from `--chain-id`, so a transaction cannot be signed against the
+wrong network. The confirmation is skipped only for a `--dry-run` with an
+explicit `--nonce`, which signs offline and prints `chain_id` in its output.
+
 Amounts are base units (`asvc`, 8 decimals). Transfers must be sequential per
 key because nonces are strict. A rejected transaction exits non-zero and prints
 an ABCI code: 1 invalid format, 2 bad signature, 3 bad nonce, 4 insufficient

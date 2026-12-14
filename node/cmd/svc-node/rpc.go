@@ -134,6 +134,21 @@ func (c *rpcClient) queryJSON(path string, data []byte) (map[string]any, error) 
 	return m, nil
 }
 
+// chainID returns the chain ID the endpoint reports in its node info, so a
+// caller can confirm it is about to talk to the network it intends to use.
+func (c *rpcClient) chainID() (string, error) {
+	st, err := c.status()
+	if err != nil {
+		return "", err
+	}
+	info, _ := st["node_info"].(map[string]any)
+	network, _ := info["network"].(string)
+	if strings.TrimSpace(network) == "" {
+		return "", fmt.Errorf("endpoint reported no chain id in node_info.network")
+	}
+	return network, nil
+}
+
 func (c *rpcClient) status() (map[string]any, error) {
 	var out map[string]any
 	err := c.call("status", map[string]any{}, &out)

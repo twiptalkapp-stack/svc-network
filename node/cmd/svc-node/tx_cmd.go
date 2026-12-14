@@ -93,6 +93,17 @@ func cmdTxSubmit(kind string, args []string) error {
 		return err
 	}
 	client := newRPC(*rpcURL)
+	// A dry run with an explicit nonce signs offline, so there is no endpoint
+	// to confirm; every other path confirms before signing.
+	if !nonceSet || !*dryRun {
+		remote, err := client.chainID()
+		if err != nil {
+			return fmt.Errorf("confirm endpoint chain id: %w", err)
+		}
+		if remote != *chainID {
+			return fmt.Errorf("refusing to sign: --chain-id %q does not match endpoint chain %q", *chainID, remote)
+		}
+	}
 	n := *nonce
 	if !nonceSet {
 		acc, err := client.queryJSON("/account", []byte(kf.Address))
@@ -141,10 +152,11 @@ func cmdTxSubmit(kind string, args []string) error {
 	}
 	if *dryRun {
 		return printJSON(map[string]any{
-			"tx":      signed,
-			"tx_hex":  "0x" + hex.EncodeToString(raw),
-			"address": kf.Address,
-			"nonce":   n,
+			"tx":       signed,
+			"tx_hex":   "0x" + hex.EncodeToString(raw),
+			"address":  kf.Address,
+			"nonce":    n,
+			"chain_id": *chainID,
 		})
 	}
 	res, err := client.broadcastCommit(raw)
@@ -159,6 +171,7 @@ func cmdTxSubmit(kind string, args []string) error {
 		"log":        res.TxResult.Log,
 		"sender":     kf.Address,
 		"nonce":      n,
+		"chain_id":   *chainID,
 	}
 	if err := printJSON(out); err != nil {
 		return err

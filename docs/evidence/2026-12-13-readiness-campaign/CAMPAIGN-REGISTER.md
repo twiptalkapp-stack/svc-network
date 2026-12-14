@@ -277,6 +277,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-verifier-chain-binding/`. |
 | Gate effect | None. Strictly harder verification; P2 remains BLOCKED on real operators. |
 | Evidence class | `REPO` |
+| Merge | Merged as `a5b80da` (PR #80) with expected head `885981e`; 16/16 check-runs passed. Not for `main`. |
+
+### 1.19 Confirm the endpoint chain before signing a transaction
+
+| Item | Value |
+|---|---|
+| Branch | `feat/tx-chain-confirmation-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`a5b80da`, after PR #80) |
+| Gap | `svc-node tx` signed for whatever `--chain-id` it was given and learned about a wrong network only from the node's `CodeChainID` rejection after signing; the devnet default made an unintended target easy to miss. |
+| Change | Reads `node_info.network` from the endpoint and refuses to sign when it differs from `--chain-id`; `--dry-run` with an explicit `--nonce` stays offline (no confirmation is claimed); `chain_id` is printed in dry-run and broadcast output. |
+| Tests | `tx_cmd_test.go`: mismatch refused with no broadcast, match broadcasts once, offline dry run needs no endpoint, output carries `chain_id`. Reverting the change fails the mismatch test. |
+| Gate effect | None. Defence in depth; the node's own chain-ID check is unchanged. |
+| Evidence | `docs/evidence/2026-12-14-tx-chain-confirmation/`. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
