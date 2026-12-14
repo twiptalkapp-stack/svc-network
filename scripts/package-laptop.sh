@@ -93,6 +93,7 @@ build_one() {
   fi
 
   printf '%s\n' "$VERSION" > "$stage/VERSION"
+  python3 "$ROOT/scripts/sbom.py" --root "$ROOT" --out "$stage/sbom.json" 2>/dev/null
   {
     echo "package: svc-laptop"
     echo "version: $VERSION"
@@ -105,6 +106,7 @@ build_one() {
     echo "svc_wallet_sha256: $(sha256sum "$stage/bin/svc-wallet$ext" | awk '{print $1}')"
     echo "svc_launcher_sha256: $(sha256sum "$stage/bin/svc-launcher$ext" | awk '{print $1}')"
     echo "cometbft_sha256: $(sha256sum "$stage/bin/cometbft$ext" | awk '{print $1}')"
+    echo "sbom_sha256: $(sha256sum "$stage/sbom.json" | awk '{print $1}')"
     echo "contains_keys: false"
     echo "contains_network_parameters: false"
   } > "$stage/BUILD-INFO.txt"
