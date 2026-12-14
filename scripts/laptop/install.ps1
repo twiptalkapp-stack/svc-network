@@ -7,17 +7,30 @@ param(
 $ErrorActionPreference = "Stop"
 $Src = Split-Path -Parent $PSScriptRoot
 
+# A manifest that names files proves those files are intact. It does not prove
+# they are the only files, so a binary the manifest omits is refused here too.
 function Verify-Manifest {
     $manifest = Join-Path $Src "MANIFEST.sha256"
     if (-not (Test-Path $manifest)) { return }
+    $listed = New-Object System.Collections.Generic.List[string]
     Get-Content $manifest | ForEach-Object {
-        if ($_ -match '^([0-9a-f]{64})\s+(.+)$') {
-            $expected = $Matches[1]
-            $rel = $Matches[2]
-            $path = Join-Path $Src $rel
-            $actual = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLower()
+        if ($_ -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') {
+            $expected = $Matches[1].ToLower()
+            $rel = ($Matches[2] -replace '^\./', '') -replace '\\', '/'
+            $listed.Add($rel)
+            $path = Join-Path $Src ($rel -replace '/', [IO.Path]::DirectorySeparatorChar)
+            if (-not (Test-Path -LiteralPath $path)) { throw "manifest names a missing file: $rel" }
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
             if ($actual -ne $expected) { throw "checksum mismatch: $rel" }
         }
+    }
+    $root = (Resolve-Path -LiteralPath $Src).Path.TrimEnd('\', '/')
+    $actual = Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Name -ne 'MANIFEST.sha256' } |
+        ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\', '/') -replace '\\', '/' }
+    $unlisted = @(Compare-Object -ReferenceObject @($listed) -DifferenceObject @($actual) |
+        Where-Object { $_.SideIndicator -eq '=>' } | ForEach-Object { $_.InputObject })
+    if ($unlisted.Count -gt 0) {
+        throw ("package contains files not listed in MANIFEST.sha256: " + ($unlisted -join ", "))
     }
 }
 

@@ -63,6 +63,8 @@ jobs:
         run: cargo test --locked --all-targets
       - name: Package verifier tests
         run: bash scripts/test-verify-package.sh
+      - name: Installer tests
+        run: bash scripts/laptop/test-install.sh
       - name: Backup secret-exclusion tests
         run: bash scripts/laptop/test-backup-vault.sh
       - name: Multi-host inventory validation tests
@@ -285,6 +287,9 @@ jobs:
           cd node
           go build -trimpath -buildvcs=false -o "$env:RUNNER_TEMP\svc-launcher.exe" ./cmd/svc-launcher
           & "$env:RUNNER_TEMP\svc-launcher.exe" version
+      - name: Windows installer tests
+        shell: pwsh
+        run: ./scripts/laptop/test-install.ps1
       - name: Windows consensus-node runtime smoke
         shell: pwsh
         run: ./scripts/laptop/test-windows-smoke.ps1

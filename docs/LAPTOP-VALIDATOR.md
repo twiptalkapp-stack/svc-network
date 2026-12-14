@@ -67,7 +67,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 $env:Path = "$env:LOCALAPPDATA\SVC\bin;$env:Path"
 ```
 
-The installer verifies `MANIFEST.sha256` before copying. It never creates keys.
+The installer verifies `MANIFEST.sha256` before copying, and refuses a package
+that contains any file the manifest does not list. It never creates keys.
 
 ## 4. Create a node home
 

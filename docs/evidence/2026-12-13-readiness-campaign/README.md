@@ -108,6 +108,9 @@ readiness percentage.
 24. Package manifest coverage: `verify-package.sh` rejects any archive member
     that `MANIFEST.sha256` does not list, so an added shim, library or stale
     binary cannot ride along. `REPO` evidence.
+25. Installer manifest coverage: `install.sh` and `install.ps1` refuse a package
+    containing a file the manifest does not list, before the prefix is created,
+    with bash and Windows tests in CI. `REPO` evidence.
 26. Intake privacy: the recruitment checker rejects email addresses, IPv4 and
     IPv6 addresses and phone numbers in any intake field, without flagging build
     numbers or drill-window clock times. `REPO` evidence.

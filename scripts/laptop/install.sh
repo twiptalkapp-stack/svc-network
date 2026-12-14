@@ -20,15 +20,30 @@ done
 
 BINDIR="$PREFIX/bin"
 SHAREDIR="$PREFIX/share/svc"
+
+# A manifest that names files proves those files are intact. It does not prove
+# they are the only files, so a binary the manifest omits is refused here too.
+verify_manifest() {
+  local src="$1" manifest="$1/MANIFEST.sha256"
+  [ -f "$manifest" ] || return 0
+  ( cd "$src" && tr -d '\r' < MANIFEST.sha256 | sha256sum -c - >/dev/null ) || return 1
+  local listed actual unlisted
+  listed="$(tr -d '\r' < "$manifest" | awk '{ $1=""; sub(/^[ *]+/, ""); print }' | sed 's|^\./||' | LC_ALL=C sort)"
+  actual="$( cd "$src" && find . -type f ! -name MANIFEST.sha256 | sed 's|^\./||' | LC_ALL=C sort)"
+  unlisted="$(printf '%s\n%s\n' "$listed" "$actual" | LC_ALL=C sort | uniq -u)"
+  if [ -n "$unlisted" ]; then
+    echo "package contains files not listed in MANIFEST.sha256: $(echo "$unlisted" | tr '\n' ' ')" >&2
+    return 1
+  fi
+}
+
+if ! verify_manifest "$SRC"; then
+  echo "package checksum verification failed" >&2
+  exit 1
+fi
+
 mkdir -p "$BINDIR" "$SHAREDIR" "$HOME/.svc"
 chmod 700 "$HOME/.svc"
-
-if [ -f "$SRC/MANIFEST.sha256" ]; then
-  ( cd "$SRC" && sha256sum -c MANIFEST.sha256 >/dev/null ) || {
-    echo "package checksum verification failed" >&2
-    exit 1
-  }
-fi
 
 for b in svc-node svc-wallet svc-launcher cometbft; do
   if [ -e "$BINDIR/$b" ] && [ "$FORCE" -ne 1 ]; then
