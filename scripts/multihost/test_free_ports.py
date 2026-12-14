@@ -33,8 +33,35 @@ class EphemeralRangeTest(unittest.TestCase):
 
     def test_a_low_ephemeral_boundary_shrinks_the_search_space(self) -> None:
         with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20100):
-            base = free_ports.allocate_block(hosts=4, step=10, extra=3, low=20000, high=32000)
+            with unittest.mock.patch.object(free_ports, "block_free", return_value=True):
+                for seed in range(20):
+                    base = free_ports.allocate_block(
+                        hosts=4, step=10, extra=3, low=20000, high=32000,
+                        rng=random.Random(seed),
+                    )
+                    self.assertLess(
+                        base + 3 * 10 + 2, 20100,
+                        f"seed {seed}: block starting at {base} reaches into 20100+",
+                    )
+
+    def test_the_block_tail_is_never_offered_as_a_base(self) -> None:
+        offered: list[int] = []
+
+        def record(base: int, hosts: int, step: int, extra: int) -> bool:
+            offered.append(base)
+            return True
+
+        with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20100):
+            with unittest.mock.patch.object(free_ports, "block_free", side_effect=record):
+                free_ports.allocate_block(hosts=4, step=10, extra=3, low=20000, high=32000)
+        self.assertNotIn(20070, offered)
+        for base in offered:
             self.assertLess(base + 3 * 10 + 2, 20100)
+
+    def test_a_range_that_fits_only_without_the_tail_is_rejected(self) -> None:
+        with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20032):
+            with self.assertRaises(ValueError):
+                free_ports.allocate_block(hosts=4, step=10, extra=3, low=20000, high=32000)
 
     def test_a_boundary_below_the_block_size_is_rejected(self) -> None:
         with unittest.mock.patch.object(free_ports, "ephemeral_low", return_value=20020):
