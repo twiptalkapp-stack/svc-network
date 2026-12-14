@@ -21,7 +21,7 @@ def record(**overrides):
     base["host"]["asset_tag"] = "SERIAL-1"
     base["host"]["machine_id"] = "machine-1"
     base["access"]["ssh_account_owner"] = "operator-1"
-    base["drills"]["available_windows"] = ["2026-01-10"]
+    base["drills"]["available_windows"] = ["2026-01-10", "2026-01-11"]
     for path, value in overrides.items():
         target = base
         parts = path.split(".")
@@ -146,6 +146,25 @@ class IntakeTests(unittest.TestCase):
             "drills.available_windows": ["2026-12-15T09:00-13:00Z", "2026-12-16 10:00:00"],
         }))])
         self.assertEqual(errors, [])
+
+    def test_host_below_documented_minimums_is_rejected(self):
+        for path, value in (("host.cpu_cores", 1), ("host.mem_gb", 1), ("host.disk_free_gb", 9)):
+            errors, _ = check_records([("r1", record(**{path: value}))])
+            self.assertTrue(any("below the documented minimum" in e for e in errors), (path, errors))
+
+    def test_host_at_documented_minimums_is_accepted(self):
+        errors, _ = check_records([("r1", record(**{
+            "host.cpu_cores": 2, "host.mem_gb": 2, "host.disk_free_gb": 10}))])
+        self.assertEqual(errors, [])
+
+    def test_single_drill_window_is_rejected(self):
+        errors, _ = check_records([("r1", record(**{"drills.available_windows": ["2026-01-10"]}))])
+        self.assertTrue(any("at least 2 windows" in e for e in errors), errors)
+
+    def test_duplicate_drill_windows_are_rejected(self):
+        errors, _ = check_records([("r1", record(**{
+            "drills.available_windows": ["2026-01-10", "2026-01-10"]}))])
+        self.assertTrue(any("duplicate windows" in e for e in errors), errors)
 
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:

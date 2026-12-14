@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "example": true,
   "operator_id": "operator-example-1",
   "organisation_ref": "organisation-example-a",
@@ -11,6 +11,7 @@
     "provider": "network-example-a",
     "region": "region-example-1",
     "power_control": true,
+    "cpu_cores": 4,
     "disk_free_gb": 200,
     "mem_gb": 16,
     "p2p_advertise_kind": "public",

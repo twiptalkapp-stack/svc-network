@@ -114,6 +114,9 @@ readiness percentage.
 26. Intake privacy: the recruitment checker rejects email addresses, IPv4 and
     IPv6 addresses and phone numbers in any intake field, without flagging build
     numbers or drill-window clock times. `REPO` evidence.
+27. Intake minimums: the record captures CPU cores and the checker rejects a
+    host below the package's documented 2 cores / 2 GB / 10 GB free disk, and
+    requires two distinct drill windows. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

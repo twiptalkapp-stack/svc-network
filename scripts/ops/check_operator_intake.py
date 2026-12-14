@@ -20,7 +20,7 @@ import re
 import sys
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 REQUIRED_ACKNOWLEDGEMENTS = (
     "independent_of_coordinator",
@@ -29,6 +29,12 @@ REQUIRED_ACKNOWLEDGEMENTS = (
     "no_reward_promised",
     "no_funds_or_production_keys",
 )
+
+# Documented per-validator minimums: docs/LAPTOP-VALIDATOR.md section 2.
+MIN_CPU_CORES = 2
+MIN_MEM_GB = 2
+MIN_DISK_FREE_GB = 10
+MIN_DRILL_WINDOWS = 2
 
 P2P_KINDS = {"public", "nat-forwarded", "vpn"}
 CUSTODY_MODELS = {"host-local-encrypted", "hsm", "tpm", "remote-signer"}
@@ -46,6 +52,7 @@ SCHEMA = {
         "provider": None,
         "region": None,
         "power_control": None,
+        "cpu_cores": None,
         "disk_free_gb": None,
         "mem_gb": None,
         "p2p_advertise_kind": None,
@@ -192,10 +199,15 @@ def _check_semantics(record: dict, errors: list[str], warnings: list[str]) -> No
     for flag in ("power_control", "firewall_changeable"):
         if host.get(flag) is not True:
             errors.append(f"host.{flag}: must be true; the operator needs physical and firewall control")
-    for num in ("disk_free_gb", "mem_gb"):
+    for num in ("cpu_cores", "disk_free_gb", "mem_gb"):
         value = host.get(num)
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
             errors.append(f"host.{num}: must be a positive integer")
+    for num, minimum in (("cpu_cores", MIN_CPU_CORES), ("mem_gb", MIN_MEM_GB),
+                         ("disk_free_gb", MIN_DISK_FREE_GB)):
+        value = host.get(num)
+        if isinstance(value, int) and not isinstance(value, bool) and 0 < value < minimum:
+            errors.append(f"host.{num}: {value} is below the documented minimum of {minimum}")
 
     keys = record.get("keys") or {}
     if keys.get("custody_model") not in CUSTODY_MODELS:
@@ -207,6 +219,16 @@ def _check_semantics(record: dict, errors: list[str], warnings: list[str]) -> No
     for name in REQUIRED_ACKNOWLEDGEMENTS:
         if attestation.get(name) is not True:
             errors.append(f"attestation.{name}: must be explicitly true")
+
+    windows = record.get("drills", {}).get("available_windows") or []
+    usable = [w for w in windows if isinstance(w, str) and not _is_placeholder(w)]
+    if len(usable) < MIN_DRILL_WINDOWS:
+        errors.append(
+            f"drills.available_windows: offer at least {MIN_DRILL_WINDOWS} windows "
+            "(one restart drill and one partition/rejoin drill)"
+        )
+    if len(set(usable)) != len(usable):
+        errors.append("drills.available_windows: duplicate windows are not two windows")
 
     if host.get("p2p_advertise_kind") == "vpn":
         warnings.append("host.p2p_advertise_kind is vpn; confirm the tunnel is not shared with another operator")
