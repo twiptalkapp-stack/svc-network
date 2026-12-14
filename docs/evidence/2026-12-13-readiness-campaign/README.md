@@ -1,0 +1,31 @@
+# SVC readiness campaign evidence (2026-12-13)
+
+This directory is the durable resume point for the iterative readiness campaign
+across F1, F2, F3, F5, F6, E2 and O1.
+
+- `CAMPAIGN-REGISTER.md` — gate status, completed increments, external
+  prerequisites, do-not-do list and resume instructions.
+
+The authoritative gate register remains `docs/MAINNET-BLOCKER-REGISTER.md`.
+This campaign directory does not override it, close any gate or change any
+readiness percentage.
+
+## Session increments
+
+1. PR #64 C3 liveness polling and timeout diagnostics: head `bc914c3`,
+   16/16 check-runs success on merge commit `2cb459b`; merged into
+   `readiness/f1-f2-ci-2026-12-13` as `80b4d92`.
+2. F1 address-format protocol review:
+   `docs/evidence/2026-12-13-address-format-protocol-review/`. Preparation
+   only; `REPO` evidence.
+3. Founder decision `F1-D3-2026-12-13` (Option A): retain the address format and
+   approve off-chain safeguards. Recorded in
+   `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+   `FOUNDER-AUTH` evidence for the decision; F1 remains BLOCKED.
+
+## Non-claims
+
+No production key, genesis, signature, deployment, public testnet or protocol
+activation was performed. The campaign itself records no founder decision and
+closes no gate; it only references the founder's recorded decision
+`F1-D3-2026-12-13`.

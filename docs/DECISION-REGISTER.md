@@ -57,7 +57,7 @@ founder decision and required evidence exist.
 
 | ID | Approved working policy | Still not approved |
 |---|---|---|
-| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, address-format protocol review, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
+| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; F1 decision 3 (2026-12-13) approves retaining the address format with off-chain safeguards; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, production implementation and verification of the approved address safeguards, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
 | F2 | At least four independent initial validators; target six for the operational drill; permissionless participation with no arbitrary permanent validator cap; validate numeric staking/commission/slashing/unbonding parameters before separate founder approval. | All numeric parameters, validator identities, operator separation, self-bond funding source. |
 | F3 | Governance disabled at launch; later activation requires separate explicit approval and a verifiable process; no unilateral Siviio admin control over treasury funds or minting. | Governance decision ID/authority/model, written launch decision, treasury/participation spending policy and authority. |
 | F5 | Signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Trust set, signer identities, threshold, exact activation statement, signatures and independent verification. |
@@ -94,9 +94,11 @@ remains **BLOCKED**.
 The current address format is retained unchanged: `svc` plus the lowercase hex
 of the first 20 bytes of `SHA-256(ed25519_public_key)`. It is
 network-independent, has no per-network prefix and has no checksum. Validation
-is shape-only, so a mistyped address can still be valid. This address-format
-risk remains **unresolved** and requires a protocol review and recorded decision
-before production use. No checksum, prefix or encoding change is approved.
+is shape-only, so a mistyped address can still be valid. The residual risk is
+retained and was accepted by founder decision `F1-D3-2026-12-13` (Option A)
+after the protocol review, with off-chain safeguards; see below. The risk is not
+unresolved any more at the decision level, but it is not eliminated by the
+encoding. No checksum, prefix or encoding change is approved.
 
 ## F1 decision 2 - allocation wallets and custody authorities (2026-12-13)
 
@@ -121,6 +123,42 @@ The 2-of-3 treasury custody and the role assignments are **intended policy
 pending technical and security validation**. This decision does not approve
 named custodians, a provider, a signer implementation, actual addresses, a
 production ceremony or production use. F1 remains **BLOCKED**.
+
+## F1 decision 3 - address format, Option A (2026-12-13)
+
+Decision ID `F1-D3-2026-12-13`. The founder approved Option A for the wallet
+address format as policy only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
+Approved policy:
+
+- Retain the existing canonical address format unchanged: `svc` plus the
+  lowercase hex of the first 20 bytes of `SHA-256(ed25519_public_key)`.
+- Do not add a checksum, a per-network prefix, a mnemonic standard or any other
+  protocol or encoding change.
+- Mitigate the retained residual risk with off-chain safeguards, approved as
+  requirements before production use:
+  1. a checksum-like visual fingerprint that is display-only and never parsed as
+     part of the address;
+  2. full-address confirmation before signing or sending;
+  3. a clear active-network banner showing the active network and chain ID;
+  4. independently verified allocation addresses (two-person comparison and
+     genesis allowlist binding).
+
+Rationale: derivation is deterministic and consistent across implementations,
+the 160-bit truncated digest is collision resistant for this use, and the real
+risk is a wrong-but-shape-valid address from a typo, copy/paste error,
+compromised display or cross-network confusion. A checksum, prefix or encoding
+change would alter the consensus address format, break every existing address
+and genesis, and require a migration. The engineering analysis is
+`docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md`.
+
+The residual risk is accepted, not eliminated: validation stays shape-only and a
+mistyped address can still be shape-valid. This decision does not approve
+production keys, production addresses, custodians, the 2-of-3 technical and
+security validation, the network ID, the genesis time or hash, any production
+genesis, signature, release, deployment or activation, or Mainnet GO. F1
+remains **BLOCKED** for those items.
 
 ## Implementation status (2026-12-09)
 
@@ -354,17 +392,21 @@ current workstream matrix.
   administrator-controlled. The 2-of-3 treasury custody and role assignments
   are intended policy pending technical and security validation. See
   `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
-- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
+- **Address-format risk (retained, 2026-12-13):** the consensus address format
   remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
   lowercase hex. It is network-independent, has no per-network prefix and has no
   checksum, so validation is shape-only and a mistyped address can still be
-  valid. This risk is retained and unresolved. A protocol review and recorded
-  decision are required before production use. No checksum, prefix or encoding
-  change is approved.
+  valid. This residual risk is retained and was **accepted by founder decision
+  `F1-D3-2026-12-13` (Option A)** after the protocol review, with approved
+  off-chain safeguards: a display-only visual fingerprint, full-address
+  confirmation, an active-network banner and independently verified allocation
+  addresses. The risk is not eliminated by the encoding. No checksum, prefix or
+  encoding change is approved. See
+  `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
 - **Approval needed:** actual allocation public keys and addresses, named
   custodians/providers, technical and security validation of the 2-of-3
-  treasury arrangement, the address-format protocol review, and the published
-  genesis SHA-256. **Blocking.**
+  treasury arrangement, production implementation and verification of the
+  approved address safeguards, and the published genesis SHA-256. **Blocking.**
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into
   separate grants needs approval; the total and schedule are unchanged.

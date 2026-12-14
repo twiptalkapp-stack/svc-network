@@ -35,6 +35,8 @@ jobs:
         run: bash scripts/check-repo-safety.sh
       - name: Verify evidence checksums
         run: python3 scripts/check-evidence.py
+      - name: Check F1 address-format specification
+        run: python3 scripts/security/address_format_check.py
 
   unit:
     name: Unit tests (Go and Rust)

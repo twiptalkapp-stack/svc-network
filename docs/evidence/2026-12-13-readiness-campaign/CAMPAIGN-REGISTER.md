@@ -1,0 +1,133 @@
+# SVC readiness campaign register
+
+Date: 2026-12-13
+Purpose: durable resume point for the iterative readiness campaign across F1,
+F2, F3, F5, F6, E2 and O1.
+
+Authoritative sources (this file does not override them):
+
+- `docs/MAINNET-BLOCKER-REGISTER.md` — single authoritative blocker register.
+- `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md` — per-gate owner/prerequisite/
+  step/evidence packages.
+- `docs/DECISION-REGISTER.md` — decision records.
+- `docs/DELIVERABLES-REGISTER.md` — engineering deliverables.
+
+No gate is closed by this campaign register. No composite readiness percentage
+is claimed. The software denominator and status counts in the authoritative
+register are unchanged.
+
+## 0. Evidence classes
+
+Every claim below is tagged with the class of evidence that supports it.
+
+| Class | Meaning | Satisfied by repository content? |
+|---|---|---|
+| `REPO` | Verifiable by reading code, docs or tests, or by running a command in this repository. | Yes |
+| `REAL-WORLD` | Requires physical hardware, independent operators, an external audit, a public network or an actual deployment. | No |
+| `FOUNDER-AUTH` | Requires a recorded, explicit founder authorization. | No |
+
+Simulation, a local devnet run, a prepared runbook or an implementer test is
+`REPO` evidence. None of them is `REAL-WORLD` evidence, and none closes a gate.
+
+## 1. Completed increments
+
+### 1.1 PR #64 — C3 liveness polling plus timeout diagnostics
+
+| Item | Value |
+|---|---|
+| Branch | `fix/devnet-c3-timing-and-delegated-decisions-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`770bf6f`) |
+| Commits | `c0d063d` (advance poll, reach budget, delegated decision register), `bc914c337974c1f0d7cbb0e01e3cf59d10430ad7` (timeout diagnostics) |
+| Change | `c3_sync` replaces the fixed `time.sleep(2.0)` height sample with a poll until every node advances beyond the pre-sample heights (60 s budget, hard failure on timeout), moves the reach-height-8 budget from 120 s to 180 s, and on timeout reports baseline heights, safely gathered latest heights (an unreachable node is recorded as `None`) and the last predicate error. No retry, monotonic check or assertion was removed. |
+| Root cause | Base `770bf6f` devnet run `49153695026` failed `C3_block_sync_and_state_consistency` with `heights did not advance` at height 8 on a contended shared runner. |
+| Test | `scripts/devnet/test_run_devnet_diagnostics.py` (3 tests, run in the `unit` CI job); real multi-node harness job `151246885786` logged `PASS C3_block_sync_and_state_consistency`. |
+| CI | 16/16 check-runs success on PR merge commit `2cb459b` (`bc914c3` merged into `770bf6f`); devnet `49166298116`, simulation `49166298128`, launch-simulation `49166298185`, ops-alerts `49166298130`. |
+| Review | Independent fresh-context review posted on PR #64 (2026-12-13): no blocking findings. |
+| Evidence class | `REPO` |
+| Merge | **Merged** into `readiness/f1-f2-ci-2026-12-13` as `80b4d92af5dd77db7a85d35e5fa9ab92b3c425d8` with expected head `bc914c3`. Not merged to `main`. |
+
+### 1.2 F1 address-format protocol review (preparation only)
+
+| Item | Value |
+|---|---|
+| Branch | `docs/f1-address-format-protocol-review-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`770bf6f`) |
+| PR | #65 |
+| Commits | `39e35d7ca58b8b77fcc81025801178cc6808ad1c`, `f65113fea04ce1837d32577c4bf373ce02080880` |
+| Artifact | `docs/evidence/2026-12-13-address-format-protocol-review/` |
+| Change | Engineering review of the network-independent, no-checksum address format; threat model; options; recommended off-chain controls. Independent Python spec check pinned to the Go test vectors. |
+| Gate effect | F1 step 2 preparation advanced. **F1 remains BLOCKED** pending the remaining values. No protocol change. |
+| Local checks | `python3 scripts/security/address_format_check.py` PASS; `bash scripts/check-repo-safety.sh` PASS; `python3 scripts/check-evidence.py` PASS. |
+| CI | 16/16 check-runs success on PR merge commit `723c3ae` (`f65113f` merged into `770bf6f`); devnet `49168700507`, simulation `49168700473`, launch-simulation `49168700488`, ops-alerts `49168700491`; the safety job ran `ADDRESS FORMAT CHECK PASSED`. |
+| Evidence class | `REPO` |
+
+### 1.3 Founder decision F1-D3-2026-12-13 — address format Option A
+
+| Item | Value |
+|---|---|
+| Decision ID | `F1-D3-2026-12-13` |
+| Record | `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md` |
+| Decision | Retain the existing address format `svc` + lowercase hex of the first 20 bytes of `SHA-256(ed25519_public_key)` unchanged. Add no checksum, no per-network prefix and no encoding change. Mitigate the retained residual risk with approved off-chain safeguards. |
+| Approved safeguards | Checksum-like display fingerprint (display-only, never parsed as part of the address); full-address confirmation before signing or sending; clear active-network banner showing network and chain ID; independently verified allocation addresses with genesis allowlist binding. |
+| Rationale | Deterministic, cross-implementation consistent and collision resistant; the real risk is a wrong-but-shape-valid address from a typo, copy/paste error, compromised display or cross-network confusion; an encoding change would break every address and genesis and require a migration. |
+| Not approved | Production keys/seeds, production addresses/wallets/keystores, custodians/providers, 2-of-3 technical and security validation, network ID, genesis time/file/hash, production genesis, signatures, release, deployment, activation, public testnet, fund movement, Mainnet GO. |
+| Gate effect | The F1 acceptance criterion "the address-format protocol review is recorded" is satisfied. **F1 remains BLOCKED** for actual addresses/custodians, 2-of-3 validation, safeguard implementation and verification, network ID and genesis. Counts unchanged: 0 CLOSED / 6 PREPARED / 7 BLOCKED; software 25/25. |
+| Verification | `python3 scripts/mainnet/check_blocker_register.py` verifies the decision record, its required phrases, the absence of any production-shaped address, and its references in the decision register, action packages, custody doc, wallet doc and blocker register. |
+| Evidence class | `FOUNDER-AUTH` for the decision; `REPO` for the review, record and checks; no `REAL-WORLD` evidence. |
+| Merge | Recorded through PR #65 (not merged to `main`). |
+
+## 2. Gate status and next action
+
+Status values are copied from the authoritative register; this campaign did not
+close any gate.
+
+| Gate | Class | Status | Evidence class of the remaining work | External / authority prerequisite | Next safe action |
+|---|---|---|---|---|---|
+| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Implement and verify the approved address safeguards (`REPO`); then record the remaining values after the founder supplies them. |
+| F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
+| F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
+| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Await founder keys and signing ceremony. `verify-authorization` software is already tested. |
+| F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Await GO and release authorization. Do not build production genesis or keys. |
+| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
+| O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Do not start a public testnet or expose endpoints. |
+
+## 3. External prerequisites that cannot be closed from this repository
+
+- Founder values and signatures for F1, F2, F3, F5 and F6.
+- Real independent operators and physical hosts for P2 and O1.
+- A funded independent third-party audit for E1.
+- Approved release trust keys and a separate independent verifier for E2.
+- Legal/compliance and custody-provider evidence for F1.
+- Production signer hardware for P1.
+
+These remain open until the real-world prerequisite exists. Prepared artifacts
+are not evidence of closure, and a local devnet, simulation or CI run is never
+represented as real-world gate closure.
+
+## 4. Do-not-do list
+
+- Do not generate production keys or genesis.
+- Do not sign or deploy a release.
+- Do not activate a protocol or public testnet.
+- Do not move funds or set participation release amounts/schedules.
+- Do not alter founder-approved tokenomics.
+- Do not change the address encoding, consensus, network prefix or on-chain
+  behavior; F1 decision 3 retains the format.
+- Do not declare Mainnet GO.
+- Do not merge to `main`.
+- Do not re-enable, modify, delete, bypass or weaken the `main` ruleset
+  `29397647`.
+
+## 5. Resume instructions
+
+1. Re-read `docs/MAINNET-BLOCKER-REGISTER.md` and
+   `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md`.
+2. Run `python3 scripts/mainnet/check_blocker_register.py`,
+   `bash scripts/check-repo-safety.sh` and
+   `python3 scripts/check-evidence.py`.
+3. Check open PRs #60-#66 and this campaign PR. Do not duplicate a completed
+   increment.
+4. Work only on remotely executable preparation that does not require founder
+   authority or real-world evidence.
+5. Update this register with commit/PR/run IDs, the evidence class and the next
+   action before ending a session.

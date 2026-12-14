@@ -43,6 +43,14 @@ F1_D2_DECISION = (
 )
 F1_D1_ID = "F1-D1-2026-12-13"
 F1_D2_ID = "F1-D2-2026-12-13"
+F1_D3_DECISION = (
+    ROOT
+    / "docs"
+    / "evidence"
+    / "2026-12-13-founder-f1-address-format-option-a"
+    / "DECISION.md"
+)
+F1_D3_ID = "F1-D3-2026-12-13"
 CUSTODY_DOC = ROOT / "docs" / "MAINNET-ALLOCATION-CUSTODY.md"
 WALLET_DOC = ROOT / "docs" / "WALLET.md"
 F2_PACKAGE = ROOT / "docs" / "F2-STAKING-DECISION-PACKAGE.md"
@@ -382,6 +390,52 @@ def check_f1_decisions() -> None:
             fail(f"wallet doc missing address-format phrase {required!r}")
 
 
+def check_f1_address_decision() -> None:
+    if not F1_D3_DECISION.is_file():
+        fail(f"F1 address-format decision not found: {F1_D3_DECISION}")
+    text = F1_D3_DECISION.read_text()
+    normalized = " ".join(text.split()).lower().replace("*", "")
+    if F1_D3_ID not in text:
+        fail(f"F1 address-format decision missing ID {F1_D3_ID}")
+    for phrase in (
+        "option a",
+        "policy only",
+        "retain",
+        "no checksum",
+        "off-chain safeguards",
+        "visual fingerprint",
+        "full-address confirmation",
+        "active-network banner",
+        "independently verified allocation addresses",
+        "does not approve",
+        "protocol or address encoding",
+        "f1 remains blocked",
+        "not eliminated",
+        "no composite percentage is claimed",
+    ):
+        if phrase not in normalized:
+            fail(f"{F1_D3_ID} missing phrase {phrase!r}")
+    if re.search(r"\bsvc[0-9a-f]{40}\b", text):
+        fail(f"{F1_D3_ID} contains a production-shaped address")
+
+    decisions = " ".join(DECISION_REGISTER.read_text().split())
+    if F1_D3_ID not in decisions or "F1 decision 3" not in decisions:
+        fail("decision register does not record F1 decision 3")
+
+    packages = " ".join(ACTION_PACKAGES.read_text().split())
+    if F1_D3_ID not in packages:
+        fail("action packages do not record F1 decision 3")
+
+    for doc, label in ((CUSTODY_DOC, "custody doc"), (WALLET_DOC, "wallet doc")):
+        if F1_D3_ID not in " ".join(doc.read_text().split()):
+            fail(f"{label} does not record {F1_D3_ID}")
+
+    register = REGISTER.read_text()
+    f1_rows = [line for line in register.splitlines() if line.startswith("| F1 |")]
+    if not f1_rows or "F1 decision 3" not in f1_rows[0]:
+        fail("F1 register row does not record F1 decision 3")
+
+
 def check_f2_package() -> None:
     if not F2_PACKAGE.is_file():
         fail(f"F2 decision package not found: {F2_PACKAGE}")
@@ -456,6 +510,7 @@ def main() -> int:
     check_action_packages()
     check_policy_approval()
     check_f1_decisions()
+    check_f1_address_decision()
     check_f2_package()
     check_paths(text)
 

@@ -18,7 +18,9 @@ The founder approved the working policy for all seven blocked items on
 decision 1 on 2026-12-13 (`F1-D1-2026-12-13`,
 `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`) and F1
 decision 2 on 2026-12-13 (`F1-D2-2026-12-13`,
-`docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`). The
+`docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`) and F1
+decision 3 on 2026-12-13 (`F1-D3-2026-12-13`,
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`). The
 approvals do not close any item and do not approve numeric parameters, actual
 allocation addresses or custody holders, genesis time, signing threshold,
 activation time, production keys/genesis/signatures/deployment or launch. All
@@ -26,7 +28,7 @@ seven remain **BLOCKED**.
 
 | ID | Blocker | Evidence already complete | Remaining work and exact founder decision | OpenHands can execute now? | Exact user action | Evidence / PR |
 |---|---|---|---|---|---|---|
-| F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; F1 decision 1 approved 2026-12-13: four separate allocation addresses with independent custody; F1 decision 2 approved 2026-12-13: four separate allocation wallets/custody authorities, treasury 3 independent custodians with at least 2 approvals, founder control subject to protocol-enforced 48-month vesting, other founders separate wallet with documented distribution authorization, participation protocol-controlled, not administrator-controlled; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Address-format protocol review (network-independent, no-checksum risk unresolved); 2-of-3 treasury technical/security validation; actual allocation public keys and canonical addresses; named custodians/providers, backups, attestations and restore rehearsal; Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; full D7/D8 decision. | No. Founder values, protocol review, security validation and production custody are required. A founder-supplied public-key handoff can be validated after the address-format review. | Approve the address-format review and record the decision; approve the 2-of-3 treasury validation; provide the four allocation public keys/addresses and named custodians; record the network ID, post-GO genesis time and genesis file/hash; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61. |
+| F1 | Chain identity, genesis time, allocation addresses and custody (D7/D8) | `svc-mainnet-1` approved; 500M/2.5B/500M/6.5B allocations approved and enforced by `ledger.ValidateAllocationSet`; policy: genesis time only after final GO, separate independently secured custody, no single hot wallet controlling supply; F1 decision 1 approved 2026-12-13: four separate allocation addresses with independent custody; F1 decision 2 approved 2026-12-13: four separate allocation wallets/custody authorities, treasury 3 independent custodians with at least 2 approvals, founder control subject to protocol-enforced 48-month vesting, other founders separate wallet with documented distribution authorization, participation protocol-controlled, not administrator-controlled; F1 decision 3 approved 2026-12-13: retain the address format (Option A) and mitigate the retained residual risk with approved off-chain safeguards; engineering protocol review recorded; public-key-only `svc-wallet derive` / `allocation-preflight`; custody procedure template; manifest rejects placeholders. | Production implementation and verification of the approved address safeguards (display fingerprint, full-address confirmation, active-network banner, independent allocation verification); 2-of-3 treasury technical/security validation; actual allocation public keys and canonical addresses; named custodians/providers, backups, attestations and restore rehearsal; Mainnet network ID; genesis time (only after final GO); exact genesis file and SHA-256; full D7/D8 decision. | No. Founder values, protocol review, security validation and production custody are required. A founder-supplied public-key handoff can be validated now that the address-format decision is recorded. | Approve the 2-of-3 treasury validation; provide the four allocation public keys/addresses and named custodians; record the network ID, post-GO genesis time and genesis file/hash; approve the full D7/D8 decision; then run `svc-wallet allocation-preflight` and `svc-node mainnet verify` on a non-production manifest. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`; `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`; `docs/MAINNET-ALLOCATION-CUSTODY.md`; PR #61; PR #65. |
 | F2 | Staking parameters, validator identities, operator separation and self-bond funding (D2-D5) | PoS implemented and disabled by default; D2-D5 options documented; policy: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap; four-validator quorum floor reconciled; manifest requires staking and at least four validators; proposal package `docs/F2-STAKING-DECISION-PACKAGE.md` records recommended numeric values and the unique-operator/liquid-funder structural blocker; A2 (treasury-funded, treasury-owned self-bonds) recorded as policy only on 2026-12-13; two internal fresh-context reviews (not an external audit) conclude A2 is not safe to implement now and record the preconditions. | Numeric staking values (self-bond, delegation, active-set rule/cap, commission bounds, epoch length); initial validator count and self-bond budget (four or six; 100M or 150M SVC); numeric slashing values; numeric unbonding values; reward/inflation and fee policy; public consensus keys and operator addresses; treasury key control, operator accountability and slashing destination; A2 implementation (owner-keyed authority, schema/migration, tests); self-bond funding source. | No. Numeric values, validator identities, treasury/operator decisions and implementation authorization require founder approval. Internal reviews are done; implementation is not authorized. | Record F2 Decision 2 (four or six validators; 100M or 150M SVC); approve treasury key control, operator accountability, slashing destination, reward pool and post-genesis creation/replacement; approve numeric staking/slashing/unbonding values; provide public consensus keys and operator addresses; authorize A2 implementation and a non-production staking-genesis validation. | `docs/DECISION-REGISTER.md` D2-D5; `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/MAINNET-MANIFEST.md`; `node/internal/mainnet/manifest.go`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`; `docs/evidence/2026-12-13-f2-decision-1-a2/`; PR #63. |
 | F3 | Governance-disabled launch decision and treasury/participation authority (D10/D12) | Governance ledger is behind an immutable approval gate; the approval registry is empty; `governance.enabled=false` is enforced; policy: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, no unilateral Siviio admin control over treasury funds or minting. | Governance-disabled launch decision ID, authority and model; written launch decision; treasury/participation spending policy and authority, including signer set, threshold and timelock; confirmation the approval registry stays empty at launch. | Partially. Documentation and regression tests can be prepared; the decision is founder-only. | Approve the governance-disabled launch decision ID/authority/model and the treasury/participation spending policy; then a reviewer records them and runs `validate-manifest` plus the governance-disabled regression tests. | `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
 | F5 | Explicit founder Mainnet activation authorization (A16) | `verify-authorization` implemented; trust-set duplicate-key rejection; manifest requires a signed authorization; policy: the signature binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Founder trust set, signer identities and threshold; exact activation statement and activation time; signatures over the exact manifest digest; `verify-authorization` exit 0; independent verification of the signer set and threshold. | No. Founder private keys and the signing ceremony are required. | Approve the trust set, signer identities and threshold; sign `svc-mainnet-authorization-v1\n<digest>` with the approved keys; provide the public authorization artifact for independent verification. | `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`. |
@@ -136,30 +138,39 @@ kit's role counts and acceptance criteria are adapted to that size.
   treasury custody and role assignments are intended policy pending technical
   and security validation. See
   `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
-- **Address-format risk (unresolved, 2026-12-13):** the consensus address format
-  remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
-  lowercase hex. It is network-independent, has no per-network prefix and has no
-  checksum, so validation is shape-only and a mistyped address can still be
-  valid. The risk is retained and unresolved. A protocol review and recorded
-  decision are required before production use. No checksum, prefix or encoding
-  change is approved.
+- **Address-format risk (retained, decision recorded 2026-12-13):** the
+  consensus address format remains `svc` plus the first 20 bytes of
+  `SHA-256(ed25519_public_key)` in lowercase hex. It is network-independent, has
+  no per-network prefix and has no checksum, so validation is shape-only and a
+  mistyped address can still be valid. The residual risk is retained and was
+  accepted by founder decision `F1-D3-2026-12-13` (Option A) after the protocol
+  review, with approved off-chain safeguards: a display-only visual fingerprint,
+  full-address confirmation, an active-network banner and independently verified
+  allocation addresses. No checksum, prefix or encoding change is approved.
+  Engineering review:
+  `docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md`; founder
+  decision:
+  `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
 - **Remaining founder decisions:** Mainnet network ID; genesis time (only after
   the final GO); exact genesis file and SHA-256; the four actual allocation
   public keys and canonical addresses; named custodians/providers, backups,
   attestations and restore rehearsal; technical and security validation of the
-  2-of-3 treasury arrangement; the address-format protocol review and recorded
-  decision; full D7/D8 decision.
+  2-of-3 treasury arrangement; full D7/D8 decision. The address-format decision
+  is recorded; implementing and verifying the approved safeguards is repository
+  work, not a founder decision.
 - **Prerequisites:** remaining D7/D8 values; approved allocation table; custody
-  provider and account-control evidence; treasury/legal confirmation; protocol
-  review of the address format; technical/security validation of the 2-of-3
-  treasury arrangement; no production key generation before the approved
-  ceremony.
+  provider and account-control evidence; treasury/legal confirmation;
+  implemented and verified off-chain address safeguards;
+  technical/security validation of the 2-of-3 treasury arrangement; no
+  production key generation before the approved ceremony.
 - **Steps:**
   1. Record the approved chain ID `svc-mainnet-1`, the F1 decision 1 and 2
      custody policies, the network ID, genesis time, genesis hash policy, actual
      allocation addresses and named custodians in `docs/DECISION-REGISTER.md`.
-  2. Complete the protocol review of the network-independent, no-checksum
-     address format and record the risk decision before production use.
+  2. Implement and verify the approved off-chain address safeguards (display
+     fingerprint, full-address confirmation, active-network banner, independent
+     allocation verification). The protocol review and risk decision are
+     recorded as `F1-D3-2026-12-13`.
   3. Complete technical and security validation of the 2-of-3 treasury
      arrangement, including signer implementation, role separation, recovery and
      audit evidence.

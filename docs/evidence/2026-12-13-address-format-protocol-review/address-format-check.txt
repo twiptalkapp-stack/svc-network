@@ -1,0 +1,5 @@
+ok: RFC 8032 vectors
+ok: malformed rejection
+ok: Go test vector pinning
+ok: truncation width
+ADDRESS FORMAT CHECK PASSED
