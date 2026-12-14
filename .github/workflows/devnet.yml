@@ -79,6 +79,8 @@ jobs:
         run: python3 scripts/test_check_evidence.py
       - name: Devnet harness timeout diagnostics tests
         run: python3 scripts/devnet/test_run_devnet_diagnostics.py
+      - name: Devnet port block locking tests
+        run: python3 scripts/devnet/test_port_blocks.py
       - name: Operator intake checker tests
         run: python3 scripts/ops/test_check_operator_intake.py
       - name: Launch simulation report tests
