@@ -37,8 +37,11 @@ readiness percentage.
    `REPO` evidence; F6 remains BLOCKED.
 7. Manifest digest pinning: `verify-genesis --expect-digest` fails closed when
    the manifest does not match the frozen published digest; evidence in
-   `docs/evidence/2026-12-13-manifest-digest-pin/`. `REPO` evidence; F6 remains
-   BLOCKED.
+   `docs/evidence/2026-12-13-manifest-digest-pin/`. Merged as `c8c004d`
+   (PR #69). `REPO` evidence; F6 remains BLOCKED.
+8. Mainnet CLI help and dispatch: one subcommand list drives help and both usage
+   errors, so the ceremony commands are discoverable; evidence in
+   `docs/evidence/2026-12-13-mainnet-cli-help/`. `REPO` evidence.
 
 ## Non-claims
 

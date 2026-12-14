@@ -42,7 +42,8 @@ Commands:
   validator-key   Report public validator identity and key custody controls.
   state           Verify or explicitly migrate a persisted app state file.
   signer          Inspect the signing watermark or run the guarded remote signer.
-  mainnet         Template, digest, verify, build-genesis or verify-genesis.
+  mainnet         template, digest, verify, authorization-statement,
+                  verify-authorization, build-genesis or verify-genesis.
   doctor          Check node home, genesis, keys, config and live health.
   version         Print version.
 `

@@ -14,9 +14,18 @@ import (
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
 
+var mainnetSubcommands = []string{
+	"template", "digest", "verify", "authorization-statement",
+	"verify-authorization", "build-genesis", "verify-genesis",
+}
+
+func mainnetUsage() error {
+	return fmt.Errorf("usage: svc-node mainnet %s", strings.Join(mainnetSubcommands, "|"))
+}
+
 func cmdMainnet(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization|authorization-statement")
+		return mainnetUsage()
 	}
 	switch args[0] {
 	case "template":
@@ -39,7 +48,7 @@ func cmdMainnet(args []string) error {
 	case "authorization-statement":
 		return cmdMainnetAuthorizationStatement(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization|authorization-statement")
+		return fmt.Errorf("unknown mainnet subcommand %q; usage: svc-node mainnet %s", args[0], strings.Join(mainnetSubcommands, "|"))
 	}
 }
 

@@ -128,6 +128,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.8 Mainnet CLI help and dispatch
+
+| Item | Value |
+|---|---|
+| Branch | `fix/mainnet-help-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`c8c004d`) |
+| Change | Help and both usage errors are driven by one `mainnetSubcommands` list that now includes `authorization-statement` and `verify-authorization`; an unknown subcommand error names the input. |
+| Tests | Every subcommand appears in the help text and in the usage error; an unknown subcommand is rejected and named. |
+| Evidence | `docs/evidence/2026-12-13-mainnet-cli-help/`. |
+| Gate effect | Discoverability and operator error reporting only. No command behaviour or gate change. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
