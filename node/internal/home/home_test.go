@@ -170,3 +170,64 @@ func TestInitCreatesSecureHome(t *testing.T) {
 		}
 	}
 }
+
+func writeMainnetConfig(t *testing.T, dir, commitTimeout string) Paths {
+	t.Helper()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[p2p]\nseeds = \"\"\n\n[consensus]\ntimeout_propose = \"1s\"\ntimeout_commit = \"" + commitTimeout + "\"\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestCheckMainnetConsensusConfigRejectsShortCommitTimeout(t *testing.T) {
+	p := writeMainnetConfig(t, t.TempDir(), "500ms")
+	if err := CheckMainnetConsensusConfig(p); err == nil || !strings.Contains(err.Error(), "below the 1s floor") {
+		t.Fatalf("short commit timeout was accepted: %v", err)
+	}
+}
+
+func TestCheckMainnetConsensusConfigAcceptsFloor(t *testing.T) {
+	for _, v := range []string{"1s", "2s", "1500ms"} {
+		p := writeMainnetConfig(t, t.TempDir(), v)
+		if err := CheckMainnetConsensusConfig(p); err != nil {
+			t.Fatalf("commit timeout %s was rejected: %v", v, err)
+		}
+	}
+}
+
+func TestCheckMainnetConsensusConfigIgnoresOtherSections(t *testing.T) {
+	dir := t.TempDir()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[rpc]\ntimeout_commit = \"100ms\"\n\n[consensus]\ntimeout_commit = \"1s\"\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetConsensusConfig(p); err != nil {
+		t.Fatalf("a timeout_commit outside [consensus] changed the result: %v", err)
+	}
+}
+
+func TestCheckMainnetConsensusConfigFailsClosedOnMissingEntry(t *testing.T) {
+	dir := t.TempDir()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.ConfigFile(), []byte("[consensus]\ntimeout_propose = \"1s\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetConsensusConfig(p); err == nil || !strings.Contains(err.Error(), "exactly one consensus.timeout_commit") {
+		t.Fatalf("missing timeout_commit was accepted: %v", err)
+	}
+	if err := CheckMainnetConsensusConfig(New(t.TempDir())); err == nil {
+		t.Fatal("missing config.toml was accepted")
+	}
+}
