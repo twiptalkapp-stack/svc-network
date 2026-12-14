@@ -407,6 +407,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Boundaries | Uses the package's own documented minimums. No protocol or tokenomics parameter. |
 | Gate effect | None. F2/O1 still need real hosts; a declaration is not verification. |
 | Evidence | `docs/evidence/2026-12-14-intake-minimums/`. |
+### 1.28 Mainnet-like simulation matrix
+
+| Item | Value |
+|---|---|
+| Branch | `feat/simulation-matrix-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`5ed7c8a`) |
+| Gap | The suites that exercise the intended Mainnet configuration existed but were scattered: no artefact said which scenario covers which gate, what assertion decides pass, or that a scenario was skipped because a toolchain was absent. A skipped step could read as coverage. |
+| Change | `scripts/sim/matrix.py` with 14 scenarios across F1, F2, F3, F5, F6, E2 and O1. Each scenario carries `proves` and `cannot_prove` text and assertions beyond `exit==0`. Statuses `passed`/`failed`/`skipped-prereq`/`partial-prereq`/`skipped-platform`; `--strict` (used by CI) turns a missing prerequisite into a failure. Per-run evidence: `environment.txt`, per-step logs, `results.json` with each assertion and log hash, `SHA256SUMS`. New CI job `simulation-matrix` runs the fast tier and uploads the evidence. |
+| Tiers | `fast` on every PR; `slow` covers the local devnet C1-C16 (consensus, partition, latency/loss, replay, genesis tamper), launch failover and the Linux package install/uninstall lifecycle; `windows` covers the Windows installer and smoke tests on a Windows runner. |
+| Tests | `scripts/sim/test_matrix.py` (18 tests) covers log naming, scenario ids, tier labels, claim fields, step working directories and the fail-closed selector rule, and runs in the unit job. On a host with Go 1.26.12 the fast tier runs end to end; the first runs exposed four runner defects (log names over the filesystem limit, Go steps run at the repository root, an incident-drill assertion that expected a line the drill never prints, and `go test -run` passing when a selector matches nothing). After the fixes all 10 fast scenarios pass with `-v` pass assertions on every named test. |
+| Boundaries | Simulation only. Ephemeral identities, loopback networking, synthetic balances. No production key, genesis, signature, deployment, testnet or Mainnet activation. |
+| Gate effect | None of F1, F2, F3, F5, F6, E2 or O1 closes. The matrix records which code-level assertions pass; operator independence, custody, external infrastructure, independent verification and founder authorization stay blocked. |
+| Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/SIMULATION-MATRIX.md`. |
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 

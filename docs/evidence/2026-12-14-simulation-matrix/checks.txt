@@ -1,0 +1,129 @@
+# Transcript: simulation matrix runner
+
+Date: 2026-12-14 (UTC). This host has no Go or Rust toolchain, so Go-based steps report skipped-prereq here; CI runs them with Go installed.
+
+```
+$ python3 scripts/sim/matrix.py --tier all --list
+S01-supply-and-allocations                     F1  fast    linux   The approved 10B supply, allocation tranches and vesting schedules are the ones the code enforces, and no operation mints beyond the cap.
+S02-wallet-address-format                      F1  fast    linux   Wallet addresses follow the approved format and network handling, including the network-independent encoding from F1-D3.
+S03-vesting-treasury-governance-controls       F3  fast    linux   Vesting tranches cannot be claimed early, fees and slashes land in the treasury, and governance transactions fail closed while governance is disabled.
+S04-validator-join-leave-and-slashing          F2  fast    linux   A validator can be created, delegated to, jailed and unjailed; undelegation unbonds; a double sign is slashed once and a replay cannot slash twice.
+S05-malformed-and-malicious-inputs             E2  fast    linux   Malformed, oversized, replayed and malicious transactions are rejected without state change, and the fuzz corpus does not crash the decoder.
+S06-identity-mismatch-fails-closed             F6  fast    linux   A devnet or foreign identity cannot be mistaken for the intended network: chain ID, network ID and genesis identity mismatches are refused.
+S07-upgrade-migration-and-restart              O1  fast    linux   State survives a restart, migrates deterministically, and a corrupt or truncated state file is refused instead of silently loaded.
+S08-signing-threshold-and-watermark            F5  fast    linux   With ephemeral test keys, the authorization threshold needs distinct keys, one key cannot count twice, and the signer guard refuses a double sign, a rollback or a corrupt state.
+S09-manifest-and-evidence-integrity            E2  fast    linux   A package with an extra, missing, modified or unlisted file is refused, and evidence whose checksums or clock skew do not hold is refused.
+S10-monitoring-and-incident-drill              O1  fast    linux   The monitor detects a stalled node, a genesis mismatch and a height divergence, and the incident drill produces a decision record.
+S11-multinode-consensus-and-failure-injection  O1  slow    linux   Four real consensus nodes with one full node share one genesis, finalise blocks, reject a tampered genesis, survive a restart, a partition and injected latency/loss, and refuse a cross-node replay.
+S12-launch-and-founder-failover                O1  slow    linux   A launch bundle is verified, the founder node is prepared, three validators join from public handoff files, and finality continues after the founder node stops.
+S13-package-lifecycle-linux                    O1  slow    linux   The Linux laptop package builds, verifies, installs into a private prefix, reports doctor status, starts, stops and uninstalls without leaving state behind.
+S14-package-lifecycle-windows                  O1  windows windows The Windows package builds, installs into a private prefix, passes doctor, and uninstalls.
+```
+
+## Local run: a skip is not a pass, and --strict makes it a failure
+```
+$ python3 scripts/sim/matrix.py --only S09-manifest-and-evidence-integrity,S10-monitoring-and-incident-drill --strict --evidence-dir /tmp/sim-local
+== S09-manifest-and-evidence-integrity (E2)
+   failed
+   - package verifier tests: passed
+   - installer manifest coverage tests: skipped-prereq
+   - campaign evidence checksums: failed
+     FAILED exit==0 observed=1
+     FAILED stdout matches 'PASSED' observed=None
+   - multihost evidence verifier tests: passed
+   - repository safety scan: passed
+== S10-monitoring-and-incident-drill (O1)
+   failed
+   - monitor unit tests: passed
+   - prometheus rules parse: passed
+   - incident drill: skipped-prereq
+{"failed": 2}
+evidence: /tmp/sim-local
+```
+
+## Evidence layout produced by the runner
+```
+./S09-manifest-and-evidence-integrity/campaign-evidence-checksums.log
+./S09-manifest-and-evidence-integrity/multihost-evidence-verifier-tests.log
+./S09-manifest-and-evidence-integrity/package-verifier-tests.log
+./S09-manifest-and-evidence-integrity/repository-safety-scan.log
+./S10-monitoring-and-incident-drill/monitor-unit-tests.log
+./S10-monitoring-and-incident-drill/prometheus-rules-parse.log
+./SHA256SUMS
+./environment.txt
+./results.json
+```
+
+## results.json excerpt
+```
+S09-manifest-and-evidence-integrity failed
+    passed package verifier tests 
+    skipped-prereq installer manifest coverage tests missing scripts/laptop/test-install.sh
+    failed campaign evidence checksums 
+    passed multihost evidence verifier tests 
+    passed repository safety scan 
+S10-monitoring-and-incident-drill failed
+    passed monitor unit tests 
+    passed prometheus rules parse 
+    skipped-prereq incident drill missing go
+summary {'failed': 2}
+```
+
+## Repository checks
+```
+REPO SAFETY CHECK PASSED
+```
+
+Evidence checksums for this directory are verified by the `safety` CI job (`python3 scripts/check-evidence.py`), which also covers every other evidence directory.
+
+## Run on a host with Go: three defects in the runner, then a clean fast tier
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast   # first run
+Traceback ... OSError: [Errno 36] File name too long: .../go-test-.-internal-ledger-TestFounderApprovedEconomicsLiteralValues-...log
+```
+
+CI hit the same failure (run 49270958393, job 'Mainnet-like simulation matrix (fast tier)'). With the log name fixed, the Go steps still failed:
+```
+$ go test ./internal/ledger -count=1 -run Test...
+go: go.mod file not found in current directory or any parent directory
+```
+Every Go step ran at the repository root. The matrix now names a log from a short slug and a digest, and gives each step an explicit working directory; Go steps run in `node/`.
+
+S10 also failed on an assertion that could never hold: it required an 'ok:' line that the incident drill never prints. It now asserts the drill's own fields.
+
+## Fast tier after the fixes (Go 1.26.12, Linux amd64)
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast4
+  == S01-supply-and-allocations (F1)
+     passed
+  == S02-wallet-address-format (F1)
+     passed
+  == S03-vesting-treasury-governance-controls (F3)
+     passed
+  == S04-validator-join-leave-and-slashing (F2)
+     passed
+  == S05-malformed-and-malicious-inputs (E2)
+     passed
+  == S06-identity-mismatch-fails-closed (F6)
+     passed
+  == S07-upgrade-migration-and-restart (O1)
+     passed
+  == S08-signing-threshold-and-watermark (F5)
+     passed
+  == S09-manifest-and-evidence-integrity (E2)
+     passed
+  == S10-monitoring-and-incident-drill (O1)
+     passed
+{"passed": 10}
+```
+
+## Fail-closed selectors: a renamed test cannot remove coverage silently
+```
+$ python3 -c "..."   # matrix.go("./internal/ledger", "TestThisNameDoesNotExistAnywhere")
+status=failed   assertions: exit==0 ok, stdout matches --- PASS: ... not ok
+```
+The first strict run also exposed that Go selectors are prefix matches: 'TestGuard' covers 'TestGuardSignsAndPersistsWatermark', so the requirement is the selector prefix, not an exact name. With that corrected the fast tier is clean:
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast7
+{"passed": 10}
+```

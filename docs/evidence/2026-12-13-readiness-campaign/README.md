@@ -117,6 +117,11 @@ readiness percentage.
 27. Intake minimums: the record captures CPU cores and the checker rejects a
     host below the package's documented 2 cores / 2 GB / 10 GB free disk, and
     requires two distinct drill windows. `REPO` evidence.
+28. Mainnet-like simulation matrix: `scripts/sim/matrix.py` runs 14 scenarios
+    across F1, F2, F3, F5, F6, E2 and O1 with per-scenario assertions, explicit
+    `proves`/`cannot_prove` text and an evidence bundle. A skipped prerequisite
+    is never a pass, and a Go step whose selector matches no test fails.
+    Simulation only. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol
