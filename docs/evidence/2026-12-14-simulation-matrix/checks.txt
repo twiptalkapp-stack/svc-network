@@ -75,3 +75,44 @@ REPO SAFETY CHECK PASSED
 ```
 
 Evidence checksums for this directory are verified by the `safety` CI job (`python3 scripts/check-evidence.py`), which also covers every other evidence directory.
+
+## Run on a host with Go: three defects in the runner, then a clean fast tier
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast   # first run
+Traceback ... OSError: [Errno 36] File name too long: .../go-test-.-internal-ledger-TestFounderApprovedEconomicsLiteralValues-...log
+```
+
+CI hit the same failure (run 49270958393, job 'Mainnet-like simulation matrix (fast tier)'). With the log name fixed, the Go steps still failed:
+```
+$ go test ./internal/ledger -count=1 -run Test...
+go: go.mod file not found in current directory or any parent directory
+```
+Every Go step ran at the repository root. The matrix now names a log from a short slug and a digest, and gives each step an explicit working directory; Go steps run in `node/`.
+
+S10 also failed on an assertion that could never hold: it required an 'ok:' line that the incident drill never prints. It now asserts the drill's own fields.
+
+## Fast tier after the fixes (Go 1.26.12, Linux amd64)
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast4
+  == S01-supply-and-allocations (F1)
+     passed
+  == S02-wallet-address-format (F1)
+     passed
+  == S03-vesting-treasury-governance-controls (F3)
+     passed
+  == S04-validator-join-leave-and-slashing (F2)
+     passed
+  == S05-malformed-and-malicious-inputs (E2)
+     passed
+  == S06-identity-mismatch-fails-closed (F6)
+     passed
+  == S07-upgrade-migration-and-restart (O1)
+     passed
+  == S08-signing-threshold-and-watermark (F5)
+     passed
+  == S09-manifest-and-evidence-integrity (E2)
+     passed
+  == S10-monitoring-and-incident-drill (O1)
+     passed
+{"passed": 10}
+```

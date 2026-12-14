@@ -45,6 +45,13 @@ Statuses: `passed`, `failed`, `skipped-prereq` (a tool or file is absent),
 `partial-prereq` (some steps ran), `skipped-platform` (Windows-only on Linux).
 A skip is never counted as a pass, and `results.json` keeps the reason.
 
+Each step runs at the repository root unless it names a working directory; Go
+steps run in `node/`, where `go.mod` lives. Log files are named from a short slug
+and a digest of the step name, because a Go test selector runs to hundreds of
+bytes and the filesystem refuses names over 255. `scripts/sim/test_matrix.py`
+checks both properties, the scenario inventory and the claim fields, and runs in
+the unit job.
+
 ## 3. Scenarios
 
 | ID | Area | Tier | Asserts |
