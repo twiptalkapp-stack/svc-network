@@ -211,24 +211,40 @@ class Node:
         logf.close()
 
     def committed_height(self) -> int:
-        state = json.loads((self.home / "data" / "svc-app-state.json").read_text())
-        return int(state["height"])
+        path = self.home / "data" / "svc-app-state.json"
+        try:
+            state = json.loads(path.read_text())
+        except FileNotFoundError:
+            raise CheckFailed(f"{self.name}: committed state is missing at {path}") from None
+        except json.JSONDecodeError as exc:
+            raise CheckFailed(f"{self.name}: committed state at {path} is not JSON: {exc}") from None
+        try:
+            return int(state["height"])
+        except (KeyError, TypeError, ValueError):
+            raise CheckFailed(f"{self.name}: committed state at {path} has no integer height") from None
+
+    def running_pid(self) -> int:
+        """The process id, or a CheckFailed that names the node and why it is gone."""
+        if self.proc is None:
+            raise CheckFailed(f"{self.name}: node is not running (never started or already stopped)")
+        code = self.proc.poll()
+        if code is not None:
+            raise CheckFailed(f"{self.name}: node exited with status {code}; see {self.log_path}")
+        return self.proc.pid
 
     def isolate(self, mode: str) -> None:
         if mode == "netns":
             run(["sudo", "-n", IP, "netns", "exec", self.netns,
                  "ip", "link", "set", self.ns_if, "down"])
             return
-        pid = cometbft_child_pid(self.proc.pid)
-        os.kill(pid, signal.SIGSTOP)
+        os.kill(cometbft_child_pid(self.running_pid()), signal.SIGSTOP)
 
     def restore(self, mode: str) -> None:
         if mode == "netns":
             run(["sudo", "-n", IP, "netns", "exec", self.netns,
                  "ip", "link", "set", self.ns_if, "up"])
             return
-        pid = cometbft_child_pid(self.proc.pid)
-        os.kill(pid, signal.SIGCONT)
+        os.kill(cometbft_child_pid(self.running_pid()), signal.SIGCONT)
 
     def impair(self, delay_ms: int, loss_percent: float) -> None:
         if not self.netns:
@@ -579,9 +595,7 @@ def key_address(svc: Path, path: Path) -> str:
 
 
 def comet_pid(n: Node) -> int:
-    if n.proc is None:
-        raise CheckFailed(f"{n.name} is not running")
-    return cometbft_child_pid(n.proc.pid)
+    return cometbft_child_pid(n.running_pid())
 
 
 def c1_identity(ctx) -> dict:
@@ -616,7 +630,7 @@ def c1_identity(ctx) -> dict:
         raise CheckFailed("validators share an address")
     if len({str(n.home) for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a home directory")
-    if len({n.proc.pid for n in nodes}) != len(nodes):
+    if len({n.running_pid() for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a process")
     if len({comet_pid(n) for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a consensus process")
@@ -657,7 +671,7 @@ def c1_identity(ctx) -> dict:
             "network_id": NETWORK_ID, "validators": len(doc["validators"]),
             "node_ids": sorted(n.node_id for n in nodes),
             "validator_addresses": sorted(n.validator_address for n in vals),
-            "processes": {n.name: n.proc.pid for n in nodes},
+            "processes": {n.name: n.running_pid() for n in nodes},
             "consensus_processes": {n.name: comet_pid(n) for n in nodes},
             "distinct_node_keys": len(set(node_keys.values())),
             "distinct_validator_keys": len(set(validator_keys.values()))}

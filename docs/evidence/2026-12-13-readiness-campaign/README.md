@@ -131,6 +131,11 @@ readiness percentage.
     `bind: address already in use`. The allocator now probes the wildcard
     address below the ephemeral range and the harness port check reads the
     kernel socket table. `REPO` evidence; the run stays orchestration-only.
+32. Devnet harness fail-closed helpers: `Node.running_pid()` reports a node
+    that was never started or has exited, with its status and log path, and
+    `committed_height()` reports a missing or malformed state file instead of
+    raising `AttributeError` or `FileNotFoundError` from inside the harness.
+    10 tests; a full local C1-C16 run stays green. `REPO` evidence.
 
 ## Non-claims
 
