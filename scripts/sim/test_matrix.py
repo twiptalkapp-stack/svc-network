@@ -187,3 +187,31 @@ class ArtefactPathTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class EvidenceManifestTests(unittest.TestCase):
+    """A manifest written on Windows must verify on Linux and the reverse."""
+
+    def test_manifest_paths_use_posix_separators(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp)
+            nested = evidence / "S14-package-lifecycle-windows"
+            nested.mkdir()
+            (nested / "01-windows-installer-tests.log").write_text("ok\n")
+            (evidence / "results.json").write_text("{}\n")
+
+            matrix.write_manifest(evidence)
+
+            text = (evidence / "SHA256SUMS").read_text()
+            self.assertNotIn("\\", text)
+            self.assertIn("S14-package-lifecycle-windows/01-windows-installer-tests.log", text)
+            for line in text.splitlines():
+                want, name = line.split("  ", 1)
+                self.assertEqual(matrix.sha256(evidence / name), want, name)
+
+    def test_manifest_excludes_itself(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            evidence = Path(tmp)
+            (evidence / "results.json").write_text("{}\n")
+            matrix.write_manifest(evidence)
+            self.assertNotIn("SHA256SUMS", (evidence / "SHA256SUMS").read_text())

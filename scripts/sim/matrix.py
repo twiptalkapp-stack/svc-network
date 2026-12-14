@@ -344,6 +344,14 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def write_manifest(evidence: Path) -> None:
+    """Write SHA256SUMS with POSIX separators so any host can verify it."""
+    entries = [f"{sha256(p)}  {p.relative_to(evidence).as_posix()}"
+               for p in sorted(evidence.rglob("*"))
+               if p.is_file() and p.name != "SHA256SUMS"]
+    (evidence / "SHA256SUMS").write_text("".join(e + "\n" for e in entries))
+
+
 def have(tool: str) -> bool:
     return shutil.which(tool) is not None
 
@@ -495,9 +503,7 @@ def main() -> int:
               "summary": {s: sum(1 for r in results if r["status"] == s)
                           for s in sorted({r["status"] for r in results})}}
     (evidence / "results.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    (evidence / "SHA256SUMS").write_text(
-        "".join(f"{sha256(p)}  {p.relative_to(evidence)}\n"
-                for p in sorted(evidence.rglob("*")) if p.is_file() and p.name != "SHA256SUMS"))
+    write_manifest(evidence)
 
     print(json.dumps(report["summary"], sort_keys=True))
     print(f"evidence: {evidence}")

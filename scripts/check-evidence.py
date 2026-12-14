@@ -41,6 +41,10 @@ def manifest_entries(manifest: Path, root: Path, fail) -> tuple[set[Path], int, 
             continue
         entries += 1
         want, name = parts[0].lower(), parts[1].lstrip("*")
+        if "\\" in name:
+            fail(f"{rel}:{lineno}: non-portable path separator in {name!r}; "
+                 "manifests must use POSIX '/'")
+            continue
         path = Path(name)
         if path.is_absolute():
             external += 1

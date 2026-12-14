@@ -95,6 +95,13 @@ class EvidenceCoverageTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("missing gone.txt", out)
 
+    def test_backslash_separator_is_rejected(self):
+        self.write("sim/run.txt", b"c")
+        self.manifest(f"{sha256(b'c')}  sim\\run.txt")
+        code, out = self.run_check()
+        self.assertEqual(code, 1)
+        self.assertIn("non-portable path separator", out)
+
     def test_nested_file_must_be_listed(self):
         self.write("sim/run.txt", b"c")
         self.manifest(f"{sha256(b'c')}  sim/run.txt")
