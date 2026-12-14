@@ -186,7 +186,12 @@ class BasePortSelectionTests(unittest.TestCase):
 
     def test_two_holders_get_different_blocks(self):
         first = run_devnet.choose_base_port(5)
-        self.assertNotEqual(first, run_devnet.choose_base_port(5))
+        sock = self.hold(first + 7)
+        try:
+            second = run_devnet.choose_base_port(5)
+        finally:
+            sock.close()
+        self.assertNotEqual(first, second)
 
     def test_no_block_covers_the_default_node_ports(self):
         for total in range(1, 11):

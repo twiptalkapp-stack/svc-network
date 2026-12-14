@@ -94,3 +94,12 @@ Fixes:
   the devnet workflow unit job.
 
 Local end-to-end re-run after the refactor: `ok: true`, 8 checks.
+
+## 5. Coverage kept when the shadowed class went
+
+The duplicate `BasePortSelectionTests` had 7 tests; the surviving copy had 8,
+and one of those was weaker. `test_two_holders_get_different_blocks` only
+asserted that two calls pick different blocks, while the deleted
+`test_two_runs_get_different_blocks` also bound a port inside the first block
+before asking again. The surviving test now binds that port, so the union of
+both copies is kept and nothing that ran before the fix stopped running.
