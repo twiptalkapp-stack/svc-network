@@ -116,6 +116,43 @@ finally {
     }
 }
 
+# Recovery: a hard kill must not lose committed state. Restart from the same
+# home and require the chain to reach the pre-kill height again. The pause lets
+# the killed process release its listening ports.
+$killedHeight = $height
+Start-Sleep -Seconds 3
+$recoverLog = Join-Path $WorkDir "recover.out.log"
+$recoverErr = Join-Path $WorkDir "recover.err.log"
+$recover = Start-Process -FilePath $SvcNode `
+    -ArgumentList @("start", "--home", $NodeHome, "--cometbft", $Comet) `
+    -RedirectStandardOutput $recoverLog -RedirectStandardError $recoverErr `
+    -PassThru -NoNewWindow
+$recoveredHeight = 0
+try {
+    for ($i = 0; $i -lt 90; $i++) {
+        Start-Sleep -Seconds 1
+        if ($recover.HasExited) {
+            throw "node exited during recovery (code $($recover.ExitCode)); stderr: $(Get-Content $recoverErr -Raw)"
+        }
+        try {
+            $status = & $SvcNode status --rpc "tcp://127.0.0.1:$RpcPort" 2>$null | ConvertFrom-Json
+            if ($status -and $status.sync_info) {
+                $recoveredHeight = [int]$status.sync_info.latest_block_height
+                if ($recoveredHeight -ge $killedHeight) { break }
+            }
+        } catch { }
+    }
+    if ($recoveredHeight -lt $killedHeight) {
+        throw "recovery reached height $recoveredHeight, below the pre-kill height $killedHeight; stderr: $(Get-Content $recoverErr -Raw)"
+    }
+}
+finally {
+    if (-not $recover.HasExited) {
+        & taskkill.exe /PID $recover.Id /T /F | Out-Null
+        try { $recover.WaitForExit(10000) | Out-Null } catch { }
+    }
+}
+
 $keyPath = Join-Path $NodeHome "config\priv_validator_key.json"
 $beforeHash = (Get-FileHash $keyPath -Algorithm SHA256).Hash.ToLower()
 $vaultPath = Join-Path $NodeHome "config\priv_validator_key.json.enc"
@@ -160,6 +197,9 @@ $summary = [ordered]@{
     key_at_rest_encrypted = $encCustody.key_at_rest
     start_guard_blocked = $true
     decrypt_hash_matches = $true
+    recovered_after_hard_kill = $true
+    height_before_kill = $killedHeight
+    height_after_recovery = $recoveredHeight
     binaries = [ordered]@{
         svc_node = (Get-FileHash $SvcNode -Algorithm SHA256).Hash.ToLower()
         svc_wallet = (Get-FileHash $SvcWallet -Algorithm SHA256).Hash.ToLower()
@@ -169,4 +209,4 @@ $summary = [ordered]@{
 }
 $summary | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $WorkDir "windows-smoke.json")
 Write-Host ($summary | ConvertTo-Json -Depth 5)
-Write-Host "WINDOWS SMOKE PASSED: height $height, encrypted vault guard verified"
+Write-Host "WINDOWS SMOKE PASSED: height $height, recovery to $recoveredHeight after hard kill, encrypted vault guard verified"
