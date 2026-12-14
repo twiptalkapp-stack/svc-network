@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for scripts/sbom.py."""
 
+import hashlib
 import importlib.util
 import io
 import json
@@ -198,5 +199,89 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(sbom.build(ROOT)["commit"], head)
 
 
+class GitBindingTests(unittest.TestCase):
+    """The SBOM must not attribute modified dependency files to a commit."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = fixture_root(Path(self.tmp.name))
+        self.git("init", "-q")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.test",
+                *args,
+            ],
+            check=True,
+            capture_output=True,
+        )
+
+    def commit_fixture(self):
+        self.git("add", "-A")
+        self.git("commit", "-qm", "fixture")
+
+    def test_inputs_record_each_lock_file_hash(self):
+        doc = sbom.build(self.root)
+        self.assertEqual(
+            sorted(doc["inputs"]), ["Cargo.lock", "node/go.mod", "node/go.sum"]
+        )
+        for name, want in doc["inputs"].items():
+            self.assertEqual(
+                want, hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+            )
+
+    def test_clean_tree_is_reported_and_accepted(self):
+        self.commit_fixture()
+        doc = sbom.build(self.root)
+        self.assertEqual(doc["working_tree"], "clean")
+        self.assertEqual(doc["commit"], sbom.git_state(self.root)["commit"])
+        code, _, err = run_cli(["--root", str(self.root), "--require-clean"])
+        self.assertEqual(code, 0, err)
+
+    def test_modified_input_is_dirty_and_fails_when_required(self):
+        self.commit_fixture()
+        with (self.root / "node" / "go.mod").open("a") as handle:
+            handle.write("\nrequire github.com/extra/dep v0.0.1\n")
+        doc = sbom.build(self.root)
+        self.assertEqual(doc["working_tree"], "dirty")
+
+        code, _, err = run_cli(["--root", str(self.root), "--require-clean"])
+        self.assertEqual(code, 4)
+        self.assertIn("do not match HEAD", err)
+
+        code, out, err = run_cli(["--root", str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("warning:", err)
+        self.assertEqual(json.loads(out)["working_tree"], "dirty")
+
+    def test_missing_git_is_unavailable_and_fails_when_required(self):
+        plain = Path(self.tmp.name) / "plain"
+        fixture_root(plain)
+        doc = sbom.build(plain)
+        self.assertEqual(doc["working_tree"], "unavailable")
+        self.assertEqual(doc["commit"], "unknown")
+        code, _, err = run_cli(["--root", str(plain), "--require-clean"])
+        self.assertEqual(code, 4)
+        self.assertIn("working tree: unavailable", err)
+
+    def test_changed_input_changes_the_input_digest(self):
+        self.commit_fixture()
+        before = sbom.build(self.root)["inputs"]["node/go.sum"]
+        with (self.root / "node" / "go.sum").open("a") as handle:
+            handle.write("github.com/extra/dep v0.0.1 h1:zzz\n")
+        after = sbom.build(self.root)["inputs"]["node/go.sum"]
+        self.assertNotEqual(before, after)
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

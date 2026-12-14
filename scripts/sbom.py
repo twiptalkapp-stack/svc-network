@@ -138,17 +138,44 @@ def parse_cargo_lock(text: str) -> dict:
     return {"lock_version": doc.get("version"), "packages": packages}
 
 
-def git_commit(root: Path) -> str:
+INPUTS = ("node/go.mod", "node/go.sum", "Cargo.lock")
+
+
+def _git(root: Path, *args: str) -> str | None:
     try:
         out = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            ["git", "-C", str(root), *args],
             capture_output=True,
             text=True,
             check=True,
         )
-        return out.stdout.strip() or "unknown"
+        return out.stdout
     except (OSError, subprocess.CalledProcessError):
-        return "unknown"
+        return None
+
+
+def git_state(root: Path) -> dict:
+    """Return the commit and whether the dependency inputs match it.
+
+    A dirty input means the SBOM describes file content that the named commit
+    does not contain, so the commit must not be read as the inventory's source.
+    """
+    head = _git(root, "rev-parse", "HEAD")
+    if head is None:
+        return {"commit": "unknown", "working_tree": "unavailable"}
+    status = _git(root, "status", "--porcelain", "--", *INPUTS)
+    dirty = status is None or status.strip() != ""
+    return {
+        "commit": head.strip() or "unknown",
+        "working_tree": "dirty" if dirty else "clean",
+    }
+
+
+def input_digests(root: Path) -> dict:
+    return {
+        name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+        for name in sorted(INPUTS)
+    }
 
 
 def build(root: Path) -> dict:
@@ -162,9 +189,12 @@ def build(root: Path) -> dict:
     go = parse_go_mod(_read(go_mod))
     sums = parse_go_sum(_read(go_sum))
     rust = parse_cargo_lock(_read(cargo_lock))
+    state = git_state(root)
     return {
         "schema": SCHEMA,
-        "commit": git_commit(root),
+        "commit": state["commit"],
+        "working_tree": state["working_tree"],
+        "inputs": input_digests(root),
         "go": go,
         "go_sum": sums,
         "rust": rust,
@@ -194,14 +224,35 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="fail unless the rendered SBOM has this SHA-256",
     )
+    parser.add_argument(
+        "--require-clean",
+        action="store_true",
+        help="fail unless the dependency inputs match HEAD in a git checkout",
+    )
     args = parser.parse_args(argv)
 
     root = Path(args.root)
     try:
-        text = render(build(root))
+        doc = build(root)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
         print(f"error: cannot build the SBOM: {exc}", file=sys.stderr)
         return 2
+
+    tree = doc["working_tree"]
+    if args.require_clean and tree != "clean":
+        print(
+            "error: the dependency inputs do not match HEAD "
+            f"(working tree: {tree}); commit or revert them first",
+            file=sys.stderr,
+        )
+        return 4
+    if tree == "dirty":
+        print(
+            "warning: dependency inputs differ from HEAD; the SBOM names "
+            f"commit {doc['commit']} but describes modified files",
+            file=sys.stderr,
+        )
+    text = render(doc)
 
     if args.expect_sha256:
         want = args.expect_sha256.strip().lower()
