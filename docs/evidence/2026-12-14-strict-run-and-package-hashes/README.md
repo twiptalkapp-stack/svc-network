@@ -83,6 +83,23 @@ supervisor and the package and compare the hashes. Until that lands with a
 green run, the Windows package is not reproducible and the claim in
 `scripts/package-devnet.ps1` is unverified.
 
+## Resolution
+
+PR #116 head `b369842` ran the new comparisons on `windows-latest` (run
+`49402849903`, job `Windows x64 build, tests and package`):
+
+- `Verify the supervisor binary is reproducible`: the supervisor rebuilt into a
+  second target directory with `/Brepro` is byte-identical.
+- `Verify the package is reproducible`: both packaging runs produced
+  `babbe036a979841c0eec45028880aa900a849e25cfd6a237fef28b378d91353c` for
+  `svc-devnet-0.1.0-windows-x64.zip`.
+
+The same run also shows an honest identity detail worth knowing when reading a
+package: `BUILD-INFO.txt` records `cometbft_module=v0.38.27` next to
+`cometbft_binary_version=0.38.26`, because the CometBFT v0.38.27 binary
+self-reports the older constant. The package records both rather than pretending
+they match.
+
 ## What this bundle does not establish
 
 - No independent verifier or external audit (`REAL-WORLD`).
