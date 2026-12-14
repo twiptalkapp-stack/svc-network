@@ -73,6 +73,10 @@ readiness percentage.
     last observed height, poll count, last RPC error and the victim log tail,
     and emits one criterion per run; `scripts/multihost/test_restart_poll.py`
     covers the polling helper. `REPO` evidence; O1 and F6 remain BLOCKED.
+16. `start --check-only`: runs the whole mainnet start gate and reports the
+    resolved identity without opening app state, binding the ABCI port or
+    executing CometBFT, so an operator can rehearse a mainnet home safely.
+    `REPO` evidence; O1 and F6 remain BLOCKED.
 
 ## Non-claims
 

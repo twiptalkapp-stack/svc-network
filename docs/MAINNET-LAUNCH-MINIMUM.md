@@ -136,7 +136,9 @@ locally tested and exact-head CI verified at `ce69596` (and prior `45eeb9c`).
 A mainnet node still
 cannot start without `--ack-mainnet` and a founder-published manifest digest,
 and the builder requires the same digest before writing a genesis plus SHA-256
-sidecar. The chain ID `svc-mainnet-1` is approved. Founder values for the
+sidecar. `start --check-only` runs the identical gate and reports the resolved
+identity without starting a process or touching app state, so the rehearsal
+cannot pass where a real start would fail. The chain ID `svc-mainnet-1` is approved. Founder values for the
 network ID, genesis time, allocations, staking parameters, validator identities
 and self-bond funding are still required before a real genesis can be built.
 

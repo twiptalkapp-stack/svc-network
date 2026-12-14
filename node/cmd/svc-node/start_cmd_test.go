@@ -273,3 +273,48 @@ func TestLoadStartInputsAcceptsMatchingSupervisorPins(t *testing.T) {
 		t.Fatalf("matching pins were rejected: %v", err)
 	}
 }
+
+func TestStartCheckOnlyPassesWithoutStarting(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"}); err != nil {
+		t.Fatalf("check-only start failed: %v", err)
+	}
+	if _, err := os.Stat(home.New(dir).AppStateFile()); !os.IsNotExist(err) {
+		t.Fatalf("check-only start created app state: %v", err)
+	}
+}
+
+func TestStartCheckOnlyKeepsTheMainnetGates(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--manifest-digest", digest, "--check-only"}); err == nil || !strings.Contains(err.Error(), "ack-mainnet") {
+		t.Fatalf("check-only start skipped the mainnet ack: %v", err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--ack-mainnet", "--check-only"}); err == nil || !strings.Contains(err.Error(), "manifest-digest") {
+		t.Fatalf("check-only start skipped the manifest digest: %v", err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", strings.Repeat("0", 64), "--check-only"}); err == nil || !strings.Contains(err.Error(), "does not match pinned") {
+		t.Fatalf("check-only start accepted a wrong digest: %v", err)
+	}
+}
+
+func TestABCICheckOnlyPassesWithoutStarting(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdABCI([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"}); err != nil {
+		t.Fatalf("check-only abci failed: %v", err)
+	}
+	if _, err := os.Stat(home.New(dir).AppStateFile()); !os.IsNotExist(err) {
+		t.Fatalf("check-only abci created app state: %v", err)
+	}
+}

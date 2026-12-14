@@ -1,0 +1,32 @@
+# Transcript: svc-node start --check-only
+
+Date: 2026-12-14 (UTC).
+
+## 1. Positive and gate tests
+```
+$ go test -count=1 -run CheckOnly -v ./cmd/svc-node/
+=== RUN   TestStartCheckOnlyPassesWithoutStarting
+--- PASS: TestStartCheckOnlyPassesWithoutStarting (0.00s)
+=== RUN   TestStartCheckOnlyKeepsTheMainnetGates
+--- PASS: TestStartCheckOnlyKeepsTheMainnetGates (0.00s)
+=== RUN   TestABCICheckOnlyPassesWithoutStarting
+--- PASS: TestABCICheckOnlyPassesWithoutStarting (0.00s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.023s
+```
+
+## 2. Negative case: check-only branch disabled (`if false && *checkOnly`)
+```
+--- FAIL: TestStartCheckOnlyPassesWithoutStarting
+    start_cmd_test.go: check-only start failed: exec: "cometbft": executable file not found in $PATH
+```
+
+## 3. Full Go suite
+```
+no failures above
+```
+
+## 4. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```

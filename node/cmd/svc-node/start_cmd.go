@@ -135,6 +135,27 @@ func enforceSupervisorPins(meta *home.Meta, genesisSHA string) error {
 	return nil
 }
 
+// reportStartChecks prints what a real start would use, after passing the same
+// gate a real start passes. It touches no app state and needs no CometBFT binary.
+func reportStartChecks(homeDir string, in *startInputs) error {
+	out := map[string]any{
+		"ok":             true,
+		"check_only":     true,
+		"home":           homeDir,
+		"profile":        in.meta.Profile,
+		"chain_id":       in.meta.ChainID,
+		"network_id":     in.meta.NetworkID,
+		"genesis_sha256": in.genesisSHA,
+		"rpc_port":       in.meta.RPCPort,
+		"p2p_port":       in.meta.P2PPort,
+		"abci_port":      in.meta.ABCIPort,
+	}
+	if in.meta.RemoteSigner != "" {
+		out["remote_signer"] = in.meta.RemoteSigner
+	}
+	return printJSON(out)
+}
+
 func loadMainnetManifest(path string) (*mainnet.Manifest, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -150,6 +171,7 @@ func cmdStart(args []string) error {
 	cometPath := fs.String("cometbft", "", "path to the CometBFT binary (default: next to svc-node or on PATH)")
 	ackMainnet := fs.Bool("ack-mainnet", false, "required to start a mainnet-profile home")
 	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
+	checkOnly := fs.Bool("check-only", false, "run every start check and exit without starting the node")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -159,6 +181,9 @@ func cmdStart(args []string) error {
 	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
+	}
+	if *checkOnly {
+		return reportStartChecks(*homeDir, inputs)
 	}
 	paths, meta, doc, gs, sum := inputs.paths, inputs.meta, inputs.doc, inputs.gs, inputs.genesisSHA
 	application, err := app.New(paths.AppStateFile())
@@ -225,6 +250,7 @@ func cmdABCI(args []string) error {
 	listen := fs.String("listen", "", "ABCI listen address (default tcp://127.0.0.1:<abci_port>)")
 	ackMainnet := fs.Bool("ack-mainnet", false, "required for a mainnet-profile home")
 	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
+	checkOnly := fs.Bool("check-only", false, "run every start check and exit without starting the node")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -234,6 +260,9 @@ func cmdABCI(args []string) error {
 	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
+	}
+	if *checkOnly {
+		return reportStartChecks(*homeDir, inputs)
 	}
 	meta := inputs.meta
 	if *listen == "" {
