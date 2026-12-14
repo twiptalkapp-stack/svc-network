@@ -38,6 +38,16 @@ client refuses earlier, the node still refuses independently.
 Reverting the `tx_cmd.go` change fails `TestTxRefusesChainIDMismatch`
 (`checks.txt`, section 2).
 
+## Harness impact
+
+The devnet harness's `C6_invalid_transaction_rejection` case used to prove the
+node rejects a foreign chain id by submitting through the client. The client
+now refuses earlier, so that case signs offline (`--dry-run --nonce`) with
+`svc-local-other-1` and broadcasts the bytes directly, still expecting
+`check_tx` code 6. The online path is asserted separately to refuse with
+`does not match endpoint chain`. The first CI run of this branch failed exactly
+there, which is how the gap was found; the harness change is in the same PR.
+
 ## Compatibility
 
 Every in-repo caller already passes a chain id that matches the node it talks

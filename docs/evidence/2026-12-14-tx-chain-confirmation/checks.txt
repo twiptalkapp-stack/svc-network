@@ -22,3 +22,12 @@ $ go test -count=1 -run TestTx -v ./cmd/svc-node/
 $ go test -count=1 ./...
 all packages ok
 ```
+
+## 4. Devnet harness adaptation (C6)
+
+```
+$ python3 scripts/devnet/run_devnet.py ...
+[devnet] C6_invalid_transaction_rejection: ok
+  wrong_chain_id             -> check_tx code 6 (offline-signed, broadcast directly)
+  wrong_chain_id_client_refusal -> "refusing to sign: --chain-id ... does not match endpoint chain ..."
+```

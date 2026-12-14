@@ -287,7 +287,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Base | `readiness/f1-f2-ci-2026-12-13` (`a5b80da`, after PR #80) |
 | Gap | `svc-node tx` signed for whatever `--chain-id` it was given and learned about a wrong network only from the node's `CodeChainID` rejection after signing; the devnet default made an unintended target easy to miss. |
 | Change | Reads `node_info.network` from the endpoint and refuses to sign when it differs from `--chain-id`; `--dry-run` with an explicit `--nonce` stays offline (no confirmation is claimed); `chain_id` is printed in dry-run and broadcast output. |
-| Tests | `tx_cmd_test.go`: mismatch refused with no broadcast, match broadcasts once, offline dry run needs no endpoint, output carries `chain_id`. Reverting the change fails the mismatch test. |
+| Tests | `tx_cmd_test.go`: mismatch refused with no broadcast, match broadcasts once, offline dry run needs no endpoint, output carries `chain_id`. Reverting the change fails the mismatch test. Devnet `C6` now signs a foreign-chain-ID tx offline and broadcasts it directly to keep proving node-side rejection (code 6), and asserts the client refuses in the online path. |
 | Gate effect | None. Defence in depth; the node's own chain-ID check is unchanged. |
 | Evidence | `docs/evidence/2026-12-14-tx-chain-confirmation/`. |
 | Evidence class | `REPO` |
