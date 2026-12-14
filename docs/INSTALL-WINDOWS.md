@@ -198,6 +198,9 @@ The supervisor enforces all of the following:
 - `node.home_dir` must resolve inside the profile root;
 - the genesis file SHA-256 must match the pinned value, and the genesis
   document's own `chain_id` must equal `chain.chain_id`;
+- the node itself refuses to start when the exported `SVC_CHAIN_ID` or
+  `SVC_GENESIS_SHA256` does not match its home, so a file swapped between
+  `validate` and `start` cannot run under the wrong identity;
 - the node binary must be a Windows x64 PE.
 
 A testnet profile cannot accidentally point at mainnet data, ports or identity,

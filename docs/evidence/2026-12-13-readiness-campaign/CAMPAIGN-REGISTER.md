@@ -194,7 +194,31 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-validator-genesis-identity/`. |
 | Gate effect | None. O1 and F6 remain BLOCKED. The check binds the document to the configured chain; it does not prove the chain is approved. |
 | Evidence class | `REPO` |
+| Merge | Merged as `319b22f` (PR #75) with expected head `bdae0d3`; 16/16 checks passed after one rerun of a flaky `H10_restart` job. Not for `main`. |
+
+### 1.13 Node enforcement of supervisor identity pins
+
+| Item | Value |
+|---|---|
+| Branch | `fix/node-supervisor-pin-enforcement-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`319b22f`, after PR #75) |
+| Gap | `src/ops.rs` exports `SVC_CHAIN_ID` and `SVC_GENESIS_SHA256` when it launches the node, but no Go code read either variable. The pin looked enforced and was not: a home or genesis swapped between supervisor `validate` and node `start` started under the new identity. |
+| Reproduction | With the new call removed, `TestLoadStartInputsEnforcesSupervisorChainPin` and `...GenesisPin` fail with `wrong SVC_CHAIN_ID was accepted: <nil>` and the same for the digest. |
+| Change | `loadStartInputs` (used by `start` and `abci`) calls `enforceSupervisorPins`: a non-empty `SVC_CHAIN_ID` must equal the home chain ID, a non-empty `SVC_GENESIS_SHA256` must equal the installed genesis SHA-256 (case-insensitive). Empty keeps prior behaviour, so harnesses and the launcher are unaffected. `SVC_NETWORK` is deliberately not enforced because profile-to-network-ID naming is not approved policy. |
+| Tests | Three new tests (wrong chain pin, wrong digest, matching pins), full Go and Rust suites, repo checks. |
+| Evidence | `docs/evidence/2026-12-14-node-supervisor-pin-enforcement/`. |
+| Gate effect | None. O1 and F6 remain BLOCKED. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.14 Known CI flake: H10_restart on the single-host SSH harness
+
+| Item | Value |
+|---|---|
+| Observed | PR #75 first run: `SSH harness orchestration smoke (single host)` failed at `H10_restart` with `recovered=False`; the unchanged rerun passed and the full PR finished 16/16. |
+| Assessment | Not caused by the diff (the harness sets no `SVC_*` variables and the diff touched no supervisor or node start code). Four nodes on one runner, stop/restart with a fixed `health_timeout`. |
+| Follow-up | Add victim log tail and node status to the `H10_restart` criterion detail so a future failure is diagnosable without a rerun. Queued, not yet implemented. |
+| Evidence class | `REPO` |
 
 ## 2. Gate status and next action
 

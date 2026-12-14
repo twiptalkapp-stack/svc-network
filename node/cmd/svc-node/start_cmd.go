@@ -116,7 +116,23 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 			return nil, fmt.Errorf("refuse to start: genesis sha256 %s does not match sidecar %s", sum, strings.TrimSpace(string(sidecar)))
 		}
 	}
+	if err := enforceSupervisorPins(meta, sum); err != nil {
+		return nil, err
+	}
 	return &startInputs{paths: paths, meta: meta, doc: doc, gs: gs, genesisSHA: sum}, nil
+}
+
+// enforceSupervisorPins honours the identity the Windows control plane exported
+// after its own validation, so a home or genesis file swapped between that
+// check and this start cannot run under the wrong identity.
+func enforceSupervisorPins(meta *home.Meta, genesisSHA string) error {
+	if want := strings.TrimSpace(os.Getenv("SVC_CHAIN_ID")); want != "" && want != meta.ChainID {
+		return fmt.Errorf("refuse to start: SVC_CHAIN_ID %s does not match node home chain_id %s", want, meta.ChainID)
+	}
+	if want := strings.TrimSpace(os.Getenv("SVC_GENESIS_SHA256")); want != "" && !strings.EqualFold(want, genesisSHA) {
+		return fmt.Errorf("refuse to start: SVC_GENESIS_SHA256 %s does not match genesis file %s", want, genesisSHA)
+	}
+	return nil
 }
 
 func loadMainnetManifest(path string) (*mainnet.Manifest, error) {
