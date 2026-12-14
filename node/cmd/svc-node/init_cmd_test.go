@@ -6,7 +6,68 @@ import (
 	"encoding/base64"
 	"strings"
 	"testing"
+	"time"
+
+	cmttypes "github.com/cometbft/cometbft/types"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
+
+func TestGenesisVerifyRejectsDuplicateConsensusKey(t *testing.T) {
+	pub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b64 := base64.StdEncoding.EncodeToString(pub)
+	addresses := make([]string, 0, 4)
+	for i := 0; i < 4; i++ {
+		key, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		addresses = append(addresses, ledger.AddressFromPublicKey(key))
+	}
+	doc, err := genesis.Build(genesis.Options{
+		ChainID:     "svc-local-verify-dup-1",
+		NetworkID:   "svc-local-verify-dup-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Validators: []genesis.Validator{
+			{Name: "v1", PubKeyB64: b64, Power: 10},
+			{Name: "v2", PubKeyB64: base64.StdEncoding.EncodeToString(mustKey(t)), Power: 10},
+		},
+		Allocations: []ledger.GenesisAllocation{
+			{ID: "treasury", Address: addresses[0], Total: ledger.TreasuryTotal, Kind: ledger.KindLiquid},
+			{ID: "founder", Address: addresses[1], Total: ledger.FounderTotal, Kind: ledger.KindVesting, Tranches: ledger.FounderTranches},
+			{ID: "founders", Address: addresses[2], Total: ledger.FoundersTotal, Kind: ledger.KindVesting, Tranches: ledger.FoundersTranches},
+			{ID: "participation", Address: addresses[3], Total: ledger.ParticipationTotal, Kind: ledger.KindLocked},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := *doc
+	dup.Validators = append([]cmttypes.GenesisValidator{}, doc.Validators...)
+	dup.Validators[1] = dup.Validators[0]
+	path := t.TempDir() + "/genesis.json"
+	if err := dup.SaveAs(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdGenesis([]string{"verify", "--file", path}); err == nil {
+		t.Fatal("genesis verify accepted a document with one consensus key twice")
+	} else if !strings.Contains(err.Error(), "duplicated") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func mustKey(t *testing.T) ed25519.PublicKey {
+	t.Helper()
+	pub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pub
+}
 
 func TestParseValidatorSpec(t *testing.T) {
 	pub, _, err := ed25519.GenerateKey(rand.Reader)
