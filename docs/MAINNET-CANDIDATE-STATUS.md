@@ -152,7 +152,10 @@ disposable test network, not a public testnet or mainnet.
 
 The devnet-only startup refusal was replaced by a gated mainnet candidate
 start path. A mainnet home still cannot start without both `--ack-mainnet` and
-a pinned manifest digest. The Mainnet chain ID `svc-mainnet-1` is approved as a
+a pinned manifest digest. `svc-node start --check-only` (and the same flag on
+`abci`) runs every one of those checks and prints the resolved identity without
+starting anything, so an operator can rehearse a mainnet start on the real home
+without a CometBFT binary or a running chain. The Mainnet chain ID `svc-mainnet-1` is approved as a
 founder decision, but no mainnet genesis, network ID, seed, validator set or
 economic parameter was created or activated.
 
