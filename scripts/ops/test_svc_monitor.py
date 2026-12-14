@@ -225,6 +225,19 @@ class MonitorTests(unittest.TestCase):
         rules = {(a.rule, a.severity) for a in alerts}
         self.assertIn(("genesis", "warning"), rules)
 
+    def test_pinned_genesis_that_cannot_be_read_is_critical(self):
+        self.server.state.fail_genesis = True
+        node = svc_monitor.Node(name="n1", url=self.server.url)
+        svc_monitor.sample(node, timeout=5)
+        args = Args()
+        args.expect_genesis_sha256 = "0" * 64
+        alerts = svc_monitor.evaluate(node, None, args, "svc-local-test-1")
+        pinned = [a for a in alerts if a.rule == "genesis"]
+        self.assertTrue(pinned, alerts)
+        self.assertEqual(pinned[0].severity, "critical")
+        self.assertIn("could not be verified", pinned[0].message)
+        self.assertNotIn(("genesis", "warning"), {(a.rule, a.severity) for a in alerts})
+
     def test_float_genesis_has_no_canonical_form(self):
         with self.assertRaises(ValueError):
             svc_monitor.canonical_genesis_sha256({"chain_id": "x", "rate": 1.5})

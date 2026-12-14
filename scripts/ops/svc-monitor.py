@@ -147,12 +147,18 @@ def evaluate(node: Node, prev_height: int | None, args, chain_id: str) -> list[A
     if prev_height is not None and height <= prev_height:
         alerts.append(Alert(node.name, "progress", "critical",
                             f"height did not advance ({prev_height} -> {height})"))
-    if st.get("genesis_error"):
-        alerts.append(Alert(node.name, "genesis", "warning",
-                            f"genesis identity unavailable: {st['genesis_error']}"))
     expected_genesis = getattr(args, "expect_genesis_sha256", "")
     got_genesis = st.get("genesis_sha256", "")
-    if expected_genesis and got_genesis and got_genesis != expected_genesis:
+    if st.get("genesis_error") and not expected_genesis:
+        alerts.append(Alert(node.name, "genesis", "warning",
+                            f"genesis identity unavailable: {st['genesis_error']}"))
+    if expected_genesis and not got_genesis:
+        # A pinned digest that cannot be read is not a warning: the check that
+        # the operator asked for did not run.
+        reason = st.get("genesis_error") or "the node returned no genesis document"
+        alerts.append(Alert(node.name, "genesis", "critical",
+                            f"genesis digest is pinned but could not be verified: {reason}"))
+    elif expected_genesis and got_genesis != expected_genesis:
         alerts.append(Alert(node.name, "genesis", "critical",
                             f"genesis digest {got_genesis} != expected {expected_genesis}"))
     genesis_chain = st.get("genesis_chain_id", "")
