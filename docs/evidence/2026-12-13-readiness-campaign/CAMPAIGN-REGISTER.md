@@ -89,6 +89,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.5 Authorization ceremony tooling (F5)
+
+| Item | Value |
+|---|---|
+| Branch | `feat/f5-authorization-statement-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`d38e9b5`) |
+| Change | New `mainnet.AuthorizationStatement` and read-only `svc-node mainnet authorization-statement` that prints the exact bytes a founder signs, their SHA-256 and length, and writes them once with `O_EXCL`. New `mainnet.VerifyAuthorizationReport`; `verify-authorization` prints `valid_keys`, `verified_key_ids`, `unknown_key_ids` and `invalid_signature_key_ids` and still fails closed below the threshold. |
+| Tests | Statement equals the verification message, is stable, ignores an attached envelope, changes with the manifest and fails closed on nil/placeholder manifests. Report lists signers, an untrusted key id and an invalid signature, records the below-threshold shortfall and returns no report without an envelope. CLI tests pin the exact bytes, hash, byte count, one-shot write and fail-closed paths. |
+| Evidence | `docs/evidence/2026-12-13-authorization-statement-tooling/`. |
+| Gate effect | Removes a byte-exactness failure mode and gives the ceremony an auditable signer report. No key, signature, trust set, threshold, activation time or manifest is created. **F5 remains BLOCKED**; counts unchanged. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -99,7 +112,7 @@ close any gate.
 | F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling is implemented in PR (branch `feat/wallet-address-safeguards-2026-12-13`); the two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
 | F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
-| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Await founder keys and signing ceremony. `verify-authorization` software is already tested. |
+| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling is implemented in PR (branch `feat/f5-authorization-statement-2026-12-13`): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
 | F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Await GO and release authorization. Do not build production genesis or keys. |
 | E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Do not start a public testnet or expose endpoints. |

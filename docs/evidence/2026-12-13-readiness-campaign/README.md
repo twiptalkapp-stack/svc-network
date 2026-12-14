@@ -25,8 +25,12 @@ readiness percentage.
    through PR #65, merged into `readiness/f1-f2-ci-2026-12-13` as `e653206`.
 4. Wallet address safeguards (tooling): fingerprint, full-address confirmation
    and network banner in `svc-wallet`; evidence in
-   `docs/evidence/2026-12-13-wallet-address-safeguards/`. `REPO` evidence;
-   F1 remains BLOCKED.
+   `docs/evidence/2026-12-13-wallet-address-safeguards/`. Merged as `d38e9b5`
+   (PR #66). `REPO` evidence; F1 remains BLOCKED.
+5. Authorization ceremony tooling: exact statement bytes and an auditable
+   signer report for `verify-authorization`; evidence in
+   `docs/evidence/2026-12-13-authorization-statement-tooling/`. `REPO`
+   evidence; F5 remains BLOCKED.
 
 ## Non-claims
 
