@@ -244,3 +244,16 @@ Record the founder decision in `docs/DECISION-REGISTER.md` (D7/D8) and
 `docs/MAINNET-ALLOCATION-CUSTODY.md`. If Option A is selected, turn section 6
 into approved wallet and custody requirements. If a protocol change is selected,
 open a separate protocol-change package with a migration and compatibility plan.
+
+## 11. Decision recorded (2026-12-13)
+
+The founder recorded decision `F1-D3-2026-12-13` approving **Option A**: retain
+the address format unchanged and mitigate the retained residual risk with the
+off-chain safeguards in section 6. The exact record is
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
+This does not change the analysis above. The format is unchanged, validation
+remains shape-only, and the residual risk is accepted rather than eliminated.
+No checksum, per-network prefix, encoding change, production key, address,
+genesis, signature, deployment or activation is approved. F1 remains BLOCKED for
+the remaining values and for implementation and verification of the safeguards.

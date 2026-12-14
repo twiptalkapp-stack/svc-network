@@ -52,10 +52,15 @@ implementation. The wallet therefore binds the *keystore* to a network and
 chain ID, while leaving the address format canonical.
 
 **Unresolved risk (2026-12-13):** the network-independent, no-checksum format is
-retained. It is not approved for production use until a protocol review records
-the risk decision. F1 decision 1 does not approve a format change, and no
+retained. Founder decision `F1-D3-2026-12-13` (Option A) accepted the retained
+residual risk after the protocol review and approved off-chain safeguards:
+a display-only visual fingerprint, full-address confirmation, an active-network
+banner and independently verified allocation addresses. The risk is not
+eliminated by the encoding, and the safeguards must be implemented and verified
+before production use. F1 decision 1 does not approve a format change, and no
 checksum, per-network prefix or encoding change may be added by wallet or
-application code.
+application code. See
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
 
 ## Public-key-only derivation and allocation preflight
 

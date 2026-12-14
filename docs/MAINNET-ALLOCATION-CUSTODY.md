@@ -92,7 +92,7 @@ address = "svc" + lowercase_hex( SHA-256(ed25519_public_key)[:20] )
   address as an allocation address; policy forbids using it.
 - No production address is approved by this document.
 
-## 2.1 Address-format risk (unresolved, 2026-12-13)
+## 2.1 Address-format risk (retained, decision recorded 2026-12-13)
 
 The network-independent, no-checksum format is retained unchanged. It has two
 known risks:
@@ -102,15 +102,29 @@ known risks:
 - Validation is shape-only. A mistyped address can still be shape-valid because
   there is no checksum.
 
-This risk is **unresolved**. A protocol review and recorded decision are
-required before production use. F1 decision 1 does not approve a checksum, a
-per-network prefix, a mnemonic standard or any other consensus address-format
-change. Wallet and application code must not invent a different format.
+The protocol review is complete and the founder recorded decision
+`F1-D3-2026-12-13` (Option A): retain the format and mitigate the retained
+residual risk with off-chain safeguards. The risk is therefore no longer
+unresolved at the decision level, but it is not eliminated by the encoding.
+F1 decision 1 does not approve a checksum, a per-network prefix, a mnemonic
+standard or any other consensus address-format change. Wallet and application
+code must not invent a different format.
 
 Engineering review: `docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md`
 records the specification, threat model, options and recommended off-chain
-controls. It recommends retaining the format and adding off-chain controls. It
-is not a founder decision; the risk decision is still required.
+controls. Founder decision:
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
+Approved off-chain safeguards, required before production use:
+
+1. A checksum-like visual fingerprint that is display-only and never parsed as
+   part of the address.
+2. Full-address confirmation before signing or sending.
+3. A clear active-network banner showing the active network and chain ID.
+4. Independently verified allocation addresses: derive from the approved public
+   key, compare the full address out of band (two-person verification) and bind
+   it to the genesis allowlist.
+
 
 ## 3. Public-key-only tooling
 

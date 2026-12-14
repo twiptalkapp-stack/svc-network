@@ -38,9 +38,15 @@ The Python check independently reimplements the published rule and pins the RFC
 8032 public-key vectors used by `node/internal/wallet/address_test.go`. It does
 not call the Go code and does not generate keys.
 
+## Decision recorded (2026-12-13)
+
+The founder recorded decision `F1-D3-2026-12-13` approving Option A: retain the
+format and approve the off-chain safeguards in `REVIEW.md` section 6. The exact
+record is
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
 ## Next action
 
-The founder must record either (a) acceptance of the residual risk plus
-approval of the off-chain controls in `REVIEW.md` section 6, or (b)
-authorization of a protocol change with a migration plan. Until then F1 remains
-BLOCKED and no readiness percentage changes.
+Implement and verify the four approved safeguards in the wallet and custody
+tooling, then record the remaining F1 values. F1 remains BLOCKED and no
+readiness percentage changes.
