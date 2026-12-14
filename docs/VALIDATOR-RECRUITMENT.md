@@ -95,7 +95,10 @@ harness verifies what it can at preflight.
 
 Do not put names, email addresses, phone numbers, public IPs or key material in
 the intake file. Contact details are handled out of band by the founder; the
-repository keeps pseudonyms only.
+repository keeps pseudonyms only. The checker enforces this: a value that looks
+like an email address, an IPv4 or IPv6 address, a phone number or key material
+is an error, not a warning. Version numbers and clock times in drill windows are
+not mistaken for addresses.
 
 ## 4. Private-testnet onboarding
 

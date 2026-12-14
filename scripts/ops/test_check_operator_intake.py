@@ -107,6 +107,46 @@ class IntakeTests(unittest.TestCase):
         errors, _ = check_records([("r1", broken)])
         self.assertTrue(any("secret material" in e for e in errors), errors)
 
+    def test_email_address_is_rejected(self):
+        errors, _ = check_records([("r1", record(operator_id="alice@example.com"))])
+        self.assertTrue(any("pseudonymous" in e for e in errors), errors)
+
+    def test_ipv4_address_is_rejected(self):
+        errors, _ = check_records([("r1", record(**{"host.provider": "203.0.113.7"}))])
+        self.assertTrue(any("pseudonymous" in e for e in errors), errors)
+
+    def test_ipv6_addresses_are_rejected(self):
+        for value in ("fe80::1", "2001:0db8:0000:0000:0000:0000:0000:0001", "::1"):
+            errors, _ = check_records([("r1", record(**{"host.machine_id": value}))])
+            self.assertTrue(any("pseudonymous" in e for e in errors), (value, errors))
+
+    def test_phone_number_is_rejected(self):
+        for value in ("+44 20 7946 0958", "(020) 7946 0958", "020 7946 0958"):
+            errors, _ = check_records([("r1", record(organisation_ref=value))])
+            self.assertTrue(any("pseudonymous" in e for e in errors), (value, errors))
+
+    def test_identifiers_that_resemble_phone_numbers_are_accepted(self):
+        errors, _ = check_records([("r1", record(
+            **{"host.asset_tag": "1234567890", "organisation_ref": "org-2026-01-10"}))])
+        self.assertEqual(errors, [])
+
+    def test_personal_data_inside_drill_windows_is_rejected(self):
+        errors, _ = check_records([("r1", record(
+            **{"drills.available_windows": ["2026-01-10", "alice@example.com"]}))])
+        self.assertTrue(any("available_windows[1]" in e for e in errors), errors)
+
+    def test_plain_dates_in_drill_windows_are_accepted(self):
+        errors, _ = check_records([("r1", record(
+            **{"drills.available_windows": ["2026-01-10", "2026-01-11"]}))])
+        self.assertEqual(errors, [])
+
+    def test_version_numbers_and_clock_times_are_not_personal_data(self):
+        errors, _ = check_records([("r1", record(**{
+            "host.os": "Windows 11 10.0.22631",
+            "drills.available_windows": ["2026-12-15T09:00-13:00Z", "2026-12-16 10:00:00"],
+        }))])
+        self.assertEqual(errors, [])
+
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
             good = Path(tmp) / "good.json"
