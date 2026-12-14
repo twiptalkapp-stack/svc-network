@@ -1,0 +1,110 @@
+name: strict-tiers
+
+# The strict tiers run on `workflow_dispatch` in devnet.yml, so a pull request
+# could be merged with them never having run in CI. Adding the `strict-tiers`
+# label to a pull request runs the same two tiers here, on that head, and
+# publishes their evidence. It does not change the readiness verdict: the
+# combined verdict needs the Windows tier from the same run, so it stays on
+# workflow_dispatch.
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.26.12"
+  COMETBFT_VERSION: "v0.38.27"
+
+jobs:
+  simulation-matrix-slow:
+    name: "Strict tiers: simulation matrix (slow, strict)"
+    if: >-
+      github.event.label.name == 'strict-tiers' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run slow simulation matrix
+        run: python3 scripts/sim/matrix.py --tier slow --strict --evidence-dir "$RUNNER_TEMP/sim-slow"
+      - name: Upload slow matrix evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-simulation-matrix-slow-label
+          path: ${{ runner.temp }}/sim-slow
+          if-no-files-found: warn
+          retention-days: 30
+
+  adversarial-security-slow:
+    name: "Strict tiers: adversarial security (slow, strict)"
+    if: >-
+      github.event.label.name == 'strict-tiers' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Show isolation capabilities
+        run: |
+          sudo -n ip netns list && echo "netns available"
+          python3 --version
+      - name: Run slow adversarial tier
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 \
+            --evidence-dir "$RUNNER_TEMP/adv-slow"
+      - name: Upload adversarial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-adversarial-security-slow-label
+          path: ${{ runner.temp }}/adv-slow
+          if-no-files-found: warn
+          retention-days: 30
+
+  summary:
+    name: "Strict tiers: label run summary"
+    needs: [simulation-matrix-slow, adversarial-security-slow]
+    if: >-
+      always() &&
+      github.event.label.name == 'strict-tiers' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the result
+        run: |
+          {
+            echo "## Strict tiers (label: strict-tiers)"
+            echo
+            echo "Head: ${{ github.event.pull_request.head.sha }}"
+            echo
+            echo "| Tier | Result |"
+            echo "|---|---|"
+            echo "| Simulation matrix (slow, strict) | ${{ needs.simulation-matrix-slow.result }} |"
+            echo "| Adversarial security (slow, strict) | ${{ needs.adversarial-security-slow.result }} |"
+            echo
+            echo "These runs are REPO evidence for this head. They do not replace"
+            echo "the dispatch run, the combined readiness verdict, or any"
+            echo "REAL-WORLD gate, and no blocker changes state."
+          } >> "$GITHUB_STEP_SUMMARY"

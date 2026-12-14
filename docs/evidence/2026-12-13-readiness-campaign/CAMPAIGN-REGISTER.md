@@ -727,6 +727,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Tests | `scripts/test_sbom.py` 15 -> 20 cases. Verified on the tree: clean rc 0 (`sha256=48781efa3cda`), edited `go.mod` rc 4 `the dependency inputs do not match HEAD (working tree: dirty)`, plain run rc 0 with the warning. |
 | Boundaries | Still inventory, not attestation; no bundle or signature binding; no gate moved. |
 | Evidence | `docs/evidence/2026-12-14-sbom-input-binding/`. |
+| Merge | **Merged** as `ae7d28d` (PR #108), exact head `bd33452a7c22`. Not merged to `main`. |
+
+### 1.49 The strict tiers run on a pull request head via a label
+
+| Item | Value |
+|---|---|
+| Branch | `ci/strict-tiers-label-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`ae7d28d`) |
+| Defect | The slow matrix and full adversarial tiers were gated on `workflow_dispatch`, so every PR reported them `skipped` and entries 1.44-1.48 merged with the strict tiers unrun in CI. |
+| Change | `.github/workflows/strict-tiers.yml` runs both tiers on `pull_request: types: [labeled]` when the label is `strict-tiers`, checked out at `head.sha`, and uploads both evidence artifacts. Same-repo PRs only. Opt-in; the sixteen expected check-runs and the dispatch-only combined verdict are unchanged. |
+| Live run | Run `49368016491` on head `c10e47acf6b2`: matrix `{"passed": 3}` (S11, S12, S13), adversarial `{"failed": 0, "passed": 15, "launch_blockers": 3}`, summary success. Artifacts `16796343913`, `16797468883`. |
+| Boundaries | `REPO` evidence for one head. Not a dispatch run, not the combined verdict, not any `REAL-WORLD` gate. `launch_blockers: 3` is the suite reporting the real-world blockers it cannot close. |
+| Evidence | `docs/evidence/2026-12-14-strict-tiers-on-pr/`. |
 | Merge | Pending exact-head CI and review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
