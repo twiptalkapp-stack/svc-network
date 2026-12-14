@@ -306,6 +306,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. Integrity of the evidence record only; no gate state changes. |
 | Evidence | `docs/evidence/2026-12-14-evidence-coverage/`. |
 | Evidence class | `REPO` |
+| Merge | Merged as `10f9712` (PR #82) with expected head `52a2414`; 16/16 check-runs passed. Not for `main`. |
+
+### 1.21 Genesis identity in the long-running monitor
+
+| Item | Value |
+|---|---|
+| Branch | `feat/monitor-genesis-identity-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`10f9712`, after PR #82) |
+| Gap | The ops monitor checked reachability, network name, peers, height, progress and spread, but never read the genesis document. Two nodes started from different genesis files agreed on `/status` network while disagreeing on state, and the monitor stayed quiet until consensus stalled. Multi-host preflight binds genesis per host; the alerting path had no equivalent check. |
+| Change | Samples `/genesis`, hashes the parsed document canonically (sorted keys, no whitespace; floats rejected), alerts `critical` when reachable nodes differ, when `--genesis-file` does not match, or when genesis `chain_id` differs from `/status`; `warning` when genesis cannot be read. Adds `svc_node_genesis_present`, `svc_cluster_genesis_consistent` and two Prometheus rules. |
+| Tests | `test_svc_monitor.py` 8 -> 19 cases against a local JSON-RPC server that now answers `genesis`: cross-node mismatch, pinned mismatch/match, chain-id mismatch, unavailable genesis, float rejection, canonicalisation, metrics, CLI exit codes. Reverting the monitor change fails 11 of 19. |
+| Integration | `smoke-monitor-live.sh` (real node, requires `status: ok`) and `test-incident-drill.sh` (four nodes, healthy monitor must exit 0) run in CI and would fail on a genesis warning. |
+| Gate effect | None. O1 still needs a real testnet, independent operators and recorded drills. |
+| Evidence | `docs/evidence/2026-12-14-monitor-genesis-identity/`. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action

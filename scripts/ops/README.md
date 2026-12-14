@@ -30,6 +30,26 @@ python3 scripts/ops/svc-monitor.py \
   --metrics-file /var/lib/node_exporter/textfile/svc.prom
 ```
 
+Genesis identity is checked from `/genesis`. The monitor hashes the parsed
+document canonically (sorted keys, no whitespace) and:
+
+- alerts `critical` when two reachable nodes serve different genesis documents;
+- alerts `critical` when `--genesis-file` names a genesis the node does not
+  serve;
+- alerts `critical` when a node's genesis `chain_id` differs from the network it
+  reports in `/status`;
+- alerts `warning` when the genesis document cannot be read or canonicalised.
+
+```bash
+# Pin the genesis the operator believes in
+python3 scripts/ops/svc-monitor.py   --node n1=http://127.0.0.1:26657 --chain-id svc-local-ops-1   --genesis-file work/devnet/genesis.json --cycles 1
+```
+
+The canonical digest is deliberately not the file SHA-256: the node serves the
+document it parsed, so key order and whitespace may differ from the file. A
+genesis document containing a float has no stable canonical form and is
+rejected rather than hashed.
+
 Exit codes: `0` healthy, `1` at least one alert, `2` usage error. Alerts are
 JSON with `node`, `rule`, `severity` and `message`. `--alert-command` receives
 the alert snapshot JSON on stdin; use it to page through an operator-chosen
