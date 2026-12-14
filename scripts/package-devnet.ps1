@@ -9,7 +9,8 @@ param(
     [string]$OutDir = "dist",
     [string]$Version = "0.1.0",
     [string]$CometBftVersion = "v0.38.27",
-    [string]$SupervisorExe = ""
+    [string]$SupervisorExe = "",
+    [long]$SourceDateEpoch = 1700000000
 )
 
 $ErrorActionPreference = "Stop"
@@ -58,8 +59,13 @@ try { $gitSha = (git -C $Repo rev-parse HEAD).Trim() } catch { }
 
 $svcHash = (Get-FileHash (Join-Path $Stage "bin\svc-node.exe") -Algorithm SHA256).Hash.ToLower()
 $cometHash = (Get-FileHash (Join-Path $Stage "bin\cometbft.exe") -Algorithm SHA256).Hash.ToLower()
+$supervisorHash = ""
+if ($SupervisorExe -ne "") {
+    $supervisorHash = (Get-FileHash (Join-Path $Stage "bin\svc-validator.exe") -Algorithm SHA256).Hash.ToLower()
+}
 $goVersion = (go version)
 $cometBinary = (& (Join-Path $Stage "bin\cometbft.exe") version | Out-String).Trim()
+$buildEpoch = [DateTimeOffset]::FromUnixTimeSeconds($SourceDateEpoch).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ")
 
 $buildInfo = @(
     "product=svc-devnet",
@@ -70,7 +76,11 @@ $buildInfo = @(
     "cometbft_binary_version=$cometBinary",
     "svc_node_sha256=$svcHash",
     "cometbft_sha256=$cometHash",
+    "svc_validator_sha256=$supervisorHash",
     "platform=windows-x64",
+    "build_epoch_utc=$buildEpoch",
+    "source_date_epoch=$SourceDateEpoch",
+    "reproducible=true",
     "scope=local-devnet-only",
     "tokens_have_value=false"
 )
@@ -116,9 +126,33 @@ $lines = foreach ($f in $files) {
 $lines | Set-Content -Encoding ascii (Join-Path $Stage "MANIFEST.sha256")
 
 Write-Host "== archive =="
+# Compress-Archive stores each file's real mtime and the build time in the zip
+# metadata, so two builds of the same tree produced different archives. Stamp
+# every entry with the fixed epoch and write the archive by hand instead.
+$epoch = [DateTimeOffset]::FromUnixTimeSeconds($SourceDateEpoch).UtcDateTime
+Get-ChildItem -Recurse -File $Stage | ForEach-Object { $_.LastWriteTimeUtc = $epoch }
+Add-Type -AssemblyName System.IO.Compression | Out-Null
+Add-Type -AssemblyName System.IO.Compression.FileSystem | Out-Null
 $zip = Join-Path $OutDir "$Name.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path $Stage -DestinationPath $zip -CompressionLevel Optimal
+$zipStream = [System.IO.File]::Open($zip, [System.IO.FileMode]::CreateNew)
+try {
+    $archive = [System.IO.Compression.ZipArchive]::new(
+        $zipStream, [System.IO.Compression.ZipArchiveMode]::Create, $true)
+    try {
+        $entries = Get-ChildItem -Recurse -File $Stage | Sort-Object { $_.FullName }
+        foreach ($f in $entries) {
+            $rel = $f.FullName.Substring($Stage.Length + 1) -replace '\\', '/'
+            $entry = $archive.CreateEntry("$Name/$rel", [System.IO.Compression.CompressionLevel]::Optimal)
+            $entry.LastWriteTime = $epoch
+            $entryStream = $entry.Open()
+            try {
+                $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+                $entryStream.Write($bytes, 0, $bytes.Length)
+            } finally { $entryStream.Dispose() }
+        }
+    } finally { $archive.Dispose() }
+} finally { $zipStream.Dispose() }
 $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 "$zipHash  $Name.zip" | Set-Content -Encoding ascii (Join-Path $OutDir "SHA256SUMS.txt")
 
