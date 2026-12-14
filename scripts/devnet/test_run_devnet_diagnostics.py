@@ -295,3 +295,53 @@ class BasePortSelectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReproducibilityDiagnosticsTests(unittest.TestCase):
+    """A rebuild mismatch must be attributable without a rerun."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp, ignore_errors=True))
+        self.workdir = self.tmp / "work"
+        (self.workdir / "build").mkdir(parents=True)
+        self.svc = self.workdir / "build" / "svc-node"
+        self.svc.write_bytes(b"first")
+
+    def test_diagnostics_carry_hashes_env_and_build_info(self):
+        report = run_devnet.reproducibility_diagnostics(
+            self.svc, self.svc, self.svc, "aaa", "bbb", "aaa")
+        self.assertEqual(report["first_sha256"], "aaa")
+        self.assertEqual(report["rebuild_sha256"], "bbb")
+        self.assertTrue(report["first_matches_second"])
+        self.assertFalse(report["rebuild_matches_second"])
+        self.assertIn("CGO_ENABLED", report["env"])
+        self.assertIn("go_version", report)
+        self.assertTrue(report["first_build_info"])
+
+    def test_mismatch_writes_report_and_names_all_three_builds(self):
+        hashes = iter(["111", "222", "333"])
+
+        def fake_sha(path):
+            return next(hashes)
+
+        original_run, original_sha = run_devnet.run, run_devnet.sha256_file
+        run_devnet.run = lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="go version go1.99\n", stderr="")
+        run_devnet.sha256_file = fake_sha
+        try:
+            with self.assertRaises(run_devnet.CheckFailed) as ctx:
+                run_devnet.c12_reproducible({"workdir": self.workdir, "svc": self.svc})
+        finally:
+            run_devnet.run, run_devnet.sha256_file = original_run, original_sha
+
+        message = str(ctx.exception)
+        self.assertIn("first=111", message)
+        self.assertIn("rebuild=222", message)
+        self.assertIn("second_rebuild=333", message)
+        self.assertIn("matches neither", message)
+        report = self.workdir / "build" / "c12-reproducibility.json"
+        self.assertTrue(report.is_file(), "diagnostics report must be written")
+        import json as _json
+        data = _json.loads(report.read_text())
+        self.assertEqual(data["second_rebuild_sha256"], "333")
+        self.assertIn("diagnostics:", message)
