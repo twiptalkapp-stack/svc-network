@@ -847,6 +847,40 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Compatibility | The same stored artifacts (`2026-12-14-simulation-matrix`, `2026-12-14-adversarial-security/slow-tier`) still yield `mainnet_ready: false`, 13 passed / 1 skipped-platform, 15 attacks passed, 3 blockers. |
 | Evidence class | `REPO`. `mainnet_ready` stays `false`; no gate changed. |
 
+### 1.59 Launch inputs, genesis checklist and the consolidated GO/NO-GO report
+
+| Item | Value |
+|---|---|
+| Branch | `docs/launch-inputs-go-report-2026-12-14`, head `a897b7f1`, merged as `605fa483` (PR #117) |
+| Change | `docs/LAUNCH-INPUTS-REQUIRED.md` maps every `REQUIRED_` manifest field to its gate, decision ID, accepted format and the command that proves acceptance, and lists the operator/infrastructure inputs. `docs/GENESIS-VERIFICATION-CHECKLIST.md` is new: the two-operator frozen-manifest procedure, digest comparison and what each step does not prove. `docs/MAINNET-GO-GATE-CHECKLIST.md` gains a dated recheck with no status changes. `docs/evidence/2026-12-14-go-no-go-report/` states the verdict and the 0-of-13 non-software fraction. |
+| Exact-head CI | Head `a897b7f1`: 19 non-skipped checks `success` (run `49408390558` for the main suite; `49408390552` fuzz, `49408390560` launch simulation, `49408390522` alerts). Three platform-gated checks `skipped` as designed. Merged with `--match-head-commit`. |
+| Local verification | `scripts/check-evidence.py` PASSED; `scripts/mainnet/check_blocker_register.py` PASSED (25/25 software, 13 non-software: 0 CLOSED, 6 PREPARED, 7 BLOCKED). Command flags in the new pages were checked against `mainnet_cmd.go` and the wallet CLI. |
+| Review challenge | Diff is documentation only and keeps every gate BLOCKED; no numeric parameter, no policy statement and no claim of real-world evidence was added. |
+| Evidence class | `REPO`. Documentation only; no gate status changed. |
+
+### 1.60 A pinned genesis digest that cannot be read is critical in the ops monitor
+
+| Item | Value |
+|---|---|
+| Branch | `fix/monitor-pinned-genesis-fail-closed-2026-12-14`, head `ba5d7f68`, merged as `fad1d352` (PR #121) |
+| Defect | `scripts/ops/svc-monitor.py` compared the pinned digest only when the node returned one (`expected_genesis and got_genesis and ...`), and an unreadable `/genesis` raised only a `warning`. With `--genesis-file` pinned, the identity check the operator asked for could stop running and nobody would page. |
+| Change | Pinned plus unreadable is now `critical` with the reason in the message; the `warning` stays for the unpinned case, where nothing was promised. |
+| Tests | `scripts/ops/test_svc_monitor.py`: 19 -> 20 tests, `OK`, against a real local JSON-RPC server. Added `test_pinned_genesis_that_cannot_be_read_is_critical`; `test_genesis_unavailable_is_a_warning` still pins the unpinned behaviour. |
+| Exact-head CI | Head `ba5d7f68`: 19 non-skipped checks `success` (run `49409187266`; `49409187286` fuzz, `49409187304` launch simulation, `49409187234` alerts). Merged with `--match-head-commit`. |
+| Evidence class | `REPO`. Monitoring behaviour only; no gate changed. |
+
+### 1.61 The tx signing path confirms the recipient before it signs
+
+| Item | Value |
+|---|---|
+| Branch | `feat/tx-recipient-confirmation-2026-12-14`, head `fc165c6f`, merged as `5599647c` (PR #120) |
+| Defect | `F1-D3-2026-12-13` keeps the `svc` + 40 hex format and requires off-chain safeguards. `svc-wallet` implemented them; `svc-node tx transfer/claim` signed whatever `--to` held, printed no destination, and let the node reject a typo after signing. An address has no checksum and no network prefix, so a typo and a devnet address are both valid mainnet addresses. |
+| Change | `confirmRecipient` validates `--to` against `wallet.ValidateAddress`, prints the full address, its display-only fingerprint and the chain ID to stderr before signing, and compares `--expect-to` (full 43 characters) when supplied, failing closed with both fingerprints. Node-side `CodeInvalidFormat` is unchanged, so this is defence in depth. |
+| Tests | `node/cmd/svc-node/tx_cmd_test.go` 8 -> 12 tests; `internal/ledger` gains `TestTransferRejectsMalformedRecipient` so the node's own recipient check stays covered on a correctly signed transfer. `checks.txt` section 2 removes the call and shows three tests failing. Full `go test ./...` and `go vet ./...` clean. |
+| Harness | `scripts/devnet/run_devnet.py` `C6_invalid_transaction_rejection` expected node code 1 for `--to svcdeadbeef`; the client now refuses first. The case asserts the refusal names the reason and the treasury balance is unchanged, and the node-side proof moved to the Go test. The first run on an earlier head (`49408920897`) failed exactly there; that failure is what found the gap. |
+| Exact-head CI | Head `fc165c6f`: 19 non-skipped checks `success` (run `49411611011`; `49411610893` fuzz, `49411610928` launch simulation, `49411610886` alerts). Merged with `--match-head-commit`. |
+| Evidence class | `REPO`. No address-format decision, no tokenomics, no network, no funds. F1's founder-only items remain open. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -998,3 +1032,30 @@ represented as real-world gate closure.
      `windows_package` is populated instead of `[]` in the combined verdict.
   4. Make the strict tiers reachable from any pull request without a manual
      label, or fail the verdict when the label run is absent for the merged head.
+
+### 2026-12-14 session (fourth continuation)
+
+- Live state at session start: campaign branch at `6049ab6`; `main` at
+  `302a1d0e` and untouched. Three draft PRs were open: #117 (head `a897b7f1`,
+  docs), #120 (head `4627c2ec` then `fc165c6f`, tx recipient), #121 (head
+  `ba5d7f68`, ops monitor).
+- Merged this session, each reviewed at its exact head, non-skipped checks green,
+  merged with `--match-head-commit` into `readiness/f1-f2-ci-2026-12-13`:
+  - #117 `a897b7f1` -> `605fa483` (launch inputs, genesis checklist, GO/NO-GO).
+  - #121 `ba5d7f68` -> `fad1d352` (pinned genesis unreadable is critical).
+  - #120 `fc165c6f` -> `5599647c` (tx recipient confirmation).
+- Nothing was merged to `main`; `main` remains `302a1d0e`. No key, genesis,
+  signature, deployment or network activation happened; no policy, tokenomics or
+  protocol identity changed.
+- Next safe increments, in value order:
+  1. Let `readiness_verdict.py` ingest the Windows matrix artifact so
+     `windows_package` is populated instead of `[]` in the combined verdict.
+  2. Extend `check-repo-safety.sh` to reject a tracked file that names a
+     production-shaped `svc...` address, matching the template guard.
+  3. Add a regression test that `mainnet preflight` and `mainnet verify` fail on
+     the shipped `config/mainnet.toml` and `config/testnet.toml` templates.
+  4. Make the strict tiers reachable from any pull request without a manual
+     label, or fail the verdict when the label run is absent for the merged head.
+  5. Apply the same `--expect-<field>` confirmation pattern to
+     `tx create-validator` and `tx delegate` (validator address and consensus
+     key), which still print nothing before signing.
