@@ -232,6 +232,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-h10-restart-diagnostics/`. |
 | Gate effect | None. Better diagnosis of an existing gate; no pass criterion changed. O1 and F6 remain BLOCKED. |
 | Evidence class | `REPO` |
+| Merge | Merged as `c4a8bb1` (PR #77) with expected head `fff3edb`; 16/16 checks passed. Not for `main`. |
+
+### 1.16 Side-effect-free launch rehearsal (`start --check-only`)
+
+| Item | Value |
+|---|---|
+| Branch | `fix/start-check-only-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`c4a8bb1`, after PR #77) |
+| Gap | The mainnet start gate could only be exercised by starting a node, so a rehearsal failed after CometBFT was spawned; `svc-node doctor` is deliberately devnet-only and errors on a mainnet home. |
+| Change | `start` and `abci` accept `--check-only`, which returns immediately after `loadStartInputs` — after every refusal, before `app.New`, the ABCI listener or `findCometBFT` — and prints the resolved identity as JSON. |
+| Why it cannot drift | The branch is inside the same function that decides a real start, so a rehearsal cannot pass where a real start would fail. |
+| Tests | `TestStartCheckOnlyPassesWithoutStarting`, `TestStartCheckOnlyKeepsTheMainnetGates` (ack, digest, wrong digest), `TestABCICheckOnlyPassesWithoutStarting`. Negative case: `if false && *checkOnly` makes the positive test fail with the missing-CometBFT error. |
+| Evidence | `docs/evidence/2026-12-14-start-check-only/`. |
+| Gate effect | None. It exercises the existing gate; it does not close it. O1 and F6 remain BLOCKED. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
