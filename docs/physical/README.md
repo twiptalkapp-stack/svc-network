@@ -10,6 +10,8 @@ more-than-two-thirds quorum rule. Use the founder-approved active-set size.
 - `SIX-INDEPENDENT-OPERATOR-KIT.md` — roles, independence requirements,
   inventory, run sequence and acceptance criteria.
 - `ATTESTATION-TEMPLATE.md` — per-operator signed statement and reviewer check.
+- `../VALIDATOR-RECRUITMENT.md` — eligibility, independence screening, intake
+  questionnaire and onboarding for operators who are not yet recruited.
 - `../../scripts/physical/collect-windows-evidence.ps1` — read-only collector
   that never reads private key content.
 
