@@ -1,0 +1,54 @@
+$ go test ./internal/wallet -count=1 -v
+ (cwd node)
+exit=0 elapsed=1.9s
+
+=== RUN   TestDeriveAddressMatchesAllDerivations
+--- PASS: TestDeriveAddressMatchesAllDerivations (0.00s)
+=== RUN   TestParsePublicKeyRejectsMalformed
+--- PASS: TestParsePublicKeyRejectsMalformed (0.00s)
+=== RUN   TestValidateAddressRejectsMalformed
+--- PASS: TestValidateAddressRejectsMalformed (0.00s)
+=== RUN   TestAddressValidationAgreesWithLedger
+--- PASS: TestAddressValidationAgreesWithLedger (0.00s)
+=== RUN   TestFourAllocationAddressesPassLedgerValidation
+--- PASS: TestFourAllocationAddressesPassLedgerValidation (0.00s)
+=== RUN   TestFingerprintIsDeterministicAndDisplayShaped
+--- PASS: TestFingerprintIsDeterministicAndDisplayShaped (0.00s)
+=== RUN   TestFingerprintRejectsNonCanonicalAddresses
+--- PASS: TestFingerprintRejectsNonCanonicalAddresses (0.00s)
+=== RUN   TestFingerprintDistinguishesDifferentAddresses
+--- PASS: TestFingerprintDistinguishesDifferentAddresses (0.00s)
+=== RUN   TestCanonicalAddress
+--- PASS: TestCanonicalAddress (0.00s)
+=== RUN   TestCreateDecryptAndNetworkBinding
+--- PASS: TestCreateDecryptAndNetworkBinding (0.26s)
+=== RUN   TestTamperDetection
+--- PASS: TestTamperDetection (0.23s)
+=== RUN   TestSaveLoadPermissionsAndNoOverwrite
+--- PASS: TestSaveLoadPermissionsAndNoOverwrite (0.08s)
+=== RUN   TestImportLegacyKeyFile
+--- PASS: TestImportLegacyKeyFile (0.15s)
+=== RUN   TestBackupRestore
+--- PASS: TestBackupRestore (0.17s)
+=== RUN   TestNoPrivateKeyInSerializedKeystore
+--- PASS: TestNoPrivateKeyInSerializedKeystore (0.17s)
+=== RUN   TestKeystoreRejectsWeakScryptAndBadVersion
+--- PASS: TestKeystoreRejectsWeakScryptAndBadVersion (0.08s)
+=== RUN   TestStatusStates
+--- PASS: TestStatusStates (0.23s)
+=== RUN   TestRejectsNonCanonicalScryptParams
+--- PASS: TestRejectsNonCanonicalScryptParams (0.07s)
+=== RUN   TestRejectsUppercaseNetwork
+--- PASS: TestRejectsUppercaseNetwork (0.08s)
+=== RUN   TestShortPassphraseRejected
+--- PASS: TestShortPassphraseRejected (0.00s)
+=== RUN   TestAddressValidationIsStrict
+--- PASS: TestAddressValidationIsStrict (0.00s)
+=== RUN   TestLoadRejectsUnknownFieldAndTrailingData
+--- PASS: TestLoadRejectsUnknownFieldAndTrailingData (0.08s)
+=== RUN   TestCopyEncryptedRejectsCorruptSource
+--- PASS: TestCopyEncryptedRejectsCorruptSource (0.00s)
+=== RUN   TestUnlockRejectsWrongBinding
+--- PASS: TestUnlockRejectsWrongBinding (0.08s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	1.694s

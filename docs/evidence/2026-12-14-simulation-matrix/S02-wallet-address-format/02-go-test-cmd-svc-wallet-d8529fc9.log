@@ -1,0 +1,24 @@
+$ go test ./cmd/svc-wallet -count=1 -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestDeriveCommand
+--- PASS: TestDeriveCommand (0.00s)
+=== RUN   TestValidateAddressCommand
+--- PASS: TestValidateAddressCommand (0.00s)
+=== RUN   TestAllocationPreflightCommand
+--- PASS: TestAllocationPreflightCommand (0.00s)
+=== RUN   TestAllocationPreflightRequiresAllKeys
+--- PASS: TestAllocationPreflightRequiresAllKeys (0.00s)
+=== RUN   TestValidateAddressExpectsFullAddress
+--- PASS: TestValidateAddressExpectsFullAddress (0.00s)
+=== RUN   TestValidateAddressRejectsNonCanonicalExpect
+--- PASS: TestValidateAddressRejectsNonCanonicalExpect (0.00s)
+=== RUN   TestAllocationPreflightFingerprints
+--- PASS: TestAllocationPreflightFingerprints (0.00s)
+=== RUN   TestAllocationPreflightExpectMismatchFailsClosed
+--- PASS: TestAllocationPreflightExpectMismatchFailsClosed (0.00s)
+=== RUN   TestNetworkBannerStatesBoundAndUnboundNetworks
+--- PASS: TestNetworkBannerStatesBoundAndUnboundNetworks (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.004s

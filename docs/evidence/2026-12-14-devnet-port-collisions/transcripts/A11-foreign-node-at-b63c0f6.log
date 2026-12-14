@@ -1,0 +1,16 @@
+$ bash -c set -euo pipefail; w=$(mktemp -d); trap 'rm -rf "$w"' EXIT; cd node; go build -o "$w/svc-node" ./cmd/svc-node; "$w/svc-node" init --home "$w/h" --chain-id svc-local-adversarial-1 >/dev/null; ("$w/svc-node" doctor --home "$w/h" || true) | python3 -c 'import json,sys
+text=sys.stdin.read()
+obj,end=json.JSONDecoder().raw_decode(text)
+rows={c["name"]: c["status"] for c in obj["checks"]}
+bad={k: v for k, v in rows.items() if k.startswith("rpc_") and v != "ok"}
+assert not bad, bad
+print("ok: rpc surface defaults")'
+
+exit=1 elapsed=1.2s
+
+error: doctor found 2 error(s)
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    assert not bad, bad
+           ^^^^^^^
+AssertionError: {'rpc_network': 'error'}

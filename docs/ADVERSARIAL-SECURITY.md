@@ -1,0 +1,131 @@
+# Adversarial security exercise
+
+`scripts/sim/adversarial.py` runs a defensive exercise against this
+repository's own simulation and test harness. It is not an audit, not a
+penetration test of a live service, and it closes no gate.
+
+## 1. Authorized scope
+
+Every check executes one of these, on this machine, as the repository owner:
+
+- a Go test or fuzz seed run from `node/`,
+- a bash or Python test already shipped in `scripts/`,
+- a devnet the harness starts on loopback with ephemeral identities,
+- a node home generated under a temporary directory.
+
+Nothing contacts a public network, a third-party system, a real wallet, a
+production key or production infrastructure. Nothing generates or uses a
+production key, genesis, signature or address. Nothing deploys or activates a
+network.
+
+If you want a check to reach outside the machine, do not add it here. That is a
+different authorization, and the answer is an external engagement, not a
+repository script.
+
+## 2. Attack classes
+
+| ID | Attack class | Severity | What a pass establishes |
+|---|---|---|---|
+| A01 | consensus manipulation and liveness | high | finality holds with a quorum, survives one validator stopping |
+| A02 | Sybil, equivocation and double sign | high | one slash per double sign, one key cannot fill two slots |
+| A03 | 51% control assumptions | high | the harness runs more than one validator and reports a threshold |
+| A04 | partition, eclipse and cross-chain replay | high | a partition heals, a foreign chain ID and a replay are refused |
+| A05 | transaction and mempool abuse | medium | oversized or malformed transactions are refused before state change |
+| A06 | malformed input and parser fuzzing | medium | seeded corpora do not panic or accept bad input |
+| A07 | signing threshold bypass | high | distinct keys are required and the statement is bound to the payload |
+| A08 | unauthorized mint, treasury and vesting | high | supply stays at the cap, locked balance cannot move early |
+| A09 | chain ID and genesis confusion | high | devnet-like identity, allocation drift and app-hash drift are refused |
+| A10 | state corruption and recovery | medium | corrupt or truncated state is refused, migration is deterministic |
+| A11 | RPC and API surface | medium | generated RPC binds loopback, empty CORS, unsafe off |
+| A12 | supply chain and package tampering | high | module hashes match, unlisted package files are refused |
+| A13 | peer discovery abuse | medium | strict address book, duplicate-IP rules, devnet relaxations flagged |
+| A14 | upgrade and migration abuse | medium | migration is deterministic, a regressed state is refused |
+| A15 | resource exhaustion | medium | size limits at decode, finality under injected latency and loss |
+
+`A03`, `A04`, `A15` and the devnet part of `A01` need the `slow` tier. The fast
+tier skips them and reports `skipped-tier`, which is not a pass.
+
+## 3. How to run it
+
+```bash
+python3 scripts/sim/adversarial.py --list
+python3 scripts/sim/adversarial.py --tier fast --strict --evidence-dir /tmp/adv
+python3 scripts/sim/adversarial.py --tier all --strict --jobs 2
+python3 scripts/sim/adversarial.py --only A11 --evidence-dir /tmp/adv-a11
+```
+
+Output:
+
+```
+<evidence-dir>/
+  environment.txt          repository path, tier, strict flag, attack count
+  SECURITY-VERDICT.md      per-attack result, findings, what cannot be established
+  findings.json            machine-readable results and findings
+  SHA256SUMS               every log and report
+  <attack-id>/*.log        full stdout/stderr of each check
+```
+
+The exit code is 1 when any check fails, or when an `open` finding is at or
+above `--fail-on` (default `critical,high`). A skip is never a pass, and
+`--strict` turns a missing prerequisite into a failure.
+
+`--require-launch-clear` additionally fails while any `open`, `untested` or
+`external` finding remains. That is the mode the combined readiness verdict
+uses (`scripts/sim/readiness_verdict.py`). It is not the default, because the
+external audit would otherwise keep every pull-request run red forever; the
+findings are still launch blockers, and both `SECURITY-VERDICT.md` and
+`findings.json` carry them as `launch_blockers` with `mainnet_ready: false`.
+
+## 4. Findings
+
+| Status | Meaning |
+|---|---|
+| `open` | the exercise observed the weakness and no change has closed it |
+| `fixed` | a change removed it; the finding names the change and the retest |
+| `mitigated` | an operator control contains it; the finding names the residual risk |
+| `untested` | the class cannot be exercised here; the finding names why |
+| `external` | only an independent audit or verifier can address it |
+
+`untested` and `external` are not passes. They are the boundary of what this
+repository can prove, and they remain launch blockers in the combined verdict
+until the real-world evidence exists.
+
+## 5. Evidence classes
+
+- `REPO`: proven by executing code in this repository. Logs and hashes are in
+  the evidence directory.
+- `REAL-WORLD`: needs independent validators, external audit, custody or
+  network evidence. Blocked until that evidence exists.
+- `FOUNDER-AUTH`: needs a founder decision or signature. No simulation
+  substitutes for it.
+
+A passing exercise therefore leaves F1, F2, F3, F5, F6, E2 and O1 blocked. It
+records which attack classes the code refuses today.
+
+## 6. Adding an attack
+
+1. Name the attacker goal, not the tool.
+2. Add checks that fail closed: a `go test -run` selector must print
+   `--- PASS:` for the tests it names, and a bash step must print a marker the
+   assertion can match.
+3. Write `establishes` and `cannot_establish`. The second is the honest limit.
+4. If a weakness is known, add it to `FINDINGS` with a status and, for
+   `fixed`/`mitigated`, the evidence and the retest.
+5. `python3 scripts/sim/test_adversarial.py` must pass.
+
+## 7. Result at head `c5dd481`
+
+`--tier all --strict` passed all 15 attack classes on a Linux host, including
+the four that need the local devnet (A01, A03, A04, A15):
+
+```
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 --evidence-dir /tmp/adv-all
+{"failed": 0, "passed": 15, "launch_blockers": 3}
+```
+
+The three launch blockers are ADV-003 (low, `untested`), ADV-004 (medium,
+`untested`) and ADV-005 (high, `external`). `mainnet_ready: false`. Evidence is
+in `docs/evidence/2026-12-14-adversarial-security/slow-tier/`.
+
+The pull-request job still runs the fast tier, which reports 11 passed and 4
+`skipped-tier`. Only the `slow` tier exercises the devnet-backed classes.

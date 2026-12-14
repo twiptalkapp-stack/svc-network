@@ -1,0 +1,7 @@
+git_sha=9fede7fc9c99bafcfdd2b9b7c6ee5b4f439b53b3
+platform=Linux-6.8.0-1055-gke-x86_64-with-glibc2.41
+python=3.13.15
+tier=all
+strict=True
+attacks=15
+date_utc=2026-12-14T12:54:22Z

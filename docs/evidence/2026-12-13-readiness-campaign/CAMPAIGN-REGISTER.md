@@ -441,6 +441,22 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Merged into `readiness/f1-f2-ci-2026-12-13` (PR #91). Not `main`. |
 
+
+### 1.30 Adversarial security exercise with a fail-closed verdict
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`5867001`, with PR #91) |
+| Gap | Security evidence was spread across suites with no artefact naming the attacker goal, the check that decides pass, or what the exercise cannot establish. A skipped scenario could read as coverage, and there was no place to record a known weakness and its status. |
+| Change | `scripts/sim/adversarial.py`: 15 attack classes (consensus, Sybil, 51%, partition/replay, mempool, parsers, signing threshold, mint/treasury/vesting, chain-ID, state corruption, RPC, supply chain, peer discovery, upgrade, resource exhaustion). Each carries `goal`, `establishes`, `cannot_establish`, severity and tier. Findings carry `open`/`fixed`/`mitigated`/`untested`/`external`; a `fixed` or `mitigated` finding must name evidence and a retest, an `untested` or `external` one must say why it cannot be closed. Exit is 1 on any failed check or any `open` finding at or above `--fail-on`. Reports `SECURITY-VERDICT.md`, `findings.json`, per-check logs and `SHA256SUMS`. |
+| Findings recorded | ADV-001 A11 doctor RPC substring match (fixed in PR #91, retested); ADV-002 CometBFT RPC has no auth or rate limiting (mitigated by loopback bind and a doctor warning); ADV-003 no per-peer rate limiting (untested, needs load test); ADV-004 stake-only Sybil resistance (untested, needs real stake distribution); ADV-005 novel exploits and independent review (external). |
+| Tests | `scripts/sim/test_adversarial.py` (17 tests) pins unique ids, the claim fields, log-name safety, the finding vocabulary, the rule that a closed finding names evidence, the rule that a failed attack becomes an open finding, and the gate arithmetic. CI job `adversarial-security` runs the fast tier and uploads the evidence. |
+| Verification | Fast tier on this host: 11 passed, 4 `skipped-tier`, 0 failed. The first run failed A11 with the fail-closed selector rule because `TestRpcConfigChecks` did not exist before PR #91, which is the rule working as intended. |
+| Boundaries | Simulation only. Ephemeral identities, loopback networking, synthetic balances. No production key, genesis, signature, deployment, public testnet or activation. |
+| Gate effect | None. The exercise records which attack classes the code refuses today; an independent audit, real validators and founder authorization remain required. |
+| Evidence | `docs/evidence/2026-12-14-adversarial-security/`, `docs/ADVERSARIAL-SECURITY.md`. |
+
 ### 1.31 Orchestration smoke port collision (O1 tooling defect)
 
 | Item | Value |
@@ -456,9 +472,40 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. O1 still needs real independent operators, authorized infrastructure and founder authorization. |
 | Evidence | `docs/evidence/2026-12-14-orchestration-port-collision/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged into `readiness/f1-f2-ci-2026-12-13` as `7048dd9` (PR #93, head `c2dfdd0`, 17 checks passed). Not `main`. |
 
-### 1.32 Devnet harness fails closed when a node is gone
+### 1.32 Adversarial exercise: real-world findings stay launch blockers
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Defect | `gate_exit` failed only on an `open` finding. ADV-005 (high, `external`) and ADV-004 (medium, `untested`) were printed in the verdict and then ignored by the exit code, so a run could look clean while a launch blocker was known. |
+| Change | `launch_blockers()` collects `open`, `untested` and `external`; `SECURITY-VERDICT.md` and `findings.json` report them with `mainnet_ready: false`; `--require-launch-clear` fails the exit code while any remain. Not the default: the external audit would keep every pull-request run red. |
+| Runner defects fixed | `matrix.py` ignored `step.shell`, so the Windows scenario tried to spawn a `.ps1` directly and failed instead of skipping; steps now receive `SVC_STEP_EVIDENCE` so a devnet artefact lands in the evidence directory, not the repository root. |
+| Result | `--tier all --strict` at head `9fede7f`: 15 of 15 attack classes passed, 0 failed, 3 launch blockers, rc=0. The four devnet-backed classes (A01, A03, A04, A15) ran for real: quorum finality and one-validator stop, four-validator threshold, partition heal with foreign chain ID and replay refused, finality under latency and loss. |
+| Verification | `test_adversarial.py` 22 tests, `test_matrix.py` 24 tests (one skipped), `test_readiness_verdict.py` 10 tests. CI: fast tier in `adversarial-security` with the unit tests in front, dispatch-only slow tier, and the Windows tier inside the Windows job. |
+| Boundaries | `REPO`. Ephemeral identities, loopback devnet, synthetic balances. No audit, no live system, no production key or genesis. |
+| Gate effect | None. The three blockers are `REAL-WORLD`. |
+| Evidence | `docs/evidence/2026-12-14-adversarial-security/` (fast tier) and `slow-tier/` (full run). |
+| Merge | Pending review in PR #92. Not for `main`. |
+
+### 1.33 Combined readiness verdict
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Change | `scripts/sim/readiness_verdict.py` merges the matrix `results.json` and the adversarial `findings.json` into one verdict, keeps `REPO`, `REAL-WORLD` and `FOUNDER-AUTH` apart, and reports `mainnet_ready` only when no repository failure and no launch blocker remain. A CI job combines the two dispatch-only slow runs. |
+| Defect found and fixed | The tool read `scenarios` while `matrix.py` writes `results`, so the matrix section came out empty and the verdict would have read zero scenarios as zero failures. Fixed, with a regression test for the real shape. |
+| Result at head `9fede7f` | `{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "matrix": {"passed": 13, "skipped-platform": 1}, "adversarial": {"passed": 15, "failed": 0}}`. |
+| Verification | Full matrix `--tier all --strict`: 13 passed, 1 `skipped-platform` (S14 needs Windows), 0 failed, rc=0. `--allow-blockers` publishes the verdict in CI without turning a blocker into a pass; it still fails on a repository failure. |
+| CI wiring | `readiness-verdict-fast` runs on every push after the fast matrix and the fast adversarial job and publishes the verdict in the job summary; `readiness-verdict` combines the two dispatch-only slow runs. |
+| Boundaries | `REPO`. A green verdict is not operator, custody, audit or founder evidence. |
+| Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/evidence/2026-12-14-readiness-verdict/`. |
+| Merge | Pending review in PR #92. Not for `main`. |
+
+### 1.34 Devnet harness fails closed when a node is gone
 
 | Item | Value |
 |---|---|
@@ -474,6 +521,25 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-devnet-harness-fail-closed/`. |
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.35 Devnet port collisions made suites report defects that were not there
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` (carries PR #96 and PR #94) |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Observed failure | `adversarial.py --tier all --strict` at `0d7ea03` reported `{"failed": 4, "passed": 11, "launch_blockers": 7}`. A01, A03, A04 and A15 each failed with `start ABCI server: listen tcp 127.0.0.1:27628: bind: address already in use`. |
+| Root cause | `run_devnet.py` used `BASE_PORT = 27600` for every run. The adversarial classes run devnets in parallel, so they claimed the same ports and the losers died at startup. The criteria that depend on those devnets could not pass, which produced four false `launch_blockers`. |
+| Second collision | The first fix selected the first free block of `27600 + 50k`, which put one class on base `27650`. That block covers `27656-27658`, the `svc-node init` defaults, so A11's fresh-home `doctor` attached to a devnet node and failed with `{'rpc_network': 'error'}`. `doctor` was right; the check was not isolated. |
+| Change | `run_devnet.py`: a block is usable only when every node port binds on the wildcard address; a per-block `flock` is held for the process lifetime so two runs cannot pick the same block in the probe race; no block may cover the `init` defaults; the probe sets `SO_REUSEADDR`; `--base-port` pins and fails closed; `--validators` below 4 is rejected because C2, C8, C9 and C14 need a majority that survives stopped validators. `adversarial.py`: the A11 home gets an ephemeral RPC port. |
+| Tests | `scripts/devnet/test_run_devnet_diagnostics.py` 17 tests, including the block probe, the pinned-block failure, the default-port exclusion for 1 to 10 nodes and the validator floor. |
+| Verification at `228467f` | matrix `--tier all --strict`: 13 passed, 1 `skipped-platform` (S14, Windows), 0 failed, rc=0. adversarial `--tier all --strict`: 15 passed, 0 failed, 3 launch blockers, rc=0. Combined verdict: `{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3}`. |
+| Before and after | `0d7ea03`: 11 passed, 4 failed on bind. `b63c0f6`: 14 passed, 1 failed on the default port. `228467f`: 15 passed, 0 failed. |
+| Boundaries | `REPO`. One Linux host, loopback devnets, ephemeral keys, synthetic balances. Removes two ways the harness could lie; it is not a security review. |
+| Gate effect | None. The three remaining blockers are `REAL-WORLD`: independent audit, real stake across independent owners, per-peer load testing. |
+| Evidence | `docs/evidence/2026-12-14-devnet-port-collisions/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review in PR #92, with PR #96 (port blocks) and PR #94 (fail-closed helpers) merged into it. Not for `main`. |
 
 ## 2. Gate status and next action
 

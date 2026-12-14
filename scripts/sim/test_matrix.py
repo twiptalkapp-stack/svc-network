@@ -90,6 +90,48 @@ class StepWorkingDirectoryTests(unittest.TestCase):
         self.assertIsNone(step.cwd)
 
 
+class StepShellTests(unittest.TestCase):
+    def test_windows_steps_run_through_pwsh(self):
+        step = matrix.Step(name="windows smoke", shell="pwsh",
+                           cmd=["./scripts/laptop/test-windows-smoke.ps1"], needs=("pwsh",))
+        argv = matrix.build_command(step)
+        self.assertEqual(argv[:4], ["pwsh", "-NoProfile", "-NonInteractive", "-File"])
+        self.assertEqual(argv[4], "./scripts/laptop/test-windows-smoke.ps1")
+
+    def test_bash_shell_steps_are_quoted(self):
+        step = matrix.Step(name="q", shell="bash", cmd=["echo", "a b", "$HOME"])
+        argv = matrix.build_command(step)
+        self.assertEqual(argv[:4], ["bash", "-euo", "pipefail", "-c"])
+        self.assertEqual(argv[4], "echo 'a b' '$HOME'")
+
+    def test_exec_steps_pass_through(self):
+        step = matrix.Step(name="g", cmd=["go", "test", "./..."])
+        self.assertEqual(matrix.build_command(step), ["go", "test", "./..."])
+
+    def test_unknown_shell_is_rejected(self):
+        step = matrix.Step(name="bad", shell="zsh", cmd=["true"])
+        with self.assertRaises(ValueError):
+            matrix.build_command(step)
+
+    def test_steps_receive_the_evidence_directory(self):
+        """A step that writes an artefact must not write it into the repository."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            step = matrix.Step(name="echo evidence",
+                               cmd=["bash", "-c", 'echo "E=$SVC_STEP_EVIDENCE"'])
+            result = matrix.run_step(step, log_dir, 1)
+            self.assertEqual(result["status"], "passed", result)
+            log = (log_dir / result["log"]).read_text()
+        self.assertIn(f"E={log_dir.resolve()}", log)
+
+    def test_every_pwsh_step_declares_the_pwsh_prerequisite(self):
+        for sc in matrix.SCENARIOS:
+            for step in sc.steps:
+                if step.shell == "pwsh":
+                    self.assertIn("pwsh", step.needs, f"{sc.id}: {step.name}")
+
+
 class ScenarioInventoryTests(unittest.TestCase):
     def test_ids_are_unique(self):
         ids = [sc.id for sc in matrix.SCENARIOS]
@@ -119,6 +161,28 @@ class ScenarioInventoryTests(unittest.TestCase):
                 name = matrix.log_name(i, step)
                 self.assertRegex(name, r"^[A-Za-z0-9._-]+$", f"{sc.id} step {i}")
                 self.assertLessEqual(len(name), 64, f"{sc.id} step {i}")
+
+
+class ArtefactPathTests(unittest.TestCase):
+    """A step that writes a file must write it under SVC_STEP_EVIDENCE.
+
+    sim-devnet.json once landed in the repository root because the devnet step
+    named a relative output path, and it was committed by accident.
+    """
+
+    TOKENS = ("--json-out", "--evidence-dir", "--out")
+
+    def test_no_step_writes_a_repository_relative_artefact(self):
+        offenders = []
+        for sc in matrix.SCENARIOS:
+            for step in sc.steps:
+                for i, arg in enumerate(step.cmd):
+                    if arg not in self.TOKENS:
+                        continue
+                    value = step.cmd[i + 1] if i + 1 < len(step.cmd) else ""
+                    if not (value.startswith(("/", "$")) or "SVC_STEP_EVIDENCE" in value):
+                        offenders.append(f"{sc.id}: {arg} {value}")
+        self.assertEqual(offenders, [])
 
 
 if __name__ == "__main__":

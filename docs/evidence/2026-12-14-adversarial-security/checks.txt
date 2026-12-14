@@ -1,0 +1,93 @@
+Adversarial security exercise: command transcript
+==================================================
+
+Host: Linux x86_64, Go 1.26.12, Python 3.12.
+Branch: feat/adversarial-security-exercise-2026-12-14, based on the readiness branch with PR #90 and PR #91 merged.
+
+$ python3 scripts/sim/test_adversarial.py
+Ran 17 tests in 0.001s
+
+OK
+
+$ python3 scripts/sim/adversarial.py --list
+A01  consensus-manipulation-and-liveness          high     slow  Steer block production or stall finality with a subset of validators.
+A02  sybil-equivocation-and-double-sign           high     fast  Register many identities, or sign two blocks at one height, without being slashed.
+A03  fifty-one-percent-control-assumptions        high     slow  Take over consensus by holding a majority of stake or of signing keys.
+A04  partition-eclipse-and-cross-chain-replay     high     slow  Split the network, isolate a node, or replay a transaction from another chain.
+A05  transaction-and-mempool-abuse                medium   fast  Push a transaction the ledger should refuse, or one that changes state twice.
+A06  malformed-input-and-parser-fuzzing           medium   fast  Crash or confuse a decoder with a crafted block, transaction, genesis or checkpoint.
+A07  signing-threshold-bypass                     high     fast  Produce an authorization that appears to meet the threshold without distinct signers.
+A08  unauthorized-mint-treasury-and-vesting       high     fast  Mint beyond the cap, move locked or vesting balance, or redirect fees and slashes.
+A09  chain-id-and-genesis-confusion               high     fast  Make a node accept a devnet or foreign genesis as the intended network.
+A10  state-corruption-and-recovery                medium   fast  Corrupt persisted state so a node loads a forged or truncated ledger.
+A11  rpc-and-api-surface                          medium   fast  Reach a node RPC interface that is unauthenticated, permissive or rate-limit free.
+A12  supply-chain-and-package-tampering           high     fast  Ship a package with an added, removed, modified or unlisted file.
+A13  peer-discovery-abuse                         medium   fast  Poison the address book or join a node to a foreign peer set.
+A14  upgrade-and-migration-abuse                  medium   fast  Roll state back or force a migration that changes balances.
+A15  resource-exhaustion                          medium   slow  Exhaust node memory, disk or CPU with oversized or repeated requests.
+
+$ python3 scripts/sim/adversarial.py --tier fast --strict --jobs 3 --evidence-dir /tmp/adv4
+== A01 consensus-manipulation-and-liveness (high)
+   skipped-tier
+== A02 sybil-equivocation-and-double-sign (high)
+   passed
+   - go-test ./internal/ledger TestDoubleSignSlashTombstoneAndReplay|TestCreateValidatorDelegateAndEpochSelection: passed
+   - go-test ./internal/mainnet TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs: passed
+   - go-test ./internal/signer TestGuard|TestPrivValidator: passed
+== A03 fifty-one-percent-control-assumptions (high)
+   skipped-tier
+== A04 partition-eclipse-and-cross-chain-replay (high)
+   skipped-tier
+== A05 transaction-and-mempool-abuse (medium)
+   passed
+   - go-test ./internal/ledger TestMemoAndAmountFormatLimits|TestDecodeRejectsTrailingData|TestNoMintTransactionType: passed
+   - go-test ./internal/mainnet ^Fuzz: passed
+== A06 malformed-input-and-parser-fuzzing (medium)
+   passed
+   - go-test ./internal/ledger ^Fuzz: passed
+   - go-test ./internal/mainnet ^Fuzz: passed
+   - go-test ./internal/genesis ^Fuzz: passed
+   - go-test ./internal/checkpoint ^Fuzz: passed
+   - go-test ./internal/lightclient ^Fuzz: passed
+== A07 signing-threshold-bypass (high)
+   passed
+   - go-test ./internal/mainnet TestVerifyAuthorizationThreshold|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportRejectsMissingEnvelope: passed
+   - go-test ./internal/signer TestGuard|TestRemoteSigner|TestCommandSigner: passed
+== A08 unauthorized-mint-treasury-and-vesting (high)
+   passed
+   - go-test ./internal/ledger TestGovernanceTransactionsFailClosedWithoutStateChange|TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim|TestFeeEnforcedAndCreditedToTreasury|TestSlashDestinationTreasury|TestNoMintTransactionType|TestTotalSupplyStaysAtCapAcrossOperations: passed
+   - go-test ./internal/governance: passed
+   - go-test ./internal/vesting: passed
+== A09 chain-id-and-genesis-confusion (high)
+   passed
+   - go-test ./internal/ledger TestRejectsNonLocalNetworkID|TestGenesisRejectsUnapprovedSupply: passed
+   - go-test ./internal/mainnet TestValidateRejectsDevnetIdentity|TestValidateRejectsDevnetLikeIdentity|TestValidateGenesisDocRejectsAllocationDrift|TestValidateGenesisDocRejectsNonEmptyAppHash: passed
+   - monitor genesis identity: passed
+== A10 state-corruption-and-recovery (medium)
+   passed
+   - go-test ./internal/ledger TestStatePersistence|TestSimulationStateRoundTrip|TestSimulationStateMigrationIsDeterministic: passed
+   - go-test ./internal/checkpoint: passed
+   - go-test ./internal/securefile: passed
+== A11 rpc-and-api-surface (medium)
+   passed
+   - go-test ./cmd/svc-node TestRpcConfigChecks|TestRpcLaddrIsLoopback|TestCorsAllowsAnyOrigin|TestTomlLookup: passed
+   - doctor rpc surface on a generated home: passed
+== A12 supply-chain-and-package-tampering (high)
+   passed
+   - go build ./...: passed
+   - go mod verify: passed
+   - package verifier: passed
+   - installer manifest coverage: passed
+   - repository safety scan: passed
+== A13 peer-discovery-abuse (medium)
+   passed
+   - go-test ./internal/home: passed
+   - go-test ./internal/mainnet TestValidateRejectsDevnetIdentity: passed
+== A14 upgrade-and-migration-abuse (medium)
+   passed
+   - go-test ./internal/ledger Migrate|Migration|TestSimulationStateMigrationIsDeterministic: passed
+   - go-test ./internal/checkpoint: passed
+== A15 resource-exhaustion (medium)
+   skipped-tier
+{"failed": 0, "passed": 11}
+evidence: /tmp/adv4

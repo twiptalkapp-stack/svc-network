@@ -126,16 +126,29 @@ readiness percentage.
     instead of searching for literal strings, so `unsafe=true` or a CORS list
     containing `"*"` can no longer report `ok`; a non-loopback RPC bind now
     warns. `REPO` evidence.
+
+30. Adversarial security exercise: `scripts/sim/adversarial.py` exercises 15
+    attack classes against the repository's own harness, fails closed on a
+    failed check and on an open high finding, and states what it cannot
+    establish. Fast tier: 11 passed, 4 skipped-tier (they need the devnet), 0
+    failed. Simulation only. `REPO` evidence.
 31. Orchestration smoke port collision: the smoke chose ports by probing
     loopback and rounding into the ephemeral range, so node 1 died with
     `bind: address already in use`. The allocator now probes the wildcard
     address below the ephemeral range and the harness port check reads the
     kernel socket table. `REPO` evidence; the run stays orchestration-only.
-32. Devnet harness fail-closed helpers: `Node.running_pid()` reports a node
+34. Devnet harness fail-closed helpers: `Node.running_pid()` reports a node
     that was never started or has exited, with its status and log path, and
     `committed_height()` reports a missing or malformed state file instead of
     raising `AttributeError` or `FileNotFoundError` from inside the harness.
     10 tests; a full local C1-C16 run stays green. `REPO` evidence.
+35. Devnet port collisions: `run_devnet.py` used one fixed port block, so the
+    parallel adversarial classes killed each other with
+    `bind: address already in use` and four attack classes reported failures
+    that were not there. A block is now chosen by binding every node port,
+    locked per block, and kept away from the `init` defaults; A11's doctor check
+    uses an ephemeral RPC port. Full tier at `228467f`: 15 passed, 0 failed.
+    `REPO` evidence.
 
 ## Non-claims
 

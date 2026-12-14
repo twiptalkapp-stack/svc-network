@@ -1,0 +1,98 @@
+$ go test ./internal/genesis -count=1 -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   TestApprovedAllocationDesignIsRegressionLocked
+--- PASS: TestApprovedAllocationDesignIsRegressionLocked (0.00s)
+=== RUN   TestApprovedAllocationMutationsAreRejected
+=== RUN   TestApprovedAllocationMutationsAreRejected/max_supply
+=== RUN   TestApprovedAllocationMutationsAreRejected/decimals
+=== RUN   TestApprovedAllocationMutationsAreRejected/denom
+=== RUN   TestApprovedAllocationMutationsAreRejected/profile
+=== RUN   TestApprovedAllocationMutationsAreRejected/chain_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/network_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/genesis_time
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_total
+=== RUN   TestApprovedAllocationMutationsAreRejected/treasury_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/participation_kind
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_tranches
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_interval
+=== RUN   TestApprovedAllocationMutationsAreRejected/founder_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/founders_start
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/unknown_id
+=== RUN   TestApprovedAllocationMutationsAreRejected/duplicate_address
+=== RUN   TestApprovedAllocationMutationsAreRejected/missing_allocation
+=== RUN   TestApprovedAllocationMutationsAreRejected/extra_allocation
+--- PASS: TestApprovedAllocationMutationsAreRejected (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/max_supply (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/decimals (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/denom (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/profile (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/chain_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/network_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/genesis_time (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_total (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/treasury_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/participation_kind (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_tranches (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_interval (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founder_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/founders_start (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/unknown_id (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/duplicate_address (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/missing_allocation (0.00s)
+    --- PASS: TestApprovedAllocationMutationsAreRejected/extra_allocation (0.00s)
+=== RUN   TestBuildAndValidateDevnetGenesis
+--- PASS: TestBuildAndValidateDevnetGenesis (0.00s)
+=== RUN   TestBuildRejectsNonLocalChainID
+--- PASS: TestBuildRejectsNonLocalChainID (0.00s)
+=== RUN   TestBuildRejectsDuplicateValidatorKey
+--- PASS: TestBuildRejectsDuplicateValidatorKey (0.00s)
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/101_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/128_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/256_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/512_validators
+=== RUN   TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1024_validators
+--- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling (0.05s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/101_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/128_validators (0.00s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/256_validators (0.01s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/512_validators (0.01s)
+    --- PASS: TestBuildAcceptsLargeValidatorSetsWithoutFixedCeiling/1024_validators (0.02s)
+=== RUN   TestBuildRejectsEmptyValidatorSet
+--- PASS: TestBuildRejectsEmptyValidatorSet (0.00s)
+=== RUN   TestBuildStakingGenesisDerivesValidators
+--- PASS: TestBuildStakingGenesisDerivesValidators (0.00s)
+=== RUN   TestBuildStakingGenesisRejectsExplicitValidatorList
+--- PASS: TestBuildStakingGenesisRejectsExplicitValidatorList (0.00s)
+=== RUN   TestValidateRejectsDuplicateGenesisValidator
+--- PASS: TestValidateRejectsDuplicateGenesisValidator (0.00s)
+=== RUN   TestValidateBindsGenesisTimeAndAppStateTrailingData
+--- PASS: TestValidateBindsGenesisTimeAndAppStateTrailingData (0.00s)
+=== RUN   TestBuildStakingGenesisRejectsUnfundedOperator
+--- PASS: TestBuildStakingGenesisRejectsUnfundedOperator (0.00s)
+=== RUN   FuzzAppState
+=== RUN   FuzzAppState/seed#0
+=== RUN   FuzzAppState/seed#1
+--- PASS: FuzzAppState (0.00s)
+    --- PASS: FuzzAppState/seed#0 (0.00s)
+    --- PASS: FuzzAppState/seed#1 (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.063s

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Tests for the combined readiness verdict. No devnet, no node start."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SCRIPT = HERE / "readiness_verdict.py"
+sys.path.insert(0, str(HERE))
+
+import readiness_verdict as rv  # noqa: E402
+
+
+def matrix_doc(statuses: dict[str, str], windows: str = "skipped-platform") -> dict:
+    scenarios = [{"id": k, "status": v, "area": "A1", "detail": ""} for k, v in statuses.items()]
+    scenarios.append({"id": "S14-package-lifecycle-windows", "status": windows,
+                      "area": "L2", "detail": "requires windows"})
+    return {"scenarios": scenarios}
+
+
+def matrix_run(statuses: dict[str, str], windows: str = "skipped-platform") -> dict:
+    """The shape matrix.py actually writes: scenarios under `results`."""
+    results = [{"id": k, "status": v, "area": "A1", "steps": []} for k, v in statuses.items()]
+    results.append({"id": "S14-package-lifecycle-windows", "status": windows, "area": "E2",
+                    "steps": [{"name": "windows package lifecycle", "status": windows}]})
+    return {"results": results, "summary": {"passed": 1}}
+
+
+def adv_doc(attacks: list[dict], blockers: list[dict]) -> dict:
+    findings = [{"id": b["id"], "severity": b["severity"], "status": b["status"],
+                 "title": b["title"], "attack": "all", "blocking_reason": b["reason"]}
+                for b in blockers]
+    return {"attacks": attacks, "findings": findings,
+            "launch_blockers": blockers, "mainnet_ready": not blockers}
+
+
+EXTERNAL = {"id": "ADV-005", "severity": "high", "status": "external",
+            "title": "independent adversarial review", "reason": "REAL-WORLD: external audit."}
+UNTESTED = {"id": "ADV-004", "severity": "medium", "status": "untested",
+            "title": "sybil resistance", "reason": "REAL-WORLD: real validators."}
+
+
+class VerdictTests(unittest.TestCase):
+    def test_all_green_but_external_review_keeps_mainnet_not_ready(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}),
+                       adv_doc([{"id": "A01", "name": "n", "severity": "high", "status": "passed"}],
+                               [EXTERNAL, UNTESTED]))
+        self.assertEqual(v["repo_failures"], [])
+        self.assertFalse(v["mainnet_ready"])
+        self.assertEqual([b["id"] for b in v["launch_blockers"]], ["ADV-005", "ADV-004"])
+
+    def test_mainnet_ready_only_when_no_blocker_and_no_failure(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}),
+                       adv_doc([{"id": "A01", "name": "n", "severity": "high", "status": "passed"}], []))
+        self.assertTrue(v["mainnet_ready"])
+
+    def test_failed_scenario_is_a_repository_failure(self):
+        v = rv.verdict(matrix_doc({"S01-a": "failed"}),
+                       adv_doc([{"id": "A01", "name": "n", "severity": "high", "status": "passed"}], []))
+        self.assertEqual(v["repo_failures"], ["S01-a"])
+        self.assertFalse(v["mainnet_ready"])
+
+    def test_failed_attack_is_a_repository_failure(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}),
+                       adv_doc([{"id": "A03", "name": "n", "severity": "high", "status": "failed"}], []))
+        self.assertEqual(v["repo_failures"], ["AA03"])
+
+    def test_skipped_platform_windows_is_not_a_pass(self):
+        v = rv.verdict(matrix_doc({"S01-a": "passed"}, windows="skipped-platform"),
+                       adv_doc([], []))
+        self.assertEqual(v["windows_package"][0]["status"], "skipped-platform")
+        self.assertIn("skipped-platform", v["matrix"])
+
+    def test_matrix_results_shape_is_counted(self):
+        """matrix.py writes `results`, not `scenarios`; a mismatch silently read zero."""
+        v = rv.verdict(matrix_run({"S01": "passed", "S02": "failed"}),
+                       adv_doc([{"id": "A01", "name": "n", "severity": "high", "status": "passed"}],
+                               [EXTERNAL]))
+        self.assertEqual(v["matrix"], {"passed": 1, "failed": 1, "skipped-platform": 1})
+        self.assertIn("S02", v["repo_failures"])
+        self.assertEqual(v["windows_package"][0]["id"], "S14-package-lifecycle-windows")
+        self.assertEqual(v["windows_package"][0]["detail"], "windows package lifecycle")
+
+    def test_windows_detail_falls_back_to_the_scenario_detail(self):
+        doc = matrix_run({"S01": "passed"})
+        doc["results"][-1]["steps"] = []
+        doc["results"][-1]["detail"] = "requires windows"
+        v = rv.verdict(doc, adv_doc([], [EXTERNAL]))
+        self.assertEqual(v["windows_package"][0]["detail"], "requires windows")
+
+    def test_markdown_states_mainnet_not_ready_and_lists_blockers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            v = rv.verdict(matrix_doc({"S01-a": "passed"}), adv_doc([], [EXTERNAL]))
+            rv.write_markdown(out / "V.md", v)
+            text = (out / "V.md").read_text()
+        self.assertIn("`mainnet_ready: false`", text)
+        self.assertIn("ADV-005", text)
+        self.assertIn("REAL-WORLD", text)
+        self.assertIn("not a founder authorization", text)
+
+    def test_cli_exits_non_zero_while_a_blocker_remains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps(matrix_doc({"S01-a": "passed"})))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([], [EXTERNAL])))
+            strict = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                     "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "o")],
+                                    capture_output=True, text=True, timeout=60)
+            self.assertEqual(strict.returncode, 1, strict.stderr)
+            relaxed = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                      "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "o"),
+                                      "--allow-blockers"], capture_output=True, text=True, timeout=60)
+            self.assertEqual(relaxed.returncode, 0, relaxed.stderr)
+            self.assertTrue((tmp / "o" / "READINESS-VERDICT.md").exists())
+
+    def test_cli_fails_on_a_repository_failure_even_when_blockers_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps(matrix_doc({"S01-a": "failed"})))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"), "--out", str(tmp / "o"),
+                                  "--allow-blockers"], capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

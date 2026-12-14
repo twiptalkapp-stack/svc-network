@@ -1,0 +1,5 @@
+$ go mod verify
+ (cwd node)
+exit=0 elapsed=1.0s
+
+all modules verified

@@ -1,0 +1,16 @@
+$ go test ./internal/ledger -count=1 -run TestSimulationRejectsMaliciousTransactions|TestSimulationEquivocationIsSlashedOnce|TestDecodeRejectsTrailingData|TestMemoAndAmountFormatLimits|TestNoMintTransactionType -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestDecodeRejectsTrailingData
+--- PASS: TestDecodeRejectsTrailingData (0.00s)
+=== RUN   TestMemoAndAmountFormatLimits
+--- PASS: TestMemoAndAmountFormatLimits (0.00s)
+=== RUN   TestNoMintTransactionType
+--- PASS: TestNoMintTransactionType (0.00s)
+=== RUN   TestSimulationRejectsMaliciousTransactions
+--- PASS: TestSimulationRejectsMaliciousTransactions (0.00s)
+=== RUN   TestSimulationEquivocationIsSlashedOnce
+--- PASS: TestSimulationEquivocationIsSlashedOnce (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.012s

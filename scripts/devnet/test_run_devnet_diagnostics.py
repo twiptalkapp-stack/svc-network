@@ -78,6 +78,74 @@ class TimeoutDiagnosticsTests(unittest.TestCase):
         self.assertIn("diagnostics failed: diag boom", message)
 
 
+class BasePortSelectionTests(unittest.TestCase):
+    """Two devnets on one host must not fight over a fixed port block."""
+
+    def hold(self, port):
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+            s.listen(1)
+        except OSError:
+            s.close()
+            self.skipTest(f"port {port} is already in use on this host")
+        return s
+
+    def test_block_free_reports_a_held_port(self):
+        sock = self.hold(run_devnet.BASE_PORT + 7)
+        try:
+            self.assertFalse(run_devnet.block_free(run_devnet.BASE_PORT, 1))
+        finally:
+            sock.close()
+        self.assertTrue(run_devnet.block_free(run_devnet.BASE_PORT, 1))
+
+    def test_choose_base_port_skips_an_occupied_block(self):
+        sock = self.hold(run_devnet.BASE_PORT + 7)
+        try:
+            chosen = run_devnet.choose_base_port(1)
+        finally:
+            sock.close()
+        self.assertNotEqual(chosen, run_devnet.BASE_PORT)
+        self.assertIn(chosen, run_devnet.BASE_PORT_CANDIDATES)
+
+    def test_two_runs_get_different_blocks(self):
+        first = run_devnet.choose_base_port(5)
+        sock = self.hold(first + 7)
+        try:
+            second = run_devnet.choose_base_port(5)
+        finally:
+            sock.close()
+        self.assertNotEqual(first, second)
+
+    def test_pinned_block_in_use_fails_closed(self):
+        sock = self.hold(run_devnet.BASE_PORT + 16)
+        try:
+            with self.assertRaises(run_devnet.CheckFailed):
+                run_devnet.choose_base_port(2, run_devnet.BASE_PORT)
+        finally:
+            sock.close()
+
+    def test_pinned_port_outside_range_fails_closed(self):
+        for bad in (80, -1, 64999):
+            with self.assertRaises(run_devnet.CheckFailed):
+                run_devnet.choose_base_port(4, bad)
+
+    def test_validator_floor_is_enforced(self):
+        import subprocess
+        proc = subprocess.run([sys.executable, str(SCRIPT), "--validators", "2"],
+                              capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("at least 4", proc.stderr)
+
+    def test_block_covers_every_node_port(self):
+        sock = self.hold(run_devnet.BASE_PORT + 26)
+        try:
+            self.assertFalse(run_devnet.block_free(run_devnet.BASE_PORT, 3))
+        finally:
+            sock.close()
+
+
 def make_node(name: str = "v1", home: Path | None = None) -> "run_devnet.Node":
     return run_devnet.Node(
         name=name, home=home or Path("/nonexistent"), rpc_port=1, p2p_port=2,

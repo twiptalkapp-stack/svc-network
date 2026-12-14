@@ -1,0 +1,4 @@
+$ go build ./...
+ (cwd node)
+exit=0 elapsed=1.2s
+

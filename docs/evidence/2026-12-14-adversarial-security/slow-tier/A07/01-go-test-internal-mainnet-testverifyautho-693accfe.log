@@ -1,0 +1,12 @@
+$ go test ./internal/mainnet -count=1 -run TestVerifyAuthorizationThreshold|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportRejectsMissingEnvelope -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   TestAuthorizationStatementFailsClosed
+--- PASS: TestAuthorizationStatementFailsClosed (0.00s)
+=== RUN   TestVerifyAuthorizationReportRejectsMissingEnvelope
+--- PASS: TestVerifyAuthorizationReportRejectsMissingEnvelope (0.00s)
+=== RUN   TestVerifyAuthorizationThreshold
+--- PASS: TestVerifyAuthorizationThreshold (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.016s
