@@ -296,6 +296,40 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  readiness-verdict-fast:
+    name: Readiness verdict (fast tier, every push)
+    needs: [simulation-matrix, adversarial-security]
+    if: always() && needs.simulation-matrix.result != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download fast matrix evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-simulation-matrix-fast
+          path: ${{ runner.temp }}/sim-fast
+      - name: Download adversarial evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-adversarial-security-fast
+          path: ${{ runner.temp }}/adv-fast
+      - name: Combine the two fast runs
+        run: |
+          python3 scripts/sim/readiness_verdict.py \
+            --matrix "$RUNNER_TEMP/sim-fast/results.json" \
+            --adversarial "$RUNNER_TEMP/adv-fast/findings.json" \
+            --out "$RUNNER_TEMP/readiness" \
+            --allow-blockers
+          cat "$RUNNER_TEMP/readiness/READINESS-VERDICT.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the verdict
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-readiness-verdict-fast
+          path: ${{ runner.temp }}/readiness
+          if-no-files-found: error
+          retention-days: 14
+
   readiness-verdict:
     name: Combined readiness verdict (matrix + adversarial)
     if: github.event_name == 'workflow_dispatch'

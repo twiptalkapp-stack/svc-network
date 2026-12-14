@@ -500,6 +500,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Defect found and fixed | The tool read `scenarios` while `matrix.py` writes `results`, so the matrix section came out empty and the verdict would have read zero scenarios as zero failures. Fixed, with a regression test for the real shape. |
 | Result at head `9fede7f` | `{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "matrix": {"passed": 13, "skipped-platform": 1}, "adversarial": {"passed": 15, "failed": 0}}`. |
 | Verification | Full matrix `--tier all --strict`: 13 passed, 1 `skipped-platform` (S14 needs Windows), 0 failed, rc=0. `--allow-blockers` publishes the verdict in CI without turning a blocker into a pass; it still fails on a repository failure. |
+| CI wiring | `readiness-verdict-fast` runs on every push after the fast matrix and the fast adversarial job and publishes the verdict in the job summary; `readiness-verdict` combines the two dispatch-only slow runs. |
 | Boundaries | `REPO`. A green verdict is not operator, custody, audit or founder evidence. |
 | Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/evidence/2026-12-14-readiness-verdict/`. |
 | Merge | Pending review in PR #92. Not for `main`. |
