@@ -116,10 +116,31 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 			return nil, fmt.Errorf("refuse to start: genesis sha256 %s does not match sidecar %s", sum, strings.TrimSpace(string(sidecar)))
 		}
 	}
+	if err := verifyAppStateIdentity(paths, doc, gs); err != nil {
+		return nil, err
+	}
 	if err := enforceSupervisorPins(meta, sum); err != nil {
 		return nil, err
 	}
 	return &startInputs{paths: paths, meta: meta, doc: doc, gs: gs, genesisSHA: sum}, nil
+}
+
+// verifyAppStateIdentity refuses to start over app state that belongs to a
+// different chain. InitChain only runs on an empty state, so a restored backup
+// or a swapped genesis would otherwise be applied to foreign state.
+func verifyAppStateIdentity(paths home.Paths, doc *cmttypes.GenesisDoc, gs *ledger.GenesisState) error {
+	path := paths.AppStateFile()
+	st, err := ledger.LoadState(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("refuse to start: app state %s is unreadable: %w", path, err)
+	}
+	if st.ChainID != doc.ChainID || st.NetworkID != gs.NetworkID || st.Profile != gs.Profile {
+		return fmt.Errorf("refuse to start: app state belongs to chain %q network %q profile %q, but this home is chain %q network %q profile %q", st.ChainID, st.NetworkID, st.Profile, doc.ChainID, gs.NetworkID, gs.Profile)
+	}
+	return nil
 }
 
 // enforceSupervisorPins honours the identity the Windows control plane exported

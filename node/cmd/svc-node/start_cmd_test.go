@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/home"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
@@ -316,5 +317,75 @@ func TestABCICheckOnlyPassesWithoutStarting(t *testing.T) {
 	}
 	if _, err := os.Stat(home.New(dir).AppStateFile()); !os.IsNotExist(err) {
 		t.Fatalf("check-only abci created app state: %v", err)
+	}
+}
+
+func writeAppState(t *testing.T, dir string, mutate func(*ledger.State)) {
+	t.Helper()
+	paths := home.New(dir)
+	doc, err := genesis.Load(paths.GenesisFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs, err := genesis.AppState(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := ledger.NewState(gs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mutate != nil {
+		mutate(st)
+	}
+	if err := st.Save(paths.AppStateFile()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStartAcceptsAppStateFromTheSameChain(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	writeAppState(t, dir, nil)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"}); err != nil {
+		t.Fatalf("matching app state rejected: %v", err)
+	}
+}
+
+func TestStartRejectsForeignAppState(t *testing.T) {
+	for name, mutate := range map[string]func(*ledger.State){
+		"chain_id":   func(st *ledger.State) { st.ChainID = "svc-mainnet-other-1" },
+		"network_id": func(st *ledger.State) { st.NetworkID = "svc-mainnet-other" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir, m := writeMainnetHome(t)
+			writeAppState(t, dir, mutate)
+			digest, err := mainnet.Digest(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"})
+			if err == nil || !strings.Contains(err.Error(), "app state belongs to") {
+				t.Fatalf("foreign app state accepted: %v", err)
+			}
+		})
+	}
+}
+
+func TestStartRejectsUnreadableAppState(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	if err := os.WriteFile(home.New(dir).AppStateFile(), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = cmdStart([]string{"--home", dir, "--ack-mainnet", "--manifest-digest", digest, "--check-only"})
+	if err == nil || !strings.Contains(err.Error(), "app state") {
+		t.Fatalf("unreadable app state accepted: %v", err)
 	}
 }
