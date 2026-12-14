@@ -333,6 +333,7 @@ pub struct ChainCfg {
 #[derive(Debug, Clone)]
 pub struct NodeCfg {
     pub binary: String,
+    pub binary_sha256: String,
     pub home_dir: String,
     pub command: Vec<String>,
     pub moniker: String,
@@ -343,6 +344,7 @@ impl Default for NodeCfg {
     fn default() -> Self {
         Self {
             binary: String::new(),
+            binary_sha256: String::new(),
             home_dir: String::new(),
             command: Vec::new(),
             moniker: "svc-validator".into(),
@@ -443,6 +445,7 @@ impl ProfileConfig {
             },
             node: NodeCfg {
                 binary: get_str(doc, "node.binary", "", &mut issues),
+                binary_sha256: get_str(doc, "node.binary_sha256", "", &mut issues),
                 home_dir: get_str(doc, "node.home_dir", "", &mut issues),
                 command: get_arr(doc, "node.command", &mut issues),
                 moniker: get_str(doc, "node.moniker", "svc-validator", &mut issues),
@@ -779,6 +782,35 @@ impl ProfileConfig {
                     )),
                 }
             }
+        }
+
+        // Optional pin. A configured pin must match before any command treats
+        // the config as usable, so a swapped binary fails like a swapped genesis.
+        let pin = self.node.binary_sha256.trim().to_ascii_lowercase();
+        if !pin.is_empty() {
+            if is_placeholder(&pin) || !is_sha256_hex(&pin) {
+                issues.push(Issue::error(
+                    "node.binary.sha256",
+                    "node.binary_sha256 must be a 64-character hexadecimal SHA-256",
+                ));
+            } else if Path::new(&self.node.binary).is_file() {
+                match sha256::hash_file(Path::new(&self.node.binary)) {
+                    Ok(actual) if actual != pin => issues.push(Issue::error(
+                        "node.binary.hash_mismatch",
+                        format!("node binary SHA-256 mismatch: config pins {pin}, file is {actual}"),
+                    )),
+                    Ok(_) => {}
+                    Err(e) => issues.push(Issue::error(
+                        "node.binary.hash_read",
+                        format!("cannot hash node binary: {e}"),
+                    )),
+                }
+            }
+        } else if Path::new(&self.node.binary).is_file() {
+            issues.push(Issue::warning(
+                "node.binary.unpinned",
+                "node.binary_sha256 is not set; the supervisor will start whatever file sits at node.binary",
+            ));
         }
 
         // Node home must stay inside the per-network root.
@@ -1249,6 +1281,75 @@ mainnet_acknowledged = false
         );
         assert!(
             issues.iter().any(|i| i.code == "genesis.chain_id_unreadable"),
+            "{issues:?}"
+        );
+    }
+
+    fn with_binary_pin(text: &str, pin: &str) -> String {
+        let line = format!("binary = \"{}\"\n", toml_escape(&fixture_binary()));
+        text.replace(&line, &format!("{line}binary_sha256 = \"{pin}\"\n"))
+    }
+
+    fn testnet_issues(text: &str) -> Vec<Issue> {
+        let cfg = ProfileConfig::from_doc(&parse(text).unwrap()).unwrap();
+        cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        )
+    }
+
+    #[test]
+    fn accepts_matching_binary_pin() {
+        let pin = hash_of(&fixture_binary());
+        let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), &pin));
+        assert!(
+            issues.iter().all(|i| !i.is_error()),
+            "unexpected errors: {issues:?}"
+        );
+        assert!(
+            !issues.iter().any(|i| i.code == "node.binary.unpinned"),
+            "{issues:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_binary_pin_mismatch() {
+        let pin = "a".repeat(64);
+        let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), &pin));
+        let issue = issues
+            .iter()
+            .find(|i| i.code == "node.binary.hash_mismatch")
+            .unwrap_or_else(|| panic!("no mismatch issue: {issues:?}"));
+        assert!(issue.is_error());
+        assert!(
+            issue.message.contains(&pin) && issue.message.contains(&hash_of(&fixture_binary())),
+            "the failure must print both hashes: {}",
+            issue.message
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_binary_pin() {
+        for pin in ["abc", &"z".repeat(64), "REQUIRED_BINARY_SHA256"] {
+            let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), pin));
+            assert!(
+                issues.iter().any(|i| i.code == "node.binary.sha256"),
+                "pin {pin}: {issues:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn warns_when_the_binary_is_unpinned() {
+        let issues = testnet_issues(&valid_testnet_doc());
+        assert!(
+            issues.iter().all(|i| !i.is_error()),
+            "unexpected errors: {issues:?}"
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "node.binary.unpinned" && !i.is_error()),
             "{issues:?}"
         );
     }
