@@ -39,6 +39,14 @@ Both run in CI: the bash test in the `unit` job, the PowerShell test in the
 Disabling the coverage comparison in `install.sh` makes the unlisted case fail
 (`checks.txt`).
 
+## Symlink gap found during review
+
+The first version compared `find . -type f` against the manifest. A symlink is
+not a regular file, so it never appeared on either side: an unlisted link rode
+along unexamined. The installer now refuses any entry that is neither a regular
+file nor a directory, and the test adds a link to `/etc/hostname`. Removing the
+new check fails the test (`checks.txt` section 2b).
+
 ## Non-claims
 
 `REPO` evidence. The installer still cannot show that the package came from the

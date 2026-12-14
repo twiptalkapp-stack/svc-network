@@ -56,6 +56,19 @@ grep -q "not listed in MANIFEST.sha256" "$WORK/out.txt" || {
 [ ! -e "$WORK/prefix-unlisted" ] || {
   echo "FAIL: unlisted package created the prefix" >&2; exit 1; }
 
+# A symlink the manifest does not name is refused, and one it cannot describe
+# is refused too: find -type f skips links, so they need their own check.
+make_pkg "$WORK/symlink"
+ln -s /etc/hostname "$WORK/symlink/pkg/bin/svc-node-link"
+if run_install "$WORK/symlink/pkg" "$WORK/prefix-symlink"; then
+  echo "FAIL: install accepted a package containing a symlink" >&2
+  exit 1
+fi
+grep -q "not regular files" "$WORK/out.txt" || {
+  echo "FAIL: missing non-regular-entry message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+[ ! -e "$WORK/prefix-symlink" ] || {
+  echo "FAIL: symlink package created the prefix" >&2; exit 1; }
+
 # A tampered binary is refused.
 make_pkg "$WORK/tampered"
 printf '#!/bin/sh\necho evil\n' > "$WORK/tampered/pkg/bin/svc-node"

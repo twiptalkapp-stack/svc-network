@@ -35,6 +35,14 @@ verify_manifest() {
     echo "package contains files not listed in MANIFEST.sha256: $(echo "$unlisted" | tr '\n' ' ')" >&2
     return 1
   fi
+  # find -type f skips a symlink, so an unlisted link would otherwise pass
+  # unexamined. A package holds regular files and directories only.
+  local special
+  special="$( cd "$src" && find . ! -type f ! -type d | sed 's|^\./||' | LC_ALL=C sort)"
+  if [ -n "$special" ]; then
+    echo "package contains entries that are not regular files: $(echo "$special" | tr '\n' ' ')" >&2
+    return 1
+  fi
 }
 
 if ! verify_manifest "$SRC"; then

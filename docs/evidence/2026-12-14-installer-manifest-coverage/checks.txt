@@ -18,6 +18,15 @@ $ # restored
 ok: installer verifies manifest coverage, checksums and overwrite rules
 ```
 
+## 2b. Negative case: non-regular entries allowed
+```
+$ bash scripts/laptop/test-install.sh   # find ! -type f ! -type d check removed
+exit=1
+FAIL: install accepted a package containing a symlink
+$ # restored
+ok: installer verifies manifest coverage, checksums and overwrite rules
+```
+
 ## 3. Workflow syntax
 ```
 $ python3 -c "import yaml; yaml.safe_load(open(\".github/workflows/devnet.yml\"))"
