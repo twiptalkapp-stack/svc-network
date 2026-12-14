@@ -7,6 +7,15 @@
   windows-latest or a laptop with VS Build Tools + Rust). It refuses to run on a
   non-msvc Rust host so a GNU cross-build can never be mislabelled as MSVC.
 
+  The package is byte-reproducible: the supervisor is linked with /Brepro, the
+  staged files and every zip entry are stamped with a fixed SOURCE_DATE_EPOCH,
+  and BUILD-INFO.txt carries no build clock or host detail. Host and clock
+  details live in build-report.txt, which is outside the package.
+
+  -TargetDir selects the cargo target directory. Use a second one to force a
+  real relink when checking reproducibility, because cargo otherwise reuses the
+  cached binary and the comparison proves nothing.
+
   Outputs:
     dist/svc-validator-<version>-windows-x64/   staged package
     dist/svc-validator-<version>-windows-x64.zip
@@ -20,10 +29,16 @@
 param(
     [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist'),
     [switch]$SkipTests,
-    [string]$Configuration = 'Release'
+    [string]$Configuration = 'Release',
+    [long]$SourceDateEpoch = 0,
+    [string]$TargetDir = 'target'
 )
 
 $ErrorActionPreference = 'Stop'
+if ($SourceDateEpoch -le 0) {
+    $SourceDateEpoch = if ($env:SOURCE_DATE_EPOCH) { [long]$env:SOURCE_DATE_EPOCH } else { 1700000000 }
+}
+$buildEpoch = [DateTimeOffset]::FromUnixTimeSeconds($SourceDateEpoch).UtcDateTime
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $repo
 try {
@@ -53,10 +68,14 @@ try {
     }
 
     Write-Host '== Build =='
-    & cargo build --release --locked --bin svc-validator
+    # /Brepro makes MSVC derive the PE timestamp and the PDB GUID from the
+    # content hash instead of the link clock, so two builds of the same tree
+    # produce the same executable.
+    $env:RUSTFLAGS = (@($env:RUSTFLAGS, '-C link-arg=/Brepro') | Where-Object { $_ }) -join ' '
+    & cargo build --release --locked --target-dir $TargetDir --bin svc-validator
     if ($LASTEXITCODE -ne 0) { Fail 'cargo build failed' }
 
-    $exe = Join-Path $repo "target\$($Configuration.ToLower())\svc-validator.exe"
+    $exe = Join-Path $repo "$TargetDir\$($Configuration.ToLower())\svc-validator.exe"
     if (-not (Test-Path $exe)) { Fail "expected binary not found: $exe" }
 
     function Test-PeX64([string]$Path) {
@@ -109,21 +128,22 @@ try {
     if (Get-Command git -ErrorAction SilentlyContinue) {
         $gitSha = ((& git rev-parse --short=12 HEAD) -join '').Trim()
     }
+    $rustcVersion = (& rustc --version) -join ' '
     $buildInfo = @(
         "product=svc-validator",
         "version=$version",
         "target=$triple",
         "toolchain=msvc",
         "git_sha=$gitSha",
-        "built_utc=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))",
-        "runner_os=$($env:RUNNER_OS)",
-        "runner_image=$($env:RUNNER_IMAGE_OS)",
-        "os_version=$([Environment]::OSVersion.VersionString)",
-        "powershell=$($PSVersionTable.PSVersion)",
-        "rustc=$((& rustc --version) -join ' ')",
+        "build_epoch_utc=$($buildEpoch.ToString('yyyy-MM-ddTHH:mm:ssZ'))",
+        "source_date_epoch=$SourceDateEpoch",
+        "reproducible=true",
+        "rustc=$rustcVersion",
         "cargo=$cargoVersion"
     ) -join "`n"
     Set-Content -Path (Join-Path $stage 'BUILD-INFO.txt') -Value $buildInfo -Encoding utf8
+
+    Get-ChildItem $stage -Recurse -File | ForEach-Object { $_.LastWriteTimeUtc = $buildEpoch }
 
     Write-Host '== Write SHA-256 manifest =='
     $manifestLines = New-Object System.Collections.Generic.List[string]
@@ -137,9 +157,30 @@ try {
     Set-Content -Path $manifestPath -Value ($manifestLines -join "`n") -Encoding ascii
 
     Write-Host '== Create zip =='
+    # Compress-Archive records each file's real mtime, so the archive changed
+    # between builds of the same tree. Write the zip directly with fixed entry
+    # timestamps instead.
+    Add-Type -AssemblyName System.IO.Compression | Out-Null
+    Add-Type -AssemblyName System.IO.Compression.FileSystem | Out-Null
     $zip = Join-Path $OutDir "$stageName.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
-    Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+    $zipStream = [IO.File]::Open($zip, [IO.FileMode]::CreateNew)
+    try {
+        $archive = [IO.Compression.ZipArchive]::new($zipStream, [IO.Compression.ZipArchiveMode]::Create, $true)
+        try {
+            $entries = Get-ChildItem $stage -Recurse -File | Sort-Object { $_.FullName }
+            foreach ($f in $entries) {
+                $rel = $f.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
+                $entry = $archive.CreateEntry("$stageName/$rel", [IO.Compression.CompressionLevel]::Optimal)
+                $entry.LastWriteTime = $buildEpoch
+                $entryStream = $entry.Open()
+                try {
+                    $bytes = [IO.File]::ReadAllBytes($f.FullName)
+                    $entryStream.Write($bytes, 0, $bytes.Length)
+                } finally { $entryStream.Dispose() }
+            }
+        } finally { $archive.Dispose() }
+    } finally { $zipStream.Dispose() }
     if (-not (Test-Path $zip)) { Fail 'zip was not created' }
 
     $exeHash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
@@ -159,7 +200,15 @@ try {
         "zip=$zip",
         "zip_sha256=$zipHash",
         "manifest=$manifestPath",
-        "tests=$([bool](-not $SkipTests))"
+        "source_date_epoch=$SourceDateEpoch",
+        "tests=$([bool](-not $SkipTests))",
+        "built_utc=$([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))",
+        "runner_os=$($env:RUNNER_OS)",
+        "runner_image=$($env:RUNNER_IMAGE_OS)",
+        "os_version=$([Environment]::OSVersion.VersionString)",
+        "powershell=$($PSVersionTable.PSVersion)",
+        "rustc=$rustcVersion",
+        "cargo=$cargoVersion"
     ) -join "`n"
     Set-Content -Path (Join-Path $OutDir 'build-report.txt') -Value $report -Encoding utf8
 

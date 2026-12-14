@@ -96,6 +96,24 @@ dist/SHA256SUMS.txt                                 exe + zip SHA-256
 dist/build-report.txt                               build evidence
 ```
 
+The package is byte-reproducible. The supervisor is linked with `/Brepro`, the
+staged files and every zip entry are stamped with `SOURCE_DATE_EPOCH`
+(`1700000000` by default, override with `-SourceDateEpoch` or the environment
+variable), and `BUILD-INFO.txt` inside the package records
+`build_epoch_utc`, `source_date_epoch` and `reproducible=true` instead of a
+build clock. Host, toolchain and clock details live in `build-report.txt`,
+outside the package, because they differ between machines.
+
+Rebuild from the same commit and compare to confirm:
+
+```powershell
+pwsh .\scripts\build-windows.ps1 -OutDir dist-again -SkipTests
+Get-FileHash dist\*.zip, dist-again\*.zip -Algorithm SHA256
+```
+
+The CI job `build-windows-validator` does the same comparison and fails if
+either the supervisor binary or the zip hash changes between two builds.
+
 If `link.exe` is not found, open a "x64 Native Tools Command Prompt for VS
 2022" and run the script from there.
 
