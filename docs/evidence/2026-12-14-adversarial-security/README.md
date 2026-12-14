@@ -7,6 +7,15 @@ exercised from what cannot be established here. See
 
 ## Result at this head
 
+Slow tier, which is the complete exercise:
+
+```
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 --evidence-dir /tmp/adv-all
+{"failed": 0, "passed": 15, "launch_blockers": 3}
+```
+
+Fast tier, which is what the pull-request job runs:
+
 ```
 $ python3 scripts/sim/adversarial.py --tier fast --strict --jobs 3 --evidence-dir /tmp/adv4
 {"failed": 0, "passed": 11}
@@ -32,7 +41,12 @@ $ python3 scripts/sim/adversarial.py --tier fast --strict --jobs 3 --evidence-di
 
 `skipped-tier` is not a pass. The `slow` tier runs A01, A03, A04 and A15 on the
 local devnet; it is not part of the pull-request job because it starts several
-nodes and takes minutes.
+nodes and takes minutes. The slow-tier run at head `9fede7f` passed all four:
+the devnet finalised with a quorum and survived one validator stopping (A01),
+ran four validators and reported the one-third liveness threshold (A03),
+healed a partition and refused a foreign chain ID and a replay (A04), and kept
+finality under injected latency and loss (A15). Its logs, verdict and hashes
+are in `slow-tier/`.
 
 ## Findings
 
@@ -46,7 +60,10 @@ nodes and takes minutes.
 
 An `open` finding at or above `--fail-on` (default `critical,high`) fails the
 run. `untested` and `external` are not passes; they mark the boundary of what a
-repository exercise can prove.
+repository exercise can prove and they stay launch blockers in the combined
+verdict (`scripts/sim/readiness_verdict.py`) until real evidence exists. The
+verdict and `findings.json` record them as `launch_blockers` with
+`mainnet_ready: false`.
 
 ## Why each check fails closed
 
@@ -69,4 +86,7 @@ still required.
 
 - `checks.txt`: command transcript, including the unit tests and the full fast
   tier log.
-- `SHA256SUMS`: hashes of the files in this directory.
+- `slow-tier/`: the complete `--tier all --strict` run: per-attack logs,
+  the devnet result files (`adv-*.json`), `SECURITY-VERDICT.md`,
+  `findings.json`, `environment.txt`.
+- `SHA256SUMS`: hashes of every file in this directory, including `slow-tier/`.

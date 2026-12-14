@@ -27,7 +27,25 @@ toolchain.
 - `docs/SIMULATION-MATRIX.md`: scenario table, mapping to the founder's
   scenario list, and the list of things simulation cannot establish.
 
-## Local result on this host
+## Result at head `9fede7f` (Go installed)
+
+```
+$ python3 scripts/sim/matrix.py --tier all --strict --evidence-dir /tmp/matrix-final
+{"passed": 13, "skipped-platform": 1}
+rc=0
+```
+
+Thirteen scenarios passed with real assertions, including the four that start a
+local devnet (S11 multi-node consensus, S12 launch and founder failover, S13
+package lifecycle) and S09, which now re-verifies every evidence manifest after
+this run's own files were written. S14 is `skipped-platform`: it needs a Windows
+runner, and a skip is not a pass. Its CI counterpart runs inside the Windows
+job.
+
+`results.json` in this directory is the machine-readable record: each scenario,
+each step, each assertion, and the hash of every log.
+
+## Local result on this host without Go
 
 This host has no Go or Rust toolchain, so every Go-based step is
 `skipped-prereq` here and the fast tier cannot pass locally. That is the

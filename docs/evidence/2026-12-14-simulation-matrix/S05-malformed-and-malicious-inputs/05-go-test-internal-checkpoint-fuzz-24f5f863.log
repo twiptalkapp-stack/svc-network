@@ -1,0 +1,12 @@
+$ go test ./internal/checkpoint -count=1 -run ^Fuzz -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   FuzzCheckpointValidate
+=== RUN   FuzzCheckpointValidate/seed#0
+=== RUN   FuzzCheckpointValidate/seed#1
+--- PASS: FuzzCheckpointValidate (0.00s)
+    --- PASS: FuzzCheckpointValidate/seed#0 (0.00s)
+    --- PASS: FuzzCheckpointValidate/seed#1 (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.004s

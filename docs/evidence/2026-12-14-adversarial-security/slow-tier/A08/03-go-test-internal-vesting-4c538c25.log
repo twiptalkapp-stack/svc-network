@@ -1,0 +1,18 @@
+$ go test ./internal/vesting -count=1 -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestFixed30DaySchedule
+--- PASS: TestFixed30DaySchedule (0.00s)
+=== RUN   TestCalendarMonthUTCClampsToShortMonths
+--- PASS: TestCalendarMonthUTCClampsToShortMonths (0.00s)
+=== RUN   TestCalendarMonthUTCLeapAndNonLeapFebruary
+--- PASS: TestCalendarMonthUTCLeapAndNonLeapFebruary (0.00s)
+=== RUN   TestCalendarMonthUTCCrossesYearBoundary
+--- PASS: TestCalendarMonthUTCCrossesYearBoundary (0.00s)
+=== RUN   TestScheduleRejectsInvalidInput
+--- PASS: TestScheduleRejectsInvalidInput (0.00s)
+=== RUN   TestCompareDoesNotSelectARule
+--- PASS: TestCompareDoesNotSelectARule (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/vesting	0.003s

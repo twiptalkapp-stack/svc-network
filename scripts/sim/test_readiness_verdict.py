@@ -22,6 +22,14 @@ def matrix_doc(statuses: dict[str, str], windows: str = "skipped-platform") -> d
     return {"scenarios": scenarios}
 
 
+def matrix_run(statuses: dict[str, str], windows: str = "skipped-platform") -> dict:
+    """The shape matrix.py actually writes: scenarios under `results`."""
+    results = [{"id": k, "status": v, "area": "A1", "steps": []} for k, v in statuses.items()]
+    results.append({"id": "S14-package-lifecycle-windows", "status": windows, "area": "E2",
+                    "steps": [{"name": "windows package lifecycle", "status": windows}]})
+    return {"results": results, "summary": {"passed": 1}}
+
+
 def adv_doc(attacks: list[dict], blockers: list[dict]) -> dict:
     findings = [{"id": b["id"], "severity": b["severity"], "status": b["status"],
                  "title": b["title"], "attack": "all", "blocking_reason": b["reason"]}
@@ -66,6 +74,23 @@ class VerdictTests(unittest.TestCase):
                        adv_doc([], []))
         self.assertEqual(v["windows_package"][0]["status"], "skipped-platform")
         self.assertIn("skipped-platform", v["matrix"])
+
+    def test_matrix_results_shape_is_counted(self):
+        """matrix.py writes `results`, not `scenarios`; a mismatch silently read zero."""
+        v = rv.verdict(matrix_run({"S01": "passed", "S02": "failed"}),
+                       adv_doc([{"id": "A01", "name": "n", "severity": "high", "status": "passed"}],
+                               [EXTERNAL]))
+        self.assertEqual(v["matrix"], {"passed": 1, "failed": 1, "skipped-platform": 1})
+        self.assertIn("S02", v["repo_failures"])
+        self.assertEqual(v["windows_package"][0]["id"], "S14-package-lifecycle-windows")
+        self.assertEqual(v["windows_package"][0]["detail"], "windows package lifecycle")
+
+    def test_windows_detail_falls_back_to_the_scenario_detail(self):
+        doc = matrix_run({"S01": "passed"})
+        doc["results"][-1]["steps"] = []
+        doc["results"][-1]["detail"] = "requires windows"
+        v = rv.verdict(doc, adv_doc([], [EXTERNAL]))
+        self.assertEqual(v["windows_package"][0]["detail"], "requires windows")
 
     def test_markdown_states_mainnet_not_ready_and_lists_blockers(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,20 @@
+$ go test ./internal/ledger -count=1 -run TestCreateValidatorDelegateAndEpochSelection|TestUndelegateUnbondingAndMaturity|TestRewardsCommissionDistribution|TestDoubleSignSlashTombstoneAndReplay|TestDowntimeJailAndUnjail|TestStakingParamsRejectDefaultsAndPartialConfig|TestStakingGenesisValidation -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestStakingParamsRejectDefaultsAndPartialConfig
+--- PASS: TestStakingParamsRejectDefaultsAndPartialConfig (0.00s)
+=== RUN   TestStakingGenesisValidation
+--- PASS: TestStakingGenesisValidation (0.00s)
+=== RUN   TestCreateValidatorDelegateAndEpochSelection
+--- PASS: TestCreateValidatorDelegateAndEpochSelection (0.00s)
+=== RUN   TestUndelegateUnbondingAndMaturity
+--- PASS: TestUndelegateUnbondingAndMaturity (0.00s)
+=== RUN   TestRewardsCommissionDistribution
+--- PASS: TestRewardsCommissionDistribution (0.00s)
+=== RUN   TestDoubleSignSlashTombstoneAndReplay
+--- PASS: TestDoubleSignSlashTombstoneAndReplay (0.00s)
+=== RUN   TestDowntimeJailAndUnjail
+--- PASS: TestDowntimeJailAndUnjail (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.015s

@@ -1,0 +1,8 @@
+$ bash -c python3 scripts/multihost/test_verify_evidence.py
+exit=0 elapsed=0.1s
+
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.009s
+
+OK

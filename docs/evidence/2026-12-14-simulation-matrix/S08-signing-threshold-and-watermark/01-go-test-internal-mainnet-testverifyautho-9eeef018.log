@@ -1,0 +1,24 @@
+$ go test ./internal/mainnet -count=1 -run TestVerifyAuthorizationThreshold|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs|TestAuthorizationStatementMatchesSignedMessage|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportListsSigners|TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationReportRejectsMissingEnvelope -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   TestAuthorizationStatementMatchesSignedMessage
+--- PASS: TestAuthorizationStatementMatchesSignedMessage (0.00s)
+=== RUN   TestAuthorizationStatementFailsClosed
+--- PASS: TestAuthorizationStatementFailsClosed (0.00s)
+=== RUN   TestVerifyAuthorizationReportListsSigners
+--- PASS: TestVerifyAuthorizationReportListsSigners (0.00s)
+=== RUN   TestVerifyAuthorizationReportRejectsMissingEnvelope
+--- PASS: TestVerifyAuthorizationReportRejectsMissingEnvelope (0.00s)
+=== RUN   TestVerifyAuthorizationThreshold
+--- PASS: TestVerifyAuthorizationThreshold (0.00s)
+=== RUN   TestDecodeTrustSetRejectsDuplicatePublicKeys
+=== RUN   TestDecodeTrustSetRejectsDuplicatePublicKeys/canonical
+=== RUN   TestDecodeTrustSetRejectsDuplicatePublicKeys/non-canonical_base64
+--- PASS: TestDecodeTrustSetRejectsDuplicatePublicKeys (0.00s)
+    --- PASS: TestDecodeTrustSetRejectsDuplicatePublicKeys/canonical (0.00s)
+    --- PASS: TestDecodeTrustSetRejectsDuplicatePublicKeys/non-canonical_base64 (0.00s)
+=== RUN   TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs
+--- PASS: TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.019s

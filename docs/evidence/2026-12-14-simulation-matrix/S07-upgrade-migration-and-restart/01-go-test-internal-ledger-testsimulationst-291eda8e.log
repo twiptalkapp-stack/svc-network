@@ -1,0 +1,14 @@
+$ go test ./internal/ledger -count=1 -run TestSimulationStateMigrationIsDeterministic|TestStatePersistence|TestDeterministicStateHash|TestSimulationStateRoundTrip -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestDeterministicStateHash
+--- PASS: TestDeterministicStateHash (0.00s)
+=== RUN   TestStatePersistence
+--- PASS: TestStatePersistence (0.00s)
+=== RUN   TestSimulationStateRoundTrip
+--- PASS: TestSimulationStateRoundTrip (0.00s)
+=== RUN   TestSimulationStateMigrationIsDeterministic
+--- PASS: TestSimulationStateMigrationIsDeterministic (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.016s

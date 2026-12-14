@@ -1,0 +1,12 @@
+$ go test ./internal/lightclient -count=1 -run ^Fuzz -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   FuzzPolicyValidate
+=== RUN   FuzzPolicyValidate/seed#0
+=== RUN   FuzzPolicyValidate/seed#1
+--- PASS: FuzzPolicyValidate (0.00s)
+    --- PASS: FuzzPolicyValidate/seed#0 (0.00s)
+    --- PASS: FuzzPolicyValidate/seed#1 (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.013s

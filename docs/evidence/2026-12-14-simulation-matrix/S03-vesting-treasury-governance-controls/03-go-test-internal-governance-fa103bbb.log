@@ -1,0 +1,46 @@
+$ go test ./internal/governance -count=1 -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestDisabledParamsCarryNoValues
+--- PASS: TestDisabledParamsCarryNoValues (0.00s)
+=== RUN   TestEnabledParamsRequireEveryField
+--- PASS: TestEnabledParamsRequireEveryField (0.00s)
+=== RUN   TestParamBounds
+--- PASS: TestParamBounds (0.00s)
+=== RUN   TestLoadFileStrict
+--- PASS: TestLoadFileStrict (0.00s)
+=== RUN   TestNoParameterDefaults
+--- PASS: TestNoParameterDefaults (0.00s)
+=== RUN   TestProposalLifecycle
+--- PASS: TestProposalLifecycle (0.00s)
+=== RUN   TestProposalVetoAndReject
+--- PASS: TestProposalVetoAndReject (0.00s)
+=== RUN   TestProposalRequiresEnabledGovernance
+--- PASS: TestProposalRequiresEnabledGovernance (0.00s)
+=== RUN   TestProposalDepositAndStatusValidation
+--- PASS: TestProposalDepositAndStatusValidation (0.00s)
+=== RUN   TestProposalHeightOverflow
+--- PASS: TestProposalHeightOverflow (0.00s)
+=== RUN   TestCurrentStatusIsDisabledButLedgerPathImplemented
+--- PASS: TestCurrentStatusIsDisabledButLedgerPathImplemented (0.00s)
+=== RUN   TestTallyVotesAndEvaluate
+--- PASS: TestTallyVotesAndEvaluate (0.00s)
+=== RUN   TestTallyNoQuorum
+--- PASS: TestTallyNoQuorum (0.00s)
+=== RUN   TestTallyVeto
+--- PASS: TestTallyVeto (0.00s)
+=== RUN   TestTallyAbstainExcludedFromApproval
+--- PASS: TestTallyAbstainExcludedFromApproval (0.00s)
+=== RUN   TestTallyRejectsInvalidVotes
+--- PASS: TestTallyRejectsInvalidVotes (0.00s)
+=== RUN   TestEvaluateDisabled
+--- PASS: TestEvaluateDisabled (0.00s)
+=== RUN   TestTallyRejectsCastAboveTotal
+--- PASS: TestTallyRejectsCastAboveTotal (0.00s)
+=== RUN   TestEvaluateRejectsInconsistentCast
+--- PASS: TestEvaluateRejectsInconsistentCast (0.00s)
+=== RUN   TestTallyLargeValues
+--- PASS: TestTallyLargeValues (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.004s

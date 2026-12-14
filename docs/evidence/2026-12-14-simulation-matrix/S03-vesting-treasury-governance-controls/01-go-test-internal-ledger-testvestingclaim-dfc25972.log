@@ -1,0 +1,44 @@
+$ go test ./internal/ledger -count=1 -run TestVestingClaims|TestClaimVestingBoundaries|TestClaimValidationMatrix|TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim|TestFeeEnforcedAndCreditedToTreasury|TestSlashDestinationTreasury|TestGovernanceGenesisIsDisabledOnly|TestGovernanceTransactionsFailClosedWithoutStateChange|TestGovernanceSigningBindsPayload -v
+ (cwd node)
+exit=0 elapsed=0.2s
+
+=== RUN   TestClaimValidationMatrix
+=== RUN   TestClaimValidationMatrix/valid_one_tranche
+=== RUN   TestClaimValidationMatrix/wrong_chain_id
+=== RUN   TestClaimValidationMatrix/wrong_nonce
+=== RUN   TestClaimValidationMatrix/before_first_tranche
+=== RUN   TestClaimValidationMatrix/over_claimable
+=== RUN   TestClaimValidationMatrix/zero_amount
+=== RUN   TestClaimValidationMatrix/invalid_recipient
+=== RUN   TestClaimValidationMatrix/non-zero_fee
+=== RUN   TestClaimValidationMatrix/no_vesting_allocation
+=== RUN   TestClaimValidationMatrix/locked_allocation
+--- PASS: TestClaimValidationMatrix (0.00s)
+    --- PASS: TestClaimValidationMatrix/valid_one_tranche (0.00s)
+    --- PASS: TestClaimValidationMatrix/wrong_chain_id (0.00s)
+    --- PASS: TestClaimValidationMatrix/wrong_nonce (0.00s)
+    --- PASS: TestClaimValidationMatrix/before_first_tranche (0.00s)
+    --- PASS: TestClaimValidationMatrix/over_claimable (0.00s)
+    --- PASS: TestClaimValidationMatrix/zero_amount (0.00s)
+    --- PASS: TestClaimValidationMatrix/invalid_recipient (0.00s)
+    --- PASS: TestClaimValidationMatrix/non-zero_fee (0.00s)
+    --- PASS: TestClaimValidationMatrix/no_vesting_allocation (0.00s)
+    --- PASS: TestClaimValidationMatrix/locked_allocation (0.00s)
+=== RUN   TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim
+--- PASS: TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim (0.00s)
+=== RUN   TestFeeEnforcedAndCreditedToTreasury
+--- PASS: TestFeeEnforcedAndCreditedToTreasury (0.00s)
+=== RUN   TestGovernanceSigningBindsPayload
+--- PASS: TestGovernanceSigningBindsPayload (0.00s)
+=== RUN   TestGovernanceGenesisIsDisabledOnly
+--- PASS: TestGovernanceGenesisIsDisabledOnly (0.00s)
+=== RUN   TestGovernanceTransactionsFailClosedWithoutStateChange
+--- PASS: TestGovernanceTransactionsFailClosedWithoutStateChange (0.00s)
+=== RUN   TestVestingClaims
+--- PASS: TestVestingClaims (0.00s)
+=== RUN   TestClaimVestingBoundaries
+--- PASS: TestClaimVestingBoundaries (0.00s)
+=== RUN   TestSlashDestinationTreasury
+--- PASS: TestSlashDestinationTreasury (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.017s

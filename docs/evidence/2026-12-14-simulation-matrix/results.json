@@ -1,0 +1,904 @@
+{
+  "results": [
+    {
+      "area": "F1",
+      "cannot_prove": "That the approved numbers are the founder's intended numbers; that no one with key control can propose a different genesis.",
+      "id": "S01-supply-and-allocations",
+      "intent": "The approved 10B supply, allocation tranches and vesting schedules are the ones the code enforces, and no operation mints beyond the cap.",
+      "proves": "Arithmetic and constants match the approved economics; supply stays at the cap across transfers, fees, claims and staking.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestFounderApprovedEconomicsLiteralValues'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestApprovedAllocationSumIsExactMaxSupply'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestApprovedTrancheSchedulesSumExactly'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestTotalSupplyStaysAtCapAcrossOperations'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGenesisRejectsUnapprovedSupply'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestApprovedEconomicsConstants'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testfounderappro-807090af.log",
+          "name": "go-test ./internal/ledger TestFounderApprovedEconomicsLiteralValues|TestApprovedAllocationSumIsExactMaxSupply|TestApprovedTrancheSchedulesSumExactly|TestTotalSupplyStaysAtCapAcrossOperations|TestGenesisRejectsUnapprovedSupply|TestApprovedEconomicsConstants",
+          "sha256": "28bca04ed74f8707d4954b5bf5b3871b6ee36a08fae5b51961b577cfd06b16df",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.7,
+          "log": "02-go-test-internal-genesis-d9119cb7.log",
+          "name": "go-test ./internal/genesis",
+          "sha256": "f1f193c6f8a4aab60f9ca8c3691b719f69a0b4d5f0991ea40c2a494af7eb2942",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "F1",
+      "cannot_prove": "That a user checks the address they paste; that the founder accepted the residual risk of a checksum-free format.",
+      "id": "S02-wallet-address-format",
+      "intent": "Wallet addresses follow the approved format and network handling, including the network-independent encoding from F1-D3.",
+      "proves": "Address derivation and encoding round-trip, and the wallet refuses a mismatched network.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 1.9,
+          "log": "01-go-test-internal-wallet-a11245dc.log",
+          "name": "go-test ./internal/wallet",
+          "sha256": "9d8f1cbf682b66ed646d4975d0dd4b57a0ba523ba2ca79eed5c7f7c1d1981077",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "02-go-test-cmd-svc-wallet-d8529fc9.log",
+          "name": "go-test ./cmd/svc-wallet",
+          "sha256": "e42119335c354a70b88cdd8e079ef86c9a783e300b6cf872594bcc467a5470b6",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "F3",
+      "cannot_prove": "Who the treasury custodians are; that the spending policy is the approved one.",
+      "id": "S03-vesting-treasury-governance-controls",
+      "intent": "Vesting tranches cannot be claimed early, fees and slashes land in the treasury, and governance transactions fail closed while governance is disabled.",
+      "proves": "Vesting boundaries hold; treasury accounting is exact; disabled governance cannot change state.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVestingClaims'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestClaimVestingBoundaries'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestClaimValidationMatrix'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestFeeEnforcedAndCreditedToTreasury'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSlashDestinationTreasury'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGovernanceGenesisIsDisabledOnly'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGovernanceTransactionsFailClosedWithoutStateChange'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGovernanceSigningBindsPayload'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testvestingclaim-dfc25972.log",
+          "name": "go-test ./internal/ledger TestVestingClaims|TestClaimVestingBoundaries|TestClaimValidationMatrix|TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim|TestFeeEnforcedAndCreditedToTreasury|TestSlashDestinationTreasury|TestGovernanceGenesisIsDisabledOnly|TestGovernanceTransactionsFailClosedWithoutStateChange|TestGovernanceSigningBindsPayload",
+          "sha256": "6c41d7225bb8ce7ea0d883485eab6b5149e30d30d16327d5adfe9613ac0f2cdd",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "02-go-test-internal-vesting-4c538c25.log",
+          "name": "go-test ./internal/vesting",
+          "sha256": "052cb859e3454fa0f3b4de11269eb6854efd6d4a6389d4fd53d6a157350d0245",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "03-go-test-internal-governance-fa103bbb.log",
+          "name": "go-test ./internal/governance",
+          "sha256": "94253b31cc9e10cbabcf44aa6b59d75bbfb1e55f7a0ea6fae4fe42f6efbbaae4",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "F2",
+      "cannot_prove": "That real operators run distinct machines; that the numeric staking parameters are approved values.",
+      "id": "S04-validator-join-leave-and-slashing",
+      "intent": "A validator can be created, delegated to, jailed and unjailed; undelegation unbonds; a double sign is slashed once and a replay cannot slash twice.",
+      "proves": "The staking state machine and slashing path behave as specified, including idempotence.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestCreateValidatorDelegateAndEpochSelection'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestUndelegateUnbondingAndMaturity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRewardsCommissionDistribution'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDoubleSignSlashTombstoneAndReplay'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDowntimeJailAndUnjail'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestStakingParamsRejectDefaultsAndPartialConfig'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestStakingGenesisValidation'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testcreatevalida-966b3718.log",
+          "name": "go-test ./internal/ledger TestCreateValidatorDelegateAndEpochSelection|TestUndelegateUnbondingAndMaturity|TestRewardsCommissionDistribution|TestDoubleSignSlashTombstoneAndReplay|TestDowntimeJailAndUnjail|TestStakingParamsRejectDefaultsAndPartialConfig|TestStakingGenesisValidation",
+          "sha256": "ae6576887281dae383f467da7d9253a05fffe1443b8a9bae05b29636918b5935",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "E2",
+      "cannot_prove": "Resistance to a determined adversary with a novel exploit; that is what an external review is for.",
+      "id": "S05-malformed-and-malicious-inputs",
+      "intent": "Malformed, oversized, replayed and malicious transactions are rejected without state change, and the fuzz corpus does not crash the decoder.",
+      "proves": "Decoders reject trailing data and the ledger rejects unauthorized or malformed operations.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationRejectsMaliciousTransactions'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationEquivocationIsSlashedOnce'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDecodeRejectsTrailingData'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestMemoAndAmountFormatLimits'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestNoMintTransactionType'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testsimulationre-05191bcc.log",
+          "name": "go-test ./internal/ledger TestSimulationRejectsMaliciousTransactions|TestSimulationEquivocationIsSlashedOnce|TestDecodeRejectsTrailingData|TestMemoAndAmountFormatLimits|TestNoMintTransactionType",
+          "sha256": "2f787e484534021cd453b1d1e8b7a90d9f05fd1e57e014e2af739d071f8cbbf8",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "02-go-test-internal-ledger-fuzz-c1c209b7.log",
+          "name": "go-test ./internal/ledger ^Fuzz",
+          "sha256": "52e8c480a19172b1ff06f4e79f013668077549c4865e80b92cb21028fb4d6cbc",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.6,
+          "log": "03-go-test-internal-mainnet-fuzz-7d427e2d.log",
+          "name": "go-test ./internal/mainnet ^Fuzz",
+          "sha256": "a9d09abc84c470646fbea2c80c90bd086de977affc905aebfc8e0f50ca086463",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.6,
+          "log": "04-go-test-internal-genesis-fuzz-ffb1e053.log",
+          "name": "go-test ./internal/genesis ^Fuzz",
+          "sha256": "67171fe775e7e8add093e7c15100f1baa2786470e9601f1f64aeb870025bccd2",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "05-go-test-internal-checkpoint-fuzz-24f5f863.log",
+          "name": "go-test ./internal/checkpoint ^Fuzz",
+          "sha256": "5a18fe725a91a46956270a592a1585768e3fc1ab80b432ab4d1f18f2be4b0fcd",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "F6",
+      "cannot_prove": "That the production chain ID is the approved one; that the pinned genesis is the production genesis.",
+      "id": "S06-identity-mismatch-fails-closed",
+      "intent": "A devnet or foreign identity cannot be mistaken for the intended network: chain ID, network ID and genesis identity mismatches are refused.",
+      "proves": "Genesis and monitor checks reject a different chain/network ID and a drifted genesis.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRejectsNonLocalNetworkID'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGenesisRejectsUnapprovedSupply'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testrejectsnonlo-4c33a428.log",
+          "name": "go-test ./internal/ledger TestRejectsNonLocalNetworkID|TestGenesisRejectsUnapprovedSupply",
+          "sha256": "6608dcc36a36c840be93696e718cecaf043a04aa844150b8d3dacf19a6858d71",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.7,
+          "log": "02-go-test-internal-genesis-d9119cb7.log",
+          "name": "go-test ./internal/genesis",
+          "sha256": "db905322cd71f8244353f06bd3be2f3c23d26170c7f8f58495060c9b2357482f",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateRejectsDevnetIdentity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateRejectsDevnetLikeIdentity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateGenesisDocRejectsAllocationDrift'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateGenesisDocRejectsInitialHeightDrift'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateGenesisDocRejectsNonEmptyAppHash'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.6,
+          "log": "03-go-test-internal-mainnet-testvalidaterej-2546927f.log",
+          "name": "go-test ./internal/mainnet TestValidateRejectsDevnetIdentity|TestValidateRejectsDevnetLikeIdentity|TestValidateGenesisDocRejectsAllocationDrift|TestValidateGenesisDocRejectsInitialHeightDrift|TestValidateGenesisDocRejectsNonEmptyAppHash",
+          "sha256": "b31d46f22147cf3f77e5aa971fdf56b933dc5e84507b0dad70779e1615d97ff7",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'OK'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 10.6,
+          "log": "04-monitor-genesis-identity-tests-e1587212.log",
+          "name": "monitor genesis identity tests",
+          "sha256": "eb88c85a80e95b84782a68f4564c4837719180b2ea119faca2704ce09ca5e3fd",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "cannot_prove": "A real on-chain upgrade vote or a production rollback run by operators.",
+      "id": "S07-upgrade-migration-and-restart",
+      "intent": "State survives a restart, migrates deterministically, and a corrupt or truncated state file is refused instead of silently loaded.",
+      "proves": "Persistence, migration determinism and corrupt-state rejection.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationStateMigrationIsDeterministic'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestStatePersistence'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDeterministicStateHash'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationStateRoundTrip'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "01-go-test-internal-ledger-testsimulationst-291eda8e.log",
+          "name": "go-test ./internal/ledger TestSimulationStateMigrationIsDeterministic|TestStatePersistence|TestDeterministicStateHash|TestSimulationStateRoundTrip",
+          "sha256": "d2d8a8eacc83c14c3758d536e476a4fa0bb9468f51caa98c2ad97b2996825853",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.3,
+          "log": "02-go-test-internal-ledger-migrate-migratio-ae81d539.log",
+          "name": "go-test ./internal/ledger Migrate|Migration",
+          "sha256": "d720ea99699857bdabaaaf022b1f435cf41128c338cb8460b92d1d74c32243cd",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "03-go-test-internal-checkpoint-68feff65.log",
+          "name": "go-test ./internal/checkpoint",
+          "sha256": "2a22d523605e00a4dee2101ff603fa782a1a0c6f043fc526308f1cc07892aff8",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.2,
+          "log": "04-go-test-internal-securefile-d2268d0f.log",
+          "name": "go-test ./internal/securefile",
+          "sha256": "6be1d625aee07302df377d11471da6d10e9456a3c81abd91092d826e10694e78",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "F5",
+      "cannot_prove": "That the founder's real keys exist, that signers are independent custodians, or that a real ceremony took place.",
+      "id": "S08-signing-threshold-and-watermark",
+      "intent": "With ephemeral test keys, the authorization threshold needs distinct keys, one key cannot count twice, and the signer guard refuses a double sign, a rollback or a corrupt state.",
+      "proves": "Threshold counting, statement binding, watermark monotonicity and crash recovery.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationThreshold'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestAuthorizationStatementMatchesSignedMessage'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestAuthorizationStatementFailsClosed'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationReportListsSigners'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDecodeTrustSetRejectsDuplicatePublicKeys'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationReportRejectsMissingEnvelope'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.7,
+          "log": "01-go-test-internal-mainnet-testverifyautho-9eeef018.log",
+          "name": "go-test ./internal/mainnet TestVerifyAuthorizationThreshold|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs|TestAuthorizationStatementMatchesSignedMessage|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportListsSigners|TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationReportRejectsMissingEnvelope",
+          "sha256": "bc953fce1478e0908403aec303bfcbb195538a5047c197a9911a12f31d4993c0",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGuard'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestPrivValidator'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestFileSigner'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRemoteSigner'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestCommandSigner'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.9,
+          "log": "02-go-test-internal-signer-testguard-testpr-77ddc272.log",
+          "name": "go-test ./internal/signer TestGuard|TestPrivValidator|TestFileSigner|TestRemoteSigner|TestCommandSigner",
+          "sha256": "825e07851138e166cce62788ad1e5b3f075fc9f66d791a0f07194ec8454bdc9f",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "E2",
+      "cannot_prove": "That a human reviewed the evidence; that the publisher is the real publisher.",
+      "id": "S09-manifest-and-evidence-integrity",
+      "intent": "A package with an extra, missing, modified or unlisted file is refused, and evidence whose checksums or clock skew do not hold is refused.",
+      "proves": "Manifest coverage, checksum enforcement and evidence verification fail closed.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'ok:'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 1.3,
+          "log": "01-package-verifier-tests-0f817f27.log",
+          "name": "package verifier tests",
+          "sha256": "c297f7b188375b8fa8eb7d7e4849ca008c4700f996d7155e8be9acdb0ea7410e",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'ok:'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.3,
+          "log": "02-installer-manifest-coverage-tests-7cef048a.log",
+          "name": "installer manifest coverage tests",
+          "sha256": "e3ec89dbcadc4e5488252aedb66ec1a9cbc9cfdf256e68d24d94fa74a80f2adf",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'PASSED'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.1,
+          "log": "03-campaign-evidence-checksums-5ede3bb3.log",
+          "name": "campaign evidence checksums",
+          "sha256": "7320fee4dcf8db3c549d0f673d027fda801f65bd68d8173fb6718c1a79a6526e",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'OK'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.1,
+          "log": "04-multihost-evidence-verifier-tests-8eb41d0a.log",
+          "name": "multihost evidence verifier tests",
+          "sha256": "7bbcf1475b5e20f37a12c21b08442a4db465de1b0d7a3cf3a73e99e9ce7605fe",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'PASSED'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.1,
+          "log": "05-repository-safety-scan-d44bda5d.log",
+          "name": "repository safety scan",
+          "sha256": "196761dbacf086a4b4ba9875c4377afecba657b23f9a528df4557b8cd679b391",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "cannot_prove": "That a human was paged; that the alert reached a real on-call rotation.",
+      "id": "S10-monitoring-and-incident-drill",
+      "intent": "The monitor detects a stalled node, a genesis mismatch and a height divergence, and the incident drill produces a decision record.",
+      "proves": "Alert rules and monitor logic fire on the injected conditions.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'OK'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 10.6,
+          "log": "01-monitor-unit-tests-5c8d798c.log",
+          "name": "monitor unit tests",
+          "sha256": "feddaf970418819f074e8ad3a6ead8a467b5802582ab9d402425d82f6f069d4c",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'rules parse'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 0.0,
+          "log": "02-prometheus-rules-parse-83f09e92.log",
+          "name": "prometheus rules parse",
+          "sha256": "c88a27adf8985b053e97f7e4498f48751059558cbd243abed96b2d3169ab8ba7",
+          "status": "passed"
+        },
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '\"status\": \"ok\"'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '\"checkpoint_verified\": true'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '\"degraded_monitor_exit\": 1'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 27.9,
+          "log": "03-incident-drill-dd5e4286.log",
+          "name": "incident drill",
+          "sha256": "7ee6e0d24d62acc67179c70d68816091ae37b6b961bfd71da613656388bdce6f",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "cannot_prove": "Operator independence: all nodes are on one host under one coordinator.",
+      "id": "S11-multinode-consensus-and-failure-injection",
+      "intent": "Four real consensus nodes with one full node share one genesis, finalise blocks, reject a tampered genesis, survive a restart, a partition and injected latency/loss, and refuse a cross-node replay.",
+      "proves": "BFT finality, peer discovery, state agreement, restart recovery, partition rejoin and replay rejection on real processes.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'C1_shared_genesis_identity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'C16'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 42.7,
+          "log": "01-local-devnet-c1-c16-8ecc6821.log",
+          "name": "local devnet C1-C16",
+          "sha256": "87641edc13db8155d563ab2a0ecf39f119a6af7bbdee7b57f44c8400c8aa9367",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "cannot_prove": "That independent operators ran it; that a real launch bundle was published.",
+      "id": "S12-launch-and-founder-failover",
+      "intent": "A launch bundle is verified, the founder node is prepared, three validators join from public handoff files, and finality continues after the founder node stops.",
+      "proves": "The launch lifecycle and failover path work end to end with ephemeral identities.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'ok'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 39.6,
+          "log": "01-launch-simulation-26d73d23.log",
+          "name": "launch simulation",
+          "sha256": "e9e863093dac2eb7e36ecdff86077b9eeb8e4714920a76ffc558c09b69ec20ad",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "cannot_prove": "That it installs on a real validator laptop; that a human followed the README.",
+      "id": "S13-package-lifecycle-linux",
+      "intent": "The Linux laptop package builds, verifies, installs into a private prefix, reports doctor status, starts, stops and uninstalls without leaving state behind.",
+      "proves": "The shipped artefact is self-consistent and the documented install lifecycle works.",
+      "status": "passed",
+      "steps": [
+        {
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "observed": 0,
+              "ok": true
+            },
+            {
+              "assert": "stdout matches 'ok: package lifecycle'",
+              "ok": true
+            }
+          ],
+          "elapsed_s": 10.0,
+          "log": "01-linux-package-lifecycle-6dcad515.log",
+          "name": "linux package lifecycle",
+          "sha256": "d1519c60485ff56e2740eafdc15ff0043f240cb9b5df3013da1fdd99accbb2b3",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "area": "O1",
+      "detail": "requires windows",
+      "id": "S14-package-lifecycle-windows",
+      "status": "skipped-platform",
+      "steps": []
+    }
+  ],
+  "scenario_count": 14,
+  "strict": true,
+  "summary": {
+    "passed": 13,
+    "skipped-platform": 1
+  },
+  "tier": "all"
+}

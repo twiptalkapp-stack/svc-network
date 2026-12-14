@@ -31,7 +31,8 @@ def load(path: str) -> dict:
 
 
 def matrix_summary(matrix: dict) -> dict:
-    scenarios = matrix.get("scenarios", [])
+    """Read matrix.py results, which list scenarios under `results`."""
+    scenarios = matrix.get("scenarios") or matrix.get("results") or []
     counts: dict[str, int] = {}
     for sc in scenarios:
         counts[sc.get("status", "unknown")] = counts.get(sc.get("status", "unknown"), 0) + 1
@@ -40,10 +41,16 @@ def matrix_summary(matrix: dict) -> dict:
         "scenarios": scenarios,
         "counts": counts,
         "windows": [
-            {"id": sc["id"], "status": sc["status"], "detail": sc.get("detail", "")}
+            {"id": sc["id"], "status": sc["status"], "detail": scenario_detail(sc)}
             for sc in windows
         ],
     }
+
+
+def scenario_detail(sc: dict) -> str:
+    """Name the steps that did not pass, so the verdict says what is missing."""
+    bad = [st.get("name", "?") for st in sc.get("steps", []) if st.get("status") != "passed"]
+    return "; ".join(bad) if bad else sc.get("detail", "")
 
 
 def adversarial_summary(adv: dict) -> dict:

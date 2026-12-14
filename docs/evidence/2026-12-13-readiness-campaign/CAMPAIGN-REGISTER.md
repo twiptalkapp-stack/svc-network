@@ -474,6 +474,36 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Merged into `readiness/f1-f2-ci-2026-12-13` as `7048dd9` (PR #93, head `c2dfdd0`, 17 checks passed). Not `main`. |
 
+### 1.32 Adversarial exercise: real-world findings stay launch blockers
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Defect | `gate_exit` failed only on an `open` finding. ADV-005 (high, `external`) and ADV-004 (medium, `untested`) were printed in the verdict and then ignored by the exit code, so a run could look clean while a launch blocker was known. |
+| Change | `launch_blockers()` collects `open`, `untested` and `external`; `SECURITY-VERDICT.md` and `findings.json` report them with `mainnet_ready: false`; `--require-launch-clear` fails the exit code while any remain. Not the default: the external audit would keep every pull-request run red. |
+| Runner defects fixed | `matrix.py` ignored `step.shell`, so the Windows scenario tried to spawn a `.ps1` directly and failed instead of skipping; steps now receive `SVC_STEP_EVIDENCE` so a devnet artefact lands in the evidence directory, not the repository root. |
+| Result | `--tier all --strict` at head `9fede7f`: 15 of 15 attack classes passed, 0 failed, 3 launch blockers, rc=0. The four devnet-backed classes (A01, A03, A04, A15) ran for real: quorum finality and one-validator stop, four-validator threshold, partition heal with foreign chain ID and replay refused, finality under latency and loss. |
+| Verification | `test_adversarial.py` 22 tests, `test_matrix.py` 24 tests (one skipped), `test_readiness_verdict.py` 10 tests. CI: fast tier in `adversarial-security` with the unit tests in front, dispatch-only slow tier, and the Windows tier inside the Windows job. |
+| Boundaries | `REPO`. Ephemeral identities, loopback devnet, synthetic balances. No audit, no live system, no production key or genesis. |
+| Gate effect | None. The three blockers are `REAL-WORLD`. |
+| Evidence | `docs/evidence/2026-12-14-adversarial-security/` (fast tier) and `slow-tier/` (full run). |
+| Merge | Pending review in PR #92. Not for `main`. |
+
+### 1.33 Combined readiness verdict
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Change | `scripts/sim/readiness_verdict.py` merges the matrix `results.json` and the adversarial `findings.json` into one verdict, keeps `REPO`, `REAL-WORLD` and `FOUNDER-AUTH` apart, and reports `mainnet_ready` only when no repository failure and no launch blocker remain. A CI job combines the two dispatch-only slow runs. |
+| Defect found and fixed | The tool read `scenarios` while `matrix.py` writes `results`, so the matrix section came out empty and the verdict would have read zero scenarios as zero failures. Fixed, with a regression test for the real shape. |
+| Result at head `9fede7f` | `{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "matrix": {"passed": 13, "skipped-platform": 1}, "adversarial": {"passed": 15, "failed": 0}}`. |
+| Verification | Full matrix `--tier all --strict`: 13 passed, 1 `skipped-platform` (S14 needs Windows), 0 failed, rc=0. `--allow-blockers` publishes the verdict in CI without turning a blocker into a pass; it still fails on a repository failure. |
+| Boundaries | `REPO`. A green verdict is not operator, custody, audit or founder evidence. |
+| Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/evidence/2026-12-14-readiness-verdict/`. |
+| Merge | Pending review in PR #92. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

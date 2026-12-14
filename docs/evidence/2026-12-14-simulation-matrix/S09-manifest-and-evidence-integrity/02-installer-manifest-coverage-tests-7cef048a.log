@@ -1,0 +1,4 @@
+$ bash -c bash scripts/laptop/test-install.sh
+exit=0 elapsed=0.3s
+
+ok: installer verifies manifest coverage, checksums and overwrite rules

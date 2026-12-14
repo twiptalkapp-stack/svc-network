@@ -1,0 +1,27 @@
+$ bash -c python3 scripts/ops/test_svc_monitor.py
+exit=0 elapsed=10.6s
+
+test_canonical_digest_ignores_key_order (__main__.MonitorTests.test_canonical_digest_ignores_key_order) ... ok
+test_catching_up_and_no_peers_are_critical (__main__.MonitorTests.test_catching_up_and_no_peers_are_critical) ... ok
+test_cli_alert_exit_one (__main__.MonitorTests.test_cli_alert_exit_one) ... ok
+test_cli_healthy_exit_zero (__main__.MonitorTests.test_cli_healthy_exit_zero) ... ok
+test_cli_pinned_genesis (__main__.MonitorTests.test_cli_pinned_genesis) ... ok
+test_cross_node_genesis_mismatch_is_critical (__main__.MonitorTests.test_cross_node_genesis_mismatch_is_critical) ... ok
+test_float_genesis_has_no_canonical_form (__main__.MonitorTests.test_float_genesis_has_no_canonical_form) ... ok
+test_genesis_chain_id_mismatch_is_critical (__main__.MonitorTests.test_genesis_chain_id_mismatch_is_critical) ... ok
+test_genesis_is_sampled_and_consistent (__main__.MonitorTests.test_genesis_is_sampled_and_consistent) ... ok
+test_genesis_metrics (__main__.MonitorTests.test_genesis_metrics) ... ok
+test_genesis_unavailable_is_a_warning (__main__.MonitorTests.test_genesis_unavailable_is_a_warning) ... ok
+test_network_mismatch_is_critical (__main__.MonitorTests.test_network_mismatch_is_critical) ... ok
+test_pinned_genesis_match_is_quiet (__main__.MonitorTests.test_pinned_genesis_match_is_quiet) ... ok
+test_pinned_genesis_mismatch_is_critical (__main__.MonitorTests.test_pinned_genesis_mismatch_is_critical) ... ok
+test_prometheus_rules_reference_emitted_metrics (__main__.MonitorTests.test_prometheus_rules_reference_emitted_metrics) ... ok
+test_sample_reads_status_and_peers (__main__.MonitorTests.test_sample_reads_status_and_peers) ... ok
+test_spread_and_metrics (__main__.MonitorTests.test_spread_and_metrics) ... ok
+test_stalled_height_is_critical (__main__.MonitorTests.test_stalled_height_is_critical) ... ok
+test_unreachable_is_critical (__main__.MonitorTests.test_unreachable_is_critical) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 10.481s
+
+OK
