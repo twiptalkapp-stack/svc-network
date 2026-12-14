@@ -60,8 +60,15 @@ readiness percentage.
 12. Validator genesis identity binding: `svc-validator validate` now reads the
     genesis document's own `chain_id` and refuses a document from another
     network; evidence in
-    `docs/evidence/2026-12-14-validator-genesis-identity/`. `REPO` evidence;
-    O1 and F6 remain BLOCKED.
+    `docs/evidence/2026-12-14-validator-genesis-identity/`. Merged as `319b22f`
+    (PR #75). `REPO` evidence; O1 and F6 remain BLOCKED.
+13. Node enforcement of supervisor identity pins: `svc-node start`/`abci` now
+    refuse a home or genesis that disagrees with the `SVC_CHAIN_ID` and
+    `SVC_GENESIS_SHA256` the Windows supervisor exported; evidence in
+    `docs/evidence/2026-12-14-node-supervisor-pin-enforcement/`. `REPO`
+    evidence; O1 and F6 remain BLOCKED.
+14. Known CI flake recorded: `H10_restart` failed once on PR #75 and passed on
+    an unchanged rerun; diagnostics follow-up queued.
 
 ## Non-claims
 

@@ -232,3 +232,44 @@ func TestABCIRequiresMainnetGates(t *testing.T) {
 		t.Fatalf("abci without digest: %v", err)
 	}
 }
+
+func TestLoadStartInputsEnforcesSupervisorChainPin(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SVC_CHAIN_ID", "svc-testnet-1")
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "SVC_CHAIN_ID") {
+		t.Fatalf("wrong SVC_CHAIN_ID was accepted: %v", err)
+	}
+}
+
+func TestLoadStartInputsEnforcesSupervisorGenesisPin(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SVC_GENESIS_SHA256", strings.Repeat("0", 64))
+	if _, err := loadStartInputs(dir, true, digest); err == nil || !strings.Contains(err.Error(), "SVC_GENESIS_SHA256") {
+		t.Fatalf("wrong SVC_GENESIS_SHA256 was accepted: %v", err)
+	}
+}
+
+func TestLoadStartInputsAcceptsMatchingSupervisorPins(t *testing.T) {
+	dir, m := writeMainnetHome(t)
+	digest, err := mainnet.Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs, err := loadStartInputs(dir, true, digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SVC_CHAIN_ID", inputs.meta.ChainID)
+	t.Setenv("SVC_GENESIS_SHA256", strings.ToUpper(inputs.genesisSHA))
+	if _, err := loadStartInputs(dir, true, digest); err != nil {
+		t.Fatalf("matching pins were rejected: %v", err)
+	}
+}

@@ -1,0 +1,77 @@
+# Transcript: node enforcement of supervisor identity pins
+
+Date: 2026-12-14 (UTC). go version go1.27.5 linux/amd64.
+
+## 1. Gap reproduction: pins are accepted before the fix
+```
+$ sed -i "" (remove the enforceSupervisorPins call)
+$ go test -count=1 -run TestLoadStartInputsEnforcesSupervisor ./cmd/svc-node/
+--- FAIL: TestLoadStartInputsEnforcesSupervisorChainPin (0.00s)
+    start_cmd_test.go:244: wrong SVC_CHAIN_ID was accepted: <nil>
+--- FAIL: TestLoadStartInputsEnforcesSupervisorGenesisPin (0.00s)
+    start_cmd_test.go:256: wrong SVC_GENESIS_SHA256 was accepted: <nil>
+```
+
+The supervisor has always exported SVC_CHAIN_ID and SVC_GENESIS_SHA256 (src/ops.rs); no Go code read them, so both mismatches were accepted.
+
+## 2. After the fix
+```
+$ go test -count=1 -run TestLoadStartInputs -v ./cmd/svc-node/
+=== RUN   TestLoadStartInputsMainnetSuccess
+--- PASS: TestLoadStartInputsMainnetSuccess (0.00s)
+=== RUN   TestLoadStartInputsMainnetRequiresAck
+--- PASS: TestLoadStartInputsMainnetRequiresAck (0.00s)
+=== RUN   TestLoadStartInputsMainnetRequiresPinnedDigest
+--- PASS: TestLoadStartInputsMainnetRequiresPinnedDigest (0.00s)
+=== RUN   TestLoadStartInputsRejectsTamperedSidecar
+--- PASS: TestLoadStartInputsRejectsTamperedSidecar (0.00s)
+=== RUN   TestLoadStartInputsRejectsLocalValidatorKey
+--- PASS: TestLoadStartInputsRejectsLocalValidatorKey (0.00s)
+=== RUN   TestLoadStartInputsRejectsManifestIdentityMismatch
+--- PASS: TestLoadStartInputsRejectsManifestIdentityMismatch (0.00s)
+=== RUN   TestLoadStartInputsRejectsMalformedRemoteSigner
+--- PASS: TestLoadStartInputsRejectsMalformedRemoteSigner (0.00s)
+=== RUN   TestLoadStartInputsEnforcesSupervisorChainPin
+--- PASS: TestLoadStartInputsEnforcesSupervisorChainPin (0.00s)
+=== RUN   TestLoadStartInputsEnforcesSupervisorGenesisPin
+--- PASS: TestLoadStartInputsEnforcesSupervisorGenesisPin (0.00s)
+=== RUN   TestLoadStartInputsAcceptsMatchingSupervisorPins
+--- PASS: TestLoadStartInputsAcceptsMatchingSupervisorPins (0.00s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.041s
+```
+
+## 3. Full Go suite
+```
+$ go vet ./... && go test -count=1 ./...
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.756s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.135s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.013s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.085s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.037s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.585s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.161s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	19.762s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.018s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.054s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/pqc	0.008s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.008s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.261s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/vesting	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	1.930s
+```
+
+## 4. Rust suite (supervisor side unchanged)
+```
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+```
+
+## 5. Repository checks
+```
+$ bash scripts/check-repo-safety.sh && python3 scripts/check-evidence.py && python3 scripts/mainnet/check_blocker_register.py
+REPO SAFETY CHECK PASSED
+EVIDENCE CHECKSUM CHECK PASSED
+blocker register check PASSED
+```
