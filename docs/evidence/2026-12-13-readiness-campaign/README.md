@@ -41,7 +41,10 @@ readiness percentage.
    (PR #69). `REPO` evidence; F6 remains BLOCKED.
 8. Mainnet CLI help and dispatch: one subcommand list drives help and both usage
    errors, so the ceremony commands are discoverable; evidence in
-   `docs/evidence/2026-12-13-mainnet-cli-help/`. `REPO` evidence.
+   `docs/evidence/2026-12-13-mainnet-cli-help/`. Merged as `0a1461f` (PR #70).
+   `REPO` evidence.
+9. Agent guide: `AGENTS.md` records branch policy, checks, the evidence
+   convention and the authority boundaries for future sessions.
 
 ## Non-claims
 
