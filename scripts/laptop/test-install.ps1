@@ -101,5 +101,24 @@ if (-not (Test-Path (Join-Path $prefixGood "bin\svc-node.exe"))) {
     throw "FAIL: -Force upgrade failed"
 }
 
+$Uninstall = Join-Path $Root "scripts\laptop\uninstall.ps1"
+$uninstallArgs = @("-NoProfile", "-File", $Uninstall, "-Prefix", $prefixGood)
+$uninstall = & $Pwsh @uninstallArgs 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) {
+    throw "FAIL: uninstall exited $LASTEXITCODE`n$uninstall"
+}
+foreach ($name in @("svc-node.exe", "svc-wallet.exe", "cometbft.exe")) {
+    if (Test-Path (Join-Path $prefixGood "bin\$name")) {
+        throw "FAIL: $name still present after uninstall"
+    }
+}
+if (Test-Path (Join-Path $prefixGood "share\svc")) {
+    throw "FAIL: share directory still present after uninstall"
+}
+$uninstallAgain = & $Pwsh @uninstallArgs 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) {
+    throw "FAIL: uninstall is not idempotent, exit $LASTEXITCODE`n$uninstallAgain"
+}
+
 Remove-Item -Recurse -Force $Work
-Write-Host "ok: Windows installer verifies manifest coverage, checksums and overwrite rules"
+Write-Host "ok: Windows installer verifies manifest coverage, checksums and overwrite rules; uninstall removes binaries and is idempotent"
