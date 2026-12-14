@@ -102,6 +102,14 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
     need(scope.get("distinct_machines") == len(hosts),
          f"scope.distinct_machines {scope.get('distinct_machines')} != {len(hosts)} hosts")
 
+    network = evidence.get("network") or {}
+    chain_id = str(network.get("chain_id", "")).strip()
+    network_id = str(network.get("network_id", "")).strip()
+    network_hash = str(network.get("genesis_sha256", "")).strip()
+    need(bool(chain_id), "evidence has no network.chain_id")
+    need(bool(network_id), "evidence has no network.network_id")
+    need(is_sha256_hex(network_hash), "network.genesis_sha256 is missing or malformed")
+
     host_names = [str(h.get("name", "")) for h in hosts]
     need(all(host_names), "a host has no name")
     need(len(set(host_names)) == len(host_names), "host names are not distinct")
@@ -117,6 +125,13 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
         for h in hosts:
             need(not is_loopback_host(host_part(str(h.get("target", "")))),
                  f"host {h.get('name')} uses a loopback SSH target")
+
+    for h in hosts:
+        ident = h.get("identity") or {}
+        need(str(ident.get("chain_id", "")) == chain_id,
+             f"host {h.get('name')} identity chain_id {ident.get('chain_id')!r} != network {chain_id!r}")
+        need(str(ident.get("network_id", "")) == network_id,
+             f"host {h.get('name')} identity network_id {ident.get('network_id')!r} != network {network_id!r}")
 
     advertised = [str(h.get("p2p_advertise", "")) for h in hosts]
     need(all(a for a in advertised), "a host has no p2p_advertise address")
@@ -160,8 +175,7 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
             need(is_sha256_hex(digest), f"host {name} genesis hash is malformed")
             genesis_hashes.add(digest)
     need(len(genesis_hashes) <= 1, "hosts received different genesis documents")
-    network_hash = str((evidence.get("network") or {}).get("genesis_sha256", ""))
-    if network_hash and genesis_hashes:
+    if genesis_hashes:
         need(network_hash in genesis_hashes, "network genesis hash does not match host transfers")
 
     clocks = []

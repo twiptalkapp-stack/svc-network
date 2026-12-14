@@ -81,6 +81,10 @@ readiness percentage.
     chain ID, network ID or profile belongs to another chain, which closes the
     restored-backup and swapped-genesis path that `InitChain` cannot catch.
     `REPO` evidence; O1 and F6 remain BLOCKED.
+18. Verifier chain binding: `verify_evidence.py` now requires the network
+    chain ID, network ID and genesis hash, and requires every host identity to
+    match them, so evidence from another chain cannot be cited for a drill.
+    `REPO` evidence; P2 remains BLOCKED.
 
 ## Non-claims
 

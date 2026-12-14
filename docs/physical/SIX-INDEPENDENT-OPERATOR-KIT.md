@@ -41,7 +41,11 @@ Each host must have:
 - an operator who can confirm the host is theirs and who signs the attestation.
 
 The verifier rejects duplicate SSH targets, duplicate machine IDs and loopback
-P2P addresses. It cannot detect a hypervisor, a shared physical machine with
+P2P addresses. It also requires the evidence to name the network it was
+produced for (`network.chain_id`, `network.network_id`, `network.genesis_sha256`)
+and requires every host's recorded public identity to carry that same chain and
+network ID, so evidence from a different chain cannot be cited for this
+drill. It cannot detect a hypervisor, a shared physical machine with
 six VMs, or one person operating six hosts. Those are human checks.
 
 ## 3. Artifact distribution
