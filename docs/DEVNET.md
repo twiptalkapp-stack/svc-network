@@ -239,8 +239,8 @@ svc-validator start --profile devnet
 ```
 
 The supervisor refuses a devnet profile whose chain or network ID mentions
-testnet or mainnet, whose RPC is not loopback, or whose seeds are not loopback or
-private.
+testnet or mainnet, whose genesis document names a different chain, whose RPC is
+not loopback, or whose seeds are not loopback or private.
 
 ## Security rules
 

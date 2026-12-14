@@ -721,6 +721,27 @@ impl ProfileConfig {
             }
         }
 
+        // Genesis identity binding: the document itself must belong to this
+        // chain, so a genesis from another network fails here and not only at
+        // node start.
+        if !is_placeholder(&self.chain.genesis_file) && Path::new(&self.chain.genesis_file).is_file()
+        {
+            match crate::genesis::chain_id(Path::new(&self.chain.genesis_file)) {
+                Ok(id) if id == self.chain.chain_id => {}
+                Ok(id) => issues.push(Issue::error(
+                    "genesis.chain_id_mismatch",
+                    format!(
+                        "genesis chain_id `{id}` does not match chain.chain_id `{}`; refusing cross-network use",
+                        self.chain.chain_id
+                    ),
+                )),
+                Err(e) => issues.push(Issue::error(
+                    "genesis.chain_id_unreadable",
+                    format!("cannot read the genesis chain_id: {e}"),
+                )),
+            }
+        }
+
         // Node binary.
         if is_placeholder(&self.node.binary) {
             issues.push(Issue::error(
@@ -1068,6 +1089,29 @@ mainnet_acknowledged = false
         sha256::hash_file(Path::new(&fixture_genesis())).unwrap()
     }
 
+    fn fixture_devnet_genesis() -> String {
+        static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            let dir = std::env::temp_dir().join("svc-validator-fixtures");
+            std::fs::create_dir_all(&dir).unwrap();
+            let p = dir.join("genesis-devnet.json");
+            std::fs::write(&p, br#"{"chain_id":"svc-local-devnet-1"}"#).unwrap();
+            p
+        })
+        .display()
+        .to_string()
+    }
+
+    fn write_genesis(name: &str, body: &[u8]) -> String {
+        let path = tmpdir(name).join("genesis.json");
+        std::fs::write(&path, body).unwrap();
+        path.display().to_string()
+    }
+
+    fn hash_of(path: &str) -> String {
+        sha256::hash_file(Path::new(path)).unwrap()
+    }
+
     fn fixture_binary() -> String {
         static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
         PATH.get_or_init(|| {
@@ -1175,7 +1219,42 @@ mainnet_acknowledged = false
     }
 
 
+    #[test]
+    fn rejects_genesis_from_another_network() {
+        let genesis = write_genesis("genesis-mainnet", br#"{"chain_id":"svc-mainnet-1"}"#);
+        let text = valid_testnet_doc()
+            .replace(&toml_escape(&fixture_genesis()), &toml_escape(&genesis))
+            .replace(&fixture_hash(), &hash_of(&genesis));
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(
+            issues.iter().any(|i| i.code == "genesis.chain_id_mismatch"),
+            "{issues:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_unreadable_genesis_identity() {
+        let genesis = write_genesis("genesis-unreadable", b"{}");
+        let text = valid_testnet_doc()
+            .replace(&toml_escape(&fixture_genesis()), &toml_escape(&genesis))
+            .replace(&fixture_hash(), &hash_of(&genesis));
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(
+            issues.iter().any(|i| i.code == "genesis.chain_id_unreadable"),
+            "{issues:?}"
+        );
+    }
+
     fn valid_devnet_doc() -> String {
+        let genesis = fixture_devnet_genesis();
         format!(
             r#"
 schema_version = 1
@@ -1204,8 +1283,8 @@ seeds = "abc123@127.0.0.1:27656"
 allow_mainnet = false
 mainnet_acknowledged = false
 "#,
-            genesis = toml_escape(&fixture_genesis()),
-            hash = fixture_hash(),
+            genesis = toml_escape(&genesis),
+            hash = hash_of(&genesis),
             binary = toml_escape(&fixture_binary()),
             home = toml_escape(&fixture_home().display().to_string()),
         )

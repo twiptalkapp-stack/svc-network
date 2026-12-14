@@ -180,6 +180,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-launch-bundle-template-guard/`. |
 | Gate effect | None. Populating the template remains a founder release action; O1 and F6 remain BLOCKED. |
 | Evidence class | `REPO` |
+| Merge | Merged as `14ddf7c` (PR #74) with expected head `a5f7c31`; 16/16 checks passed. Not for `main`. |
+
+### 1.12 Validator genesis identity binding (O1 separation)
+
+| Item | Value |
+|---|---|
+| Branch | `fix/validator-genesis-identity-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`14ddf7c`, after PR #74) |
+| Gap | `svc-validator validate` (Windows control plane) hashed the genesis file and compared the hash with the config, but never read the document. A mainnet profile could pin a testnet genesis plus that file's hash, because both come from the same operator-edited config, and `validate` reported success. The node refuses at start, so no wrong chain ran; the preflight was wrong. |
+| Change | New dependency-free `src/genesis.rs` reads the top-level `chain_id` (CometBFT shape, nested keys ignored, duplicate key = last, escapes decoded, malformed/trailing/over-nested input rejected). `ProfileConfig::validate` reports `genesis.chain_id_mismatch` or `genesis.chain_id_unreadable`. Devnet fixture now has its own genesis so the positive devnet test exercises the binding. |
+| Tests | 8 module tests, `rejects_genesis_from_another_network`, `rejects_unreadable_genesis_identity`, plus `parses_valid_testnet`/`parses_valid_devnet`; suite run 3x after removing a shared-fixture race; 0 build warnings. |
+| Evidence | `docs/evidence/2026-12-14-validator-genesis-identity/`. |
+| Gate effect | None. O1 and F6 remain BLOCKED. The check binds the document to the configured chain; it does not prove the chain is approved. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action

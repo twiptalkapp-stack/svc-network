@@ -55,7 +55,12 @@ readiness percentage.
     `check-repo-safety.sh` section 7 fail if any identity, hash or signature
     field in `config/mainnet-launch-bundle.template.json` stops being a
     `REQUIRED` placeholder; evidence in
-    `docs/evidence/2026-12-14-launch-bundle-template-guard/`. `REPO` evidence;
+    `docs/evidence/2026-12-14-launch-bundle-template-guard/`. Merged as
+    `14ddf7c` (PR #74). `REPO` evidence; O1 and F6 remain BLOCKED.
+12. Validator genesis identity binding: `svc-validator validate` now reads the
+    genesis document's own `chain_id` and refuses a document from another
+    network; evidence in
+    `docs/evidence/2026-12-14-validator-genesis-identity/`. `REPO` evidence;
     O1 and F6 remain BLOCKED.
 
 ## Non-claims
