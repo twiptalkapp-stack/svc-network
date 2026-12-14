@@ -1,0 +1,107 @@
+# Transcript: tx recipient confirmation
+
+Date: 2026-12-14 (UTC).
+
+## 1. New and changed tests
+```
+=== RUN   TestTxRejectsNonCanonicalRecipient
+--- PASS: TestTxRejectsNonCanonicalRecipient (0.01s)
+=== RUN   TestTxRefusesMismatchedExpectTo
+--- PASS: TestTxRefusesMismatchedExpectTo (0.00s)
+=== RUN   TestTxAcceptsMatchingExpectTo
+destination svc0123456789abcdef0123456789abcdef01234567
+fingerprint 634b-dc2e (display only, never part of the address)
+chain-id svc-local-devnet-1 (the address does not encode the network)
+{
+  "chain_id": "svc-local-devnet-1",
+  "check_code": 0,
+  "code": 0,
+  "hash": "00",
+  "height": "1",
+  "log": "",
+  "nonce": 0,
+  "sender": "svc31ca9c56e6e49afbfdbbe25053e9983c78df8075"
+}
+--- PASS: TestTxAcceptsMatchingExpectTo (0.01s)
+=== RUN   TestTxPrintsTheDestinationBeforeSigning
+{
+  "chain_id": "svc-local-devnet-1",
+  "check_code": 0,
+  "code": 0,
+  "hash": "00",
+  "height": "1",
+  "log": "",
+  "nonce": 0,
+  "sender": "svce0b6e996863ab29771cb61260e980ca88f495f89"
+}
+--- PASS: TestTxPrintsTheDestinationBeforeSigning (0.00s)
+=== RUN   TestTxRefusesChainIDMismatch
+destination svc0123456789abcdef0123456789abcdef01234567
+fingerprint 634b-dc2e (display only, never part of the address)
+chain-id svc-local-devnet-1 (the address does not encode the network)
+--- PASS: TestTxRefusesChainIDMismatch (0.00s)
+=== RUN   TestTxConfirmsChainIDBeforeBroadcast
+destination svc0123456789abcdef0123456789abcdef01234567
+fingerprint 634b-dc2e (display only, never part of the address)
+chain-id svc-local-devnet-1 (the address does not encode the network)
+{
+  "chain_id": "svc-local-devnet-1",
+  "check_code": 0,
+  "code": 0,
+  "hash": "00",
+  "height": "1",
+  "log": "",
+  "nonce": 0,
+  "sender": "svce9363b68c4b45d1bed3844d1b76c619e3d25f4ad"
+}
+--- PASS: TestTxConfirmsChainIDBeforeBroadcast (0.00s)
+=== RUN   TestTxOfflineDryRunNeedsNoEndpoint
+destination svc0123456789abcdef0123456789abcdef01234567
+fingerprint 634b-dc2e (display only, never part of the address)
+chain-id svc-mainnet-1 (the address does not encode the network)
+{
+  "address": "svcb66cdb6724893f157a9d7a62e4d03604f731ce48",
+  "chain_id": "svc-mainnet-1",
+  "nonce": 5,
+  "tx": {
+    "type": "transfer",
+    "chain_id": "svc-mainnet-1",
+    "sender": "svcb66cdb6724893f157a9d7a62e4d03604f731ce48",
+    "pubkey": "sTmUtOroKC4mSekKDoqjdwUDcUvPjl4tlYnbpj3Dcfk=",
+    "nonce": 5,
+    "to": "svc0123456789abcdef0123456789abcdef01234567",
+    "amount": "1",
+    "fee": "0",
+    "signature": "vKmHbI/7fSRJ6LhOFlFeH35Obi0jF+OpCekXtLd9PDgNOatyI2CzK8XFX5u5V8/dZAaI0wsUE9znxy83PJLfAA=="
+  },
+  "tx_hex": "0x7b2274797065223a227472616e73666572222c22636861696e5f6964223a227376632d6d61696e6e65742d31222c2273656e646572223a2273766362363663646236373234383933663135376139643761363265346430333630346637333163653438222c227075626b6579223a2273546d55744f726f4b43346d53656b4b446f716a64775544635576506a6c34746c596e62706a334463666b3d222c226e6f6e6365223a352c22746f223a2273766330313233343536373839616263646566303132333435363738396162636465663031323334353637222c22616d6f756e74223a2231222c22666565223a2230222c227369676e6174757265223a22764b6d4862492f376653524a364c684f466c46654833354f6269306a462b4f7043656b58744c64395044674e4f6174794932437a4b3858465835753556382f645a4161493077735545397a6e78793833504a4c6641413d3d227d"
+}
+--- PASS: TestTxOfflineDryRunNeedsNoEndpoint (0.00s)
+=== RUN   TestTxReportsChainIDInOutput
+destination svc0123456789abcdef0123456789abcdef01234567
+fingerprint 634b-dc2e (display only, never part of the address)
+chain-id svc-local-devnet-1 (the address does not encode the network)
+--- PASS: TestTxReportsChainIDInOutput (0.01s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.059s
+=== RUN   TestTransferRejectsMalformedRecipient
+--- PASS: TestTransferRejectsMalformedRecipient (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.006s
+```
+
+## 2. Negative case: confirmRecipient call removed from tx_cmd.go
+```
+    tx_cmd_test.go:113: recipient "svc0123" accepted: <nil>
+--- FAIL: TestTxRejectsNonCanonicalRecipient (0.01s)
+    tx_cmd_test.go:128: mismatched --expect-to accepted: <nil>
+--- FAIL: TestTxRefusesMismatchedExpectTo (0.00s)
+    tx_cmd_test.go:164: stderr is missing "svc0123456789abcdef0123456789abcdef01234567": ""
+--- FAIL: TestTxPrintsTheDestinationBeforeSigning (0.00s)
+```
+
+## 3. Full package suite after restore
+```
+$ go test ./... -count=1
+all packages ok
+```

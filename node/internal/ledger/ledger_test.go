@@ -436,6 +436,21 @@ func TestMemoAndAmountFormatLimits(t *testing.T) {
 	}
 }
 
+func TestTransferRejectsMalformedRecipient(t *testing.T) {
+	st, privs := mustState(t)
+	pub := privs["treasury"].Public().(ed25519.PublicKey)
+	for _, to := range []string{"svcdeadbeef", "svc0123456789ABCDEF0123456789abcdef01234567", ""} {
+		tx := newTx(st, pub, TxTransfer, to, "1", 0)
+		res := st.CheckTx(sign(t, privs["treasury"], tx), st.LastBlockTime)
+		if res.Code != CodeInvalidFormat {
+			t.Fatalf("recipient %q code %d, want %d (%s)", to, res.Code, CodeInvalidFormat, res.Log)
+		}
+		if !strings.Contains(res.Log, "recipient") {
+			t.Fatalf("recipient %q log %q does not name the recipient", to, res.Log)
+		}
+	}
+}
+
 func TestApprovedEconomicsConstants(t *testing.T) {
 	if MaxSupply != "1000000000000000000" {
 		t.Fatalf("max supply %s", MaxSupply)

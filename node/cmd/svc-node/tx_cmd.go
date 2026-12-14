@@ -4,10 +4,12 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
 )
 
 func cmdTx(args []string) error {
@@ -34,11 +36,42 @@ func cmdTx(args []string) error {
 	}
 }
 
+// confirmRecipient implements the approved F1-D3 off-chain safeguard for the
+// signing path: the address carries no checksum and no network prefix, so the
+// full address is printed with its display-only fingerprint and, when the caller
+// supplies --expect-to, compared before anything is signed.
+func confirmRecipient(to, expectTo, chainID string) error {
+	if err := wallet.ValidateAddress(to); err != nil {
+		return fmt.Errorf("--to is not a canonical SVC address: %w", err)
+	}
+	fingerprint, err := wallet.Fingerprint(to)
+	if err != nil {
+		return err
+	}
+	if expectTo != "" {
+		if err := wallet.ValidateAddress(expectTo); err != nil {
+			return fmt.Errorf("--expect-to is not a canonical SVC address: %w", err)
+		}
+		if expectTo != to {
+			expected, err := wallet.Fingerprint(expectTo)
+			if err != nil {
+				return err
+			}
+			return fmt.Errorf("refusing to sign: --to %s (fingerprint %s) does not match --expect-to %s (fingerprint %s)",
+				to, fingerprint, expectTo, expected)
+		}
+	}
+	fmt.Fprintf(os.Stderr, "destination %s\nfingerprint %s (display only, never part of the address)\nchain-id %s (the address does not encode the network)\n",
+		to, fingerprint, chainID)
+	return nil
+}
+
 func cmdTxSubmit(kind string, args []string) error {
 	fs := newFlagSet("tx " + kind)
 	keyPath := fs.String("key", "", "signing key file (required)")
 	chainID := fs.String("chain-id", "svc-local-devnet-1", "chain ID")
 	to := fs.String("to", "", "recipient SVC address (transfer/claim only)")
+	expectTo := fs.String("expect-to", "", "the full recipient address verified out of band; a mismatch refuses to sign (transfer/claim only)")
 	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000)")
 	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
 	memo := fs.String("memo", "", "optional memo (max 256 bytes)")
@@ -60,6 +93,9 @@ func cmdTxSubmit(kind string, args []string) error {
 	case ledger.TxTransfer, ledger.TxClaim:
 		if *to == "" || *amount == "" {
 			return fmt.Errorf("--to and --amount are required")
+		}
+		if err := confirmRecipient(*to, *expectTo, *chainID); err != nil {
+			return err
 		}
 	case ledger.TxCreateValidator:
 		if *validatorPubKey == "" || *consensusKeyPath == "" || *moniker == "" || *amount == "" {

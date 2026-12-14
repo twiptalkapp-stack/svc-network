@@ -883,7 +883,19 @@ def c6_rejections(ctx) -> dict:
     expect_fail("overspend", ["--amount", str(500_000_000 * ASVC)], 4)
     expect_fail("zero_amount", ["--amount", "0"], 1)
     expect_fail("non_zero_fee", ["--amount", "1", "--fee", "1"], 9)
-    expect_fail("bad_recipient", ["--amount", "1", "--to", "svcdeadbeef"], 1)
+    # The tx client now refuses a non-canonical recipient before signing, so the
+    # node never sees this transaction. Prove the refusal names the reason and
+    # that the treasury balance did not move; the node-side format check is
+    # covered by internal/ledger TestTransferRejectsMalformedRecipient.
+    before = validators[0].rpc.query_json("/balance", ctx["treasury"].encode())["liquid"]
+    proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", CHAIN_ID,
+                "--to", "svcdeadbeef", "--amount", "1", "--rpc", rpc0], check=False)
+    if proc.returncode == 0 or "is not a canonical SVC address" not in proc.stderr:
+        raise CheckFailed(f"bad_recipient: client did not refuse to sign ({proc.returncode}) {proc.stderr}")
+    after = validators[0].rpc.query_json("/balance", ctx["treasury"].encode())["liquid"]
+    if after != before:
+        raise CheckFailed(f"bad_recipient: treasury balance moved {before} -> {after}")
+    cases["bad_recipient_client_refusal"] = {"stderr": proc.stderr.strip(), "balance": after}
 
     proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", CHAIN_ID,
                 "--to", ctx["alice"], "--amount", "1", "--nonce", "0", "--rpc", rpc0], check=False)

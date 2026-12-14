@@ -161,6 +161,12 @@ it differs from `--chain-id`, so a transaction cannot be signed against the
 wrong network. The confirmation is skipped only for a `--dry-run` with an
 explicit `--nonce`, which signs offline and prints `chain_id` in its output.
 
+`tx transfer` and `tx claim` also print the full recipient address, its
+display-only fingerprint and the chain ID to stderr before signing, and reject a
+recipient that is not a canonical `svc` address. Pass `--expect-to ADDR` with
+the address you verified out of band: a mismatch refuses to sign and shows both
+fingerprints.
+
 Amounts are base units (`asvc`, 8 decimals). Transfers must be sequential per
 key because nonces are strict. A rejected transaction exits non-zero and prints
 an ABCI code: 1 invalid format, 2 bad signature, 3 bad nonce, 4 insufficient
