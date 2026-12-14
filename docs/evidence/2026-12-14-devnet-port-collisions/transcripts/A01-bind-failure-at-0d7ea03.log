@@ -1,0 +1,18 @@
+$ bash -c python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out $SVC_STEP_EVIDENCE/adv-devnet.json
+exit=1 elapsed=94.0s
+
+[devnet] network isolation mode: loopback
+[devnet] building svc-node
+[devnet] installing cometbft v0.38.27
+[devnet] harness aborted: timeout after 90s waiting for v2 reaching height 1 (last error: <urlopen error [Errno 111] Connection refused>)
+[devnet] --- v0 log tail ---
+error: start ABCI server: listen tcp 127.0.0.1:27608: bind: address already in use
+[devnet] --- v1 log tail ---
+error: start ABCI server: listen tcp 127.0.0.1:27618: bind: address already in use
+[devnet] --- v2 log tail ---
+error: start ABCI server: listen tcp 127.0.0.1:27628: bind: address already in use
+[devnet] --- v3 log tail ---
+error: start ABCI server: listen tcp 127.0.0.1:27638: bind: address already in use
+[devnet] --- full0 log tail ---
+error: start ABCI server: listen tcp 127.0.0.1:27648: bind: address already in use
+[devnet] evidence written to /tmp/ev-adv-0d7ea03/A01/adv-devnet.json

@@ -96,8 +96,8 @@ No repository change can close them, and this evidence does not claim to.
 
 ## Files
 
-- `logs/A01-bind-failure-at-0d7ea03.log`: the collision as it appeared.
-- `logs/A11-foreign-node-at-b63c0f6.log`: `doctor` refusing a foreign network.
+- `transcripts/A01-bind-failure-at-0d7ea03.log`: the collision as it appeared.
+- `transcripts/A11-foreign-node-at-b63c0f6.log`: `doctor` refusing a foreign network.
 
 ## Non-claims
 
