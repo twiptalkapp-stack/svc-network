@@ -135,4 +135,57 @@ if "$VERIFY" "$WORK/state/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "ok: package verifier accepts a good package and rejects bad checksums and forbidden files"
+# An extra member that the manifest does not name must be rejected: sha256sum -c
+# only checks listed files, so a shim or stale binary would otherwise pass.
+make_pkg "$WORK/unlisted-tar"
+printf '#!/bin/sh\necho hijacked\n' > "$WORK/unlisted-tar/pkg/bin/svc-node.sh"
+chmod +x "$WORK/unlisted-tar/pkg/bin/svc-node.sh"
+( cd "$WORK/unlisted-tar" && rm -f svc-test-0.1.0-linux-x64.tar.gz && \
+  tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg && \
+  sha256sum svc-test-0.1.0-linux-x64.tar.gz > SHA256SUMS )
+if "$VERIFY" "$WORK/unlisted-tar/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: tar package with an unlisted member accepted" >&2
+  exit 1
+fi
+
+make_win_pkg "$WORK/unlisted-zip" 0x8664
+printf 'stale\n' > "$WORK/unlisted-zip/pkg/bin/extra.dll"
+python3 - "$WORK/unlisted-zip" <<'PY'
+import os, sys, zipfile
+d = sys.argv[1]; stage = os.path.join(d, "pkg")
+out = os.path.join(d, "svc-win-0.1.0-windows-amd64.zip")
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, dirs, files in os.walk(stage):
+        dirs.sort(); files.sort()
+        for n in files:
+            p = os.path.join(root, n); z.write(p, os.path.relpath(p, d))
+PY
+( cd "$WORK/unlisted-zip" && sha256sum svc-win-0.1.0-windows-amd64.zip > SHA256SUMS )
+if "$VERIFY" "$WORK/unlisted-zip/svc-win-0.1.0-windows-amd64.zip" >/dev/null 2>&1; then
+  echo "FAIL: zip package with an unlisted member accepted" >&2
+  exit 1
+fi
+
+# A member outside the package root (next to it in the archive) is unlisted too.
+make_pkg "$WORK/stray-root"
+( cd "$WORK/stray-root" && rm -f svc-test-0.1.0-linux-x64.tar.gz && \
+  printf 'stray\n' > stray.txt && \
+  tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg stray.txt && \
+  sha256sum svc-test-0.1.0-linux-x64.tar.gz > SHA256SUMS )
+if "$VERIFY" "$WORK/stray-root/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package with a file outside the package root accepted" >&2
+  exit 1
+fi
+
+# A manifest that names a file the archive does not contain stays rejected.
+make_pkg "$WORK/missing-member"
+( cd "$WORK/missing-member" && rm -f svc-test-0.1.0-linux-x64.tar.gz && \
+  rm -f pkg/bin/svc-launcher && \
+  tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg && \
+  sha256sum svc-test-0.1.0-linux-x64.tar.gz > SHA256SUMS )
+if "$VERIFY" "$WORK/missing-member/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package missing a manifest member accepted" >&2
+  exit 1
+fi
+
+echo "ok: package verifier accepts a good package and rejects bad checksums, forbidden files and manifest coverage gaps"

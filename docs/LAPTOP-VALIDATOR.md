@@ -41,6 +41,8 @@ Linux:
 # Verify the archive before extracting it.
 sha256sum -c SHA256SUMS
 scripts/verify-package.sh svc-laptop-0.1.0-linux-amd64.tar.gz  # from the repository checkout
+# verify-package.sh also rejects any archive member missing from MANIFEST.sha256,
+# so an added shim or stale binary cannot ride along.
 tar -xzf svc-laptop-0.1.0-linux-amd64.tar.gz
 cd svc-laptop-0.1.0-linux-amd64
 sha256sum -c MANIFEST.sha256

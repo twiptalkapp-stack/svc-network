@@ -105,6 +105,9 @@ readiness percentage.
     infrastructure questionnaire, onboarding, key-handling rules and a
     fail-closed intake checker. Outreach is not authorized and no reward is
     implied. `REPO` evidence.
+24. Package manifest coverage: `verify-package.sh` rejects any archive member
+    that `MANIFEST.sha256` does not list, so an added shim, library or stale
+    binary cannot ride along. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol
