@@ -206,10 +206,13 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 }
 
 // checkValidatorSet rejects a validator set CometBFT cannot use: a consensus
-// key that appears twice, or a total voting power above the consensus maximum.
-// CometBFT reports the second case only when it builds the validator set at
-// startup, and a duplicate key puts two entries on one address, so the
-// operator-facing preflight has to catch both before keys and peers are set up.
+// key that appears twice, a validator that cannot vote, or a total voting power
+// above the consensus maximum. CometBFT reports the overflow only when it
+// builds the validator set at startup, and a duplicate key puts two entries on
+// one address, so the operator-facing preflight has to catch both before keys
+// and peers are set up. A non-positive power also defeats the overflow check
+// itself: a negative entry lowers the running total, so a later validator can
+// exceed the maximum without tripping it.
 func checkValidatorSet(vals []cmttypes.GenesisValidator) error {
 	seen := make(map[string]bool, len(vals))
 	total := int64(0)
@@ -219,6 +222,9 @@ func checkValidatorSet(vals []cmttypes.GenesisValidator) error {
 			return fmt.Errorf("genesis validator %s is duplicated", cons)
 		}
 		seen[cons] = true
+		if v.Power <= 0 {
+			return fmt.Errorf("genesis validator %s has non-positive voting power %d", cons, v.Power)
+		}
 		if v.Power > cmttypes.MaxTotalVotingPower-total {
 			return fmt.Errorf("genesis total voting power exceeds the consensus maximum %d", int64(cmttypes.MaxTotalVotingPower))
 		}
