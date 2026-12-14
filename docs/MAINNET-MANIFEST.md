@@ -36,9 +36,9 @@ svc-node mainnet authorization-statement \
   --manifest mainnet.manifest.json \
   --out authorization-statement.txt
 
-# Verify the genesis against the manifest and the published hash.
+# Verify the genesis against the frozen manifest and the published hashes.
 svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json \
-  --expect-sha256 <published-sha256>
+  --expect-digest <published-manifest-digest> --expect-sha256 <published-sha256>
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
@@ -53,6 +53,11 @@ svc-node mainnet build-genesis \
 svc-node start --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 svc-node abci  --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 ```
+
+`verify-genesis` recomputes the manifest digest and the genesis file hash.
+Passing `--expect-digest` and `--expect-sha256` compares them with the published
+values, so a structurally valid but different manifest or genesis file fails
+closed. Both pins are optional and accept upper or lower case.
 
 `mainnet verify` exits non-zero when the manifest has any blocker. That includes
 gates that code cannot satisfy, such as the physical validator rehearsal for the

@@ -35,6 +35,10 @@ readiness percentage.
    candidate genesis does not match the published hash; code merged in
    `c8789e9`, evidence in `docs/evidence/2026-12-13-genesis-hash-pinning/`.
    `REPO` evidence; F6 remains BLOCKED.
+7. Manifest digest pinning: `verify-genesis --expect-digest` fails closed when
+   the manifest does not match the frozen published digest; evidence in
+   `docs/evidence/2026-12-13-manifest-digest-pin/`. `REPO` evidence; F6 remains
+   BLOCKED.
 
 ## Non-claims
 
