@@ -52,7 +52,7 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
-  svc-launcher verify --bundle DIR [--trust FILE]
+  svc-launcher verify --bundle DIR [--trust FILE] [--expect-digest SHA256] [--expect-genesis-sha256 SHA256]
   svc-launcher prepare --bundle DIR --home DIR --role bootstrap|join [flags]
   svc-launcher handoff --home DIR --out FILE
   svc-launcher status --home DIR
@@ -60,27 +60,53 @@ func usage() {
   svc-launcher bundle create --out DIR --chain-id ID --network-id ID --genesis FILE --node-binary FILE --comet-binary FILE --min-validators N [--peer ID@HOST:PORT]`)
 }
 
-func cmdVerify(args []string) error {
+type verifyOptions struct {
+	bundle, trust, expectDigest, expectGenesis string
+}
+
+func parseVerifyFlags(args []string) (*verifyOptions, error) {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
-	bundle := fs.String("bundle", "", "bundle directory")
-	trustPath := fs.String("trust", "", "founder release trust set (required for mainnet)")
+	o := &verifyOptions{}
+	fs.StringVar(&o.bundle, "bundle", "", "bundle directory")
+	fs.StringVar(&o.trust, "trust", "", "founder release trust set (required for mainnet)")
+	fs.StringVar(&o.expectDigest, "expect-digest", "", "founder-published bundle digest (optional)")
+	fs.StringVar(&o.expectGenesis, "expect-genesis-sha256", "", "founder-published genesis SHA-256 (optional)")
 	if err := fs.Parse(args); err != nil {
+		return nil, err
+	}
+	if _, err := launch.ParsePinnedHex("--expect-digest", o.expectDigest); err != nil {
+		return nil, err
+	}
+	if _, err := launch.ParsePinnedHex("--expect-genesis-sha256", o.expectGenesis); err != nil {
+		return nil, err
+	}
+	return o, nil
+}
+
+func cmdVerify(args []string) error {
+	o, err := parseVerifyFlags(args)
+	if err != nil {
 		return err
 	}
-	var (
-		v   *launch.Verified
-		err error
-	)
-	if *trustPath != "" {
-		trust, terr := launch.LoadReleaseTrust(*trustPath)
+	var v *launch.Verified
+	if o.trust != "" {
+		trust, terr := launch.LoadReleaseTrust(o.trust)
 		if terr != nil {
 			return terr
 		}
-		v, err = launch.VerifyBundleWithTrust(*bundle, trust)
+		v, err = launch.VerifyBundleWithTrust(o.bundle, trust)
 	} else {
-		v, err = launch.VerifyBundle(*bundle)
+		v, err = launch.VerifyBundle(o.bundle)
 	}
 	if err != nil {
+		return err
+	}
+	wantDigest, _ := launch.ParsePinnedHex("--expect-digest", o.expectDigest)
+	wantGenesis, _ := launch.ParsePinnedHex("--expect-genesis-sha256", o.expectGenesis)
+	if err := launch.CheckPin("--expect-digest", wantDigest, v.Digest); err != nil {
+		return err
+	}
+	if err := launch.CheckPin("--expect-genesis-sha256", wantGenesis, v.Bundle.GenesisSHA256); err != nil {
 		return err
 	}
 	return printJSON(map[string]any{
@@ -90,6 +116,8 @@ func cmdVerify(args []string) error {
 		"min_validators": v.Bundle.MinValidators, "digest": v.Digest,
 		"signed":  v.Bundle.Signature != nil || len(v.Bundle.Signatures) > 0,
 		"trusted": v.Trusted, "signers": v.Signers,
+		"digest_pinned":  wantDigest != "",
+		"genesis_pinned": wantGenesis != "",
 	})
 }
 
