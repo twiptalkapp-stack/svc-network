@@ -99,6 +99,37 @@ The four addresses must be distinct and must not equal the governance escrow
 address. The current ledger does not reject the governance burn address as an
 allocation address; do not use it.
 
+## Address safeguards (F1 decision 3)
+
+`F1-D3-2026-12-13` retains the address format and requires four off-chain
+safeguards. The wallet implements the tooling parts. None of them changes the
+address format, validation, consensus or genesis.
+
+| Safeguard | Tooling |
+|---|---|
+| Display-only fingerprint | `derive`, `validate-address` and `allocation-preflight` print `fingerprint`: the first 4 bytes of `SHA-256("svc-address-fingerprint-v1|" + address)` as `xxxx-xxxx`. It is a second, domain-separated hash. It is never part of the address, never parsed by validation and never signed. |
+| Full-address confirmation | `validate-address --expect ADDR` and `allocation-preflight --expect-<id>-address ADDR` compare the full 43-character address. A mismatch fails closed with both addresses and both fingerprints in the error. |
+| Active-network banner | `derive`, `validate-address`, `allocation-preflight`, `address` and `verify` print `network_banner`. For a keystore-bound command it names the keystore network and chain ID; for a public-key-only command it states that no network is bound. |
+| Independently verified allocation addresses | `allocation-preflight` prints the full address and fingerprint for each of the four allocations. Two people compare them out of band before the values are recorded, and the recorded values are passed back through `--expect-<id>-address`. |
+
+The fingerprint is a display aid, not a checksum. A wrong address has a
+different fingerprint with high probability, but the fingerprint never makes a
+wrong address invalid. Never truncate the address to the fingerprint, and never
+parse or store the fingerprint as address material.
+
+Example:
+
+```bash
+svc-wallet validate-address \
+  --address "$ADDRESS" \
+  --expect "$RECORDED_ALLOCATION_ADDRESS"
+
+svc-wallet allocation-preflight \
+  --treasury-public-key "<base64>" --founder-public-key "<base64>" \
+  --founders-public-key "<base64>" --participation-public-key "<base64>" \
+  --expect-treasury-address "$TREASURY_ADDRESS"
+```
+
 ## Mainnet compatibility and remaining gap
 
 Mainnet addresses use the same canonical format. Public-key-only derivation is
