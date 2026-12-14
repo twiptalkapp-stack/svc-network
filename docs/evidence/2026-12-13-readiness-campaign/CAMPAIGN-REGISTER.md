@@ -458,6 +458,23 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.32 Devnet harness fails closed when a node is gone
+
+| Item | Value |
+|---|---|
+| Branch | `fix/devnet-harness-fail-closed-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`7048dd9`) |
+| Observed failure | An intermittent C9 run failed with `'NoneType' object has no attribute 'pid'`. The message names neither the node nor the reason, so the failure could not be attributed without rerunning. |
+| Root cause | `Node.isolate`, `Node.restore`, `comet_pid` and the C1 process-identity check read `self.proc.pid` directly. A node that was never started, was stopped, or had died raised `AttributeError` inside the harness instead of a check failure. `committed_height()` had the same shape: a missing or truncated `data/svc-app-state.json` raised `FileNotFoundError` or `JSONDecodeError`. |
+| Change | `Node.running_pid()` is the only pid read. It raises `CheckFailed` naming the node and either "node is not running" or "node exited with status N; see <log path>". `committed_height()` reports a missing file, invalid JSON and a missing or non-integer height as `CheckFailed` naming the path. No timeout was raised and no check was relaxed. |
+| Tests | `scripts/devnet/test_run_devnet_diagnostics.py` grows from 3 to 10 tests: never started, exited with status, running, isolate and restore on a stopped node, missing state file, non-integer height, invalid JSON. |
+| Verification | Local devnet `--workdir /tmp/devnet-harness-check`: rc=0, 16 of 16 criteria (C1-C16) passed, so the pid path used by C1, C8, C9 and C13 behaves as before. CI: the `devnet` job runs the same harness on this head. |
+| Boundaries | `REPO`. Loopback devnet, ephemeral identities. Not operator evidence, not multi-host, not a gate closure. |
+| Gate effect | None. O1 still needs real independent operators, authorized infrastructure and founder authorization. |
+| Evidence | `docs/evidence/2026-12-14-devnet-harness-fail-closed/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

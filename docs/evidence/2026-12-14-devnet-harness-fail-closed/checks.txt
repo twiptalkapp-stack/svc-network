@@ -1,0 +1,24 @@
+# Transcript: devnet harness fail-closed helpers
+
+Date: 2026-12-14. Go 1.26 at /tmp/go/bin.
+
+```
+$ python3 scripts/devnet/test_run_devnet_diagnostics.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.104s
+OK
+
+$ PATH=/tmp/go/bin:$PATH python3 scripts/devnet/run_devnet.py \
+    --workdir /tmp/devnet-harness-check --json-out /tmp/devnet-harness-check.json
+[devnet] PASS C1_topology: ...
+...
+[devnet] PASS C15_genesis_tamper_rejection: Altered allocations, max supply, chain ID or genesis refuse verification and startup
+[devnet] evidence written to /tmp/devnet-harness-check.json
+rc=0
+
+$ python3 -c "import json;d=json.load(open('/tmp/devnet-harness-check.json'));print([c['id'] for c in d['criteria'] if not c['passed']])"
+[]
+```
+
+16 criteria, 0 failed.
