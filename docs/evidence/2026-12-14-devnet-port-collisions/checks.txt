@@ -1,0 +1,28 @@
+# Re-run on one Linux host, 2026-12-14, head 228467f.
+
+## Focused tests
+python3 scripts/devnet/test_run_devnet_diagnostics.py   -> Ran 17 tests ... OK
+python3 scripts/sim/test_matrix.py                      -> OK
+python3 scripts/sim/test_adversarial.py                 -> OK
+python3 scripts/sim/test_readiness_verdict.py           -> OK
+
+## Full matrix
+python3 scripts/sim/matrix.py --tier all --strict --evidence-dir /tmp/ev-matrix-228467f
+-> {"passed": 13, "skipped-platform": 1}   rc=0
+   S14-package-lifecycle-windows: skipped-platform (needs Windows; covered by the Windows CI job)
+
+## Full adversarial tier
+python3 scripts/sim/adversarial.py --tier all --strict --evidence-dir /tmp/ev-adv-228467f
+-> {"failed": 0, "passed": 15, "launch_blockers": 3}   rc=0
+
+## Combined verdict
+python3 scripts/sim/readiness_verdict.py --matrix /tmp/ev-matrix-228467f/results.json \
+  --adversarial /tmp/ev-adv-228467f/findings.json --out /tmp/verdict-228467f.json
+-> {"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3,
+    "matrix": {"passed": 13, "skipped-platform": 1},
+    "adversarial": {"passed": 15, "failed": 0, "not_a_pass": 0}}
+
+## Port behaviour, checked directly
+python3 -c "import run_devnet; [print(n, run_devnet.choose_base_port(n, hold=False)) for n in (1,2,5,8)]"
+-> 1 27600 / 2 27600 / 5 27600 / 8 27700
+   Eight nodes span 27600..27678, which covers the init defaults 27656-27658, so that base is skipped.

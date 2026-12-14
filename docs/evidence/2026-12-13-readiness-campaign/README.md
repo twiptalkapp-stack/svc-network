@@ -142,6 +142,13 @@ readiness percentage.
     `committed_height()` reports a missing or malformed state file instead of
     raising `AttributeError` or `FileNotFoundError` from inside the harness.
     10 tests; a full local C1-C16 run stays green. `REPO` evidence.
+35. Devnet port collisions: `run_devnet.py` used one fixed port block, so the
+    parallel adversarial classes killed each other with
+    `bind: address already in use` and four attack classes reported failures
+    that were not there. A block is now chosen by binding every node port,
+    locked per block, and kept away from the `init` defaults; A11's doctor check
+    uses an ephemeral RPC port. Full tier at `228467f`: 15 passed, 0 failed.
+    `REPO` evidence.
 
 ## Non-claims
 

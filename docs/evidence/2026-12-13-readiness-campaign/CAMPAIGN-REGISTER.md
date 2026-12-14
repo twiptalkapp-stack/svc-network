@@ -505,72 +505,6 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/evidence/2026-12-14-readiness-verdict/`. |
 | Merge | Pending review in PR #92. Not for `main`. |
 
-## 2. Gate status and next action
-
-Status values are copied from the authoritative register; this campaign did not
-close any gate.
-
-| Gate | Class | Status | Evidence class of the remaining work | External / authority prerequisite | Next safe action |
-|---|---|---|---|---|---|
-| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling merged as `d38e9b5` (PR #66) and the format decision F1-D3 is recorded. The two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
-| F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
-| F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
-| F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
-| F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
-| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
-| O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
-
-### Resume instructions
-
-- `AGENTS.md` describes branch policy, the checks to run, the evidence convention
-  and the authority boundaries.
-- Re-read sections 1 and 2 here, then check live GitHub state (`gh pr list`,
-  exact-head check-runs) instead of trusting a previous report.
-- Pick the highest-value safe software blocker, reproduce it, fix it with the
-  smallest change, add regression tests and evidence, and open one focused PR
-  into `readiness/f1-f2-ci-2026-12-13`.
-
-## 3. External prerequisites that cannot be closed from this repository
-
-- Founder values and signatures for F1, F2, F3, F5 and F6.
-- Real independent operators and physical hosts for P2 and O1.
-- A funded independent third-party audit for E1.
-- Approved release trust keys and a separate independent verifier for E2.
-- Legal/compliance and custody-provider evidence for F1.
-- Production signer hardware for P1.
-
-These remain open until the real-world prerequisite exists. Prepared artifacts
-are not evidence of closure, and a local devnet, simulation or CI run is never
-represented as real-world gate closure.
-
-## 4. Do-not-do list
-
-- Do not generate production keys or genesis.
-- Do not sign or deploy a release.
-- Do not activate a protocol or public testnet.
-- Do not move funds or set participation release amounts/schedules.
-- Do not alter founder-approved tokenomics.
-- Do not change the address encoding, consensus, network prefix or on-chain
-  behavior; F1 decision 3 retains the format.
-- Do not declare Mainnet GO.
-- Do not merge to `main`.
-- Do not re-enable, modify, delete, bypass or weaken the `main` ruleset
-  `29397647`.
-
-## 5. Resume instructions
-
-1. Re-read `docs/MAINNET-BLOCKER-REGISTER.md` and
-   `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md`.
-2. Run `python3 scripts/mainnet/check_blocker_register.py`,
-   `bash scripts/check-repo-safety.sh` and
-   `python3 scripts/check-evidence.py`.
-3. Check open PRs #60-#66 and this campaign PR. Do not duplicate a completed
-   increment.
-4. Work only on remotely executable preparation that does not require founder
-   authority or real-world evidence.
-5. Update this register with commit/PR/run IDs, the evidence class and the next
-   action before ending a session.
-
 ### 1.34 Devnet harness fails closed when a node is gone
 
 | Item | Value |
@@ -587,6 +521,25 @@ represented as real-world gate closure.
 | Evidence | `docs/evidence/2026-12-14-devnet-harness-fail-closed/`. |
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.35 Devnet port collisions made suites report defects that were not there
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` (carries PR #96 and PR #94) |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Observed failure | `adversarial.py --tier all --strict` at `0d7ea03` reported `{"failed": 4, "passed": 11, "launch_blockers": 7}`. A01, A03, A04 and A15 each failed with `start ABCI server: listen tcp 127.0.0.1:27628: bind: address already in use`. |
+| Root cause | `run_devnet.py` used `BASE_PORT = 27600` for every run. The adversarial classes run devnets in parallel, so they claimed the same ports and the losers died at startup. The criteria that depend on those devnets could not pass, which produced four false `launch_blockers`. |
+| Second collision | The first fix selected the first free block of `27600 + 50k`, which put one class on base `27650`. That block covers `27656-27658`, the `svc-node init` defaults, so A11's fresh-home `doctor` attached to a devnet node and failed with `{'rpc_network': 'error'}`. `doctor` was right; the check was not isolated. |
+| Change | `run_devnet.py`: a block is usable only when every node port binds on the wildcard address; a per-block `flock` is held for the process lifetime so two runs cannot pick the same block in the probe race; no block may cover the `init` defaults; the probe sets `SO_REUSEADDR`; `--base-port` pins and fails closed; `--validators` below 4 is rejected because C2, C8, C9 and C14 need a majority that survives stopped validators. `adversarial.py`: the A11 home gets an ephemeral RPC port. |
+| Tests | `scripts/devnet/test_run_devnet_diagnostics.py` 17 tests, including the block probe, the pinned-block failure, the default-port exclusion for 1 to 10 nodes and the validator floor. |
+| Verification at `228467f` | matrix `--tier all --strict`: 13 passed, 1 `skipped-platform` (S14, Windows), 0 failed, rc=0. adversarial `--tier all --strict`: 15 passed, 0 failed, 3 launch blockers, rc=0. Combined verdict: `{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3}`. |
+| Before and after | `0d7ea03`: 11 passed, 4 failed on bind. `b63c0f6`: 14 passed, 1 failed on the default port. `228467f`: 15 passed, 0 failed. |
+| Boundaries | `REPO`. One Linux host, loopback devnets, ephemeral keys, synthetic balances. Removes two ways the harness could lie; it is not a security review. |
+| Gate effect | None. The three remaining blockers are `REAL-WORLD`: independent audit, real stake across independent owners, per-peer load testing. |
+| Evidence | `docs/evidence/2026-12-14-devnet-port-collisions/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review in PR #92, with PR #96 (port blocks) and PR #94 (fail-closed helpers) merged into it. Not for `main`. |
 
 ## 2. Gate status and next action
 
