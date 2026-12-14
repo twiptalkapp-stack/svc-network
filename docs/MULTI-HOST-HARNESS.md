@@ -217,9 +217,14 @@ Read `/tmp/svc-rehearsal/evidence/multihost.json`. All must hold:
 - `network.genesis_sha256` is identical on every host (H6 enforces it)
 - `network.chain_id` and `network.network_id` are present and every host's
   `identity` carries the same values
+- every host has an upload record with a SHA-256 for `svc-node`, `svc-wallet`
+  and `cometbft`, and each binary digest is the same on every host (one build)
 
 `scripts/multihost/verify_evidence.py` enforces these as hard requirements, so
-evidence from another chain cannot be cited for this drill.
+evidence from another chain cannot be cited for this drill. The binary rule
+exists because `H2_binaries` passing only says the upload worked: without the
+digests, a run where one host used a locally built binary would still look
+complete.
 
 If `scope.multi_host` is false, the run collapsed onto one machine. Record it
 as orchestration-only and investigate before claiming multi-host. For any run

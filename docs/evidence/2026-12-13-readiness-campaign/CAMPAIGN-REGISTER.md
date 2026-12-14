@@ -321,6 +321,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. O1 still needs a real testnet, independent operators and recorded drills. |
 | Evidence | `docs/evidence/2026-12-14-monitor-genesis-identity/`. |
 | Evidence class | `REPO` |
+| Merge | Merged as `c69cbe4` (PR #83) with expected head `02583a1`; 16/16 check-runs passed, including the live monitor smoke and the four-node incident drill. Not for `main`. |
+
+### 1.22 Bind operator binary digests in the multihost evidence verifier
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verifier-binary-binding-2026-12-14-v2` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`c69cbe4`, after PR #83) |
+| Gap | The verifier checked host separation, genesis identity, key isolation, clocks and H1-H12, but never which binary each host ran. `H2_binaries: passed` records that the upload worked, so evidence with a divergent `svc-node` digest on one host was still accepted. |
+| Change | Require an upload record with a well-formed SHA-256 for `svc-node`, `svc-wallet` and `cometbft` on every host, and one digest per binary across hosts. No harness or evidence-format change: the digests were already recorded. |
+| Tests | `test_verify_evidence.py` 22 -> 25: missing upload record, divergent build, malformed digest. The genesis-mismatch test now selects by host and label instead of list index. Reverting the verifier fails exactly the three new cases. |
+| Compatibility | Both committed harness evidence files already carry the three binary uploads and gain no new problem; they stay rejected as multi-host claims because they are single-machine orchestration runs. |
+| Gate effect | None. F2/O1 still need real operators, real hosts and recorded drills. |
+| Evidence | `docs/evidence/2026-12-14-verifier-binary-binding/`. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action

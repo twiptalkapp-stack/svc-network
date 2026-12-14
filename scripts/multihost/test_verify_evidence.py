@@ -23,6 +23,11 @@ def good_evidence():
             "host": name, "label": "genesis.json", "direction": "upload",
             "sha256": "a" * 64,
         })
+        for label, digest in (("svc-node", "b"), ("svc-wallet", "c"), ("cometbft", "d")):
+            transfers.append({
+                "host": name, "label": label, "direction": "upload",
+                "sha256": digest * 64,
+            })
     return {
         "schema_version": 1,
         "status": "ok",
@@ -73,8 +78,33 @@ class VerifyEvidenceTest(unittest.TestCase):
 
     def test_genesis_mismatch_fails(self):
         evidence = good_evidence()
-        evidence["transfers"][2]["sha256"] = "b" * 64
+        for t in evidence["transfers"]:
+            if t["host"] == "v3" and t["label"] == "genesis.json":
+                t["sha256"] = "b" * 64
         self.assertTrue(any("different genesis" in p for p in verify(evidence, 6, 60)))
+
+    def test_missing_binary_upload_fails(self):
+        evidence = good_evidence()
+        evidence["transfers"] = [t for t in evidence["transfers"]
+                                 if not (t["host"] == "v3" and t["label"] == "svc-node")]
+        problems = verify(evidence, 6, 60)
+        self.assertTrue(any("v3 has no svc-node upload record" in p for p in problems), problems)
+
+    def test_different_binary_build_fails(self):
+        evidence = good_evidence()
+        for t in evidence["transfers"]:
+            if t["host"] == "v5" and t["label"] == "svc-node":
+                t["sha256"] = "e" * 64
+        problems = verify(evidence, 6, 60)
+        self.assertTrue(any("different svc-node builds" in p for p in problems), problems)
+
+    def test_malformed_binary_hash_fails(self):
+        evidence = good_evidence()
+        for t in evidence["transfers"]:
+            if t["host"] == "v2" and t["label"] == "cometbft":
+                t["sha256"] = "z" * 64
+        problems = verify(evidence, 6, 60)
+        self.assertTrue(any("v2 cometbft hash is malformed" in p for p in problems), problems)
 
     def test_wrong_host_count_fails(self):
         evidence = good_evidence()

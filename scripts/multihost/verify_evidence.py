@@ -6,6 +6,10 @@ is necessary but not sufficient for a six-validator readiness claim. This
 checker rejects orchestration-only, loopback, single-machine, duplicate-target,
 missing-restart, missing-cleanup and key-transfer evidence.
 
+It also requires an upload digest for each operator binary on every host and a
+single build across hosts, so "H2_binaries passed" cannot stand for a run where
+one host used a different binary.
+
 It cannot prove that six distinct physical laptops were used. Physicality and
 independent operator action remain a human attestation and an external gate.
 """
@@ -33,6 +37,8 @@ REQUIRED_CRITERIA = [
     "H12_cleanup",
 ]
 
+
+OPERATOR_BINARIES = ("svc-node", "svc-wallet", "cometbft")
 
 SECRET_LABELS = {
     "priv_validator_key.json",
@@ -175,6 +181,27 @@ def verify(evidence: dict, expect_validators: int, max_clock_skew: int,
             need(is_sha256_hex(digest), f"host {name} genesis hash is malformed")
             genesis_hashes.add(digest)
     need(len(genesis_hashes) <= 1, "hosts received different genesis documents")
+
+    # H2_binaries passed only says the upload worked. Require the digest per
+    # host and one build across hosts so the criterion cannot stand for a run
+    # where a host used a different binary.
+    binary_digests: dict[str, set[str]] = {label: set() for label in OPERATOR_BINARIES}
+    for h in hosts:
+        name = h.get("name")
+        for label in OPERATOR_BINARIES:
+            found = [t for t in transfers
+                     if t.get("host") == name and t.get("label") == label
+                     and t.get("direction") == "upload"]
+            need(bool(found), f"host {name} has no {label} upload record")
+            for t in found:
+                digest = str(t.get("sha256", ""))
+                if not is_sha256_hex(digest):
+                    need(False, f"host {name} {label} hash is malformed")
+                    continue
+                binary_digests[label].add(digest)
+    for label, digests in binary_digests.items():
+        need(len(digests) <= 1,
+             f"hosts ran different {label} builds: {sorted(digests)}")
     if genesis_hashes:
         need(network_hash in genesis_hashes, "network genesis hash does not match host transfers")
 
