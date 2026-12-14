@@ -68,7 +68,9 @@ jobs:
           $stage = (Get-ChildItem dist -Directory | Select-Object -First 1).FullName
           $firstZip = (Get-FileHash (Get-ChildItem dist -Filter *.zip | Select-Object -First 1).FullName -Algorithm SHA256).Hash.ToLower()
           $firstExe = (Get-FileHash (Join-Path $stage 'bin/svc-validator.exe') -Algorithm SHA256).Hash.ToLower()
-          ./scripts/build-windows.ps1 -OutDir dist-again -SkipTests
+          # A second target directory forces cargo to relink, so the comparison
+          # proves the link is reproducible instead of comparing a cached file.
+          ./scripts/build-windows.ps1 -OutDir dist-again -SkipTests -TargetDir target-again
           $againStage = (Get-ChildItem dist-again -Directory | Select-Object -First 1).FullName
           $secondZip = (Get-FileHash (Get-ChildItem dist-again -Filter *.zip | Select-Object -First 1).FullName -Algorithm SHA256).Hash.ToLower()
           $secondExe = (Get-FileHash (Join-Path $againStage 'bin/svc-validator.exe') -Algorithm SHA256).Hash.ToLower()

@@ -12,6 +12,10 @@
   and BUILD-INFO.txt carries no build clock or host detail. Host and clock
   details live in build-report.txt, which is outside the package.
 
+  -TargetDir selects the cargo target directory. Use a second one to force a
+  real relink when checking reproducibility, because cargo otherwise reuses the
+  cached binary and the comparison proves nothing.
+
   Outputs:
     dist/svc-validator-<version>-windows-x64/   staged package
     dist/svc-validator-<version>-windows-x64.zip
@@ -26,7 +30,8 @@ param(
     [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist'),
     [switch]$SkipTests,
     [string]$Configuration = 'Release',
-    [long]$SourceDateEpoch = 0
+    [long]$SourceDateEpoch = 0,
+    [string]$TargetDir = 'target'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -67,10 +72,10 @@ try {
     # content hash instead of the link clock, so two builds of the same tree
     # produce the same executable.
     $env:RUSTFLAGS = (@($env:RUSTFLAGS, '-C link-arg=/Brepro') | Where-Object { $_ }) -join ' '
-    & cargo build --release --locked --bin svc-validator
+    & cargo build --release --locked --target-dir $TargetDir --bin svc-validator
     if ($LASTEXITCODE -ne 0) { Fail 'cargo build failed' }
 
-    $exe = Join-Path $repo "target\$($Configuration.ToLower())\svc-validator.exe"
+    $exe = Join-Path $repo "$TargetDir\$($Configuration.ToLower())\svc-validator.exe"
     if (-not (Test-Path $exe)) { Fail "expected binary not found: $exe" }
 
     function Test-PeX64([string]$Path) {
