@@ -126,6 +126,12 @@ readiness percentage.
     instead of searching for literal strings, so `unsafe=true` or a CORS list
     containing `"*"` can no longer report `ok`; a non-loopback RPC bind now
     warns. `REPO` evidence.
+
+30. Adversarial security exercise: `scripts/sim/adversarial.py` exercises 15
+    attack classes against the repository's own harness, fails closed on a
+    failed check and on an open high finding, and states what it cannot
+    establish. Fast tier: 11 passed, 4 skipped-tier (they need the devnet), 0
+    failed. Simulation only. `REPO` evidence.
 31. Orchestration smoke port collision: the smoke chose ports by probing
     loopback and rounding into the ephemeral range, so node 1 died with
     `bind: address already in use`. The allocator now probes the wildcard

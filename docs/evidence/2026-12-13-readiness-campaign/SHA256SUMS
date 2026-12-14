@@ -1,2 +1,7 @@
+<<<<<<< HEAD
 cde975766561f076107312befe9f8a4de7c11be5bf5c45e2bc8a25601f2320f9  README.md
 332268bf038283fb885584378fac6294b65fb04e8e4b8108169c0dfccfb56c95  CAMPAIGN-REGISTER.md
+=======
+667d06cb72546b627a56dbd3ddc0bcc3b91bf175e69570f72b55e952486eb252  README.md
+dbcb83c58c8a6133c4c5dc320236f876efa258b2cdd4715592880b5a2e3fb614  CAMPAIGN-REGISTER.md
+>>>>>>> c5dd481 (test(sim): add an adversarial security exercise with a fail-closed verdict)

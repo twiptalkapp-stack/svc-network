@@ -441,6 +441,22 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Merged into `readiness/f1-f2-ci-2026-12-13` (PR #91). Not `main`. |
 
+
+### 1.30 Adversarial security exercise with a fail-closed verdict
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`5867001`, with PR #91) |
+| Gap | Security evidence was spread across suites with no artefact naming the attacker goal, the check that decides pass, or what the exercise cannot establish. A skipped scenario could read as coverage, and there was no place to record a known weakness and its status. |
+| Change | `scripts/sim/adversarial.py`: 15 attack classes (consensus, Sybil, 51%, partition/replay, mempool, parsers, signing threshold, mint/treasury/vesting, chain-ID, state corruption, RPC, supply chain, peer discovery, upgrade, resource exhaustion). Each carries `goal`, `establishes`, `cannot_establish`, severity and tier. Findings carry `open`/`fixed`/`mitigated`/`untested`/`external`; a `fixed` or `mitigated` finding must name evidence and a retest, an `untested` or `external` one must say why it cannot be closed. Exit is 1 on any failed check or any `open` finding at or above `--fail-on`. Reports `SECURITY-VERDICT.md`, `findings.json`, per-check logs and `SHA256SUMS`. |
+| Findings recorded | ADV-001 A11 doctor RPC substring match (fixed in PR #91, retested); ADV-002 CometBFT RPC has no auth or rate limiting (mitigated by loopback bind and a doctor warning); ADV-003 no per-peer rate limiting (untested, needs load test); ADV-004 stake-only Sybil resistance (untested, needs real stake distribution); ADV-005 novel exploits and independent review (external). |
+| Tests | `scripts/sim/test_adversarial.py` (17 tests) pins unique ids, the claim fields, log-name safety, the finding vocabulary, the rule that a closed finding names evidence, the rule that a failed attack becomes an open finding, and the gate arithmetic. CI job `adversarial-security` runs the fast tier and uploads the evidence. |
+| Verification | Fast tier on this host: 11 passed, 4 `skipped-tier`, 0 failed. The first run failed A11 with the fail-closed selector rule because `TestRpcConfigChecks` did not exist before PR #91, which is the rule working as intended. |
+| Boundaries | Simulation only. Ephemeral identities, loopback networking, synthetic balances. No production key, genesis, signature, deployment, public testnet or activation. |
+| Gate effect | None. The exercise records which attack classes the code refuses today; an independent audit, real validators and founder authorization remain required. |
+| Evidence | `docs/evidence/2026-12-14-adversarial-security/`, `docs/ADVERSARIAL-SECURITY.md`. |
+
 ### 1.31 Orchestration smoke port collision (O1 tooling defect)
 
 | Item | Value |
@@ -456,7 +472,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. O1 still needs real independent operators, authorized infrastructure and founder authorization. |
 | Evidence | `docs/evidence/2026-12-14-orchestration-port-collision/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged into `readiness/f1-f2-ci-2026-12-13` as `7048dd9` (PR #93, head `c2dfdd0`, 17 checks passed). Not `main`. |
 
 ## 2. Gate status and next action
 
