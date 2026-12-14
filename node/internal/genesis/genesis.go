@@ -98,12 +98,7 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 		return nil, fmt.Errorf("need at least one validator")
 	}
 	vals := make([]cmttypes.GenesisValidator, 0, len(validators))
-	seenKeys := map[string]bool{}
 	for _, v := range validators {
-		if seenKeys[v.PubKeyB64] {
-			return nil, fmt.Errorf("validator %s reuses a public key", v.Name)
-		}
-		seenKeys[v.PubKeyB64] = true
 		raw, err := base64.StdEncoding.DecodeString(v.PubKeyB64)
 		if err != nil || len(raw) != cmted25519.PubKeySize {
 			return nil, fmt.Errorf("validator %s has an invalid ed25519 public key", v.Name)
@@ -118,6 +113,9 @@ func Build(opts Options) (*cmttypes.GenesisDoc, error) {
 			Power:   v.Power,
 			Name:    v.Name,
 		})
+	}
+	if err := checkValidatorSet(vals); err != nil {
+		return nil, err
 	}
 	appState, err := json.Marshal(gs)
 	if err != nil {
@@ -162,6 +160,9 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 	if len(doc.Validators) == 0 {
 		return fmt.Errorf("genesis has no validators")
 	}
+	if err := checkValidatorSet(doc.Validators); err != nil {
+		return err
+	}
 	gs, err := AppState(doc)
 	if err != nil {
 		return err
@@ -190,9 +191,6 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 			if !ok {
 				return fmt.Errorf("genesis validator %s is not in the staking genesis", cons)
 			}
-			if seen[cons] {
-				return fmt.Errorf("genesis validator %s is duplicated", cons)
-			}
 			seen[cons] = true
 			if v.Power != want {
 				return fmt.Errorf("genesis validator %s power %d does not match staking power %d", cons, v.Power, want)
@@ -203,6 +201,28 @@ func Validate(doc *cmttypes.GenesisDoc) error {
 				return fmt.Errorf("genesis is missing staking validator %s", cons)
 			}
 		}
+	}
+	return nil
+}
+
+// checkValidatorSet rejects a validator set CometBFT cannot use: a consensus
+// key that appears twice, or a total voting power above the consensus maximum.
+// CometBFT reports the second case only when it builds the validator set at
+// startup, and a duplicate key puts two entries on one address, so the
+// operator-facing preflight has to catch both before keys and peers are set up.
+func checkValidatorSet(vals []cmttypes.GenesisValidator) error {
+	seen := make(map[string]bool, len(vals))
+	total := int64(0)
+	for _, v := range vals {
+		cons := fmt.Sprintf("%X", v.Address)
+		if seen[cons] {
+			return fmt.Errorf("genesis validator %s is duplicated", cons)
+		}
+		seen[cons] = true
+		if v.Power > cmttypes.MaxTotalVotingPower-total {
+			return fmt.Errorf("genesis total voting power exceeds the consensus maximum %d", int64(cmttypes.MaxTotalVotingPower))
+		}
+		total += v.Power
 	}
 	return nil
 }
