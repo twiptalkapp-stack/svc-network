@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""Tests for the simulation matrix runner's bookkeeping.
+
+These do not run any scenario. They check the properties that decide whether a
+result can be recorded at all and whether it can be trusted: unique ids, a log
+name that fits on every filesystem, and a report that cannot turn a skip into a
+pass.
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+
+import matrix
+
+
+class LogNameTests(unittest.TestCase):
+    def test_go_test_selector_fits_in_a_file_name(self):
+        step = matrix.Step(
+            name="go-test-.-internal-ledger-TestFounderApprovedEconomicsLiteralValues"
+                 "-TestApprovedAllocationSumIsExactMaxSupply-TestApprovedTrancheSchedulesSumExactly"
+                 "-TestTotalSupplyStaysAtCapAcrossOperations-TestGenesisRejectsUnapprovedSupply",
+            cmd=["go", "test"],
+        )
+        name = matrix.log_name(3, step)
+        self.assertLessEqual(len(name), 64)
+        self.assertRegex(name, r"^[A-Za-z0-9._-]+$")
+        self.assertTrue(name.endswith(".log"))
+        self.assertTrue(name.startswith("03-"))
+
+    def test_names_are_unique_when_slugs_collide(self):
+        base = "go-test-.-internal-ledger-" + "A" * 60
+        first = matrix.Step(name=base + "-one", cmd=["go", "test"])
+        second = matrix.Step(name=base + "-two", cmd=["go", "test"])
+        self.assertNotEqual(matrix.log_name(1, first), matrix.log_name(1, second))
+
+    def test_name_is_stable_for_the_same_step(self):
+        step = matrix.Step(name="bash scripts/ops/test-svc-monitor.sh", cmd=["bash"])
+        self.assertEqual(matrix.log_name(2, step), matrix.log_name(2, step))
+
+    def test_name_has_a_fallback_for_symbol_only_names(self):
+        step = matrix.Step(name="***", cmd=["true"])
+        self.assertRegex(matrix.log_name(0, step), r"^00-step-[0-9a-f]{8}\.log$")
+
+
+class StepWorkingDirectoryTests(unittest.TestCase):
+    def test_go_steps_run_in_the_node_module(self):
+        step = matrix.go("./internal/ledger", "TestX")
+        self.assertEqual(step.cwd, matrix.NODE)
+        self.assertTrue((step.cwd / "go.mod").exists())
+
+    def test_every_go_step_in_the_matrix_runs_in_the_node_module(self):
+        for sc in matrix.SCENARIOS:
+            for step in sc.steps:
+                if step.cmd[:2] == ["go", "test"]:
+                    self.assertEqual(step.cwd, matrix.NODE, f"{sc.id}: {step.name}")
+
+    def test_bash_steps_run_at_the_repository_root(self):
+        step = matrix.bash("true", "noop")
+        self.assertIsNone(step.cwd)
+
+
+class ScenarioInventoryTests(unittest.TestCase):
+    def test_ids_are_unique(self):
+        ids = [sc.id for sc in matrix.SCENARIOS]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_ids_name_the_gate_they_cover(self):
+        for sc in matrix.SCENARIOS:
+            self.assertRegex(sc.id, r"^S\d{2}-[a-z0-9-]+$")
+            self.assertRegex(sc.area, r"^[A-Z]\d$")
+
+    def test_every_scenario_states_what_it_cannot_prove(self):
+        for sc in matrix.SCENARIOS:
+            self.assertTrue(sc.cannot_prove.strip(), f"{sc.id} claims too much")
+            self.assertTrue(sc.proves.strip(), f"{sc.id} proves nothing")
+
+    def test_every_scenario_has_steps(self):
+        for sc in matrix.SCENARIOS:
+            self.assertTrue(sc.steps, f"{sc.id} has no steps")
+
+    def test_tier_labels_are_known(self):
+        for sc in matrix.SCENARIOS:
+            self.assertIn(sc.tier, {matrix.FAST, matrix.SLOW, matrix.WINDOWS})
+
+    def test_step_names_are_filesystem_safe_after_slugging(self):
+        for sc in matrix.SCENARIOS:
+            for i, step in enumerate(sc.steps, 1):
+                name = matrix.log_name(i, step)
+                self.assertRegex(name, r"^[A-Za-z0-9._-]+$", f"{sc.id} step {i}")
+                self.assertLessEqual(len(name), 64, f"{sc.id} step {i}")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

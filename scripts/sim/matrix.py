@@ -46,6 +46,7 @@ class Step:
     needs: tuple[str, ...] = ()
     files: tuple[str, ...] = ()
     shell: str = "exec"  # exec | bash | pwsh
+    cwd: Path | None = None  # default: repository root
 
 
 @dataclass
@@ -66,7 +67,8 @@ def go(pkg: str, run: str = "", extra: list[str] | None = None, timeout: int = 9
         cmd += ["-run", run]
     if extra:
         cmd += extra
-    return Step(name=f"go-test {pkg} {run}".strip(), cmd=cmd, needs=("go",), timeout=timeout)
+    return Step(name=f"go-test {pkg} {run}".strip(), cmd=cmd, needs=("go",),
+                timeout=timeout, cwd=NODE)
 
 
 def bash(script: str, name: str, require: tuple[str, ...] = (), timeout: int = 900,
@@ -242,8 +244,9 @@ SCENARIOS: list[Scenario] = [
                  "['scripts/ops/prometheus-svc-rules.yml']]; print('rules parse')\"",
                  "prometheus rules parse", require=("rules parse",), needs=("python3",)),
             bash("bash scripts/ops/test-incident-drill.sh", "incident drill",
-                 require=("ok:",), needs=("bash", "go"),
-                 files=("scripts/ops/test-incident-drill.sh",)),
+                 require=(r'"status": "ok"', r'"checkpoint_verified": true',
+                          r'"degraded_monitor_exit": 1'),
+                 needs=("bash", "go"), files=("scripts/ops/test-incident-drill.sh",)),
         ],
     ),
     Scenario(
@@ -327,18 +330,31 @@ def have(tool: str) -> bool:
     return shutil.which(tool) is not None
 
 
-def run_step(step: Step, log_dir: Path) -> dict:
+def log_name(index: int, step: Step) -> str:
+    """Name a step log without risking the filesystem limit on file names.
+
+    A Go test selector can run to hundreds of bytes; using it verbatim made the
+    matrix fail with ENAMETOOLONG instead of reporting the scenario. Keep a
+    short readable slug and a digest that still separates two steps whose slug
+    prefixes collide.
+    """
+    slug = re.sub(r"[^a-z0-9]+", "-", step.name.lower()).strip("-")[:40].strip("-")
+    digest = hashlib.sha256(step.name.encode()).hexdigest()[:8]
+    return f"{index:02d}-{slug or 'step'}-{digest}.log"
+
+
+def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
     missing = [t for t in step.needs if not have(t)]
     missing += [f for f in step.files if not (REPO / f).exists()]
     if missing:
         return {"name": step.name, "status": "skipped-prereq",
                 "detail": f"missing {', '.join(missing)}", "assertions": []}
 
-    log_path = log_dir / (re.sub(r"[^A-Za-z0-9._-]+", "-", step.name) + ".log")
+    log_path = log_dir / log_name(index, step)
     started = time.time()
     try:
-        proc = subprocess.run(step.cmd, cwd=str(REPO), capture_output=True, text=True,
-                              timeout=step.timeout)
+        proc = subprocess.run(step.cmd, cwd=str(step.cwd or REPO), capture_output=True,
+                              text=True, timeout=step.timeout)
         out, code = (proc.stdout or "") + (proc.stderr or ""), proc.returncode
     except subprocess.TimeoutExpired as exc:
         out = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
@@ -347,7 +363,8 @@ def run_step(step: Step, log_dir: Path) -> dict:
     except FileNotFoundError as exc:
         out, code = f"{exc}\n", 127
     elapsed = round(time.time() - started, 1)
-    log_path.write_text(f"$ {' '.join(step.cmd)}\nexit={code} elapsed={elapsed}s\n\n{out}")
+    where = "" if (step.cwd or REPO) == REPO else f" (cwd {step.cwd.relative_to(REPO)})\n"
+    log_path.write_text(f"$ {' '.join(step.cmd)}\n{where}exit={code} elapsed={elapsed}s\n\n{out}")
 
     assertions = [{"assert": f"exit==0", "ok": code == 0, "observed": code}]
     for pattern in step.require:
@@ -371,7 +388,7 @@ def run_scenario(sc: Scenario, evidence: Path, strict: bool) -> dict:
         return {"id": sc.id, "area": sc.area, "status": "skipped-platform",
                 "detail": f"requires {sc.platform}", "steps": []}
 
-    steps = [run_step(step, log_dir) for step in sc.steps]
+    steps = [run_step(step, log_dir, i) for i, step in enumerate(sc.steps, 1)]
     statuses = [s["status"] for s in steps]
     if "failed" in statuses:
         status = "failed"
