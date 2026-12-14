@@ -47,6 +47,9 @@ BASE_PORT = 27600
 # side by side; --base-port pins one when a caller needs a known value.
 BASE_PORT_CANDIDATES = [27600 + 50 * i for i in range(60)]
 NODE_PORT_OFFSETS = (6, 7, 8)
+# `svc-node init` defaults. A devnet block must never cover them, or a node that
+# uses the defaults (doctor, a laptop runbook step, a test) talks to the devnet.
+DEFAULT_NODE_PORTS = (27656, 27657, 27658)
 ASVC = 100_000_000  # 1 SVC in base units
 
 
@@ -418,6 +421,9 @@ def block_free(base: int, total: int) -> bool:
         for off in NODE_PORT_OFFSETS:
             port = base + i * 10 + off
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            # A port left in TIME_WAIT by a finished run is still usable by a
+            # server that sets SO_REUSEADDR, so the probe must set it too.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("0.0.0.0", port))
             except OSError:
@@ -427,7 +433,17 @@ def block_free(base: int, total: int) -> bool:
     return True
 
 
-def choose_base_port(total: int, preferred: int = 0) -> int:
+def release_blocks() -> None:
+    """Drop every block this process holds. A run holds one until it exits."""
+    while _PORT_LOCKS:
+        fd = _PORT_LOCKS.pop()
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
     """Return a base port whose whole block is free.
 
     preferred pins the base; an occupied pinned block is an error rather than a
@@ -436,11 +452,14 @@ def choose_base_port(total: int, preferred: int = 0) -> int:
     if preferred:
         if not 1024 <= preferred <= 65000 - total * 10:
             raise CheckFailed(f"--base-port {preferred} is outside the usable range for {total} nodes")
-        if _lock_block(preferred) is False or not block_free(preferred, total):
+        if (hold and _lock_block(preferred) is False) or not block_free(preferred, total):
             raise CheckFailed(f"--base-port {preferred}: port block is already in use")
         return preferred
     for base in BASE_PORT_CANDIDATES:
-        if _lock_block(base) is False:
+        span = range(base, base + max(total - 1, 0) * 10 + 9)
+        if any(port in span for port in DEFAULT_NODE_PORTS):
+            continue
+        if hold and _lock_block(base) is False:
             continue
         if block_free(base, total):
             return base

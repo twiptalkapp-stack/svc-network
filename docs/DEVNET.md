@@ -180,6 +180,9 @@ Ports come from a block starting at 27600 (node `i` uses `base + i*10 + 6..8`).
 The harness binds each port on the wildcard address before it starts anything,
 and moves to the next free block when the first one is taken, so two devnets can
 run on one host. `--base-port` pins the block and fails closed if it is in use.
+No block may cover 27656-27658, the `svc-node init` defaults, so a node that
+uses the defaults never talks to a devnet by accident. `--validators` below 4 is
+rejected: C2, C8, C9 and C14 need a majority that survives stopped validators.
 
 | Check | What it proves |
 |---|---|
