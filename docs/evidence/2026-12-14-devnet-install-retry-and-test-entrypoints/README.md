@@ -67,3 +67,30 @@ python3 scripts/check-evidence.py                       # checksums ok
 Retrying a fetch does not make the adversarial checks pass on a bad network, and
 no simulation result here closes a real-world gate. Nothing about mainnet
 parameters, keys, or launch state changes.
+
+## 4. A failing launch simulation left no reason in CI
+
+PR #112 run `49377804799` failed `Local-first launch and founder-failover
+simulation` after 1m17s. The job log ends at `[devnet] installing cometbft
+v0.38.27` and shows only `Process completed with exit code 1`:
+
+- `scripts/launch/simulate_launch.py` prints its report to stdout, and the
+  workflow redirects stdout to `$RUNNER_TEMP/launch-simulation.json`, so the
+  `error` field never reached the log.
+- The evidence upload step had no `if: always()`, so on failure the JSON was
+  discarded and no artifact exists for that run.
+
+The same head passes locally (`ok: true`, 8 checks), so the CI failure was
+environmental and undiagnosable rather than reproducible.
+
+Fixes:
+
+- `emit(report)` prints the JSON to stdout and, when `ok` is false, the reason
+  to stderr as well.
+- The launcher `go build` now uses `run_retry`, since it also fetches modules.
+- `launch-simulation.yml` uploads the report with `if: always()` and
+  `if-no-files-found: warn`.
+- `scripts/launch/test_simulate_launch.py` covers the stderr copy and runs in
+  the devnet workflow unit job.
+
+Local end-to-end re-run after the refactor: `ok: true`, 8 checks.
