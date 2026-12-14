@@ -185,8 +185,6 @@ class ArtefactPathTests(unittest.TestCase):
         self.assertEqual(offenders, [])
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
 
 
 class EvidenceManifestTests(unittest.TestCase):
@@ -215,3 +213,7 @@ class EvidenceManifestTests(unittest.TestCase):
             (evidence / "results.json").write_text("{}\n")
             matrix.write_manifest(evidence)
             self.assertNotIn("SHA256SUMS", (evidence / "SHA256SUMS").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

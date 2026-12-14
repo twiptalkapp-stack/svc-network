@@ -50,6 +50,18 @@ def must(cmd, cwd=None, timeout=600):
     return proc
 
 
+def emit(report: dict) -> None:
+    """Write the JSON report to stdout, and any failure reason to stderr.
+
+    The workflow redirects stdout to the evidence file, so without the stderr
+    copy a failed run shows only an exit code in the job log.
+    """
+    print(json.dumps(report, indent=2))
+    if not report.get("ok"):
+        print(f"launch simulation failed: {report.get('error', 'unknown error')}",
+              file=sys.stderr, flush=True)
+
+
 def main() -> int:
     devnet = load_devnet()
     workdir = Path(tempfile.mkdtemp(prefix="svc-launch-sim-")).resolve()
@@ -61,8 +73,9 @@ def main() -> int:
         build = workdir / "build"
         svc, comet = devnet.build_binaries(build)
         launcher = build / "svc-launcher"
-        must(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(launcher), "./cmd/svc-launcher"],
-             cwd=REPO / "node")
+        devnet.run_retry(
+            ["go", "build", "-trimpath", "-buildvcs=false", "-o", str(launcher), "./cmd/svc-launcher"],
+            cwd=REPO / "node")
 
         keys = devnet.make_keys(workdir, svc)
         nodes = devnet.init_nodes(workdir, svc, 4, 0, "loopback")
@@ -175,7 +188,7 @@ def main() -> int:
                 pass
         if os.environ.get("KEEP_LAUNCH_SIM") != "1":
             shutil.rmtree(workdir, ignore_errors=True)
-        print(json.dumps(report, indent=2))
+        emit(report)
     return 0 if report.get("ok") else 1
 
 

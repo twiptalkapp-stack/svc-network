@@ -81,6 +81,8 @@ jobs:
         run: python3 scripts/devnet/test_run_devnet_diagnostics.py
       - name: Operator intake checker tests
         run: python3 scripts/ops/test_check_operator_intake.py
+      - name: Launch simulation report tests
+        run: python3 scripts/launch/test_simulate_launch.py
       - name: Simulation matrix bookkeeping tests
         run: python3 scripts/sim/test_matrix.py
       - name: Adversarial exercise tests

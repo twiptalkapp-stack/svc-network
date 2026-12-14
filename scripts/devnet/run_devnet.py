@@ -74,6 +74,27 @@ def run(cmd, cwd=None, env=None, timeout=600, check=True):
     return proc
 
 
+def run_retry(cmd, attempts=4, delay=2.0, cwd=None, env=None, timeout=600):
+    """Run a command that fetches from the network, retrying transient failures.
+
+    `go install ...@version` resolves the module through proxy.golang.org. The
+    proxy returns sporadic stream errors under load, and a single one aborts a
+    whole devnet run, so retry the fetch before failing the check.
+    """
+    proc = None
+    for attempt in range(1, attempts + 1):
+        proc = run(cmd, cwd=cwd, env=env, timeout=timeout, check=False)
+        if proc.returncode == 0:
+            return proc
+        if attempt < attempts:
+            log(f"retrying after failure ({attempt}/{attempts}): {' '.join(cmd)}")
+            time.sleep(delay * 2 ** (attempt - 1))
+    raise CheckFailed(
+        f"command failed after {attempts} attempts ({proc.returncode}): {' '.join(cmd)}\n"
+        f"stdout:\n{proc.stdout[-4000:]}\nstderr:\n{proc.stderr[-4000:]}"
+    )
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -382,8 +403,8 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     log(f"installing cometbft {COMETBFT_VERSION}")
     env = os.environ.copy()
     env["GOBIN"] = str(build_dir)
-    run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
-        cwd=build_dir, env=env)
+    run_retry(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
+              cwd=build_dir, env=env)
     return svc, comet
 
 
