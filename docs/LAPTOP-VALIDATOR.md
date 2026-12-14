@@ -18,6 +18,7 @@ The laptop package contains real executables:
 | `bin/cometbft` | CometBFT consensus node |
 | `bin/svc-wallet` | Local SVC wallet address and encrypted keystore |
 | `bin/svc-launcher` | Verifies a launch bundle and prepares a local node home |
+| `sbom.json` | Dependency inventory read from `node/go.mod`, `node/go.sum` and `Cargo.lock`; `BUILD-INFO.txt` records its SHA-256 |
 
 It contains no keys and no network parameters. Installation creates no wallet
 and no validator key. Keys are generated only when the operator runs `init` or
@@ -52,6 +53,12 @@ svc-node version
 svc-wallet version
 cometbft version
 ```
+
+`sbom.json` is inventory, not attestation. It lists the Go modules, the Go
+checksums and the Rust crates the build claims, and it is byte-identical for one
+commit on any host, so two builders can compare `sbom_sha256` from
+`BUILD-INFO.txt`. It does not prove the binaries were built from those
+dependencies: that needs a signed release, which is still blocked.
 
 Windows (CI runtime-tested; physical laptop rehearsal still pending):
 
