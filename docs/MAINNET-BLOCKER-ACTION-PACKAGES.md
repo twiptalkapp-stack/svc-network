@@ -310,9 +310,13 @@ kit's role counts and acceptance criteria are adapted to that size.
   1. Define the activation statement: chain identity, genesis hash, manifest
      digest, release hash and the authorized activation time.
   2. Approve the trust set and threshold, and record the key-holder identities.
-  3. Sign the statement with the approved keys in the approved ceremony.
+  3. Generate the exact statement bytes with
+     `svc-node mainnet authorization-statement --manifest <file> --out <file>`,
+     check the printed `statement_sha256`, and sign those bytes with the
+     approved keys in the approved ceremony.
   4. Verify the signatures with `svc-node mainnet verify-authorization` and
-     record the exit code.
+     record the exit code plus `verified_key_ids`, `unknown_key_ids` and
+     `invalid_signature_key_ids` from the report.
   5. Obtain independent verification that the signer set matches the approved
      trust set and the threshold is met.
 - **Acceptance evidence:** signed authorization artifact; `verify-authorization`
@@ -340,7 +344,9 @@ kit's role counts and acceptance criteria are adapted to that size.
   1. Freeze the approved manifest and record its SHA-256 digest.
   2. Build the genesis with `svc-node mainnet build-genesis` using the pinned
      digest; publish the genesis and SHA-256 sidecar.
-  3. Verify the genesis with `svc-node mainnet verify-genesis`.
+  3. Verify the genesis with `svc-node mainnet verify-genesis
+     --expect-sha256 <published>` so a structurally valid but different file
+     fails closed.
   4. Sign the release bundle and record the signatures and trust threshold.
   5. Deploy only to the authorized hosts and record the deployment log and
      hashes.

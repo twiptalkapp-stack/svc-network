@@ -31,8 +31,14 @@ svc-node mainnet digest --manifest mainnet.manifest.json
 # Validate, attach the verification clock, and print blockers.
 svc-node mainnet verify --manifest mainnet.manifest.json --now 2030-01-01T00:00:00Z
 
-# Verify founder signatures over the digest with an approved trust set.
-svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json
+# Print the exact bytes a founder signs for this manifest (read-only).
+svc-node mainnet authorization-statement \
+  --manifest mainnet.manifest.json \
+  --out authorization-statement.txt
+
+# Verify the genesis against the manifest and the published hash.
+svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json \
+  --expect-sha256 <published-sha256>
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
@@ -179,7 +185,10 @@ The trust set is an explicit founder decision:
 }
 ```
 
-`verify-authorization` counts distinct trusted public keys with valid
+`verify-authorization` prints `verified_key_ids`, `unknown_key_ids` and
+`invalid_signature_key_ids` with the counts, so a ceremony record shows which
+approved keys signed and which entries were rejected, not only pass or fail. It
+counts distinct trusted public keys with valid
 signatures. A key registered under two IDs counts once, and duplicate signatures
 from one key count once. The trust-set decoder rejects duplicate public keys,
 including non-canonical base64 encodings that decode to the same bytes.
@@ -187,6 +196,15 @@ Untrusted, malformed or non-verifying signatures are ignored, so the threshold
 fails closed. The authorization decision ID must match
 `activation.decision_id`. Signing is done with the founders' own tooling; this
 repository never handles founder private keys.
+
+`svc-node mainnet authorization-statement --manifest <file>` prints the digest,
+the exact statement bytes, their SHA-256 and the byte length, and creates no
+signature. `--out <file>` writes the bytes verbatim and refuses to overwrite an
+existing file. Signers must sign the file byte for byte: `echo`, editors and
+copy/paste commonly add a trailing newline or change line endings, which breaks
+verification. Signers should compare the printed `statement_sha256` with the
+hash of the file they sign, and `verify-authorization` then confirms the
+signature over the same bytes.
 
 ## What this does not do
 
