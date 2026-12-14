@@ -1,0 +1,33 @@
+{
+  "schema": "svc-allocation-wallet-register/v1",
+  "status": "TEMPLATE - NOT A DECISION - NO APPROVED VALUES",
+  "instructions": [
+    "One entry per approved allocation address. Four entries are required by the F1 decision.",
+    "Record only public identifiers: address, public key, custody owner, custody type.",
+    "Never record a private key, seed phrase, password or recovery share.",
+    "An address stays empty until the founder approves it in a dated decision record."
+  ],
+  "allocation_policy_decision": {
+    "decision_id": "",
+    "decision_path": "",
+    "approved_at": ""
+  },
+  "wallets": [
+    {
+      "slot": "allocation-1",
+      "bucket": "",
+      "address": "",
+      "public_key": "",
+      "custody_owner": "",
+      "custody_type": "",
+      "custody_evidence": "",
+      "independence_statement": "",
+      "approved_by_decision_id": ""
+    }
+  ],
+  "treasury_2_of_3": {
+    "register": "treasury-custodian-register.json",
+    "validated_by": "",
+    "validation_evidence": ""
+  }
+}

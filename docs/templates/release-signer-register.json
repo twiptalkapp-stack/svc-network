@@ -1,0 +1,41 @@
+{
+  "schema": "svc-release-signer-register/v1",
+  "status": "TEMPLATE - NOT A DECISION - NO APPROVED VALUES",
+  "instructions": [
+    "Record public keys and key IDs only. Private keys stay in the signer's own custody.",
+    "The threshold is a founder decision. Multi-party signing is the approved preference.",
+    "The activation authorization (F5) and the release bundle (E2) may use different trust sets; record both if so."
+  ],
+  "policy_decision": {
+    "decision_id": "",
+    "decision_path": "",
+    "approved_at": ""
+  },
+  "release_trust_set": {
+    "threshold": 0,
+    "keys": [
+      {
+        "key_id": "",
+        "public_key": "",
+        "holder": "",
+        "custody_type": "",
+        "attestation_reference": ""
+      }
+    ]
+  },
+  "activation_trust_set": {
+    "threshold": 0,
+    "keys": []
+  },
+  "independent_verifier": {
+    "identity": "",
+    "method": "",
+    "evidence_path": ""
+  },
+  "signing_ceremony": {
+    "date": "",
+    "location_type": "",
+    "witness": "",
+    "transcript_path": ""
+  }
+}

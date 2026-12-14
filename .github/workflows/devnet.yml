@@ -83,6 +83,10 @@ jobs:
         run: python3 scripts/sim/test_matrix.py
       - name: Adversarial exercise tests
         run: python3 scripts/sim/test_adversarial.py
+      - name: Founder authorization template guard tests
+        run: python3 scripts/test_check_authorization_pack.py
+      - name: Founder authorization templates stay empty
+        run: python3 scripts/mainnet/check_authorization_pack.py
 
   ops-monitor:
     name: Ops monitor tests and live smoke

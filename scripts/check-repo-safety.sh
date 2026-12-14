@@ -84,6 +84,12 @@ for field in key_id public_key signature; do
 done
 ok "launch bundle template is a placeholder"
 
+echo "== 8. founder authorization templates must stay empty =="
+if ! python3 scripts/mainnet/check_authorization_pack.py; then
+  fail "founder authorization templates gained a value or a key"
+fi
+ok "founder authorization templates are empty"
+
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2
   exit 1

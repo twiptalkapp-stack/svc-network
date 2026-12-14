@@ -1,0 +1,39 @@
+{
+  "schema": "svc-validator-operator-register/v1",
+  "status": "TEMPLATE - NOT A DECISION - NO APPROVED VALUES",
+  "instructions": [
+    "One entry per initial validator. The register must satisfy the founder-approved active-set floor before staking genesis is built.",
+    "The operator address is the account that receives commission and pays fees; it must be distinct per validator.",
+    "The consensus public key is recorded after the operator generates it in their own custody. This repository never generates it.",
+    "signer_mode is one of file, command, remote. A production entry with mode=file is rejected by the manifest validator."
+  ],
+  "policy_decision": {
+    "decision_id": "",
+    "decision_path": "",
+    "approved_at": ""
+  },
+  "active_set": {
+    "approved_size": 0,
+    "one_fault_tolerance_floor": 4,
+    "drill_target": 6
+  },
+  "self_bond_funding": {
+    "decision": "A2 - treasury funded, treasury owned",
+    "transition_defined": false,
+    "structural_design_reference": ""
+  },
+  "validators": [
+    {
+      "slot": "validator-1",
+      "name": "",
+      "operator": "",
+      "consensus_pubkey": "",
+      "signer_mode": "",
+      "signer_endpoint": "",
+      "external_watermark": false,
+      "operator_entity": "",
+      "independence_statement": "",
+      "attestation_reference": ""
+    }
+  ]
+}
