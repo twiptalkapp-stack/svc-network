@@ -86,6 +86,7 @@ func cmdVerify(args []string) error {
 	return printJSON(map[string]any{
 		"ok": true, "profile": v.Bundle.Profile, "chain_id": v.Bundle.ChainID,
 		"network_id": v.Bundle.NetworkID, "genesis_sha256": v.Bundle.GenesisSHA256,
+		"genesis_chain_id": v.GenesisChainID, "genesis_network_id": v.GenesisNetworkID,
 		"min_validators": v.Bundle.MinValidators, "digest": v.Digest,
 		"signed":  v.Bundle.Signature != nil || len(v.Bundle.Signatures) > 0,
 		"trusted": v.Trusted, "signers": v.Signers,

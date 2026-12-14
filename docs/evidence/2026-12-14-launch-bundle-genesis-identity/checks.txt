@@ -1,0 +1,48 @@
+# Transcript: launch bundle genesis identity binding
+
+Date: 2026-12-14 (UTC). Go: go version go1.27.5 linux/amd64.
+
+## 1. Focused regression tests
+```
+$ go test -count=1 -run "TestBundleRejectsGenesis|TestBundleRejectsMainnetGenesisProfile|TestBundleRejectsUnloadableGenesis|TestVerifyReportsGenesisIdentity" -v ./internal/launch/
+=== RUN   TestBundleRejectsGenesisFromAnotherNetwork
+--- PASS: TestBundleRejectsGenesisFromAnotherNetwork (0.01s)
+=== RUN   TestBundleRejectsGenesisNetworkIDMismatch
+--- PASS: TestBundleRejectsGenesisNetworkIDMismatch (0.01s)
+=== RUN   TestBundleRejectsMainnetGenesisProfile
+--- PASS: TestBundleRejectsMainnetGenesisProfile (0.01s)
+=== RUN   TestBundleRejectsUnloadableGenesis
+--- PASS: TestBundleRejectsUnloadableGenesis (0.00s)
+=== RUN   TestVerifyReportsGenesisIdentity
+--- PASS: TestVerifyReportsGenesisIdentity (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.041s
+```
+
+## 2. Package tests
+```
+$ go test -count=1 ./internal/launch/
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.086s
+```
+
+## 3. Full Go suite
+```
+$ go vet ./... && go test -count=1 ./...
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.839s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.008s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.108s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.010s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.095s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.029s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.709s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.106s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	19.997s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.030s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.060s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/pqc	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.009s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.245s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/vesting	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	1.838s
+```

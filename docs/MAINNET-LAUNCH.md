@@ -76,6 +76,14 @@ ID, genesis file/hash, allocations, custody and activation are approved.
 `signature` (one object) is still accepted for older local-sim bundles, but a
 mainnet bundle is verified only against the founder release trust set.
 
+`svc-launcher verify` rejects a bundle unless the genesis file belongs to the
+bundle: the genesis `chain_id` must equal the bundle `chain_id`, the genesis
+`app_state.network_id` must equal the bundle `network_id`, and a non-mainnet
+bundle must not carry a genesis whose `app_state.profile` is `mainnet`. The
+verified output reports both identities (`genesis_chain_id`,
+`genesis_network_id`) so an operator can compare them with the published
+network. A genesis file the node cannot load is also rejected.
+
 `svc-launcher verify` rejects a mainnet bundle unless:
 
 - the mainnet manifest passes `mainnet.Validate` and matches the bundle chain

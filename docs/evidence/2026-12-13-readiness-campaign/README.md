@@ -45,6 +45,12 @@ readiness percentage.
    `REPO` evidence.
 9. Agent guide: `AGENTS.md` records branch policy, checks, the evidence
    convention and the authority boundaries for future sessions.
+10. Launch bundle genesis identity binding: verification now rejects a bundle
+    whose genesis `chain_id`/`app_state.network_id` is not the bundle identity,
+    or a non-mainnet bundle carrying a mainnet app-state profile, and reports
+    both identities; evidence in
+    `docs/evidence/2026-12-14-launch-bundle-genesis-identity/`. `REPO` evidence;
+    O1 and F6 remain BLOCKED.
 
 ## Non-claims
 
