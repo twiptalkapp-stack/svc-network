@@ -71,6 +71,19 @@ if grep -qiE 'mainnet|testnet' config/devnet.toml | grep -vqE '^#'; then
 fi
 ok "devnet profile is local-only"
 
+echo "== 7. launch bundle template must stay a placeholder =="
+for field in chain_id network_id genesis_sha256 node_binary_sha256 comet_binary_sha256; do
+  if ! grep -q "\"$field\": \"REQUIRED_" config/mainnet-launch-bundle.template.json; then
+    fail "launch bundle template $field must stay a REQUIRED placeholder"
+  fi
+done
+for field in key_id public_key signature; do
+  if ! grep -q "\"$field\": \"REQUIRED_" config/mainnet-launch-bundle.template.json; then
+    fail "launch bundle template signature.$field must stay a REQUIRED placeholder"
+  fi
+done
+ok "launch bundle template is a placeholder"
+
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2
   exit 1
