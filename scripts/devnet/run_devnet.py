@@ -413,7 +413,13 @@ try:
 except ImportError:  # Windows: the bind probe is the only guard
     fcntl = None
 
-_PORT_LOCKS: list = []
+_PORT_LOCKS: dict = {}
+
+
+def _lock_dir() -> Path:
+    lock_dir = Path(tempfile.gettempdir()) / "svc-devnet-port-locks"
+    lock_dir.mkdir(exist_ok=True)
+    return lock_dir
 
 
 def _lock_block(base: int):
@@ -421,19 +427,35 @@ def _lock_block(base: int):
 
     The bind probe alone races: both runs can probe a free block at once. The
     lock is held for the life of the process and released by the kernel on exit.
+    Returns the file descriptor, None when locking is unavailable, or False when
+    another process holds the block.
     """
     if fcntl is None:
         return None
-    lock_dir = Path(tempfile.gettempdir()) / "svc-devnet-port-locks"
-    lock_dir.mkdir(exist_ok=True)
-    fd = os.open(lock_dir / f"{base}.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    fd = os.open(_lock_dir() / f"{base}.lock", os.O_CREAT | os.O_RDWR, 0o600)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         os.close(fd)
         return False
-    _PORT_LOCKS.append(fd)
-    return True
+    _PORT_LOCKS[base] = fd
+    return fd
+
+
+def _release_block(base: int) -> None:
+    """Drop one block lock.
+
+    A block that fails the bind probe must give its lock back: keeping it would
+    reserve a block this process never uses and starve every other run until the
+    process exits.
+    """
+    fd = _PORT_LOCKS.pop(base, None)
+    if fd is None:
+        return
+    try:
+        os.close(fd)
+    except OSError:
+        pass
 
 
 def block_free(base: int, total: int) -> bool:
@@ -456,12 +478,8 @@ def block_free(base: int, total: int) -> bool:
 
 def release_blocks() -> None:
     """Drop every block this process holds. A run holds one until it exits."""
-    while _PORT_LOCKS:
-        fd = _PORT_LOCKS.pop()
-        try:
-            os.close(fd)
-        except OSError:
-            pass
+    for base in list(_PORT_LOCKS):
+        _release_block(base)
 
 
 def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
@@ -473,7 +491,10 @@ def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
     if preferred:
         if not 1024 <= preferred <= 65000 - total * 10:
             raise CheckFailed(f"--base-port {preferred} is outside the usable range for {total} nodes")
-        if (hold and _lock_block(preferred) is False) or not block_free(preferred, total):
+        if hold and _lock_block(preferred) is False:
+            raise CheckFailed(f"--base-port {preferred}: port block is already in use")
+        if not block_free(preferred, total):
+            _release_block(preferred)
             raise CheckFailed(f"--base-port {preferred}: port block is already in use")
         return preferred
     for base in BASE_PORT_CANDIDATES:
@@ -484,6 +505,7 @@ def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
             continue
         if block_free(base, total):
             return base
+        _release_block(base)
     raise CheckFailed(f"no free devnet port block for {total} nodes")
 
 
