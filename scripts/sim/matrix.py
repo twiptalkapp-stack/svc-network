@@ -61,14 +61,31 @@ class Scenario:
     platform: str = "linux"
 
 
+def go_requirements(run: str) -> tuple[str, ...]:
+    """Require the selected tests to actually run and pass.
+
+    `go test -run` exits 0 when the selector matches nothing, so a renamed test
+    would silently remove coverage while the step still reported passed.
+    """
+    if not run:
+        return ()
+    names = [n for n in run.split("|") if re.fullmatch(r"(?:Test|Fuzz)[A-Za-z0-9_]+", n)]
+    # A selector is a prefix match in Go, so `TestGuard` covers `TestGuardSigns`.
+    if names:
+        return tuple(rf"--- PASS: {re.escape(n)}" for n in names)
+    return (r"--- PASS: ",)
+
+
 def go(pkg: str, run: str = "", extra: list[str] | None = None, timeout: int = 900) -> Step:
     cmd = ["go", "test", pkg, "-count=1"]
     if run:
         cmd += ["-run", run]
+    if "-v" not in (extra or []):
+        cmd += ["-v"]
     if extra:
         cmd += extra
     return Step(name=f"go-test {pkg} {run}".strip(), cmd=cmd, needs=("go",),
-                timeout=timeout, cwd=NODE)
+                require=go_requirements(run), timeout=timeout, cwd=NODE)
 
 
 def bash(script: str, name: str, require: tuple[str, ...] = (), timeout: int = 900,

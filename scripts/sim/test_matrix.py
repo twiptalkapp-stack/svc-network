@@ -9,8 +9,10 @@ pass.
 
 from __future__ import annotations
 
-import re
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
 import matrix
 
@@ -42,6 +44,33 @@ class LogNameTests(unittest.TestCase):
     def test_name_has_a_fallback_for_symbol_only_names(self):
         step = matrix.Step(name="***", cmd=["true"])
         self.assertRegex(matrix.log_name(0, step), r"^00-step-[0-9a-f]{8}\.log$")
+
+
+class GoRequirementTests(unittest.TestCase):
+    def test_named_tests_are_required_by_name(self):
+        req = matrix.go_requirements("TestA|TestB")
+        self.assertIn(r"--- PASS: TestA", req)
+        self.assertIn(r"--- PASS: TestB", req)
+
+    def test_substring_selector_still_requires_a_pass(self):
+        self.assertEqual(matrix.go_requirements("Migrate|Migration"), (r"--- PASS: ",))
+
+    def test_package_wide_run_has_no_output_requirement(self):
+        self.assertEqual(matrix.go_requirements(""), ())
+
+    def test_go_step_is_verbose_so_pass_lines_appear(self):
+        self.assertIn("-v", matrix.go("./internal/ledger", "TestA").cmd)
+
+
+@unittest.skipUnless(shutil.which("go"), "needs a Go toolchain")
+class SelectorFailClosedTests(unittest.TestCase):
+    def test_selector_that_matches_nothing_fails_the_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = matrix.run_step(
+                matrix.go("./internal/ledger", "TestThisNameDoesNotExistAnywhere"),
+                Path(tmp), 1)
+        self.assertEqual(result["status"], "failed", result)
+        self.assertFalse(all(a["ok"] for a in result["assertions"]))
 
 
 class StepWorkingDirectoryTests(unittest.TestCase):

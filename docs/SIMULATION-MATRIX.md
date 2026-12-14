@@ -52,6 +52,11 @@ bytes and the filesystem refuses names over 255. `scripts/sim/test_matrix.py`
 checks both properties, the scenario inventory and the claim fields, and runs in
 the unit job.
 
+A `go test -run` selector exits 0 when it matches nothing, so a renamed test
+would quietly remove coverage. Every Go step runs with `-v` and must print
+`--- PASS:` for each named test, and `scripts/sim/test_matrix.py` proves a
+selector that matches nothing fails the step.
+
 ## 3. Scenarios
 
 | ID | Area | Tier | Asserts |

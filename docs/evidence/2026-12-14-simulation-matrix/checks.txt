@@ -116,3 +116,14 @@ $ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast
      passed
 {"passed": 10}
 ```
+
+## Fail-closed selectors: a renamed test cannot remove coverage silently
+```
+$ python3 -c "..."   # matrix.go("./internal/ledger", "TestThisNameDoesNotExistAnywhere")
+status=failed   assertions: exit==0 ok, stdout matches --- PASS: ... not ok
+```
+The first strict run also exposed that Go selectors are prefix matches: 'TestGuard' covers 'TestGuardSignsAndPersistsWatermark', so the requirement is the selector prefix, not an exact name. With that corrected the fast tier is clean:
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/simfast7
+{"passed": 10}
+```
