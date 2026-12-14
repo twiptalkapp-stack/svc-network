@@ -407,6 +407,9 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Boundaries | Uses the package's own documented minimums. No protocol or tokenomics parameter. |
 | Gate effect | None. F2/O1 still need real hosts; a declaration is not verification. |
 | Evidence | `docs/evidence/2026-12-14-intake-minimums/`. |
+| Evidence class | `REPO` |
+| Merge | Merged into `readiness/f1-f2-ci-2026-12-13` as `5451c5d` (PR #89). Not `main`. |
+
 ### 1.28 Mainnet-like simulation matrix
 
 | Item | Value |
@@ -421,7 +424,22 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None of F1, F2, F3, F5, F6, E2 or O1 closes. The matrix records which code-level assertions pass; operator independence, custody, external infrastructure, independent verification and founder authorization stay blocked. |
 | Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/SIMULATION-MATRIX.md`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged into `readiness/f1-f2-ci-2026-12-13` as `5867001` (PR #90). Not `main`. |
+
+### 1.29 Doctor RPC checks fail closed
+
+| Item | Value |
+|---|---|
+| Branch | `fix/doctor-rpc-config-hardening-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`e4a98c3`) |
+| Finding | `svc-node doctor` judged the RPC configuration with whole-file substring searches. `unsafe=true`, `cors_allowed_origins = ["*", "https://a.example"]` and a multiline list containing `"*"` all reported `ok`, and a key in another section reported `error`. Severity: medium. The generated config is safe, so the defect bites on hand-edited or third-party configs, which is when `doctor` is trusted. |
+| Change | `node/cmd/svc-node/rpc_config.go` reads the config by section and key, compares booleans semantically, splits CORS lists into elements, and strips comments without cutting a `#` inside a string. New `rpc_bind` warning when `[rpc] laddr` is not loopback, because CometBFT RPC has no authentication or rate limiting. |
+| Tests | `rpc_config_test.go`: 8 tests covering section scoping, comments, multiline lists, CORS elements, loopback forms, generated defaults and every formatting variant. Mutation with the old substring logic fails two tests. |
+| Verification | `go test ./cmd/svc-node/` passes. A generated node home shows `laddr = tcp://127.0.0.1:26657`, `cors_allowed_origins = []` and doctor rows `rpc_unsafe ok`, `rpc_cors ok`, `rpc_bind ok`. |
+| Boundaries | No policy or default change. The new check is a warning; an operator may still expose RPC behind a firewall. Simulation cannot show a real deployment is firewalled. |
+| Evidence | `docs/evidence/2026-12-14-doctor-rpc-config/`. |
+| Evidence class | `REPO` |
+| Merge | Merged into `readiness/f1-f2-ci-2026-12-13` (PR #91). Not `main`. |
 
 ## 2. Gate status and next action
 
