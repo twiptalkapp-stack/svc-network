@@ -31,6 +31,11 @@ svc-node mainnet digest --manifest mainnet.manifest.json
 # Validate, attach the verification clock, and print blockers.
 svc-node mainnet verify --manifest mainnet.manifest.json --now 2030-01-01T00:00:00Z
 
+# Print the exact bytes a founder signs for this manifest (read-only).
+svc-node mainnet authorization-statement \
+  --manifest mainnet.manifest.json \
+  --out authorization-statement.txt
+
 # Verify founder signatures over the digest with an approved trust set.
 svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json
 svc-node mainnet verify-authorization \
@@ -187,6 +192,15 @@ Untrusted, malformed or non-verifying signatures are ignored, so the threshold
 fails closed. The authorization decision ID must match
 `activation.decision_id`. Signing is done with the founders' own tooling; this
 repository never handles founder private keys.
+
+`svc-node mainnet authorization-statement --manifest <file>` prints the digest,
+the exact statement bytes, their SHA-256 and the byte length, and creates no
+signature. `--out <file>` writes the bytes verbatim and refuses to overwrite an
+existing file. Signers must sign the file byte for byte: `echo`, editors and
+copy/paste commonly add a trailing newline or change line endings, which breaks
+verification. Signers should compare the printed `statement_sha256` with the
+hash of the file they sign, and `verify-authorization` then confirms the
+signature over the same bytes.
 
 ## What this does not do
 

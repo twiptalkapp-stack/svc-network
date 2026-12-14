@@ -76,6 +76,24 @@ func AuthorizationMessage(digest string) []byte {
 	return []byte("svc-mainnet-authorization-v1\n" + digest)
 }
 
+// AuthorizationStatement returns the canonical manifest digest and the exact
+// bytes a founder signs. The digest excludes any attached authorization, so the
+// statement can be produced before signing. Signers must sign these bytes
+// verbatim: no extra newline, whitespace or re-encoding.
+func AuthorizationStatement(m *Manifest) (digest string, statement []byte, err error) {
+	if m == nil {
+		return "", nil, fmt.Errorf("manifest is required")
+	}
+	if err := Validate(m); err != nil {
+		return "", nil, err
+	}
+	digest, err = Digest(m)
+	if err != nil {
+		return "", nil, err
+	}
+	return digest, AuthorizationMessage(digest), nil
+}
+
 // VerifyAuthorization checks that the attached signatures meet the approved
 // threshold. Distinct public keys count once even when a key is registered
 // under multiple IDs; untrusted or malformed signatures are ignored, so a short

@@ -1,0 +1,52 @@
+# svc-node mainnet authorization-statement - reproducible check
+# date: 2026-12-13
+# go: go version go1.27.5 linux/amd64
+
+## go test -v (focused)
+=== RUN   TestAuthorizationStatementMatchesSignedMessage
+--- PASS: TestAuthorizationStatementMatchesSignedMessage (0.00s)
+=== RUN   TestAuthorizationStatementIsStableAndIgnoresAttachedAuthorization
+--- PASS: TestAuthorizationStatementIsStableAndIgnoresAttachedAuthorization (0.00s)
+=== RUN   TestAuthorizationStatementFailsClosed
+--- PASS: TestAuthorizationStatementFailsClosed (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.012s
+=== RUN   TestMainnetAuthorizationStatementPrintsExactBytes
+--- PASS: TestMainnetAuthorizationStatementPrintsExactBytes (0.00s)
+=== RUN   TestMainnetAuthorizationStatementWritesExactFileOnce
+--- PASS: TestMainnetAuthorizationStatementWritesExactFileOnce (0.00s)
+=== RUN   TestMainnetAuthorizationStatementFailsClosed
+--- PASS: TestMainnetAuthorizationStatementFailsClosed (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.016s
+
+## CLI against the candidate test fixture
+{
+  "chain_id": "svc-mainnet-candidate-1",
+  "digest": "29edf17893d22c9e2c5a7078a361a8adeba3772b792f14abbdea95bd94b02cd0",
+  "note": "sign these exact bytes; do not add a trailing newline, whitespace or re-encoding",
+  "ok": true,
+  "signature_created": false,
+  "statement": "svc-mainnet-authorization-v1\n29edf17893d22c9e2c5a7078a361a8adeba3772b792f14abbdea95bd94b02cd0",
+  "statement_bytes": 93,
+  "statement_sha256": "c197e4e3a25474c6fc8936b824ac6c938d11e1a1eb80eab7648c154d6ed2e6d2"
+}
+
+## --out writes the exact bytes and refuses to overwrite
+  "signature_created": false,
+  "statement": "svc-mainnet-authorization-v1\n29edf17893d22c9e2c5a7078a361a8adeba3772b792f14abbdea95bd94b02cd0",
+  "statement_bytes": 93,
+  "statement_sha256": "c197e4e3a25474c6fc8936b824ac6c938d11e1a1eb80eab7648c154d6ed2e6d2",
+  "written": "/tmp/tmp.MPubvlefAx/statement.txt"
+}
+file bytes: 93
+file sha256: c197e4e3a25474c6fc8936b824ac6c938d11e1a1eb80eab7648c154d6ed2e6d2
+second write:
+error: refusing to overwrite /tmp/tmp.MPubvlefAx/statement.txt: open /tmp/tmp.MPubvlefAx/statement.txt: file exists
+exit status 1
+exit: 1
+
+## placeholder template fails closed
+error: chain_id still contains the placeholder "required"
+exit status 1
+exit: 1

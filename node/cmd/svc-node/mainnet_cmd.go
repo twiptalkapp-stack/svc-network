@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,7 +16,7 @@ import (
 
 func cmdMainnet(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization|authorization-statement")
 	}
 	switch args[0] {
 	case "template":
@@ -34,8 +36,10 @@ func cmdMainnet(args []string) error {
 		return cmdMainnetVerifyGenesis(args[1:])
 	case "verify-authorization":
 		return cmdMainnetVerifyAuthorization(args[1:])
+	case "authorization-statement":
+		return cmdMainnetAuthorizationStatement(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
+		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization|authorization-statement")
 	}
 }
 
@@ -69,6 +73,54 @@ func cmdMainnetDigest(args []string) error {
 		return err
 	}
 	return printJSON(map[string]any{"ok": true, "digest": digest, "chain_id": m.ChainID})
+}
+
+// cmdMainnetAuthorizationStatement prints the exact bytes a founder signs for
+// this manifest. It is read-only: it creates no signature and no authorization.
+func cmdMainnetAuthorizationStatement(args []string) error {
+	fs := newFlagSet("mainnet authorization-statement")
+	path := fs.String("manifest", "", "mainnet manifest file (required)")
+	out := fs.String("out", "", "write the exact statement bytes to this file (optional)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *path == "" {
+		return fmt.Errorf("--manifest is required")
+	}
+	m, err := loadManifest(*path)
+	if err != nil {
+		return err
+	}
+	digest, statement, err := mainnet.AuthorizationStatement(m)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(statement)
+	result := map[string]any{
+		"ok":                true,
+		"chain_id":          m.ChainID,
+		"digest":            digest,
+		"statement":         string(statement),
+		"statement_sha256":  hex.EncodeToString(sum[:]),
+		"statement_bytes":   len(statement),
+		"note":              "sign these exact bytes; do not add a trailing newline, whitespace or re-encoding",
+		"signature_created": false,
+	}
+	if *out != "" {
+		f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			return fmt.Errorf("refusing to overwrite %s: %w", *out, err)
+		}
+		if _, err := f.Write(statement); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+		result["written"] = *out
+	}
+	return printJSON(result)
 }
 
 func cmdMainnetVerify(args []string) error {

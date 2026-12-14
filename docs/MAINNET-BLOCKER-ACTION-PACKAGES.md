@@ -310,7 +310,10 @@ kit's role counts and acceptance criteria are adapted to that size.
   1. Define the activation statement: chain identity, genesis hash, manifest
      digest, release hash and the authorized activation time.
   2. Approve the trust set and threshold, and record the key-holder identities.
-  3. Sign the statement with the approved keys in the approved ceremony.
+  3. Generate the exact statement bytes with
+     `svc-node mainnet authorization-statement --manifest <file> --out <file>`,
+     check the printed `statement_sha256`, and sign those bytes with the
+     approved keys in the approved ceremony.
   4. Verify the signatures with `svc-node mainnet verify-authorization` and
      record the exit code.
   5. Obtain independent verification that the signer set matches the approved
