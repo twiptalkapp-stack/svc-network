@@ -1,0 +1,59 @@
+# Transcript: validator recruitment package
+
+Date: 2026-12-14 (UTC).
+
+## 1. Intake checker tests
+```
+$ python3 scripts/ops/test_check_operator_intake.py
+Ran 16 tests in 0.177s
+
+OK
+```
+
+## 2. Mutation checks (tests kept, checker logic disabled)
+```
+$ # mutation 1: semantic checks disabled
+FAIL: test_cli_exit_codes (__main__.IntakeTests.test_cli_exit_codes)
+FAIL: test_example_record_is_refused (__main__.IntakeTests.test_example_record_is_refused)
+FAIL: test_false_acknowledgement_is_reported (__main__.IntakeTests.test_false_acknowledgement_is_reported)
+FAIL: test_missing_watermark_is_reported (__main__.IntakeTests.test_missing_watermark_is_reported)
+FAIL: test_unknown_custody_model_is_reported (__main__.IntakeTests.test_unknown_custody_model_is_reported)
+FAIL: test_unsupported_architecture_is_reported (__main__.IntakeTests.test_unsupported_architecture_is_reported)
+Ran 16 tests in 0.075s
+FAILED (failures=6)
+$ # mutation 2: cross-record uniqueness disabled
+FAIL: test_duplicate_machine_id_is_reported (__main__.IntakeTests.test_duplicate_machine_id_is_reported)
+FAIL: test_duplicate_operator_is_reported (__main__.IntakeTests.test_duplicate_operator_is_reported)
+Ran 16 tests in 0.174s
+FAILED (failures=2)
+$ # restored
+OK
+```
+
+## 3. Template refused as a candidate, accepted as a template
+```
+$ python3 scripts/ops/check_operator_intake.py config/operator-intake.example.json
+{
+  "ok": false,
+  "records": 1,
+  "errors": [
+    "config/operator-intake.example.json: record is marked example: true; a real candidate must set example: false"
+  ],
+  "warnings": []
+}
+exit=1
+$ python3 scripts/ops/check_operator_intake.py --allow-example config/operator-intake.example.json
+{
+  "ok": true,
+  "records": 1,
+  "errors": [],
+  "warnings": []
+}
+exit=0
+```
+
+## 4. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```

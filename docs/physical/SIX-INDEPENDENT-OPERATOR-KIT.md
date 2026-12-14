@@ -24,6 +24,11 @@ independent human control; only signed attestations and review can do that.
 | Operators | 6 | Each controls one distinct physical host and one node home; runs the local commands; signs an attestation |
 | Reviewer | 1 or more | Independent of the coordinator and operators; checks hashes, attestations, genesis and evidence consistency |
 
+Recruiting and screening those operators is covered by
+`docs/VALIDATOR-RECRUITMENT.md`, which holds the eligibility rules, the
+independence screening, the intake record and the onboarding sequence. This kit
+starts where that package ends: everyone is accepted and has a verified host.
+
 The coordinator must not also be one of the six operators for a "six
 independent operators" claim. A reviewer may not be the coordinator or an
 operator. If the same person must fill two roles, record that and do not claim

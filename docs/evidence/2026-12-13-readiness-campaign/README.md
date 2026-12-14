@@ -101,6 +101,10 @@ readiness percentage.
     `svc-node`, `svc-wallet` and `cometbft` on every host and one build across
     hosts, so `H2_binaries: passed` cannot stand for a divergent binary.
     `REPO` evidence.
+23. Validator recruitment package: eligibility, independence screening,
+    infrastructure questionnaire, onboarding, key-handling rules and a
+    fail-closed intake checker. Outreach is not authorized and no reward is
+    implied. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

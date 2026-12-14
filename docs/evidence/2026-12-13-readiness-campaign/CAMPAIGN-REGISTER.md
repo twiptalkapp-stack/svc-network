@@ -338,6 +338,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.23 Validator recruitment package and intake checker
+
+| Item | Value |
+|---|---|
+| Branch | `docs/validator-recruitment-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`c69cbe4`) |
+| Gap | The repository could run and verify a six-operator drill but had no way to find or screen operators. F2 and O1 both need real independent operators; the existing kit starts after acceptance. |
+| Change | `docs/VALIDATOR-RECRUITMENT.md` (eligibility, independence screening, infrastructure questionnaire, private-testnet onboarding, key-handling rules, application handling, non-claims), `config/operator-intake.example.json`, and `scripts/ops/check_operator_intake.py` which rejects missing or unknown fields, placeholders, key material, unacknowledged statements, `example: true` records, and duplicate operator/asset/machine/SSH identity across records. Shared provider/region is a warning. |
+| Tests | `test_check_operator_intake.py` 16 cases, wired into the `unit` CI job. Mutation checks: disabling semantic checks fails 6, disabling cross-record uniqueness fails 2. |
+| Boundaries | No outreach, no publishing, no applicant data. No reward, token, Mainnet role or funds offered or implied. No keys, genesis, signing, deployment or activation. |
+| Gate effect | None. F2/O1 stay BLOCKED; a package is not an operator. |
+| Evidence | `docs/evidence/2026-12-14-validator-recruitment-package/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
