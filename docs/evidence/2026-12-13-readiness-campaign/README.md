@@ -122,6 +122,10 @@ readiness percentage.
     `proves`/`cannot_prove` text and an evidence bundle. A skipped prerequisite
     is never a pass, and a Go step whose selector matches no test fails.
     Simulation only. `REPO` evidence.
+29. Doctor RPC checks: the RPC safety checks parse the config by section and key
+    instead of searching for literal strings, so `unsafe=true` or a CORS list
+    containing `"*"` can no longer report `ok`; a non-loopback RPC bind now
+    warns. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

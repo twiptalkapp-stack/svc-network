@@ -106,20 +106,7 @@ func cmdDoctor(args []string) error {
 		add("home_permissions", "ok", "home is private")
 	}
 	if b, err := os.ReadFile(paths.ConfigFile()); err == nil {
-		cfg := string(b)
-		if strings.Contains(cfg, "unsafe = true") {
-			add("rpc_unsafe", "error", "RPC unsafe mode is enabled")
-		} else {
-			add("rpc_unsafe", "ok", "RPC unsafe mode is off")
-		}
-		if strings.Contains(cfg, `cors_allowed_origins = [""]`) || strings.Contains(cfg, "cors_allowed_origins = [\"*\"]") {
-			add("rpc_cors", "error", "RPC CORS allows any origin")
-		} else {
-			add("rpc_cors", "ok", "RPC CORS is empty")
-		}
-		if strings.Contains(cfg, "addr_book_strict = false") && strings.Contains(cfg, "allow_duplicate_ip = true") {
-			add("devnet_p2p", "warn", "addr_book_strict=false and allow_duplicate_ip=true are devnet-only; do not use on a public network")
-		}
+		checks = append(checks, rpcConfigChecks(string(b))...)
 	} else {
 		add("config", "error", err.Error())
 	}
