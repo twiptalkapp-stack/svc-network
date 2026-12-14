@@ -29,6 +29,9 @@ genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
 [node]
 # REQUIRED: path to svc-node.exe from the devnet package.
 binary = "REQUIRED_PATH_TO_SVC_NODE_EXE"
+# Optional: SHA-256 of that exact node executable. Set it to catch a
+# replaced binary; leave empty to only warn.
+binary_sha256 = ""
 # REQUIRED: node home directory. Must live inside the devnet profile root.
 home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
 command = ["{binary}", "start", "--home", "{home}"]

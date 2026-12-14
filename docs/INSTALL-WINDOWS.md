@@ -125,6 +125,7 @@ genesis_sha256 = "..."    # 64 hex chars, SHA-256 of that exact file
 
 [node]
 binary = "C:\\...\\svc-node.exe"
+binary_sha256 = "..."     # 64 hex chars, SHA-256 of that exact executable
 home_dir = "C:\\ProgramData\\SVC\\svc-validator\\testnet\\data"
 command = ["{binary}", "start", "--home", "{home}", "--chain-id", "{chain_id}"]
 
@@ -154,6 +155,17 @@ svc-validator validate --profile testnet --root "C:\ProgramData\SVC\svc-validato
 Validation fails closed on placeholders, hash mismatches, a genesis document
 whose `chain_id` is not the configured chain, wrong ports, wrong network, a
 non-x64 node binary, or a data directory outside the profile root.
+
+`node.binary_sha256` pins the executable the same way `chain.genesis_sha256`
+pins the genesis. A configured pin is checked on every `validate`, `doctor` and
+`start`, so a replaced `svc-node.exe` fails before it can run with the validator
+key. The field is optional: when it is empty the validator still starts and
+reports a `node.binary.unpinned` warning. Fill it from the published release
+checksum.
+
+```
+PS> Get-FileHash -Algorithm SHA256 .\svc-node.exe
+```
 
 ## Day-to-day workflow
 
@@ -227,5 +239,6 @@ review is complete and the founder explicitly approves activation.
 | `link.exe not found` | Install VS Build Tools C++ workload or use the VS developer prompt. |
 | `node.binary.arch` error | The supplied node executable is not x86-64. Obtain the x64 build. |
 | `genesis.hash_mismatch` | The genesis file differs from the pinned hash. Re-obtain the official file. |
+| `node.binary.hash_mismatch` | The node executable differs from the pinned hash. Re-obtain the official release. |
 | `mainnet.fail_closed` | Expected. Mainnet is locked until official parameters and approval exist. |
 | `already running` | A live pid file exists. Run `status`, then `stop`. |

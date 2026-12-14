@@ -28,6 +28,9 @@ genesis_sha256 = "REQUIRED_64_HEX_SHA256_OF_GENESIS_JSON"
 [node]
 # REQUIRED: path to the official SVC validator node executable (Windows x64).
 binary = "REQUIRED_PATH_TO_SVC_VALIDATOR_NODE_EXE"
+# REQUIRED: SHA-256 of that exact node executable (64 lowercase hex
+# characters). A mismatch fails validate, doctor and start.
+binary_sha256 = "REQUIRED_64_HEX_SHA256_OF_NODE_BINARY"
 # REQUIRED: node home directory. Must live inside the mainnet profile root.
 home_dir = "REQUIRED_NODE_HOME_DIR_UNDER_PROFILE_ROOT"
 command = ["{binary}", "start", "--home", "{home}", "--chain-id", "{chain_id}"]
