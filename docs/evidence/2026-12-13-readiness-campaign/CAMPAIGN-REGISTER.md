@@ -336,7 +336,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. F2/O1 still need real operators, real hosts and recorded drills. |
 | Evidence | `docs/evidence/2026-12-14-verifier-binary-binding/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | **Merged** as `11b9a7f` (PR #84). Not merged to `main`. |
 
 ### 1.23 Validator recruitment package and intake checker
 
@@ -351,7 +351,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. F2/O1 stay BLOCKED; a package is not an operator. |
 | Evidence | `docs/evidence/2026-12-14-validator-recruitment-package/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | **Merged** as `2a9d805` (PR #85). Not merged to `main`. |
 
 ### 1.24 Package verifier requires MANIFEST.sha256 to cover the archive
 
@@ -365,6 +365,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Boundaries | No change to archive hashes, forbidden-file rules, PE checks, packaging or release parameters. |
 | Gate effect | None. Strengthens E2 verification; release signing and independent verification remain open. |
 | Evidence | `docs/evidence/2026-12-14-package-manifest-coverage/`. |
+| Merge | **Merged** as `5ed7c8a` (PR #86). Not merged to `main`. |
 ### 1.25 Installers refuse unlisted archive members
 
 | Item | Value |
@@ -378,7 +379,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. Strengthens the operator-facing verification path; release signing and independent verification remain open. |
 | Evidence | `docs/evidence/2026-12-14-installer-manifest-coverage/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | **Merged** as `cf80a99` (PR #87). Not merged to `main`. |
 
 ### 1.26 Intake checker rejects personal and network data
 
@@ -393,7 +394,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. Protects candidates from publishing personal data; F2/O1 stay BLOCKED. |
 | Evidence | `docs/evidence/2026-12-14-intake-personal-data/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | **Merged** as `e4a98c3` (PR #88). Not merged to `main`. |
 
 ### 1.27 Intake record enforces documented minimums and two drill windows
 
@@ -488,7 +489,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Boundaries | `REPO`. Ephemeral identities, loopback devnet, synthetic balances. No audit, no live system, no production key or genesis. |
 | Gate effect | None. The three blockers are `REAL-WORLD`. |
 | Evidence | `docs/evidence/2026-12-14-adversarial-security/` (fast tier) and `slow-tier/` (full run). |
-| Merge | Pending review in PR #92. Not for `main`. |
+| Merge | **Merged** through PR #92 as `944434a`. Not merged to `main`. |
 
 ### 1.33 Combined readiness verdict
 
@@ -503,7 +504,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | CI wiring | `readiness-verdict-fast` runs on every push after the fast matrix and the fast adversarial job and publishes the verdict in the job summary; `readiness-verdict` combines the two dispatch-only slow runs. |
 | Boundaries | `REPO`. A green verdict is not operator, custody, audit or founder evidence. |
 | Evidence | `docs/evidence/2026-12-14-simulation-matrix/`, `docs/evidence/2026-12-14-readiness-verdict/`. |
-| Merge | Pending review in PR #92. Not for `main`. |
+| Merge | **Merged** through PR #92 as `944434a`. Not merged to `main`. |
 
 ### 1.34 Devnet harness fails closed when a node is gone
 
@@ -520,7 +521,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. O1 still needs real independent operators, authorized infrastructure and founder authorization. |
 | Evidence | `docs/evidence/2026-12-14-devnet-harness-fail-closed/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | **Merged** as `23bec93` (PR #94). Not merged to `main`. |
 
 ### 1.35 Devnet port collisions made suites report defects that were not there
 
@@ -539,7 +540,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | None. The three remaining blockers are `REAL-WORLD`: independent audit, real stake across independent owners, per-peer load testing. |
 | Evidence | `docs/evidence/2026-12-14-devnet-port-collisions/`. |
 | Evidence class | `REPO` |
-| Merge | Pending review in PR #92, with PR #96 (port blocks) and PR #94 (fail-closed helpers) merged into it. Not for `main`. |
+| Merge | **Merged** through PR #92 as `944434a`, with PR #96 and PR #94 merged into that branch. Not merged to `main`. |
 
 ### 1.36 The Windows tier ran in CI, on `windows-latest`, at the merged head
 
@@ -582,7 +583,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Tests | `scripts/sim/test_matrix.py` gains 2 tests (posix separators, manifest excludes itself); `scripts/test_check_evidence.py` gains 1 (backslash rejected). |
 | Verification | 27 matrix tests OK, 12 evidence tests OK, `python3 scripts/check-evidence.py` 667 verified, 0 failed. |
 | Boundaries | `REPO`. A portability defect in the evidence format, not a protocol change. |
-| Merge | PR #97, pending review. Not `main`. |
+| Merge | **Merged** as `d2e8383` (PR #97). Not merged to `main`. |
 
 ### 1.39 A C12 rebuild mismatch is now attributable
 
@@ -596,7 +597,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Tests | `scripts/devnet/test_run_devnet_diagnostics.py` grows to 18 tests: the report content and the failure path that writes it. |
 | Verification | `python3 scripts/devnet/run_devnet.py --workdir /tmp/devnet-c12`: rc=0, `PASS C12_reproducible_build`. |
 | Honest status | The original mismatch stays **unexplained**. The next occurrence will name its cause instead of leaving two hashes. It is not represented as resolved. |
-| Merge | PR #99, pending review. Not `main`. |
+| Merge | **Merged** as `ed91276` (PR #99), exact head `041e8169c3b2`. Not merged to `main`. |
 
 ### 1.40 The founder authorization pack records what only the founder can supply
 
@@ -609,7 +610,67 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Guard | `scripts/mainnet/check_authorization_pack.py` fails if a template gains a value, an `svc…` address, a 40+ hex string, a PEM block or a non-structural number; `scripts/test_check_authorization_pack.py` has 7 tests, each mutating a copy. Both run in the `unit` job and in `scripts/check-repo-safety.sh`. |
 | Gate effect | None. The pack states 0 CLOSED, 6 PREPARED, 7 BLOCKED, unchanged. |
 | Boundaries | `FOUNDER-AUTH` preparation only. No value, key, address or parameter is approved by this work. |
-| Merge | PR #98, pending review. Not `main`. |
+| Merge | **Merged** as `9df3278` (PR #98), exact head `87e2597dec3f`. Not merged to `main`. |
+
+### 1.41 The Windows tier and the strict tiers are recorded at the merged head
+
+| Item | Value |
+|---|---|
+| Branch | (docs branch, merged as `fa7a5095ba4c`) |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Head | `1323bcb57f1b` |
+| Change | Records the exact run, job, artifact and hash IDs for the three Windows jobs and the strict slow tiers at the merged head, and names the portability defect the Windows runner exposed. |
+| Evidence | `docs/evidence/2026-12-14-windows-tier-and-strict-tiers/` (`README.md`, `checks.txt`, `SHA256SUMS`); this register and its manifest. |
+| CI | Exact head `1323bcb57f1b`: 22 check-runs, 19 success, 3 skipped by design (combined verdict and the two strict slow tiers, which run on schedule or dispatch). |
+| Evidence class | `REPO` (a record of CI runs). No `REAL-WORLD` claim. |
+| Merge | **Merged** as `fa7a5095ba4c` (PR #100). Not merged to `main`. |
+
+### 1.42 The combined verdict now fails when the Windows tier is missing
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verdict-include-windows-tier-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Head | `92bc7124c5b8` |
+| Defect | The combined verdict ran on ubuntu, where the Windows scenario is skipped-platform, so it reported that no Windows scenario was present even when a Windows runner had passed it. A tier could disappear without failing the verdict. |
+| Change | `scripts/sim/readiness_verdict.py` merges Windows results by scenario id and the CI verdict jobs require them; a missing Windows scenario fails the verdict. |
+| Tests | `scripts/sim/test_readiness_verdict.py` (+70 lines). |
+| CI | Exact head `92bc7124c5b8`: 22 check-runs, 19 success, 3 skipped by design. |
+| Evidence class | `REPO` |
+| Gate effect | None. Verification coverage only. |
+| Merge | **Merged** as `c612c4776591` (PR #101). Not merged to `main`. |
+
+### 1.43 Launcher verify pins the published bundle digest and genesis hash
+
+| Item | Value |
+|---|---|
+| Branch | `feat/launcher-verify-pins-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Head | `45ebb51e4097` |
+| Defect | `svc-launcher verify` printed the bundle digest and genesis hash; the operator had to compare them with the publication by eye, and a near-miss would pass. |
+| Change | `--expect-digest` and `--expect-genesis-sha256` reject a malformed pin before the bundle is read and fail closed on a mismatch. `node/internal/launch/pins.go` holds the comparison. |
+| Tests | `node/internal/launch/pins_test.go` (both pins: match, mismatch, short, long, non-hex, placeholder), `node/cmd/svc-launcher/main_test.go`. |
+| Docs | `docs/MAINNET-LAUNCH.md` shows the pinned invocation. |
+| CI | Exact head `45ebb51e4097`: 22 check-runs, 19 success, 3 skipped by design. |
+| Evidence class | `REPO` |
+| Gate effect | None. F6/E2 preparation only; no release, signature or GO. |
+| Merge | **Merged** as `e6a9bdf6c433` (PR #102). Not merged to `main`. |
+
+### 1.44 The supervisor now pins the node executable hash
+
+| Item | Value |
+|---|---|
+| Branch | `fix/supervisor-binary-pin-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`e6a9bdf`) |
+| Head | `2fe7815968f8` |
+| Defect | The Windows profile pinned the genesis file (`chain.genesis_sha256`) but `svc-validator start` launched whatever file sat at `node.binary`, so a replaced `svc-node.exe` ran with the validator key in its environment while `validate` printed `OK`. |
+| Change | New optional `node.binary_sha256`. A configured pin is checked on `validate`, `doctor` and `start` (all load through `load_checked`): malformed pin -> `node.binary.sha256`, mismatch -> `node.binary.hash_mismatch` with both hashes printed, absent pin -> `node.binary.unpinned` warning. `show`, `doctor` and `start --dry-run` print the pin state. Templates mark the pin required for testnet/mainnet and optional for devnet; `docs/INSTALL-WINDOWS.md` documents it and adds a troubleshooting row. |
+| Tests | `src/config.rs` +4: matching pin accepted, mismatch rejected with both hashes in the message, malformed pins rejected (`abc`, 64 non-hex, `REQUIRED_...`), absent pin warns without failing. `cargo test --locked --all-targets`: 36 + 14 pass. |
+| CLI verification | Fixture PE and genesis: wrong pin -> `[ERROR] node.binary.hash_mismatch ... pins aaaa..., file is 8c2a...` rc 3; correct pin -> `OK` rc 0; empty pin -> `[WARN] node.binary.unpinned` rc 0; `doctor` with a wrong pin -> `error: doctor found 1 error(s)` rc 3. |
+| Local checks | `bash scripts/check-repo-safety.sh` PASS, `python3 scripts/check-evidence.py` PASS, clippy clean apart from two pre-existing warnings (`src/ops.rs:661`, `src/util.rs:48`). `cargo fmt` was not run globally because HEAD is not rustfmt-clean. |
+| Evidence class | `REPO` |
+| Gate effect | None. Release-integrity preparation (F6/E2); no policy, parameter or protocol change. |
+| Merge | Pending exact-head CI and review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
 
@@ -623,7 +684,7 @@ close any gate.
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
 | F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
 | F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
-| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. |
+| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. Repository gap still open: no SBOM is produced, and the release bundle does not bind its artifacts to one. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
 
 ### Resume instructions
