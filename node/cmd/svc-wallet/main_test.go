@@ -49,6 +49,7 @@ func TestDeriveCommand(t *testing.T) {
 	}
 	var got struct {
 		Address            string `json:"address"`
+		PublicKey          string `json:"public_key"`
 		Fingerprint        string `json:"fingerprint"`
 		NetworkBanner      string `json:"network_banner"`
 		NetworkIndependent bool   `json:"network_independent"`
@@ -59,6 +60,9 @@ func TestDeriveCommand(t *testing.T) {
 	}
 	if !strings.HasPrefix(got.Address, "svc") || !wallet.ValidAddress(got.Address) {
 		t.Fatalf("derive address is not canonical: %q", got.Address)
+	}
+	if got.PublicKey != publicKey(0) {
+		t.Fatalf("derive did not echo the public key: %q", got.PublicKey)
 	}
 	if !got.NetworkIndependent || !strings.Contains(got.Note, "address derivation only") {
 		t.Fatalf("derive output lacks the non-production note: %+v", got)

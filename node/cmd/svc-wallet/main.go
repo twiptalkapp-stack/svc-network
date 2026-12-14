@@ -222,6 +222,7 @@ func cmdDerive(args []string) error {
 	}
 	return printJSON(map[string]any{
 		"address":             address,
+		"public_key":          *publicKey,
 		"fingerprint":         fingerprint,
 		"fingerprint_note":    "display-only fingerprint; never part of the address and never validated",
 		"network_independent": true,

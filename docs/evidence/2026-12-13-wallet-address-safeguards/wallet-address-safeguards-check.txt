@@ -14,7 +14,7 @@
 === RUN   TestFingerprintDistinguishesDifferentAddresses
 --- PASS: TestFingerprintDistinguishesDifferentAddresses (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	0.004s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	(cached)
 === RUN   TestDeriveCommand
 --- PASS: TestDeriveCommand (0.00s)
 === RUN   TestValidateAddressCommand
@@ -34,7 +34,7 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	0.004s
 === RUN   TestNetworkBannerStatesBoundAndUnboundNetworks
 --- PASS: TestNetworkBannerStatesBoundAndUnboundNetworks (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.004s
 
 ## CLI behaviour with RFC 8032 public keys
 {
@@ -43,7 +43,8 @@ ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.005s
   "fingerprint_note": "display-only fingerprint; never part of the address and never validated",
   "network_banner": "no network bound: the address format is network-independent; confirm the active network and chain ID separately before sending",
   "network_independent": true,
-  "note": "address derivation only; no keystore, private key, chain ID binding or network authorization"
+  "note": "address derivation only; no keystore, private key, chain ID binding or network authorization",
+  "public_key": "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
 }
 {
   "address": "svc21fe31dfa154a261626bf854046fd2271b7bed4b",
