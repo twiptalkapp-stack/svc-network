@@ -541,6 +541,76 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review in PR #92, with PR #96 (port blocks) and PR #94 (fail-closed helpers) merged into it. Not for `main`. |
 
+### 1.36 The Windows tier ran in CI, on `windows-latest`, at the merged head
+
+| Item | Value |
+|---|---|
+| Branch | `feat/adversarial-security-exercise-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Gap | The Windows scenarios existed only as a local `--tier windows` run. `build-windows.yml` has no `pull_request` trigger, so a PR could merge without any Windows job exercising the package or the node. |
+| Change | `devnet.yml` gains the `windows-latest` steps `Windows installer tests`, `Windows consensus-node runtime smoke` and `Run the Windows-tier simulation scenario`, and uploads `svc-simulation-matrix-windows` and `svc-windows-runtime-evidence`. |
+| Verification | `pull_request` run 49314432408, job 151740597441, runner label `windows-latest`, steps 7-11 all success. `workflow_dispatch` run 49315082763, job 151742966622, same steps success. |
+| Artifact evidence | `svc-simulation-matrix-windows` digest `sha256:812a8e94…`, `results.json` `S14-package-lifecycle-windows` `passed`; `svc-windows-runtime-evidence` digest `sha256:eb292018…`, `status: ok`, platform `Microsoft Windows NT 10.0.26100.0`. |
+| Exact head | `78cb81d918865ae43dc830cd25fc3ab3bf1df4d5`; 38 check-runs success, 3 skipped (the dispatch-only strict tiers). |
+| Boundaries | `REPO`. One disposable Windows runner. Not operator evidence. |
+| Evidence | `docs/evidence/2026-12-14-windows-tier-and-strict-tiers/`. |
+| Merge | Squashed as `944434a081fb911c0712b0692ac281435ba8ac9c` into `readiness/f1-f2-ci-2026-12-13`. Not `main`. |
+
+### 1.37 The Windows lifecycle test now asserts uninstall and hard-kill recovery
+
+| Item | Value |
+|---|---|
+| Branch | `fix/windows-lifecycle-recovery-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`7048dd9`) |
+| Gap | The Windows installer test stopped at an upgrade. Nothing checked that uninstall removes the binaries, that a second uninstall succeeds, or that a node restarted after a hard kill reaches its pre-kill height. A package could install cleanly and still leave files behind or lose committed state. |
+| Change | `test-install.ps1` uninstalls, requires the three binaries and the share directory to be gone, and requires the second uninstall to exit 0. `test-windows-smoke.ps1` kills the node, restarts it from the same home and requires `latest_block_height >= pre-kill height` within 90 seconds, then records `recovered_after_hard_kill`, `height_before_kill` and `height_after_recovery`. |
+| Verification | Run 49299544839 job 151687957866 and run 49315082763 job 151742966622, both `windows-latest`, steps 7 and 8 success. `windows-smoke.json` sha256 `7dfe0967…` (run 49299544839) and `21214488…` (run 49315082763) both `recovered_after_hard_kill: true`. |
+| Exact head | `7d6c34fa4b7b0894340178cc0b33db295ddae035`; 17 of 17 check-runs success. |
+| Boundaries | `REPO`. A 3-second pause before restart lets the killed process release its port; if it does not, the check fails closed rather than retrying silently. |
+| Evidence | `docs/evidence/2026-12-14-windows-tier-and-strict-tiers/`. |
+| Merge | Squashed as `906195a5fbaf3ed40250f3773b0d301faa204af7` into `readiness/f1-f2-ci-2026-12-13`. Not `main`. |
+
+### 1.38 A Windows runner wrote evidence manifests that only Windows could verify
+
+| Item | Value |
+|---|---|
+| Branch | `fix/sim-evidence-posix-manifest-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`23bec93`) |
+| Observed | `sha256sum -c SHA256SUMS` inside `svc-simulation-matrix-windows` reported `'S14-package-lifecycle-windows\01-windows-installer-tests-fe5fa85c.log': No such file or directory` for two entries, while the two top-level entries verified. |
+| Root cause | `matrix.py` and `adversarial.py` wrote `str(path.relative_to(evidence))`, which uses the host separator. The manifest therefore verified only on the host that produced it, and `check-evidence.py` would report a missing file rather than an unportable path. |
+| Change | A shared `write_manifest()` writes `as_posix()` paths; `check-evidence.py` rejects a backslash entry with `non-portable path separator` instead of `missing`. |
+| Tests | `scripts/sim/test_matrix.py` gains 2 tests (posix separators, manifest excludes itself); `scripts/test_check_evidence.py` gains 1 (backslash rejected). |
+| Verification | 27 matrix tests OK, 12 evidence tests OK, `python3 scripts/check-evidence.py` 667 verified, 0 failed. |
+| Boundaries | `REPO`. A portability defect in the evidence format, not a protocol change. |
+| Merge | PR #97, pending review. Not `main`. |
+
+### 1.39 A C12 rebuild mismatch is now attributable
+
+| Item | Value |
+|---|---|
+| Branch | `fix/c12-reproducible-diagnostics-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`906195a`) |
+| Observed | The first concurrent run at `78cb81d` failed A03 with `C12_reproducible_build: rebuild differs: da0f5ca7… != e6e94c31…`. Two hashes cannot distinguish an environment difference from a nondeterministic build. |
+| Investigation | Sixteen concurrent `go build -trimpath -buildvcs=false` runs in one tree were byte-identical (`e6e94c31…`); builds at `46d9c53`, `23bec93` and `78cb81d` were byte-identical, so no source difference explains it. Two later runs at the same head passed (matrix 13 passed, adversarial 15 passed). |
+| Change | On a mismatch C12 builds a third time, writes `c12-reproducibility.json` with the three hashes, which build matches which, `go version`, the build environment (`GOFLAGS`, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOAMD64`, `GOEXPERIMENT`, `GOFIPS140`, `GODEBUG`) and `go version -m` for the first and rebuilt binaries, and names the report path in the failure. |
+| Tests | `scripts/devnet/test_run_devnet_diagnostics.py` grows to 18 tests: the report content and the failure path that writes it. |
+| Verification | `python3 scripts/devnet/run_devnet.py --workdir /tmp/devnet-c12`: rc=0, `PASS C12_reproducible_build`. |
+| Honest status | The original mismatch stays **unexplained**. The next occurrence will name its cause instead of leaving two hashes. It is not represented as resolved. |
+| Merge | PR #99, pending review. Not `main`. |
+
+### 1.40 The founder authorization pack records what only the founder can supply
+
+| Item | Value |
+|---|---|
+| Branch | `docs/founder-authorization-pack-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`906195a`) |
+| Content | `docs/MAINNET-FOUNDER-AUTHORIZATION-PACK.md` classifies all 13 hard blockers as `REPO`, `FOUNDER-AUTH` or `REAL-WORLD`, gives the forced authorization order, the handover table, the reserved actions and 10 founder questions. `docs/MAINNET-PARAMETERS-IMPLEMENTED-VS-PROPOSED.md` lists the 16 staking parameters with the enforced rule, the covering test, the proposal and `NOT APPROVED`. |
+| Templates | Six empty record shapes under `docs/templates/`: allocation wallets, treasury custodians, validator operators, release signers, manifest review, final GO. |
+| Guard | `scripts/mainnet/check_authorization_pack.py` fails if a template gains a value, an `svc…` address, a 40+ hex string, a PEM block or a non-structural number; `scripts/test_check_authorization_pack.py` has 7 tests, each mutating a copy. Both run in the `unit` job and in `scripts/check-repo-safety.sh`. |
+| Gate effect | None. The pack states 0 CLOSED, 6 PREPARED, 7 BLOCKED, unchanged. |
+| Boundaries | `FOUNDER-AUTH` preparation only. No value, key, address or parameter is approved by this work. |
+| Merge | PR #98, pending review. Not `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -606,3 +676,28 @@ represented as real-world gate closure.
    authority or real-world evidence.
 5. Update this register with commit/PR/run IDs, the evidence class and the next
    action before ending a session.
+
+### Where the 2026-12-14 session stopped
+
+- Readiness base `906195a5fbaf3ed40250f3773b0d301faa204af7` (PR #92 and PR #95
+  squashed). PR #64 (`80b4d92a`, head `bc914c33` with its diagnostic follow-up)
+  and PR #65 (`e653206d`, head `b96db1e7`, including `f65113fe`) were already
+  merged before this session and needed no action.
+- Open and under review: PR #97 (posix evidence manifests), PR #98 (founder
+  authorization pack), PR #99 (C12 diagnostics). All target
+  `readiness/f1-f2-ci-2026-12-13`.
+- The strict tiers are `workflow_dispatch` only. To reproduce the merged-head
+  result: `gh workflow run devnet.yml --ref readiness/f1-f2-ci-2026-12-13`, then
+  read jobs `Mainnet-like simulation matrix (slow tier, strict)`, `Adversarial
+  security exercise (slow tier, strict)` and `Combined readiness verdict`.
+- Next safe increments, in value order:
+  1. Let `readiness_verdict.py` ingest the Windows matrix artifact so
+     `windows_package` is populated instead of `[]` in the combined verdict.
+  2. Make the strict tiers reachable from a pull request, for example through a
+     label-gated job, so a merge cannot happen with the strict tiers unrun.
+  3. Extend `check-repo-safety.sh` to reject a tracked file that names a
+     production `svc…` address, matching the template guard.
+  4. Add a regression test that `mainnet preflight` and `mainnet verify` fail on
+     the shipped templates, so a placeholder leak is caught by CI.
+- Do not start F2/A2 implementation, generate keys or genesis, sign, deploy,
+  activate a network or merge to `main`.
