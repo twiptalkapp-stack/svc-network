@@ -365,6 +365,18 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Boundaries | No change to archive hashes, forbidden-file rules, PE checks, packaging or release parameters. |
 | Gate effect | None. Strengthens E2 verification; release signing and independent verification remain open. |
 | Evidence | `docs/evidence/2026-12-14-package-manifest-coverage/`. |
+### 1.25 Installers refuse unlisted archive members
+
+| Item | Value |
+|---|---|
+| Branch | `fix/installer-manifest-coverage-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`11b9a7f`) |
+| Gap | `verify-package.sh` rejects unlisted members, but the documented operator flow runs the packaged installer instead, and on Windows that is the only native check. `install.sh` and `install.ps1` hashed only the files the manifest named, then copied binaries into the user prefix. Neither installer had any test. |
+| Change | `install.sh` gains `verify_manifest`, `install.ps1` gains the same rule in `Verify-Manifest`: hash every listed file, require every manifest entry to exist, and reject any file the manifest does not list, before the prefix is created. Paths normalised for `./`, `\` and CRLF. Review added a bash rule that also refuses an entry which is neither a regular file nor a directory, such as a symlink, because `find -type f` cannot see it and the manifest cannot describe it. |
+| Tests | New `scripts/laptop/test-install.sh` (six cases, including the symlink case) in the `unit` job and `scripts/laptop/test-install.ps1` (five cases, Windows fixture PE) in the Windows job. Disabling the coverage comparison fails the unlisted case; disabling the non-regular-entry check fails the symlink case. |
+| Boundaries | No change to install targets, permissions, key handling or package contents. |
+| Gate effect | None. Strengthens the operator-facing verification path; release signing and independent verification remain open. |
+| Evidence | `docs/evidence/2026-12-14-installer-manifest-coverage/`. |
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
