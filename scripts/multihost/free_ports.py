@@ -77,8 +77,13 @@ def allocate_block(
     if hosts < 1 or step < extra or extra < 1:
         raise ValueError("need hosts>=1, step>=extra, extra>=1")
     high = min(high, ephemeral_low(high))
-    last_base = high - (hosts - 1) * step
-    if last_base <= low:
+    # The last host's block runs `extra - 1` ports past its own base port, so the
+    # highest base has to leave that tail below the boundary as well. Bounding
+    # only the last base port let the block cross into the ephemeral range and a
+    # port could be taken between allocation and use.
+    span = (hosts - 1) * step + (extra - 1)
+    last_base = high - 1 - span
+    if last_base < low:
         raise ValueError("range too small for the requested block")
     rng = rng or random.Random()
     candidates = list(range(low, last_base + 1, step))
