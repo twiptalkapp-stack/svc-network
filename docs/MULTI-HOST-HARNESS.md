@@ -215,6 +215,11 @@ Read `/tmp/svc-rehearsal/evidence/multihost.json`. All must hold:
   `private_keys_downloaded == 0`
 - every host `facts.machine_id` differs from the others
 - `network.genesis_sha256` is identical on every host (H6 enforces it)
+- `network.chain_id` and `network.network_id` are present and every host's
+  `identity` carries the same values
+
+`scripts/multihost/verify_evidence.py` enforces these as hard requirements, so
+evidence from another chain cannot be cited for this drill.
 
 If `scope.multi_host` is false, the run collapsed onto one machine. Record it
 as orchestration-only and investigate before claiming multi-host. For any run
@@ -246,3 +251,4 @@ created.
 - It does not test disk loss, kernel panic, clock skew or Byzantine validators.
 - Restart/rejoin is a clean process restart, not a host power loss.
 - No public testnet or mainnet activation is performed or authorized.
+

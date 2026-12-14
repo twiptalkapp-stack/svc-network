@@ -17,6 +17,7 @@ def good_evidence():
             "target": f"operator{i + 1}@192.0.2.{11 + i}",
             "p2p_advertise": f"192.0.2.{11 + i}",
             "facts": {"machine_id": f"machine-{i + 1}", "clock": str(1_700_000_000 + i)},
+            "identity": {"chain_id": "svc-local-drill-1", "network_id": "svc-local-drill"},
         })
         transfers.append({
             "host": name, "label": "genesis.json", "direction": "upload",
@@ -30,7 +31,8 @@ def good_evidence():
         "checks": [{"id": cid, "passed": True} for cid in REQUIRED_CRITERIA],
         "key_isolation": {"private_keys_uploaded": 0, "private_keys_downloaded": 0, "violations": []},
         "transfers": transfers,
-        "network": {"genesis_sha256": "a" * 64},
+        "network": {"chain_id": "svc-local-drill-1", "network_id": "svc-local-drill",
+                    "genesis_sha256": "a" * 64},
     }
 
 
@@ -119,6 +121,37 @@ class VerifyEvidenceTest(unittest.TestCase):
             "sha256": "a" * 64,
         })
         self.assertTrue(any("secret key material" in p for p in verify(evidence, 6, 60)))
+
+
+    def test_missing_chain_id_fails(self):
+        evidence = good_evidence()
+        del evidence["network"]["chain_id"]
+        self.assertTrue(any("network.chain_id" in p for p in verify(evidence, 6, 60)))
+
+    def test_missing_network_id_fails(self):
+        evidence = good_evidence()
+        del evidence["network"]["network_id"]
+        self.assertTrue(any("network.network_id" in p for p in verify(evidence, 6, 60)))
+
+    def test_missing_genesis_hash_fails(self):
+        evidence = good_evidence()
+        del evidence["network"]["genesis_sha256"]
+        self.assertTrue(any("genesis_sha256" in p for p in verify(evidence, 6, 60)))
+
+    def test_genesis_hash_mismatch_fails(self):
+        evidence = good_evidence()
+        evidence["network"]["genesis_sha256"] = "b" * 64
+        self.assertTrue(any("genesis hash does not match" in p for p in verify(evidence, 6, 60)))
+
+    def test_host_identity_mismatch_fails(self):
+        evidence = good_evidence()
+        evidence["hosts"][2]["identity"]["chain_id"] = "svc-local-other-1"
+        self.assertTrue(any("identity chain_id" in p for p in verify(evidence, 6, 60)))
+
+    def test_host_identity_missing_fails(self):
+        evidence = good_evidence()
+        del evidence["hosts"][4]["identity"]
+        self.assertTrue(any("identity chain_id" in p for p in verify(evidence, 6, 60)))
 
 
 if __name__ == "__main__":

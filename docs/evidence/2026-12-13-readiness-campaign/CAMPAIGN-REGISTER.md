@@ -262,6 +262,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-app-state-identity/`. |
 | Gate effect | None. Tightens an existing refusal; O1 and F6 remain BLOCKED. |
 | Evidence class | `REPO` |
+| Merge | Merged as `db7c7e7` (PR #79) with expected head `1d17731`; 16/16 checks passed. Not for `main`. |
+
+### 1.18 Bind multihost evidence to one chain in the verifier
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verify-evidence-identity-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`db7c7e7`, after PR #79) |
+| Gap | `verify_evidence.py` treated the network block as optional: `network.genesis_sha256` was compared only when present, and `network.chain_id`/`network_id` were never read, so evidence from another chain could be cited for a P2 drill. |
+| Change | Requires `network.chain_id`, `network.network_id` and a well-formed `network.genesis_sha256`; always binds that hash to every host's `genesis.json` upload; requires every host `identity` to carry the same chain and network ID. |
+| Tests | Six new cases (missing chain ID, missing network ID, missing genesis hash, genesis mismatch, host identity mismatch, host identity missing); reverting the change fails five. `test_verify_evidence.py` is now a CI step. |
+| Regression scope | No committed evidence file passes `verify()` today, so no prior acceptance is retracted (18→19 and 8→8 problems on the two committed artifacts). |
+| Evidence | `docs/evidence/2026-12-14-verifier-chain-binding/`. |
+| Gate effect | None. Strictly harder verification; P2 remains BLOCKED on real operators. |
+| Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action

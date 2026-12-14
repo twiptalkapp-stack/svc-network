@@ -1,0 +1,31 @@
+# Transcript: evidence verifier chain binding
+
+Date: 2026-12-14 (UTC).
+
+## 1. Verifier tests (new code)
+```
+$ python3 scripts/multihost/test_verify_evidence.py
+Ran 22 tests in 0.006s
+
+OK
+```
+
+## 2. Negative case: verifier change reverted
+```
+$ git stash -- scripts/multihost/verify_evidence.py && python3 scripts/multihost/test_verify_evidence.py
+FAILED (failures=5)
+test_missing_chain_id_fails, test_missing_network_id_fails, test_missing_genesis_hash_fails,
+test_host_identity_mismatch_fails, test_host_identity_missing_fails
+```
+
+## 3. Committed evidence still fails verification (no previously passing artifact is invalidated)
+```
+docs/evidence/2026-12-09-vm-testnet/evidence.json: 19 problems (already failing before this change)
+docs/evidence/2026-12-09-multihost-orchestration/evidence.json: 8 problems (already failing before this change)
+```
+
+## 4. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```
