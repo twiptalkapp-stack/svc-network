@@ -42,6 +42,14 @@ CHAIN_ID = "svc-local-devnet-1"
 NETWORK_ID = "svc-local-devnet-1"
 GENESIS_OFFSET_SECONDS = 31 * 24 * 60 * 60  # one monthly tranche has elapsed
 BASE_PORT = 27600
+# Two devnets on one host collide because every node offset is fixed. A run
+# picks the first block that binds on the wildcard address, so suites can run
+# side by side; --base-port pins one when a caller needs a known value.
+BASE_PORT_CANDIDATES = [27600 + 50 * i for i in range(60)]
+NODE_PORT_OFFSETS = (6, 7, 8)
+# `svc-node init` defaults. A devnet block must never cover them, or a node that
+# uses the defaults (doctor, a laptop runbook step, a test) talks to the devnet.
+DEFAULT_NODE_PORTS = (27656, 27657, 27658)
 ASVC = 100_000_000  # 1 SVC in base units
 
 
@@ -379,11 +387,92 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     return svc, comet
 
 
-def init_nodes(workdir: Path, svc: Path, validators: int, full_nodes: int, mode: str) -> list[Node]:
+try:
+    import fcntl
+except ImportError:  # Windows: the bind probe is the only guard
+    fcntl = None
+
+_PORT_LOCKS: list = []
+
+
+def _lock_block(base: int):
+    """Take a per-block advisory lock so two runs cannot pick the same block.
+
+    The bind probe alone races: both runs can probe a free block at once. The
+    lock is held for the life of the process and released by the kernel on exit.
+    """
+    if fcntl is None:
+        return None
+    lock_dir = Path(tempfile.gettempdir()) / "svc-devnet-port-locks"
+    lock_dir.mkdir(exist_ok=True)
+    fd = os.open(lock_dir / f"{base}.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return False
+    _PORT_LOCKS.append(fd)
+    return True
+
+
+def block_free(base: int, total: int) -> bool:
+    """Report whether every port the nodes need binds on the wildcard address."""
+    for i in range(total):
+        for off in NODE_PORT_OFFSETS:
+            port = base + i * 10 + off
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            # A port left in TIME_WAIT by a finished run is still usable by a
+            # server that sets SO_REUSEADDR, so the probe must set it too.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("0.0.0.0", port))
+            except OSError:
+                return False
+            finally:
+                s.close()
+    return True
+
+
+def release_blocks() -> None:
+    """Drop every block this process holds. A run holds one until it exits."""
+    while _PORT_LOCKS:
+        fd = _PORT_LOCKS.pop()
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+
+
+def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
+    """Return a base port whose whole block is free.
+
+    preferred pins the base; an occupied pinned block is an error rather than a
+    silent move, so a caller that needs a known value hears about the conflict.
+    """
+    if preferred:
+        if not 1024 <= preferred <= 65000 - total * 10:
+            raise CheckFailed(f"--base-port {preferred} is outside the usable range for {total} nodes")
+        if (hold and _lock_block(preferred) is False) or not block_free(preferred, total):
+            raise CheckFailed(f"--base-port {preferred}: port block is already in use")
+        return preferred
+    for base in BASE_PORT_CANDIDATES:
+        span = range(base, base + max(total - 1, 0) * 10 + 9)
+        if any(port in span for port in DEFAULT_NODE_PORTS):
+            continue
+        if hold and _lock_block(base) is False:
+            continue
+        if block_free(base, total):
+            return base
+    raise CheckFailed(f"no free devnet port block for {total} nodes")
+
+
+def init_nodes(workdir: Path, svc: Path, validators: int, full_nodes: int, mode: str,
+               base_port: int = 0) -> list[Node]:
     nodes = []
     total = validators + full_nodes
+    base_port = choose_base_port(total, base_port)
     for i in range(total):
-        port = BASE_PORT + i * 10
+        port = base_port + i * 10
         is_val = i < validators
         if mode == "netns":
             p2p_host = f"10.10.0.{10 + i}"
@@ -1124,8 +1213,13 @@ def main() -> int:
     parser.add_argument("--skip-partition", action="store_true")
     parser.add_argument("--network-mode", choices=["auto", "netns", "loopback"], default="auto")
     parser.add_argument("--latency-ms", type=int, default=0, help="netns-only one-way delay for C16")
+    parser.add_argument("--base-port", type=int, default=0,
+                        help="pin the node port block base; 0 picks a free block")
     parser.add_argument("--loss-percent", type=float, default=0.0, help="netns-only packet loss for C16")
     args = parser.parse_args()
+    if args.validators < 4:
+        parser.error("--validators must be at least 4: C2, C8, C9 and C14 need a"
+                     " majority that outlives one or two stopped validators")
 
     workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="svc-devnet-"))
     workdir = workdir.resolve()
@@ -1153,7 +1247,7 @@ def main() -> int:
         report.metrics["go_version"] = run(["go", "version"]).stdout.strip()
         report.metrics["cometbft_module"] = COMETBFT_VERSION
 
-        nodes = init_nodes(workdir, svc, args.validators, args.full_nodes, mode)
+        nodes = init_nodes(workdir, svc, args.validators, args.full_nodes, mode, args.base_port)
         setup_topology(nodes, mode)
         keys = make_keys(workdir, svc)
         genesis_path, genesis_info = build_genesis(workdir, svc, nodes, keys)
