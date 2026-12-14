@@ -1,0 +1,43 @@
+# Transcript: H10 restart diagnostics
+
+Date: 2026-12-14 (UTC).
+
+## 1. Old harness: two criteria on failure and no diagnostics
+```
+$ git checkout scripts/multihost/svc_multihost.py && python3 scripts/multihost/test_restart_poll.py
+FAIL: test_recovery_records_one_passing_criterion_with_poll_detail
+FAIL: test_timeout_records_one_failing_criterion_with_log_tail
+Ran 8 tests ... FAILED (failures=2, errors=6)
+```
+
+## 2. New harness
+```
+$ python3 scripts/multihost/test_restart_poll.py
+Ran 8 tests in 0.051s
+OK
+```
+
+## 3. Existing harness tests still pass
+```
+Ran 13 tests in 0.730s
+OK
+Ran 16 tests in 0.003s
+OK
+```
+
+## 4. Workflow syntax
+```
+yaml ok
+```
+
+## 5. Repository checks
+```
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+$ python3 scripts/mainnet/check_blocker_register.py
+blocker register check PASSED
+```
+
+`scripts/check-evidence.py` cannot be pasted here: it hashes this file, so its
+output changes every time this transcript changes. It is run after SHA256SUMS
+is regenerated, and CI enforces it on the pull request.

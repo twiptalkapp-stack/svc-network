@@ -67,6 +67,8 @@ jobs:
         run: bash scripts/laptop/test-backup-vault.sh
       - name: Multi-host inventory validation tests
         run: python3 scripts/multihost/test_inventory.py
+      - name: Multi-host restart diagnostics tests
+        run: python3 scripts/multihost/test_restart_poll.py
       - name: Devnet harness timeout diagnostics tests
         run: python3 scripts/devnet/test_run_devnet_diagnostics.py
 
