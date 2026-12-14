@@ -670,6 +670,50 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Local checks | `bash scripts/check-repo-safety.sh` PASS, `python3 scripts/check-evidence.py` PASS, clippy clean apart from two pre-existing warnings (`src/ops.rs:661`, `src/util.rs:48`). `cargo fmt` was not run globally because HEAD is not rustfmt-clean. |
 | Evidence class | `REPO` |
 | Gate effect | None. Release-integrity preparation (F6/E2); no policy, parameter or protocol change. |
+| Merge | **Merged** as `b196410` (PR #103), exact head `2fe7815968f8`. Not merged to `main`. |
+
+### 1.45 The laptop package now carries a deterministic dependency inventory
+
+| Item | Value |
+|---|---|
+| Branch | `feat/sbom-inventory-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Head | `15bb7880db52` |
+| Defect | The E2 action package lists an SBOM as a release prerequisite; the repository produced none, so two builders could not compare the dependency set. |
+| Change | `scripts/sbom.py` reads `node/go.mod`, `node/go.sum` and `Cargo.lock` into a sorted, timestamp-free `sbom.json` with `--expect-sha256` pinning; `scripts/package-laptop.sh` writes it into the package stage and records `sbom_sha256` in `BUILD-INFO.txt`. |
+| Tests | `scripts/test_sbom.py`, 15 cases, wired into the `unit` job. Re-run locally at the exact head: 15 tests OK; two consecutive renders byte-identical (`sha256=6244f992e98d`). |
+| Boundaries | Inventory, not attestation. No signed release, no binding of the SBOM to a launch bundle, no standard format (SPDX/CycloneDX) yet. |
+| Evidence class | `REPO` |
+| Gate effect | None. E2 stays BLOCKED on release keys, the signing ceremony, the independent verifier and the separate security review. |
+| Merge | **Merged** as `3f6fefb` (PR #105), exact head `15bb7880db52`. Not merged to `main`. |
+
+### 1.46 Genesis preflight rejects an unusable validator set
+
+| Item | Value |
+|---|---|
+| Branch | `fix/genesis-validator-set-checks-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` |
+| Head | `8f7dd5cfcf93` |
+| Defect | `genesis.Validate` checked duplicate consensus keys only in the staking branch, so a directly declared validator set with the same ed25519 key twice passed `genesis verify`, `start`, `doctor` and `checkpoint verify`. Total voting power above the CometBFT maximum was accepted too and only failed when the validator set was built at startup. |
+| Change | One `checkValidatorSet` helper, called from `Build` and `Validate`: duplicate consensus address -> error naming the address; running total above `cmttypes.MaxTotalVotingPower` -> error naming the limit, written as `v.Power > max-total` so the sum cannot overflow. The staking branch keeps its own mapping/power checks. |
+| Tests | `internal/genesis` +3 (`Validate` duplicate, `Validate` overflow boundary, `Build` overflow), `cmd/svc-node` +1 operator-facing `genesis verify` duplicate case. Re-run locally at the exact head: both packages pass; a duplicated `validators[1]` yields rc=1 `error: genesis validator 72CD6E84... duplicated`. |
+| Evidence class | `REPO` |
+| Gate effect | None. F2 still needs founder values; this only makes the preflight fail closed. |
+| Merge | **Merged** as `a1e27b0` (PR #106), exact head `8f7dd5cfcf93`. Not merged to `main`. |
+
+### 1.47 The allocation preflight is bound to the genesis allowlist
+
+| Item | Value |
+|---|---|
+| Branch | `feat/f1-allocation-genesis-binding-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`a1e27b0`) |
+| Head | see the PR; commit `feat(wallet): bind the allocation preflight to the genesis allowlist` |
+| Defect | F1 decision 3 requires "independently verified allocation addresses ... and genesis allowlist binding". `allocation-preflight` derived and validated the four addresses but never compared them with the genesis that funds them, so a self-consistent preflight proved nothing about the genesis. |
+| Change | `--genesis FILE` requires the derived set to match the genesis allocation allowlist by ID, address, total, kind and tranche count and to leave no genesis allocation un-derived; `genesis_binding` reports chain ID, network ID, profile and file SHA-256; `allocation_digest` gives two operators one value to compare (`ledger.AllocationSetDigest`). |
+| Tests | `cmd/svc-wallet` +3 (binding matches, swapped address refused with both fingerprints, partial derivation refused), `internal/ledger` +2 (digest order-independent, address-sensitive). `go test ./...` passes. |
+| Evidence | `docs/evidence/2026-12-14-allocation-genesis-binding/` (`README.md`, `SHA256SUMS`). |
+| Boundaries | `REPO` only. No key, address, custodian, network ID, genesis time or hash is approved; no production genesis. |
+| Gate effect | None. F1 stays BLOCKED; the human two-person comparison and every founder value remain open. |
 | Merge | Pending exact-head CI and review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
@@ -679,12 +723,12 @@ close any gate.
 
 | Gate | Class | Status | Evidence class of the remaining work | External / authority prerequisite | Next safe action |
 |---|---|---|---|---|---|
-| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling merged as `d38e9b5` (PR #66) and the format decision F1-D3 is recorded. The two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
+| F1 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Technical/security validation of the 2-of-3 treasury arrangement; four production public keys/addresses; named custodians; network ID; genesis time/hash; full D7/D8 decision | Address-safeguard tooling merged as `d38e9b5` (PR #66), the format decision F1-D3 is recorded, and `allocation-preflight --genesis` binds the derivation to the genesis allowlist with a cross-check digest (PR #107). The two-person comparison, the actual allocation keys/addresses and the remaining values still need the founder. |
 | F2 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Numeric D2-D5 values; initial validator count/self-bond budget; validator identities/operator separation; A2 implementation authorization | Await F2 Decision 2 and A2 preconditions. Do not implement A2 without authorization. |
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
 | F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
 | F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
-| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. Repository gap still open: no SBOM is produced, and the release bundle does not bind its artifacts to one. |
+| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. The SBOM gap is closed on the repository side (`3f6fefb`, PR #105: deterministic `sbom.json` plus `sbom_sha256` in `BUILD-INFO.txt`); the release bundle still does not bind its artifacts to one, and the signed release and independent verifier remain open. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
 
 ### Resume instructions
@@ -696,6 +740,37 @@ close any gate.
 - Pick the highest-value safe software blocker, reproduce it, fix it with the
   smallest change, add regression tests and evidence, and open one focused PR
   into `readiness/f1-f2-ci-2026-12-13`.
+
+### 2026-12-14 session (second continuation)
+
+- PR #64 (head `bc914c337974`, merge `80b4d92a`) and PR #65 (head
+  `b96db1e75f37`, merge `e653206d`) were already **merged** into
+  `readiness/f1-f2-ci-2026-12-13`; `f65113fe` is an ancestor of the merged #65
+  head (compare: 0 ahead, 1 behind). No merge action was needed, and neither was
+  merged to `main`.
+- Local strict-tier verification at base `e6a9bdf`, with real CometBFT
+  `v0.38.27` in `PATH`: `scripts/sim/matrix.py --tier slow` -> `{"passed": 3}`
+  (S11 multinode consensus and failure injection, S12 launch and founder
+  failover, S13 Linux package lifecycle); `scripts/sim/adversarial.py --tier all`
+  -> `{"failed": 0, "passed": 15, "launch_blockers": 3}`. This is local `REPO`
+  evidence and does not replace the dispatch-only CI runs or any `REAL-WORLD`
+  gate.
+- Merged this session: #103 `b196410`, #104 `baec238`, #105 `3f6fefb`, #106
+  `a1e27b0`. Each was reviewed at its exact head, its non-skipped checks were
+  green, and it was merged with the expected head SHA into
+  `readiness/f1-f2-ci-2026-12-13`. Nothing was merged to `main`.
+- Next safe increments, in value order:
+  1. `scripts/sbom.py` treats a dirty working tree as the commit it describes:
+     fail or warn when `node/go.mod`, `node/go.sum` or `Cargo.lock` differ from
+     `HEAD`, so an inventory cannot be attributed to a commit that does not
+     contain it.
+  2. Extend `check-repo-safety.sh` to reject a tracked file that names a
+     production-shaped `svc…` address, matching the template guard.
+  3. Add a regression test that `mainnet preflight` and `mainnet verify` fail on
+     the shipped `config/mainnet.toml` and `config/testnet.toml` templates, so a
+     placeholder leak is caught by CI.
+  4. Make the strict tiers reachable from a pull request (label-gated job) so a
+     merge cannot happen with the strict tiers unrun in CI.
 
 ## 3. External prerequisites that cannot be closed from this repository
 
