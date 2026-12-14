@@ -89,6 +89,10 @@ readiness percentage.
     `node_info.network` and refuses to sign when it differs from `--chain-id`,
     so a transaction cannot be signed against the wrong network; offline
     `--dry-run --nonce` is unchanged. `REPO` evidence.
+20. Evidence checksum coverage: every evidence directory now needs a
+    `SHA256SUMS` manifest that lists every file in it, so a file added after the
+    checksums were written fails CI; 13 manifests were backfilled and 51 entries
+    appended. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol
