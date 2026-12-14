@@ -29,7 +29,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
+import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -88,7 +91,7 @@ ATTACKS: list[Attack] = [
                "TestDeterministicPoSSimulation|TestPoSSimulationLargeValidatorSet|"
                "TestSimulationEquivocationIsSlashedOnce"),
             bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out "
-                 "adv-devnet.json", "devnet consensus and liveness",
+                 "$SVC_STEP_EVIDENCE/adv-devnet.json", "devnet consensus and liveness",
                  require=("C1_shared_genesis_identity", "C13", "C16"), timeout=1800, needs=("go",)),
         ],
         establishes="The simulated chain finalises with a quorum and survives one validator stopping.",
@@ -118,7 +121,7 @@ ATTACKS: list[Attack] = [
         severity="high",
         checks=[
             bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out "
-                 "adv-51.json", "validator-set size and liveness threshold",
+                 "$SVC_STEP_EVIDENCE/adv-51.json", "validator-set size and liveness threshold",
                  require=("C13",), timeout=1800, needs=("go",)),
         ],
         establishes="The harness exercises a validator set larger than one and a liveness threshold that "
@@ -135,7 +138,7 @@ ATTACKS: list[Attack] = [
         checks=[
             go("./internal/ledger", "TestRejectsNonLocalNetworkID|TestSimulationRejectsMaliciousTransactions"),
             bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out "
-                 "adv-partition.json", "devnet partition and cross-node replay",
+                 "$SVC_STEP_EVIDENCE/adv-partition.json", "devnet partition and cross-node replay",
                  require=("C9", "C14", "C16"), timeout=1800, needs=("go",)),
         ],
         establishes="A partition heals, a replay from another node is refused, and a foreign chain ID is "
@@ -305,7 +308,7 @@ ATTACKS: list[Attack] = [
         checks=[
             go("./internal/ledger", "TestMemoAndAmountFormatLimits|TestDecodeRejectsTrailingData"),
             bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out "
-                 "adv-load.json", "devnet latency and packet loss",
+                 "$SVC_STEP_EVIDENCE/adv-load.json", "devnet latency and packet loss",
                  require=("C16",), timeout=1800, needs=("go",)),
         ],
         establishes="Size limits are enforced at decode, and the chain keeps finalising under injected "
@@ -383,12 +386,33 @@ FINDINGS: list[dict] = [
 ]
 
 
-def gate_exit(findings: list[dict], fail_on: tuple[str, ...], check_failures: int) -> int:
-    """Decide the process exit code from findings and observed check failures."""
+def launch_blockers(findings: list[dict]) -> list[dict]:
+    """Findings that keep Mainnet from launching and cannot be closed here.
+
+    A `fixed` or `mitigated` finding counts as closed: it names the change and
+    the retest. `open`, `untested` and `external` do not, so they stay launch
+    blockers even when the repository gate passes.
+    """
+    return [f for f in findings if f["status"] in ("open", "untested", "external")]
+
+
+def gate_exit(findings: list[dict], fail_on: tuple[str, ...], check_failures: int,
+              require_launch_clear: bool = False) -> int:
+    """Decide the process exit code.
+
+    The repository gate fails on an observed check failure or an `open` finding
+    at or above `fail_on`. `--require-launch-clear` additionally fails while any
+    launch blocker remains, which is the mode the combined readiness verdict
+    uses. It is not the default: a real-world blocker such as the external audit
+    would otherwise keep every pull-request run red forever.
+    """
     if check_failures:
         return 1
-    blocking = [f for f in findings if f["status"] == "open" and f["severity"] in fail_on]
-    return 1 if blocking else 0
+    if any(f["status"] == "open" and f["severity"] in fail_on for f in findings):
+        return 1
+    if require_launch_clear and launch_blockers(findings):
+        return 1
+    return 0
 
 
 def run_attack(attack: Attack, evidence: Path, strict: bool, tier: str) -> dict:
@@ -463,12 +487,25 @@ def write_verdict(path: Path, results: list[dict], findings: list[dict], matrix:
     if matrix:
         lines += ["## Combined with the simulation matrix", "",
                   f"Matrix results: {matrix.get('summary', 'see results.json')}", ""]
-    lines += ["## Verdict", "",
+    blockers = launch_blockers(findings)
+    lines += ["## Launch blockers that this exercise cannot close", ""]
+    if blockers:
+        lines += ["`mainnet_ready: false`. No repository change closes these findings, so they stay "
+                  "blockers in the combined readiness verdict.", "",
+                  "| ID | Severity | Status | Blocker |", "|---|---|---|---|"]
+        for f in blockers:
+            reason = f.get("blocking_reason") or f.get("residual") or f.get("detail", "")
+            lines.append(f"| {f['id']} | {f['severity']} | {f['status']} | {reason} |")
+    else:
+        lines += ["`mainnet_ready: true` for the findings this run carried. That statement covers "
+                  "this repository's findings only, not the network.", ""]
+    lines += ["", "## Verdict", "",
               "The attack classes that can be executed in this repository are listed above with their "
               "result. Findings marked `open` are weaknesses the exercise observed and did not close. "
               "Findings marked `mitigated` depend on an operator control that the repository cannot "
               "verify. `untested` and `external` are not passes: they name work that needs real-world "
-              "evidence or a founder decision.", ""]
+              "evidence or a founder decision, and they remain launch blockers until that evidence "
+              "exists.", ""]
     path.write_text("\n".join(lines))
 
 
@@ -478,6 +515,8 @@ def main() -> int:
     ap.add_argument("--tier", choices=[FAST, "all"], default=FAST)
     ap.add_argument("--strict", action="store_true", help="a missing prerequisite is a failure")
     ap.add_argument("--fail-on", default="critical,high", help="severities that fail the run")
+    ap.add_argument("--require-launch-clear", action="store_true",
+                    help="also fail while an open, untested or external finding remains")
     ap.add_argument("--jobs", type=int, default=4, help="attacks to run concurrently")
     ap.add_argument("--evidence-dir", default="")
     ap.add_argument("--matrix-results", default="", help="results.json from scripts/sim/matrix.py")
@@ -501,8 +540,12 @@ def main() -> int:
 
     evidence = Path(args.evidence_dir) if args.evidence_dir else Path("adversarial-evidence")
     evidence.mkdir(parents=True, exist_ok=True)
+    sha = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],
+                         capture_output=True, text=True).stdout.strip()
     (evidence / "environment.txt").write_text(
-        f"repo={REPO}\ntier={args.tier}\nstrict={args.strict}\nattacks={len(selected)}\n")
+        f"git_sha={sha}\nplatform={platform.platform()}\npython={platform.python_version()}\n"
+        f"tier={args.tier}\nstrict={args.strict}\nattacks={len(selected)}\n"
+        f"date_utc={time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n")
 
     if args.jobs > 1:
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -520,8 +563,15 @@ def main() -> int:
         matrix = {"summary": f"{passed} passed of {len(matrix.get('scenarios', []))}"}
 
     write_verdict(evidence / "SECURITY-VERDICT.md", results, findings, matrix)
+    blockers = launch_blockers(findings)
     report = {"tier": args.tier, "attacks": results, "findings": findings,
-              "summary": {"failed": failures, "passed": sum(1 for r in results if r["status"] == "passed")}}
+              "launch_blockers": [{"id": b["id"], "severity": b["severity"], "status": b["status"],
+                                   "title": b["title"],
+                                   "reason": b.get("blocking_reason") or b.get("residual") or b.get("detail", "")}
+                                  for b in blockers],
+              "mainnet_ready": not blockers,
+              "summary": {"failed": failures, "passed": sum(1 for r in results if r["status"] == "passed"),
+                          "launch_blockers": len(blockers)}}
     (evidence / "findings.json").write_text(json.dumps(report, indent=2) + "\n")
 
     sums = evidence / "SHA256SUMS"
@@ -539,7 +589,8 @@ def main() -> int:
     print(json.dumps(report["summary"]))
     print(f"evidence: {evidence}")
 
-    return gate_exit(findings, tuple(s.strip() for s in args.fail_on.split(",")), failures)
+    return gate_exit(findings, tuple(s.strip() for s in args.fail_on.split(",")), failures,
+                     args.require_launch_clear)
 
 
 if __name__ == "__main__":

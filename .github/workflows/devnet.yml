@@ -152,6 +152,11 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: node/go.sum
+      - name: Test the exercise, the matrix and the verdict tool
+        run: |
+          python3 scripts/sim/test_adversarial.py
+          python3 scripts/sim/test_matrix.py
+          python3 scripts/sim/test_readiness_verdict.py
       - name: Run the adversarial exercise
         run: python3 scripts/sim/adversarial.py --tier fast --strict --jobs 4 --evidence-dir "$RUNNER_TEMP/adversarial"
       - name: Upload adversarial evidence
@@ -230,6 +235,98 @@ jobs:
         with:
           name: svc-multihost-orchestration-evidence
           path: ${{ runner.temp }}/svc-orch/multihost-evidence.json
+          if-no-files-found: error
+          retention-days: 30
+
+  simulation-matrix-slow:
+    name: Mainnet-like simulation matrix (slow tier, strict)
+    if: github.event_name == 'workflow_dispatch'
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Run slow simulation matrix
+        run: python3 scripts/sim/matrix.py --tier slow --strict --evidence-dir "$RUNNER_TEMP/sim-slow"
+      - name: Upload slow matrix evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-simulation-matrix-slow
+          path: ${{ runner.temp }}/sim-slow
+          if-no-files-found: warn
+          retention-days: 30
+
+  adversarial-security-slow:
+    name: Adversarial security exercise (slow tier, strict)
+    if: github.event_name == 'workflow_dispatch'
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: node/go.sum
+      - name: Show isolation capabilities
+        run: |
+          sudo -n ip netns list && echo "netns available"
+          python3 --version
+      - name: Run slow adversarial tier
+        env:
+          COMETBFT_VERSION: ${{ env.COMETBFT_VERSION }}
+        run: |
+          python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 \
+            --evidence-dir "$RUNNER_TEMP/adv-slow"
+      - name: Upload adversarial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-adversarial-security-slow
+          path: ${{ runner.temp }}/adv-slow
+          if-no-files-found: warn
+          retention-days: 30
+
+  readiness-verdict:
+    name: Combined readiness verdict (matrix + adversarial)
+    if: github.event_name == 'workflow_dispatch'
+    needs: [simulation-matrix-slow, adversarial-security-slow]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download slow matrix evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-simulation-matrix-slow
+          path: ${{ runner.temp }}/sim-slow
+      - name: Download adversarial evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-adversarial-security-slow
+          path: ${{ runner.temp }}/adv-slow
+      - name: Combine the two runs
+        run: |
+          python3 scripts/sim/readiness_verdict.py \
+            --matrix "$RUNNER_TEMP/sim-slow/results.json" \
+            --adversarial "$RUNNER_TEMP/adv-slow/findings.json" \
+            --out "$RUNNER_TEMP/readiness" \
+            --allow-blockers
+          cat "$RUNNER_TEMP/readiness/READINESS-VERDICT.md"
+      - name: Upload the verdict
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-readiness-verdict
+          path: ${{ runner.temp }}/readiness
           if-no-files-found: error
           retention-days: 30
 
@@ -346,6 +443,17 @@ jobs:
       - name: Windows consensus-node runtime smoke
         shell: pwsh
         run: ./scripts/laptop/test-windows-smoke.ps1
+      - name: Run the Windows-tier simulation scenario
+        shell: pwsh
+        run: python scripts/sim/matrix.py --tier windows --strict --evidence-dir "$env:RUNNER_TEMP\sim-windows"
+      - name: Upload Windows matrix evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: svc-simulation-matrix-windows
+          path: ${{ runner.temp }}/sim-windows
+          if-no-files-found: warn
+          retention-days: 30
       - name: Upload Windows runtime evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

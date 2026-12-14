@@ -118,6 +118,47 @@ class GateTests(unittest.TestCase):
     def test_any_failed_check_fails_the_run(self):
         self.assertEqual(adversarial.gate_exit([], ("critical", "high"), 1), 1)
 
+    def test_launch_blockers_include_untested_and_external(self):
+        findings = [
+            {"id": "FIXED", "severity": "high", "status": "fixed"},
+            {"id": "MITIGATED", "severity": "medium", "status": "mitigated"},
+            {"id": "UNTESTED", "severity": "medium", "status": "untested"},
+            {"id": "EXTERNAL", "severity": "high", "status": "external"},
+            {"id": "OPEN", "severity": "high", "status": "open"},
+        ]
+        ids = [f["id"] for f in adversarial.launch_blockers(findings)]
+        self.assertEqual(ids, ["UNTESTED", "EXTERNAL", "OPEN"])
+
+    def test_external_high_review_stays_a_launch_blocker(self):
+        """The carried ADV-005 finding is high and external: it cannot pass."""
+        findings = [f for f in adversarial.FINDINGS if f["id"] == "ADV-005"]
+        self.assertTrue(findings, "ADV-005 must stay in the carried findings")
+        self.assertEqual(findings[0]["severity"], "high")
+        self.assertEqual(findings[0]["status"], "external")
+        self.assertEqual(adversarial.launch_blockers(findings), findings)
+        self.assertEqual(adversarial.gate_exit(findings, ("critical", "high"), 0,
+                                               require_launch_clear=True), 1)
+
+    def test_untested_medium_stays_a_launch_blocker(self):
+        findings = [f for f in adversarial.FINDINGS if f["id"] == "ADV-004"]
+        self.assertTrue(findings, "ADV-004 must stay in the carried findings")
+        self.assertEqual(findings[0]["severity"], "medium")
+        self.assertEqual(findings[0]["status"], "untested")
+        self.assertEqual(adversarial.gate_exit(findings, ("critical", "high"), 0,
+                                               require_launch_clear=True), 1)
+
+    def test_launch_clear_mode_passes_when_every_finding_is_closed(self):
+        findings = [
+            {"id": "X", "severity": "high", "status": "fixed"},
+            {"id": "Y", "severity": "medium", "status": "mitigated"},
+        ]
+        self.assertEqual(adversarial.gate_exit(findings, ("critical", "high"), 0,
+                                               require_launch_clear=True), 0)
+
+    def test_default_mode_is_not_failed_by_a_real_world_blocker(self):
+        findings = [{"id": "X", "severity": "high", "status": "external"}]
+        self.assertEqual(adversarial.gate_exit(findings, ("critical", "high"), 0), 0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

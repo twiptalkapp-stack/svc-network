@@ -69,6 +69,13 @@ The exit code is 1 when any check fails, or when an `open` finding is at or
 above `--fail-on` (default `critical,high`). A skip is never a pass, and
 `--strict` turns a missing prerequisite into a failure.
 
+`--require-launch-clear` additionally fails while any `open`, `untested` or
+`external` finding remains. That is the mode the combined readiness verdict
+uses (`scripts/sim/readiness_verdict.py`). It is not the default, because the
+external audit would otherwise keep every pull-request run red forever; the
+findings are still launch blockers, and both `SECURITY-VERDICT.md` and
+`findings.json` carry them as `launch_blockers` with `mainnet_ready: false`.
+
 ## 4. Findings
 
 | Status | Meaning |
@@ -80,7 +87,8 @@ above `--fail-on` (default `critical,high`). A skip is never a pass, and
 | `external` | only an independent audit or verifier can address it |
 
 `untested` and `external` are not passes. They are the boundary of what this
-repository can prove.
+repository can prove, and they remain launch blockers in the combined verdict
+until the real-world evidence exists.
 
 ## 5. Evidence classes
 
@@ -104,3 +112,20 @@ records which attack classes the code refuses today.
 4. If a weakness is known, add it to `FINDINGS` with a status and, for
    `fixed`/`mitigated`, the evidence and the retest.
 5. `python3 scripts/sim/test_adversarial.py` must pass.
+
+## 7. Result at head `c5dd481`
+
+`--tier all --strict` passed all 15 attack classes on a Linux host, including
+the four that need the local devnet (A01, A03, A04, A15):
+
+```
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 --evidence-dir /tmp/adv-all
+{"failed": 0, "passed": 15, "launch_blockers": 3}
+```
+
+The three launch blockers are ADV-003 (low, `untested`), ADV-004 (medium,
+`untested`) and ADV-005 (high, `external`). `mainnet_ready: false`. Evidence is
+in `docs/evidence/2026-12-14-adversarial-security/slow-tier/`.
+
+The pull-request job still runs the fast tier, which reports 11 passed and 4
+`skipped-tier`. Only the `slow` tier exercises the devnet-backed classes.

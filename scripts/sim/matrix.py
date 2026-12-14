@@ -21,6 +21,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -360,6 +361,22 @@ def log_name(index: int, step: Step) -> str:
     return f"{index:02d}-{slug or 'step'}-{digest}.log"
 
 
+def build_command(step: Step) -> list[str]:
+    """Turn a step into the argv the operating system can execute.
+
+    A Windows step names a .ps1 script, and CreateProcess cannot run that
+    directly: without the interpreter prefix the step fails with a spawn error
+    instead of exercising the installer.
+    """
+    if step.shell == "pwsh":
+        return ["pwsh", "-NoProfile", "-NonInteractive", "-File", *step.cmd]
+    if step.shell == "bash":
+        return ["bash", "-euo", "pipefail", "-c", " ".join(shlex.quote(c) for c in step.cmd)]
+    if step.shell == "exec":
+        return list(step.cmd)
+    raise ValueError(f"unknown shell {step.shell!r} for step {step.name!r}")
+
+
 def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
     missing = [t for t in step.needs if not have(t)]
     missing += [f for f in step.files if not (REPO / f).exists()]
@@ -369,9 +386,11 @@ def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
 
     log_path = log_dir / log_name(index, step)
     started = time.time()
+    argv = build_command(step)
+    env = {**os.environ, "SVC_STEP_EVIDENCE": str(log_dir.resolve())}
     try:
-        proc = subprocess.run(step.cmd, cwd=str(step.cwd or REPO), capture_output=True,
-                              text=True, timeout=step.timeout)
+        proc = subprocess.run(argv, cwd=str(step.cwd or REPO), capture_output=True,
+                              text=True, timeout=step.timeout, env=env)
         out, code = (proc.stdout or "") + (proc.stderr or ""), proc.returncode
     except subprocess.TimeoutExpired as exc:
         out = (exc.stdout or "") if isinstance(exc.stdout, str) else ""
@@ -381,7 +400,7 @@ def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
         out, code = f"{exc}\n", 127
     elapsed = round(time.time() - started, 1)
     where = "" if (step.cwd or REPO) == REPO else f" (cwd {step.cwd.relative_to(REPO)})\n"
-    log_path.write_text(f"$ {' '.join(step.cmd)}\n{where}exit={code} elapsed={elapsed}s\n\n{out}")
+    log_path.write_text(f"$ {' '.join(argv)}\n{where}exit={code} elapsed={elapsed}s\n\n{out}")
 
     assertions = [{"assert": f"exit==0", "ok": code == 0, "observed": code}]
     for pattern in step.require:
