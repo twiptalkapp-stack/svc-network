@@ -278,7 +278,7 @@ SCENARIOS: list[Scenario] = [
         cannot_prove="Operator independence: all nodes are on one host under one coordinator.",
         tier=SLOW,
         steps=[bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 "
-                    "--json-out sim-devnet.json", "local devnet C1-C16",
+                    "--json-out \"$SVC_STEP_EVIDENCE/devnet.json\"", "local devnet C1-C16",
                     require=("C1_shared_genesis_identity", "C16"), timeout=1800, needs=("go",))],
     ),
     Scenario(

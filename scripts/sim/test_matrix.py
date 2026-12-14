@@ -163,5 +163,27 @@ class ScenarioInventoryTests(unittest.TestCase):
                 self.assertLessEqual(len(name), 64, f"{sc.id} step {i}")
 
 
+class ArtefactPathTests(unittest.TestCase):
+    """A step that writes a file must write it under SVC_STEP_EVIDENCE.
+
+    sim-devnet.json once landed in the repository root because the devnet step
+    named a relative output path, and it was committed by accident.
+    """
+
+    TOKENS = ("--json-out", "--evidence-dir", "--out")
+
+    def test_no_step_writes_a_repository_relative_artefact(self):
+        offenders = []
+        for sc in matrix.SCENARIOS:
+            for step in sc.steps:
+                for i, arg in enumerate(step.cmd):
+                    if arg not in self.TOKENS:
+                        continue
+                    value = step.cmd[i + 1] if i + 1 < len(step.cmd) else ""
+                    if not (value.startswith(("/", "$")) or "SVC_STEP_EVIDENCE" in value):
+                        offenders.append(f"{sc.id}: {arg} {value}")
+        self.assertEqual(offenders, [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
