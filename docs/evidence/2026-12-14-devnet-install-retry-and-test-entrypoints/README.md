@@ -1,0 +1,69 @@
+# Devnet install retry and test-entrypoint guards
+
+Date: 2026-12-14
+Campaign: SVC readiness (F6 testnet tooling / O1 reproducible verification)
+Base: `readiness/f1-f2-ci-2026-12-13` @ `7f522f3`
+
+## 1. Transient module-proxy error aborted three strict checks
+
+Strict tiers run `49374200490` at head `fbc3db7` failed A01, A03 and A04.
+The artifact shows all three failed in the same place, before any node started:
+
+```
+[devnet] installing cometbft v0.38.27
+[devnet] harness aborted: command failed (1): go install github.com/cometbft/cometbft/cmd/cometbft@v0.38.27
+go: ... @v1.0.1: read "https://proxy.golang.org/github.com/cometbft/cometbft/@v/v1.0.1.mod":
+stream error: stream ID 41; INTERNAL_ERROR; received from peer
+```
+
+This is a transient fetch error from `proxy.golang.org`, not a chain or harness
+defect. A single proxy hiccup turned three adversarial checks red, which makes a
+real gate noisy and hides genuine failures.
+
+Fix: `scripts/devnet/run_devnet.py` gains `run_retry()` (4 attempts, exponential
+backoff) and uses it only for `go install ...@<pinned version>`. `go build` of
+`svc-node` stays single-shot because it is deterministic. A persistent failure
+still aborts, and the message names the attempt count.
+
+## 2. Two Python test suites were reporting OK with dead test classes
+
+CI runs `scripts/devnet/test_run_devnet_diagnostics.py` and
+`scripts/sim/test_matrix.py` directly. Both defined classes *after* their
+`if __name__ == "__main__":` block, so those classes never ran:
+
+- `scripts/devnet/test_run_devnet_diagnostics.py`: `ReproducibilityDiagnosticsTests`
+  never ran; the file also carried a second, shadowed `BasePortSelectionTests`
+  (dead code, a strict subset of the later class).
+- `scripts/sim/test_matrix.py`: `EvidenceManifestTests` never ran.
+
+Measured before and after on the same machine:
+
+| suite | before | after |
+| --- | --- | --- |
+| `test_run_devnet_diagnostics.py` | 16 tests, `ReproducibilityDiagnosticsTests` skipped | 23 tests |
+| `test_matrix.py` | 25 tests, `EvidenceManifestTests` skipped | 27 tests |
+
+The `__main__` block now sits at the end of each file and the shadowed class is
+deleted (the surviving class already covers both of its tests).
+
+## 3. Guard so it cannot regress
+
+`scripts/check-repo-safety.sh` gains section 9: every `test_*.py` must define all
+classes before its `__main__` block and must not reuse a top-level class name.
+Both failure modes were injected into a throwaway file to confirm the gate trips,
+then removed.
+
+## Reproduction
+
+```
+python3 scripts/devnet/test_run_devnet_diagnostics.py   # 23 tests, OK
+python3 scripts/sim/test_matrix.py                      # 27 tests, OK
+bash scripts/check-repo-safety.sh                       # section 9 ok
+python3 scripts/check-evidence.py                       # checksums ok
+```
+
+## What this does not establish
+
+Retrying a fetch does not make the adversarial checks pass on a bad network, and
+no simulation result here closes a real-world gate. Nothing about mainnet
+parameters, keys, or launch state changes.

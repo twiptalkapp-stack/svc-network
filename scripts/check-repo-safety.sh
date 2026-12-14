@@ -90,6 +90,38 @@ if ! python3 scripts/mainnet/check_authorization_pack.py; then
 fi
 ok "founder authorization templates are empty"
 
+echo "== 9. python test scripts must not skip or shadow test classes =="
+# CI runs several test_*.py files directly. A class defined after the
+# `if __name__ == "__main__":` block never runs, and a second class with the
+# same name silently replaces the first, so a suite can report OK while whole
+# test classes are dead.
+if ! python3 - <<'PY'
+import pathlib, sys
+
+bad = []
+for path in sorted(pathlib.Path(".").rglob("test_*.py")):
+    if ".git" in path.parts:
+        continue
+    lines = path.read_text().splitlines()
+    classes = [(i, line.split("(")[0][len("class "):].strip())
+               for i, line in enumerate(lines) if line.startswith("class ")]
+    for i, line in enumerate(lines):
+        if line.startswith("if __name__") and classes and i < classes[-1][0]:
+            bad.append(f"{path}:{i + 1}: __main__ block precedes class {classes[-1][1]}")
+    seen = {}
+    for i, name in classes:
+        if name in seen:
+            bad.append(f"{path}:{i + 1}: class {name} redefines line {seen[name]}")
+        seen[name] = i + 1
+for line in bad:
+    print(line, file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY
+then
+  fail "a python test script defines a class after its __main__ block or reuses a class name"
+fi
+ok "python test scripts define every class before the __main__ block"
+
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2
   exit 1
