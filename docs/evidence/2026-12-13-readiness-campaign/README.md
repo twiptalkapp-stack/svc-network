@@ -29,8 +29,12 @@ readiness percentage.
    (PR #66). `REPO` evidence; F1 remains BLOCKED.
 5. Authorization ceremony tooling: exact statement bytes and an auditable
    signer report for `verify-authorization`; evidence in
-   `docs/evidence/2026-12-13-authorization-statement-tooling/`. `REPO`
-   evidence; F5 remains BLOCKED.
+   `docs/evidence/2026-12-13-authorization-statement-tooling/`. Merged as
+   `c8789e9` (PR #67). `REPO` evidence; F5 remains BLOCKED.
+6. Genesis hash pinning: `verify-genesis --expect-sha256` fails closed when the
+   candidate genesis does not match the published hash; code merged in
+   `c8789e9`, evidence in `docs/evidence/2026-12-13-genesis-hash-pinning/`.
+   `REPO` evidence; F6 remains BLOCKED.
 
 ## Non-claims
 

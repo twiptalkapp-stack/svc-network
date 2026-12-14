@@ -87,7 +87,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-13-wallet-address-safeguards/` with the reproducible test and CLI transcript. |
 | Gate effect | Implements the tooling parts of the approved safeguards. The human two-person comparison and the actual allocation keys/addresses are not evidenced. **F1 remains BLOCKED**; counts unchanged. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged as `d38e9b5` (PR #66) into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ### 1.5 Authorization ceremony tooling (F5)
 
@@ -100,7 +100,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-13-authorization-statement-tooling/`. |
 | Gate effect | Removes a byte-exactness failure mode and gives the ceremony an auditable signer report. No key, signature, trust set, threshold, activation time or manifest is created. **F5 remains BLOCKED**; counts unchanged. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged as `c8789e9` (PR #67) into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.6 Genesis hash pinning (F6)
+
+| Item | Value |
+|---|---|
+| Branch | `feat/genesis-hash-pinning-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`d38e9b5`) |
+| Change | `svc-node mainnet verify-genesis --expect-sha256 <published>` compares the candidate genesis file hash with the founder-published hash and fails closed on a mismatch or a malformed value. Optional, so existing callers are unchanged. |
+| Tests | Pinned hash recorded as verified, unpinned run makes no claim, wrong and malformed hashes rejected. Transcript shows a one-byte-appended file that passes the structural check and fails only the pinned hash. |
+| Evidence | `docs/evidence/2026-12-13-genesis-hash-pinning/`. |
+| Gate effect | Gives the published genesis SHA-256 a matching verification step. No production genesis or approval is created. **F6 remains BLOCKED**; counts unchanged. |
+| Evidence class | `REPO` |
+| Merge | Code and tests merged as `c8789e9` (PR #67); that head also carried the F6 changes, so the F5 review covers them. This entry's evidence README, checksums and register rows land in PR #68. Not for `main`. |
 
 ## 2. Gate status and next action
 
