@@ -93,6 +93,10 @@ readiness percentage.
     `SHA256SUMS` manifest that lists every file in it, so a file added after the
     checksums were written fails CI; 13 manifests were backfilled and 51 entries
     appended. `REPO` evidence.
+21. Monitor genesis identity: the ops monitor reads `/genesis`, hashes it
+    canonically and alerts when nodes disagree, when a pinned genesis does not
+    match, or when the genesis chain ID differs from `/status`; two Prometheus
+    rules added. `REPO` evidence.
 ## Non-claims
 
 No production key, genesis, signature, deployment, public testnet or protocol

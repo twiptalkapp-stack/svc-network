@@ -1,0 +1,35 @@
+# Transcript: monitor genesis identity
+
+Date: 2026-12-14 (UTC).
+
+## 1. Monitor tests
+```
+$ python3 scripts/ops/test_svc_monitor.py
+Ran 19 tests in 10.463s
+
+OK
+```
+
+## 2. Negative case: monitor change reverted (tests kept)
+```
+ERROR: test_canonical_digest_ignores_key_order (__main__.MonitorTests.test_canonical_digest_ignores_key_order)
+ERROR: test_cross_node_genesis_mismatch_is_critical (__main__.MonitorTests.test_cross_node_genesis_mismatch_is_critical)
+ERROR: test_float_genesis_has_no_canonical_form (__main__.MonitorTests.test_float_genesis_has_no_canonical_form)
+ERROR: test_genesis_is_sampled_and_consistent (__main__.MonitorTests.test_genesis_is_sampled_and_consistent)
+ERROR: test_pinned_genesis_match_is_quiet (__main__.MonitorTests.test_pinned_genesis_match_is_quiet)
+FAIL: test_cli_pinned_genesis (__main__.MonitorTests.test_cli_pinned_genesis)
+FAIL: test_genesis_chain_id_mismatch_is_critical (__main__.MonitorTests.test_genesis_chain_id_mismatch_is_critical)
+FAIL: test_genesis_metrics (__main__.MonitorTests.test_genesis_metrics)
+FAIL: test_genesis_unavailable_is_a_warning (__main__.MonitorTests.test_genesis_unavailable_is_a_warning)
+FAIL: test_pinned_genesis_mismatch_is_critical (__main__.MonitorTests.test_pinned_genesis_mismatch_is_critical)
+FAIL: test_prometheus_rules_reference_emitted_metrics (__main__.MonitorTests.test_prometheus_rules_reference_emitted_metrics)
+Ran 19 tests in 10.282s
+FAILED (failures=6, errors=5)
+```
+
+## 3. Repository checks
+```
+REPO SAFETY CHECK PASSED
+evidence checksums: 554 verified, 4 external, 1 failed
+blocker register check PASSED
+```
