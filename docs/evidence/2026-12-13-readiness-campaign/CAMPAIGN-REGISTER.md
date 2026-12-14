@@ -74,7 +74,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Gate effect | The F1 acceptance criterion "the address-format protocol review is recorded" is satisfied. **F1 remains BLOCKED** for actual addresses/custodians, 2-of-3 validation, safeguard implementation and verification, network ID and genesis. Counts unchanged: 0 CLOSED / 6 PREPARED / 7 BLOCKED; software 25/25. |
 | Verification | `python3 scripts/mainnet/check_blocker_register.py` verifies the decision record, its required phrases, the absence of any production-shaped address, and its references in the decision register, action packages, custody doc, wallet doc and blocker register. |
 | Evidence class | `FOUNDER-AUTH` for the decision; `REPO` for the review, record and checks; no `REAL-WORLD` evidence. |
-| Merge | Recorded through PR #65 (not merged to `main`). |
+| Merge | Recorded through PR #65, merged as `b96db1e` into `readiness/f1-f2-ci-2026-12-13`. The reviewed head `f65113f` was followed by the decision-register commit `b96db1e`; exact-head CI on `b96db1e` was 16/16. Not merged to `main`. |
 
 ### 1.4 Wallet address safeguards (F1 decision 3 tooling)
 
@@ -126,7 +126,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-13-manifest-digest-pin/`. |
 | Gate effect | Gives the frozen manifest digest a verification step, so a different but internally consistent manifest/genesis pair cannot pass. No production manifest, genesis or approval is created. **F6 remains BLOCKED**; counts unchanged. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged as `c8c004d` (PR #69) into `readiness/f1-f2-ci-2026-12-13` with expected head `168025a`. Not for `main`. |
 
 ### 1.8 Mainnet CLI help and dispatch
 
@@ -139,7 +139,20 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-13-mainnet-cli-help/`. |
 | Gate effect | Discoverability and operator error reporting only. No command behaviour or gate change. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged as `0a1461f` (PR #70) into `readiness/f1-f2-ci-2026-12-13` with expected head `1cd1325`. Not for `main`. |
+
+### 1.9 Agent guide and campaign status refresh
+
+| Item | Value |
+|---|---|
+| Branch | `docs/agents-guide-2026-12-13` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`0a1461f`) |
+| Change | `AGENTS.md` records branch policy, the checks to run, the evidence convention, the evidence classes and the authority boundaries, and points at this register for resuming. The gate table now cites merged commits instead of pending branches. |
+| Tests | Not applicable; docs only. The evidence, safety and blocker-register checks pass. |
+| Evidence | `AGENTS.md`; this register. |
+| Gate effect | None. Every gate still reads BLOCKED. |
+| Evidence class | `REPO` |
+| Merge | Merged as `4c68968` (PR #71) into `readiness/f1-f2-ci-2026-12-13` with expected head `06f207e`. Not for `main`. |
 
 ## 2. Gate status and next action
 
