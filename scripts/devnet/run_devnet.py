@@ -1070,13 +1070,56 @@ def c11_repo_scan(ctx) -> dict:
             "tracked_key_files": 0}
 
 
+BUILD_ENV_KEYS = ("GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED", "GOAMD64", "GOEXPERIMENT", "GOFIPS140", "GODEBUG")
+
+
+def build_info(path: Path) -> str:
+    """Return `go version -m` output, which records the settings that produced the binary."""
+    try:
+        return run(["go", "version", "-m", str(path)], cwd=NODE_DIR).stdout.strip()
+    except (CheckFailed, OSError) as exc:
+        return f"unavailable: {exc}"
+
+
+def _go_version() -> str:
+    try:
+        return run(["go", "version"], cwd=NODE_DIR).stdout.strip()
+    except (CheckFailed, OSError) as exc:
+        return f"unavailable: {exc}"
+
+
+def reproducibility_diagnostics(first: Path, rebuild: Path, second: Path, first_sha: str,
+                                rebuild_sha: str, second_sha: str) -> dict:
+    """Everything needed to attribute a rebuild mismatch without a rerun."""
+    return {
+        "first_sha256": first_sha,
+        "rebuild_sha256": rebuild_sha,
+        "second_rebuild_sha256": second_sha,
+        "first_matches_second": first_sha == second_sha,
+        "rebuild_matches_second": rebuild_sha == second_sha,
+        "go_version": _go_version(),
+        "env": {k: os.environ.get(k, "") for k in BUILD_ENV_KEYS},
+        "first_build_info": build_info(first),
+        "rebuild_build_info": build_info(rebuild),
+    }
+
+
 def c12_reproducible(ctx) -> dict:
     again = ctx["workdir"] / "build" / "svc-node-rebuild"
     run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(again), "./cmd/svc-node"], cwd=NODE_DIR)
     a = sha256_file(ctx["svc"])
     b = sha256_file(again)
     if a != b:
-        raise CheckFailed(f"rebuild differs: {a} != {b}")
+        third = ctx["workdir"] / "build" / "svc-node-rebuild-2"
+        run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(third), "./cmd/svc-node"], cwd=NODE_DIR)
+        c = sha256_file(third)
+        report = ctx["workdir"] / "build" / "c12-reproducibility.json"
+        report.write_text(json.dumps(
+            reproducibility_diagnostics(ctx["svc"], again, third, a, b, c), indent=2) + "\n")
+        raise CheckFailed(
+            f"rebuild differs: first={a[:12]} rebuild={b[:12]} second_rebuild={c[:12]} "
+            f"(second rebuild {'matches the first' if c == a else 'matches the rebuild' if c == b else 'matches neither'}); "
+            f"diagnostics: {report}")
     return {"sha256": a, "reproducible_with_trimpath": True}
 
 
