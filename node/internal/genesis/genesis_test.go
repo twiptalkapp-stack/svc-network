@@ -174,6 +174,65 @@ func TestValidateRejectsTotalVotingPowerOverflow(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsNonPositiveValidatorPower(t *testing.T) {
+	doc, err := Build(Options{
+		ChainID:     "svc-local-nonpositive-1",
+		NetworkID:   "svc-local-nonpositive-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Validators:  []Validator{validatorForTest(t, "v1"), validatorForTest(t, "v2")},
+		Allocations: allocationsForTest(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, power := range []int64{0, -1, -cmttypes.MaxTotalVotingPower} {
+		bad := *doc
+		bad.Validators = append([]cmttypes.GenesisValidator{}, doc.Validators...)
+		bad.Validators[0].Power = power
+		err := Validate(&bad)
+		if err == nil {
+			t.Fatalf("validator power %d was accepted", power)
+		}
+		if !strings.Contains(err.Error(), "non-positive voting power") {
+			t.Fatalf("power %d: unexpected error: %v", power, err)
+		}
+	}
+}
+
+// A negative entry lowers the running total, so the overflow check alone lets a
+// later validator exceed the consensus maximum. The preflight must refuse the
+// document instead of accepting a set CometBFT cannot build at startup.
+func TestValidateNegativePowerCannotMaskVotingPowerOverflow(t *testing.T) {
+	doc, err := Build(Options{
+		ChainID:     "svc-local-negative-mask-1",
+		NetworkID:   "svc-local-negative-mask-1",
+		GenesisTime: time.Unix(1_700_000_000, 0).UTC(),
+		Validators:  []Validator{validatorForTest(t, "v1"), validatorForTest(t, "v2")},
+		Allocations: allocationsForTest(t),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gs, err := AppState(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gs.Staking != nil && gs.Staking.Params.Enabled {
+		t.Skip("staking genesis pins the powers, so the arithmetic case is unreachable here")
+	}
+
+	doc.Validators[0].Power = -1000
+	doc.Validators[1].Power = cmttypes.MaxTotalVotingPower + 500
+	err = Validate(doc)
+	if err == nil {
+		t.Fatal("a negative power masked a total above the consensus maximum")
+	}
+	if !strings.Contains(err.Error(), "non-positive voting power") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestBuildRejectsTotalVotingPowerOverflow(t *testing.T) {
 	v1 := validatorForTest(t, "v1")
 	v1.Power = cmttypes.MaxTotalVotingPower
