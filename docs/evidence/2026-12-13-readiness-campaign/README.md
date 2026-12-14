@@ -69,6 +69,10 @@ readiness percentage.
     evidence; O1 and F6 remain BLOCKED.
 14. Known CI flake recorded: `H10_restart` failed once on PR #75 and passed on
     an unchanged rerun; diagnostics follow-up queued.
+15. H10 restart diagnostics: the restart check now records the frozen target,
+    last observed height, poll count, last RPC error and the victim log tail,
+    and emits one criterion per run; `scripts/multihost/test_restart_poll.py`
+    covers the polling helper. `REPO` evidence; O1 and F6 remain BLOCKED.
 
 ## Non-claims
 

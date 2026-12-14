@@ -35,7 +35,10 @@ machines through a complete validator lifecycle:
    `--height-tolerance` blocks of the others. An unhealthy node's log tail is
    recorded in the evidence.
 10. **Restart/rejoin (H10, optional).** With four hosts, stop one, confirm the
-    other three keep finalising, restart it and confirm it catches up.
+    other three keep finalising, restart it and confirm it catches up. On
+    timeout the check records `frozen`, `last_height`, `polls` and the last RPC
+    error, plus the restarted node's log tail, so "still syncing" and "RPC
+    never came back" are distinguishable without rerunning.
 11. **Key isolation (H11).** No private key transferred; remote home `0700`
     and key files `0600`. Permissions are re-probed after `init` creates the
     keys (the preflight probe runs before the home exists), and a missing

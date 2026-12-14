@@ -209,7 +209,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-node-supervisor-pin-enforcement/`. |
 | Gate effect | None. O1 and F6 remain BLOCKED. |
 | Evidence class | `REPO` |
-| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+| Merge | Merged as `1296415` (PR #76) with expected head `3c60ef6`; 16/16 checks passed. Not for `main`. |
 
 ### 1.14 Known CI flake: H10_restart on the single-host SSH harness
 
@@ -217,8 +217,22 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 |---|---|
 | Observed | PR #75 first run: `SSH harness orchestration smoke (single host)` failed at `H10_restart` with `recovered=False`; the unchanged rerun passed and the full PR finished 16/16. |
 | Assessment | Not caused by the diff (the harness sets no `SVC_*` variables and the diff touched no supervisor or node start code). Four nodes on one runner, stop/restart with a fixed `health_timeout`. |
-| Follow-up | Add victim log tail and node status to the `H10_restart` criterion detail so a future failure is diagnosable without a rerun. Queued, not yet implemented. |
+| Follow-up | Implemented in `chore/h10-restart-diagnostics-2026-12-14` (section 1.15): frozen target, last observed height, poll count, last RPC error and the victim log tail are now recorded. |
 | Evidence class | `REPO` |
+
+### 1.15 H10 restart diagnostics and single-criterion evidence
+
+| Item | Value |
+|---|---|
+| Branch | `chore/h10-restart-diagnostics-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`1296415`, after PR #76) |
+| Gap | The PR #75 flake reported only `recovered=False`, which cannot distinguish "still syncing" from "RPC never came back". The failure path also appended a second `H10_restart` criterion, and `verify_evidence.py` rejects duplicate ids, so the real reason was hidden behind a duplicate-id problem. |
+| Change | New `poll_for_height` helper returns `(recovered, last_height, polls, last_error)`; the criterion detail now carries `frozen`, `last_height`, `polls` and the last RPC error, and the restarted node's log tail is attached on failure. `restart_check` records exactly one `H10_restart` criterion on every path. |
+| Tests | New `scripts/multihost/test_restart_poll.py` (6 cases: early recovery, stuck height, dead RPC, error-then-recovery, error truncation, unexpected payload) wired into the `unit` job next to the inventory tests. |
+| Evidence | `docs/evidence/2026-12-14-h10-restart-diagnostics/`. |
+| Gate effect | None. Better diagnosis of an existing gate; no pass criterion changed. O1 and F6 remain BLOCKED. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
 
