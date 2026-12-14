@@ -303,7 +303,7 @@ jobs:
 
   readiness-verdict-fast:
     name: Readiness verdict (fast tier, every push)
-    needs: [simulation-matrix, adversarial-security]
+    needs: [simulation-matrix, adversarial-security, windows]
     if: always() && needs.simulation-matrix.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
@@ -319,10 +319,17 @@ jobs:
         with:
           name: svc-adversarial-security-fast
           path: ${{ runner.temp }}/adv-fast
-      - name: Combine the two fast runs
+      - name: Download the Windows matrix evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-simulation-matrix-windows
+          path: ${{ runner.temp }}/sim-windows
+      - name: Combine the fast runs and the Windows run
         run: |
           python3 scripts/sim/readiness_verdict.py \
             --matrix "$RUNNER_TEMP/sim-fast/results.json" \
+            --windows-matrix "$RUNNER_TEMP/sim-windows/results.json" \
+            --require-windows \
             --adversarial "$RUNNER_TEMP/adv-fast/findings.json" \
             --out "$RUNNER_TEMP/readiness" \
             --allow-blockers
@@ -338,7 +345,7 @@ jobs:
   readiness-verdict:
     name: Combined readiness verdict (matrix + adversarial)
     if: github.event_name == 'workflow_dispatch'
-    needs: [simulation-matrix-slow, adversarial-security-slow]
+    needs: [simulation-matrix-slow, adversarial-security-slow, windows]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -353,10 +360,17 @@ jobs:
         with:
           name: svc-adversarial-security-slow
           path: ${{ runner.temp }}/adv-slow
-      - name: Combine the two runs
+      - name: Download the Windows matrix evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: svc-simulation-matrix-windows
+          path: ${{ runner.temp }}/sim-windows
+      - name: Combine the slow runs and the Windows run
         run: |
           python3 scripts/sim/readiness_verdict.py \
             --matrix "$RUNNER_TEMP/sim-slow/results.json" \
+            --windows-matrix "$RUNNER_TEMP/sim-windows/results.json" \
+            --require-windows \
             --adversarial "$RUNNER_TEMP/adv-slow/findings.json" \
             --out "$RUNNER_TEMP/readiness" \
             --allow-blockers
