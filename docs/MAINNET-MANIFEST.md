@@ -184,7 +184,10 @@ The trust set is an explicit founder decision:
 }
 ```
 
-`verify-authorization` counts distinct trusted public keys with valid
+`verify-authorization` prints `verified_key_ids`, `unknown_key_ids` and
+`invalid_signature_key_ids` with the counts, so a ceremony record shows which
+approved keys signed and which entries were rejected, not only pass or fail. It
+counts distinct trusted public keys with valid
 signatures. A key registered under two IDs counts once, and duplicate signatures
 from one key count once. The trust-set decoder rejects duplicate public keys,
 including non-canonical base64 encodings that decode to the same bytes.

@@ -2,6 +2,10 @@ package mainnet
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"fmt"
 	"testing"
 )
 
@@ -70,5 +74,92 @@ func TestAuthorizationStatementFailsClosed(t *testing.T) {
 	}
 	if _, _, err := AuthorizationStatement(Template()); err == nil {
 		t.Fatal("placeholder template produced a statement")
+	}
+}
+
+func founderKey(i int) ed25519.PrivateKey {
+	seed := sha256.Sum256([]byte(fmt.Sprintf("report-founder-%d", i)))
+	return ed25519.NewKeyFromSeed(seed[:])
+}
+
+func reportTrustSet(n int, threshold int) (*TrustSet, []ed25519.PrivateKey) {
+	trust := &TrustSet{Threshold: threshold}
+	keys := make([]ed25519.PrivateKey, n)
+	for i := 0; i < n; i++ {
+		keys[i] = founderKey(i)
+		pub := keys[i].Public().(ed25519.PublicKey)
+		trust.Keys = append(trust.Keys, TrustedKey{ID: fmt.Sprintf("f%d", i), PublicKey: base64.StdEncoding.EncodeToString(pub)})
+	}
+	return trust, keys
+}
+
+func signReport(m *Manifest, keyID string, key ed25519.PrivateKey) Signature {
+	digest, err := Digest(m)
+	if err != nil {
+		panic(err)
+	}
+	return Signature{KeyID: keyID, Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(key, AuthorizationMessage(digest)))}
+}
+
+func TestVerifyAuthorizationReportListsSigners(t *testing.T) {
+	m := testManifest()
+	trust, keys := reportTrustSet(3, 2)
+	m.Authorization = &Authorization{
+		DecisionID: m.Activation.DecisionID,
+		Signatures: []Signature{
+			signReport(m, "f0", keys[0]),
+			signReport(m, "f1", keys[1]),
+			signReport(m, "stranger", founderKey(9)),
+			{KeyID: "f2", Signature: base64.StdEncoding.EncodeToString(make([]byte, ed25519.SignatureSize))},
+		},
+	}
+
+	report, err := VerifyAuthorizationReport(m, trust)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Threshold != 2 || report.ValidKeys != 2 {
+		t.Fatalf("report counts: %+v", report)
+	}
+	if fmt.Sprint(report.VerifiedKeyIDs) != "[f0 f1]" {
+		t.Fatalf("verified key ids: %v", report.VerifiedKeyIDs)
+	}
+	if fmt.Sprint(report.UnknownKeyIDs) != "[stranger]" {
+		t.Fatalf("unknown key ids: %v", report.UnknownKeyIDs)
+	}
+	if fmt.Sprint(report.InvalidSignatureIDs) != "[f2]" {
+		t.Fatalf("invalid signature ids: %v", report.InvalidSignatureIDs)
+	}
+	wantDigest, err := Digest(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Digest != wantDigest || report.DecisionID != m.Activation.DecisionID {
+		t.Fatalf("report identity: %+v", report)
+	}
+}
+
+func TestVerifyAuthorizationReportReturnsEvidenceBelowThreshold(t *testing.T) {
+	m := testManifest()
+	trust, keys := reportTrustSet(3, 2)
+	m.Authorization = &Authorization{DecisionID: m.Activation.DecisionID, Signatures: []Signature{signReport(m, "f0", keys[0])}}
+
+	report, err := VerifyAuthorizationReport(m, trust)
+	if err == nil {
+		t.Fatal("one signature satisfied a threshold of two")
+	}
+	if report == nil || report.ValidKeys != 1 || fmt.Sprint(report.VerifiedKeyIDs) != "[f0]" {
+		t.Fatalf("report did not record the shortfall: %+v", report)
+	}
+}
+
+func TestVerifyAuthorizationReportRejectsMissingEnvelope(t *testing.T) {
+	trust, _ := reportTrustSet(1, 1)
+	report, err := VerifyAuthorizationReport(testManifest(), trust)
+	if err == nil {
+		t.Fatal("manifest without an authorization envelope passed")
+	}
+	if report != nil {
+		t.Fatalf("report produced without an envelope: %+v", report)
 	}
 }

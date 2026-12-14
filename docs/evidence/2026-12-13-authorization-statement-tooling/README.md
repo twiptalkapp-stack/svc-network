@@ -21,6 +21,9 @@ would use.
 | `node/cmd/svc-node/mainnet_cmd.go` | New read-only `mainnet authorization-statement` subcommand printing digest, statement, `statement_sha256` and byte length. `--out` writes the bytes with `O_EXCL` and mode 0600 and refuses to overwrite. |
 | `node/cmd/svc-node/mainnet_cmd_test.go` | Exact-bytes output, SHA-256 and byte-count agreement, one-shot file write, missing flag and placeholder template fail closed. Uses the checked-in candidate fixture `node/cmd/svc-node/testdata/authorization-manifest.json`. |
 | `docs/MAINNET-MANIFEST.md`, `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md` | Document the command, the byte-exact signing rule and the `statement_sha256` check in the F5 steps. |
+| `node/internal/mainnet/auth.go` | New `VerifyAuthorizationReport` returning which trusted keys verified, which signature entries were unknown and which were invalid. `VerifyAuthorization` delegates to it, so the pass/fail behaviour is unchanged. |
+| `node/internal/mainnet/auth_test.go` | Report lists the signers, lists an untrusted key id and an invalid signature, records the shortfall below threshold and returns no report without an envelope. |
+| `node/cmd/svc-node/mainnet_cmd.go` | `verify-authorization` prints the report fields and still exits non-zero when the threshold is not met. |
 
 ## Properties the tests pin
 
@@ -33,6 +36,14 @@ would use.
   the verifier, which strips it before hashing.
 - Writing twice to the same path fails instead of replacing a statement someone
   may already have signed.
+
+## Ceremony report
+
+`verify-authorization` previously printed only `ok`, `digest`, `threshold` and
+`decision_id`. It now also prints `valid_keys`, `verified_key_ids`,
+`unknown_key_ids` and `invalid_signature_key_ids`. A ceremony record therefore
+shows which approved keys signed and which entries were rejected, while the exit
+code still fails closed when the threshold is not met.
 
 ## Non-claims
 

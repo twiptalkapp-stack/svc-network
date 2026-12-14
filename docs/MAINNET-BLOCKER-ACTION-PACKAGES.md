@@ -315,7 +315,8 @@ kit's role counts and acceptance criteria are adapted to that size.
      check the printed `statement_sha256`, and sign those bytes with the
      approved keys in the approved ceremony.
   4. Verify the signatures with `svc-node mainnet verify-authorization` and
-     record the exit code.
+     record the exit code plus `verified_key_ids`, `unknown_key_ids` and
+     `invalid_signature_key_ids` from the report.
   5. Obtain independent verification that the signer set matches the approved
      trust set and the threshold is met.
 - **Acceptance evidence:** signed authorization artifact; `verify-authorization`

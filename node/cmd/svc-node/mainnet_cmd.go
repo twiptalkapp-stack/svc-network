@@ -266,12 +266,21 @@ func cmdMainnetVerifyAuthorization(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := mainnet.VerifyAuthorization(m, trust); err != nil {
+	report, verifyErr := mainnet.VerifyAuthorizationReport(m, trust)
+	if report == nil {
+		return verifyErr
+	}
+	if err := printJSON(map[string]any{
+		"ok":                        verifyErr == nil,
+		"digest":                    report.Digest,
+		"threshold":                 report.Threshold,
+		"decision_id":               report.DecisionID,
+		"valid_keys":                report.ValidKeys,
+		"verified_key_ids":          report.VerifiedKeyIDs,
+		"unknown_key_ids":           report.UnknownKeyIDs,
+		"invalid_signature_key_ids": report.InvalidSignatureIDs,
+	}); err != nil {
 		return err
 	}
-	digest, err := mainnet.Digest(m)
-	if err != nil {
-		return err
-	}
-	return printJSON(map[string]any{"ok": true, "digest": digest, "threshold": trust.Threshold, "decision_id": m.Activation.DecisionID})
+	return verifyErr
 }
