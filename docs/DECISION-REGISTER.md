@@ -57,7 +57,7 @@ founder decision and required evidence exist.
 
 | ID | Approved working policy | Still not approved |
 |---|---|---|
-| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; F1 decision 3 (2026-12-13) approves retaining the address format with off-chain safeguards; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, production implementation and verification of the approved address safeguards, network ID, genesis time, genesis file/hash, full D7/D8 decision. |
+| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; F1 decision 3 (2026-12-13) approves retaining the address format with off-chain safeguards; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, independent human verification of the approved address safeguards (the wallet-side tooling exists), network ID, genesis time, genesis file/hash, full D7/D8 decision. |
 | F2 | At least four independent initial validators; target six for the operational drill; permissionless participation with no arbitrary permanent validator cap; validate numeric staking/commission/slashing/unbonding parameters before separate founder approval. | All numeric parameters, validator identities, operator separation, self-bond funding source. |
 | F3 | Governance disabled at launch; later activation requires separate explicit approval and a verifiable process; no unilateral Siviio admin control over treasury funds or minting. | Governance decision ID/authority/model, written launch decision, treasury/participation spending policy and authority. |
 | F5 | Signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Trust set, signer identities, threshold, exact activation statement, signatures and independent verification. |
@@ -159,6 +159,15 @@ production keys, production addresses, custodians, the 2-of-3 technical and
 security validation, the network ID, the genesis time or hash, any production
 genesis, signature, release, deployment or activation, or Mainnet GO. F1
 remains **BLOCKED** for those items.
+
+Safeguard tooling status (2026-12-14, `REPO` only): `svc-wallet` prints the
+display-only fingerprint and the active-network banner, `validate-address` and
+`allocation-preflight` compare full addresses with `--expect-*`,
+`allocation-preflight --genesis FILE` binds the derived allocation set to the
+genesis allowlist, and `allocation_digest` gives two operators one value to
+compare. The independent human comparison, the send-path confirmation and every
+founder value remain open. See
+`docs/evidence/2026-12-14-allocation-genesis-binding/README.md`.
 
 ## Implementation status (2026-12-09)
 

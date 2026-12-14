@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
@@ -291,6 +292,7 @@ func cmdAllocationPreflight(args []string) error {
 	expectFounder := fs.String("expect-founder-address", "", "expected full founder address; a mismatch fails closed (optional)")
 	expectFounders := fs.String("expect-founders-address", "", "expected full other-founders address; a mismatch fails closed (optional)")
 	expectParticipation := fs.String("expect-participation-address", "", "expected full participation address; a mismatch fails closed (optional)")
+	genesisPath := fs.String("genesis", "", "genesis file whose allocation allowlist must match the derived addresses (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -363,7 +365,7 @@ func cmdAllocationPreflight(args []string) error {
 	if err := ledger.ValidateAllocationSet(allocs, 1, ledger.MonthSeconds); err != nil {
 		return fmt.Errorf("allocation preflight failed: %w", err)
 	}
-	return printJSON(map[string]any{
+	out := map[string]any{
 		"status":              "ok",
 		"dry_run":             true,
 		"network_independent": true,
@@ -371,8 +373,83 @@ func cmdAllocationPreflight(args []string) error {
 		"fingerprint_note":    "display-only fingerprints; never part of an address and never validated; compare full addresses and fingerprints out of band",
 		"allocations":         entries,
 		"sum":                 ledger.MaxSupply,
+		"allocation_digest":   ledger.AllocationSetDigest(allocs),
+		"digest_note":         "compare this digest between two independent operators; it covers the derived addresses and shapes, not the correctness of the public keys",
 		"validation_note":     "ledger.ValidateAllocationSet passed with a synthetic genesis time; no genesis file, key, signature or network authorization was created",
-	})
+	}
+	if *genesisPath != "" {
+		binding, err := bindAllocationGenesis(*genesisPath, allocs)
+		if err != nil {
+			return err
+		}
+		out["genesis_binding"] = binding
+	}
+	return printJSON(out)
+}
+
+// bindAllocationGenesis compares the derived allocation set with the allowlist
+// the genesis document will actually fund. Two independent derivations that
+// agree with each other are not evidence the addresses are right; agreeing with
+// the genesis allowlist is what binds the manifest and the genesis.
+func bindAllocationGenesis(path string, allocs []ledger.GenesisAllocation) (map[string]any, error) {
+	doc, err := genesis.Load(path)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	if err := genesis.Validate(doc); err != nil {
+		return nil, fmt.Errorf("genesis binding: genesis %s is not valid: %w", path, err)
+	}
+	gs, err := genesis.AppState(doc)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	byID := make(map[string]ledger.GenesisAllocation, len(gs.Allocations))
+	for _, a := range gs.Allocations {
+		byID[a.ID] = a
+	}
+	for _, want := range allocs {
+		got, ok := byID[want.ID]
+		if !ok {
+			return nil, fmt.Errorf("genesis binding: %s allocation is missing from genesis %s", want.ID, path)
+		}
+		if got.Address != want.Address {
+			gotFingerprint, _ := wallet.Fingerprint(got.Address)
+			wantFingerprint, _ := wallet.Fingerprint(want.Address)
+			return nil, fmt.Errorf("genesis binding: %s address mismatch: genesis %s (fingerprint %s), derived %s (fingerprint %s)",
+				want.ID, got.Address, gotFingerprint, want.Address, wantFingerprint)
+		}
+		if got.Total != want.Total || got.Kind != want.Kind || got.Tranches != want.Tranches {
+			return nil, fmt.Errorf("genesis binding: %s allocation shape mismatch: genesis total=%s kind=%s tranches=%d, derived total=%s kind=%s tranches=%d",
+				want.ID, got.Total, got.Kind, got.Tranches, want.Total, want.Kind, want.Tranches)
+		}
+	}
+	if len(gs.Allocations) != len(allocs) {
+		derived := make(map[string]struct{}, len(allocs))
+		for _, want := range allocs {
+			derived[want.ID] = struct{}{}
+		}
+		var unexpected []string
+		for _, a := range gs.Allocations {
+			if _, ok := derived[a.ID]; !ok {
+				unexpected = append(unexpected, a.ID)
+			}
+		}
+		return nil, fmt.Errorf("genesis binding: genesis %s funds %d allocations, the preflight derives %d (unexpected: %v)",
+			path, len(gs.Allocations), len(allocs), unexpected)
+	}
+	sum, err := genesis.FileSHA256(path)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	return map[string]any{
+		"file":                path,
+		"sha256":              sum,
+		"chain_id":            doc.ChainID,
+		"network_id":          gs.NetworkID,
+		"profile":             gs.Profile,
+		"matched_allocations": len(allocs),
+		"note":                "the genesis allowlist matches the derived addresses; this does not approve the genesis, its identity or any production use",
+	}, nil
 }
 
 func cmdImport(args []string) error {

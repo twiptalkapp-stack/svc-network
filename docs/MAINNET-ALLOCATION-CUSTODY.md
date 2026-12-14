@@ -150,6 +150,32 @@ the existing `ledger.ValidateAllocationSet`; it creates no genesis, key,
 signature or network authorization. It exits non-zero on a malformed key, a
 duplicate address, a wrong total/kind/tranche count or the escrow address.
 
+The output carries two values for the independent check in step 7:
+
+- `allocation_digest` is a sha256 over the ID, address, total, kind and tranche
+  count of the four allocations in sorted ID order. Two operators who derive
+  independently compare this one value. It covers the addresses and shapes, not
+  whether the public keys themselves are the right ones.
+- `genesis_binding` appears when `--genesis` names a genesis file. The derived
+  addresses, totals, kinds and tranche counts must match the genesis allocation
+  allowlist byte-for-byte, and the genesis must fund no other allocation. The
+  binding reports the genesis chain ID, network ID, profile and file SHA-256. A
+  mismatch exits non-zero and prints both full addresses with their display
+  fingerprints.
+
+```bash
+# Bind the derivation to the genesis allowlist the founder intends to fund.
+svc-wallet allocation-preflight \
+  --treasury-public-key "<base64 public key>" \
+  --founder-public-key "<base64 public key>" \
+  --founders-public-key "<base64 public key>" \
+  --participation-public-key "<base64 public key>" \
+  --genesis /path/to/genesis.json
+```
+
+Binding a preflight to a local genesis file is a consistency check. It does not
+approve that genesis, its identity or any production use.
+
 Do **not** use `svc-wallet create --network mainnet`. This build refuses it.
 Mainnet keystore creation remains fail-closed until the founder approves D8/D9
 and a production custody path. A public-key-only address is not a keystore and

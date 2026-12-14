@@ -1,12 +1,18 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
 )
 
@@ -267,5 +273,122 @@ func TestNetworkBannerStatesBoundAndUnboundNetworks(t *testing.T) {
 	bound := networkBanner("testnet", "svc-local-1")
 	if !strings.Contains(bound, "testnet") || !strings.Contains(bound, "svc-local-1") {
 		t.Fatalf("bound banner omits network or chain ID: %q", bound)
+	}
+}
+
+func writePreflightGenesis(t *testing.T, addresses map[string]string) string {
+	t.Helper()
+	allocs := []ledger.GenesisAllocation{
+		{ID: "treasury", Address: addresses["treasury"], Total: ledger.TreasuryTotal, Kind: ledger.KindLiquid},
+		{ID: "founder", Address: addresses["founder"], Total: ledger.FounderTotal, Kind: ledger.KindVesting, Tranches: ledger.FounderTranches},
+		{ID: "founders", Address: addresses["founders"], Total: ledger.FoundersTotal, Kind: ledger.KindVesting, Tranches: ledger.FoundersTranches},
+		{ID: "participation", Address: addresses["participation"], Total: ledger.ParticipationTotal, Kind: ledger.KindLocked},
+	}
+	validatorKey := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
+	doc, err := genesis.Build(genesis.Options{
+		ChainID:     "svc-local-preflight",
+		NetworkID:   "svc-local-preflight",
+		GenesisTime: time.Unix(1700000000, 0).UTC(),
+		Validators:  []genesis.Validator{{Name: "v1", PubKeyB64: validatorKey, Power: 10}},
+		Allocations: allocs,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "genesis.json")
+	if err := doc.SaveAs(path); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func derivedAddresses(t *testing.T) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	for i, id := range []string{"treasury", "founder", "founders", "participation"} {
+		address, err := wallet.DeriveAddress(publicKey(i))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[id] = address
+	}
+	return out
+}
+
+func TestAllocationPreflightBindsGenesisAllowlist(t *testing.T) {
+	path := writePreflightGenesis(t, derivedAddresses(t))
+	out, err := captureRun(t,
+		"allocation-preflight",
+		"--treasury-public-key", publicKey(0),
+		"--founder-public-key", publicKey(1),
+		"--founders-public-key", publicKey(2),
+		"--participation-public-key", publicKey(3),
+		"--genesis", path,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		AllocationDigest string `json:"allocation_digest"`
+		GenesisBinding   struct {
+			ChainID            string `json:"chain_id"`
+			NetworkID          string `json:"network_id"`
+			SHA256             string `json:"sha256"`
+			MatchedAllocations int    `json:"matched_allocations"`
+		} `json:"genesis_binding"`
+	}
+	if err := json.Unmarshal([]byte(out), &got); err != nil {
+		t.Fatalf("allocation-preflight output is not JSON: %v\n%s", err, out)
+	}
+	if got.GenesisBinding.MatchedAllocations != 4 {
+		t.Fatalf("genesis binding did not match four allocations: %+v", got.GenesisBinding)
+	}
+	if got.GenesisBinding.ChainID != "svc-local-preflight" || got.GenesisBinding.NetworkID != "svc-local-preflight" {
+		t.Fatalf("genesis binding identity: %+v", got.GenesisBinding)
+	}
+	if len(got.GenesisBinding.SHA256) != 64 {
+		t.Fatalf("genesis binding sha256: %q", got.GenesisBinding.SHA256)
+	}
+	if len(got.AllocationDigest) != 64 {
+		t.Fatalf("allocation digest: %q", got.AllocationDigest)
+	}
+}
+
+func TestAllocationPreflightRejectsGenesisAddressMismatch(t *testing.T) {
+	addresses := derivedAddresses(t)
+	addresses["treasury"], addresses["founder"] = addresses["founder"], addresses["treasury"]
+	path := writePreflightGenesis(t, addresses)
+	_, err := captureRun(t,
+		"allocation-preflight",
+		"--treasury-public-key", publicKey(0),
+		"--founder-public-key", publicKey(1),
+		"--founders-public-key", publicKey(2),
+		"--participation-public-key", publicKey(3),
+		"--genesis", path,
+	)
+	if err == nil {
+		t.Fatal("allocation-preflight accepted a genesis allowlist with swapped addresses")
+	}
+	if !strings.Contains(err.Error(), "genesis binding: treasury address mismatch") {
+		t.Fatalf("genesis mismatch error is unclear: %v", err)
+	}
+	if !strings.Contains(err.Error(), "fingerprint") {
+		t.Fatalf("genesis mismatch error omits the fingerprint: %v", err)
+	}
+}
+
+func TestAllocationPreflightRejectsPartialGenesisBinding(t *testing.T) {
+	addresses := derivedAddresses(t)
+	path := writePreflightGenesis(t, addresses)
+	allocs := []ledger.GenesisAllocation{
+		{ID: "treasury", Address: addresses["treasury"], Total: ledger.TreasuryTotal, Kind: ledger.KindLiquid},
+		{ID: "founder", Address: addresses["founder"], Total: ledger.FounderTotal, Kind: ledger.KindVesting, Tranches: ledger.FounderTranches},
+	}
+	_, err := bindAllocationGenesis(path, allocs)
+	if err == nil {
+		t.Fatal("genesis binding accepted a preflight that derives fewer allocations than the genesis funds")
+	}
+	if !strings.Contains(err.Error(), "the preflight derives 2") {
+		t.Fatalf("partial binding error is unclear: %v", err)
 	}
 }
