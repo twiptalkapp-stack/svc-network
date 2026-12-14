@@ -778,6 +778,75 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO`. Harness hygiene; no chain behaviour, parameter or gate changes. |
 | Merge | PR #113, head `f31618ff`, squash-merged as `5678ab62` into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.53 A mainnet start re-checks the commit-timeout floor instead of trusting init
+
+| Item | Value |
+|---|---|
+| Branch | `fix/mainnet-start-commit-timeout-2026-12-15` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`a973381`) |
+| Defect | `init --network mainnet` rejected a commit timeout below 1s, but `start` and `start --check-only` loaded `config.toml` without re-checking it, so editing the file after `init` reached the node path with a sub-second timeout and no error. |
+| Change | `node/cmd/svc-node/start_cmd.go` re-loads the consensus commit timeout through the same mainnet floor used at init and fails closed when it is missing, unparseable or below 1s; regression tests cover both the plain and the `--check-only` path. |
+| Local verification | Focused `go test ./cmd/svc-node/ -run Commit` and the full Go suite pass; `go vet` clean; repo safety PASSED. |
+| Exact-head CI | PR #115 head `cb3a2555`; 22/22 check-runs success (strict tiers `skipped` by label design, verified separately in 1.54). |
+| Evidence class | `REPO`. No policy, parameter, genesis or release change. |
+| Merge | PR #115, head `cb3a2555441a5b7d8313ae1ecc67bfb5949a88e6`, squash-merged as `6049ab601a7fda74e0ee0aa67c7602afb466b5a9` into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
+### 1.54 Strict tiers and package hashes at `a973381`, and the Windows package is not reproducible
+
+| Item | Value |
+|---|---|
+| Evidence | `docs/evidence/2026-12-14-strict-run-and-package-hashes/` |
+| Strict run | `devnet.yml` `workflow_dispatch` run `49400308259` at `a973381`: 20/20 jobs success, including `Mainnet-like simulation matrix (slow tier, strict)`, `Adversarial security exercise (slow tier, strict)` and `Combined readiness verdict`. Verdict artifact `16814335146`: `mainnet_ready: false`, matrix 4 passed, adversarial 15 passed / 0 failed / 0 not_a_pass, `repo_failures: []`, blockers `ADV-003`, `ADV-004`, `ADV-005`. |
+| Settled open item | `windows_package` is now populated in the verdict (`S14-package-lifecycle-windows` passed) and `--require-windows` is enforced in both verdict jobs. |
+| Package hashes | Two runs at the same commit: `49398200312` and `49400308259`. Linux tarball identical (`41f4857497e66b0b8cea88f76628c94de1621d177b0946a95481b3e71baa168c`). Windows zip differs (`fa383331…090488` vs `47cf1566…410618a`). |
+| Root cause | `bin/svc-validator.exe` differs in 24 bytes: the PE COFF `TimeDateStamp` (link clock) and the 16-byte `RSDS` PDB GUID. `MANIFEST.sha256` follows it. `Compress-Archive` also records real mtimes, so identical inputs could not produce an identical zip. |
+| Local control | `scripts/package-devnet.sh` twice → `92d014b37da1688b675269acb8930fa9ec695a2f33ff30a662183572dfd6d819` both times. |
+| Evidence class | `REPO`. A reproducibility defect, not a gate change; `E2` stays BLOCKED. |
+| Follow-up | PR #116: `/Brepro`, fixed zip entry timestamps, direct `System.IO.Compression` archive writer, and fail-closed double-build comparison steps in the Windows and Linux package jobs. |
+
+### 1.55 Launch inputs, gate recheck and a consolidated GO/NO-GO report
+
+| Item | Value |
+|---|---|
+| Branch | `docs/launch-inputs-go-report-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`6049ab6`) |
+| Change | New `docs/LAUNCH-INPUTS-REQUIRED.md` maps every `REQUIRED_` manifest field to its gate, decision ID, accepted format and the exact command that proves acceptance, plus the operator/infrastructure inputs. `docs/MAINNET-GO-GATE-CHECKLIST.md` gains a dated recheck at `a973381` (no status changes; Windows reproducibility constrained). `docs/evidence/2026-12-14-go-no-go-report/` states the verdict and the 0-of-13 non-software fraction. |
+| Local verification | `scripts/check-evidence.py` PASSED (691 verified, 4 external, 0 failed); `scripts/mainnet/check_blocker_register.py` PASSED (25/25 software, 13 non-software: 0 CLOSED, 6 PREPARED, 7 BLOCKED). Command flags in the new page were checked against `mainnet_cmd.go` and the wallet CLI. |
+| Evidence class | `REPO`. Documentation only; no gate status changed. |
+| Merge | PR #117. |
+
+### 1.56 The Windows devnet package is byte-reproducible, confirmed on a real Windows runner
+
+| Item | Value |
+|---|---|
+| Branch | `fix/windows-package-reproducibility-2026-12-15`, head `b3698426`, merged as `178a3ff1` (PR #116) |
+| Change | `/Brepro` linker flag for the MSVC supervisor, fixed `SOURCE_DATE_EPOCH` stamped zip entries, direct `System.IO.Compression` archive writer, and two fail-closed comparison steps (`Verify the supervisor binary is reproducible`, `Verify the package is reproducible`). |
+| Confirmation | `devnet.yml` run `49402849903`, job `Windows x64 build, tests and package`: both comparison steps `success`; package `babbe036a979841c0eec45028880aa900a849e25cfd6a237fef28b378d91353c` from two builds. |
+| Observed detail | `BUILD-INFO.txt` records `cometbft_module=v0.38.27` beside `cometbft_binary_version=0.38.26`; the CometBFT v0.38.27 binary self-reports the older constant. The package records both. |
+| Evidence class | `REPO`. Reproducibility is not a signed release and not independent verification; `E2` stays BLOCKED. |
+
+### 1.57 The native Windows laptop build is reproducible, and the claim is now tested
+
+| Item | Value |
+|---|---|
+| Branch | `fix/windows-laptop-build-reproducibility-2026-12-14`, head `3a269d24`, merged as `718cca14` (PR #118) |
+| Defect | `docs/INSTALL-WINDOWS.md` called `scripts/build-windows.ps1` "the reproducible native build". It wrote `built_utc`, `runner_os`, `os_version` and `powershell` into `BUILD-INFO.txt` inside the package, linked without `/Brepro` and zipped with `Compress-Archive`. |
+| Change | Fixed `SOURCE_DATE_EPOCH` stamped files and zip entries, `/Brepro`, a direct archive writer, host detail moved to `build-report.txt` outside the package, `-TargetDir` so the comparison build forces a relink, and a `pull_request` path filter for the packaging scripts. |
+| Confirmation | `build-windows.yml` run `49404785750`: `supervisor 1 = supervisor 2 = 6184c3051730cd7345fcfa1ebc5c65c9a4761a7610dc2bd1f018d1928a709b52`, `package 1 = package 2 = 3d01b74e9200189d7273d36ffc4afba7dc668d4dc7f6cf5cf1e4383eb4e22014`. |
+| First attempt was weak | The first version of the check reused cargo's cache, so it compared a cached binary with itself. The `-TargetDir target-again` commit fixed the check, not just the build. |
+| Evidence class | `REPO`. No signed release, no release key, no independent verifier. |
+
+### 1.58 The readiness verdict fails closed on empty artifacts and unknown statuses
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verdict-fail-closed-2026-12-14`, head `5ef8f1e3`, merged as `ae8179da` (PR #119) |
+| Defect | `scripts/sim/readiness_verdict.py` computed `mainnet_ready` from a blocklist that only counted `failed`. An empty `results.json`, an empty attack list, or a status such as `error`/`crashed`/`timeout` produced `repo_failures: []`. |
+| Change | Pass must be stated (`status == "passed"`); the four documented `skipped-*`/`partial-prereq` statuses stay non-blocking; everything else blocks. Empty matrix or empty attack list exits 2 with a reason. |
+| Tests | `scripts/sim/test_readiness_verdict.py`: 16 -> 22 tests, `OK`. Added: empty matrix rejected, empty attack list rejected, unknown scenario status blocks, unknown attack status blocks, `skipped-tier` still non-blocking, CLI exits 2. |
+| Compatibility | The same stored artifacts (`2026-12-14-simulation-matrix`, `2026-12-14-adversarial-security/slow-tier`) still yield `mainnet_ready: false`, 13 passed / 1 skipped-platform, 15 attacks passed, 3 blockers. |
+| Evidence class | `REPO`. `mainnet_ready` stays `false`; no gate changed. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
