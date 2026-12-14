@@ -48,15 +48,28 @@ The harness preflight had the same blind spot: `port_in_use` in
 
 | Check | Result |
 |---|---|
-| `python3 scripts/multihost/test_free_ports.py` | 7 tests, OK |
+| `python3 scripts/multihost/test_free_ports.py` | 11 tests, OK |
 | `python3 scripts/multihost/test_probe_ports.py` | 3 tests, OK |
 | `python3 scripts/multihost/test_inventory.py` | 13 tests, OK |
 | `python3 scripts/multihost/free_ports.py --hosts 4 --step 10 --extra 3` | returns a base below 32768 whose 12 ports bind on the wildcard |
 | CI job `orchestration-smoke` | runs both new test files before the smoke; the smoke run itself is the proof |
 
-The probe regression test asserts the exact CI failure mode: with a socket
-connected on the host's private address, the old listener-only check reports
-the port free and the new check reports it used.
+The probe regression test asserts the exact CI failure mode: an outbound
+connection whose local address is the host's private IP holds the port, no
+listener exists on it, the wildcard bind fails, and the old listener-only check
+reports the port free. The test asserts the absence of a listener itself, so it
+cannot pass by accident on a port that the old check would also have caught.
+
+The allocator also reads `/proc/sys/net/ipv4/ip_local_port_range` and clamps its
+search to the kernel's boundary, instead of assuming 32000 is below it on every
+host. A boundary that leaves no room for the block raises instead of returning a
+best-effort pick.
+
+## CI confirmation
+
+Job `SSH harness orchestration smoke (single host)` at head `ce73c50` passed
+with `H1`-`H12` (previously `H8_start` and `H9_health` failed on the collision).
+Run `49287333179`, job `151645915109`.
 
 ## Boundaries
 
