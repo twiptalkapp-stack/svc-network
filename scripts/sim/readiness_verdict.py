@@ -7,6 +7,10 @@ classes the code refuses and which findings stay open. Neither closes a gate.
 
 This tool merges both artefacts, keeps `REPO`, `REAL-WORLD` and `FOUNDER-AUTH`
 evidence apart, and reports `mainnet_ready` only when no launch blocker remains.
+
+It fails closed on its inputs: an empty matrix or an empty attack list is
+rejected instead of read as "nothing failed", and a status this tool does not
+know blocks the verdict instead of being ignored.
 An `untested` or `external` finding is a launch blocker: a repository change
 cannot close it.
 
@@ -22,8 +26,15 @@ import json
 import sys
 from pathlib import Path
 
-REPO_BLOCKING_STATUSES = ("failed",)
+# A scenario or attack passes only when it says so. Every other status either
+# blocks or is a documented non-pass; a status this file does not know about
+# blocks, so a new or misspelled status cannot turn a broken run into a pass.
+PASS_STATUS = "passed"
 NOT_A_PASS = ("skipped-platform", "skipped-prereq", "partial-prereq", "skipped-tier")
+
+
+def is_blocking(status: str) -> bool:
+    return status != PASS_STATUS and status not in NOT_A_PASS
 
 
 def load(path: str) -> dict:
@@ -33,6 +44,8 @@ def load(path: str) -> dict:
 def matrix_summary(matrix: dict) -> dict:
     """Read matrix.py results, which list scenarios under `results`."""
     scenarios = matrix.get("scenarios") or matrix.get("results") or []
+    if not scenarios:
+        raise ValueError("the matrix contains no scenarios; an empty artifact is not a pass")
     counts: dict[str, int] = {}
     for sc in scenarios:
         counts[sc.get("status", "unknown")] = counts.get(sc.get("status", "unknown"), 0) + 1
@@ -77,13 +90,15 @@ def scenario_detail(sc: dict) -> str:
 
 def adversarial_summary(adv: dict) -> dict:
     attacks = adv.get("attacks", [])
+    if not attacks:
+        raise ValueError("the adversarial results contain no attacks; an empty artifact is not a pass")
     return {
         "attacks": attacks,
         "findings": adv.get("findings", []),
         "launch_blockers": adv.get("launch_blockers", []),
         "counts": {
-            "passed": sum(1 for a in attacks if a.get("status") == "passed"),
-            "failed": sum(1 for a in attacks if a.get("status") == "failed"),
+            "passed": sum(1 for a in attacks if a.get("status") == PASS_STATUS),
+            "failed": sum(1 for a in attacks if is_blocking(a.get("status", "unknown"))),
             "not_a_pass": sum(1 for a in attacks if a.get("status") in NOT_A_PASS),
         },
     }
@@ -92,8 +107,8 @@ def adversarial_summary(adv: dict) -> dict:
 def verdict(matrix: dict, adv: dict) -> dict:
     m = matrix_summary(matrix)
     a = adversarial_summary(adv)
-    repo_failures = [sc["id"] for sc in m["scenarios"] if sc.get("status") in REPO_BLOCKING_STATUSES]
-    repo_failures += [f"A{x['id']}" for x in a["attacks"] if x.get("status") == "failed"]
+    repo_failures = [sc["id"] for sc in m["scenarios"] if is_blocking(sc.get("status", "unknown"))]
+    repo_failures += [f"A{x['id']}" for x in a["attacks"] if is_blocking(x.get("status", "unknown"))]
     blockers = a["launch_blockers"]
     return {
         "matrix": m["counts"],
@@ -196,7 +211,11 @@ def main() -> int:
         print("--require-windows needs --windows-matrix", file=sys.stderr)
         return 2
 
-    v = verdict(matrix, load(args.adversarial))
+    try:
+        v = verdict(matrix, load(args.adversarial))
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        print(f"verdict input unusable: {exc}", file=sys.stderr)
+        return 2
     if windows_meta:
         v["windows_matrix"] = windows_meta
     out = Path(args.out)
