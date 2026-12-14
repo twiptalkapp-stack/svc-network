@@ -353,6 +353,21 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` |
 | Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
+### 1.24 Package verifier requires MANIFEST.sha256 to cover the archive
+
+| Item | Value |
+|---|---|
+| Branch | `fix/package-manifest-coverage-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`11b9a7f`) |
+| Gap | `scripts/verify-package.sh` checked that manifest-listed files matched their hashes but never that every archive member was listed. An added `bin/svc-node.sh`, a shadowing DLL, a stale binary or a file beside the package directory passed verification. The archive hash only helps if the operator got `SHA256SUMS` out of band, so the manifest is the remaining per-file check. |
+| Change | `check_manifest_covers_archive` walks the extracted archive and fails on any regular file absent from `MANIFEST.sha256`, including files outside the manifest's directory; `MANIFEST.sha256` itself is exempt; manifest paths normalised for both packager layouts. |
+| Tests | `test-verify-package.sh`: unlisted tar member, unlisted zip member, file beside the package root, manifest member missing from the archive. Removing the coverage call fails the first case. Existing CI jobs run the verifier on real devnet and laptop packages, so the rule is exercised on genuine output. |
+| Boundaries | No change to archive hashes, forbidden-file rules, PE checks, packaging or release parameters. |
+| Gate effect | None. Strengthens E2 verification; release signing and independent verification remain open. |
+| Evidence | `docs/evidence/2026-12-14-package-manifest-coverage/`. |
+| Evidence class | `REPO` |
+| Merge | Pending review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not

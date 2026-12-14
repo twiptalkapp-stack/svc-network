@@ -2,8 +2,9 @@
 # Verify a downloaded SVC laptop/devnet package without rebuilding it.
 #
 # Checks the archive SHA-256 against SHA256SUMS, every file against
-# MANIFEST.sha256, rejects secret/network files, and runs the packaged
-# binaries when the host can execute them.
+# MANIFEST.sha256, that MANIFEST.sha256 lists every file in the archive,
+# rejects secret/network files, and runs the packaged binaries when the host
+# can execute them.
 set -euo pipefail
 
 ARCHIVE=""
@@ -41,6 +42,42 @@ with zipfile.ZipFile(archive) as z:
         if name.startswith("/") or any(p == ".." for p in parts):
             raise SystemExit(f"unsafe archive member: {name}")
     z.extractall(dest)
+PY
+}
+
+# Require every regular file in the package to appear in MANIFEST.sha256.
+check_manifest_covers_archive() {
+  python3 - "$1" "$2" <<'PY'
+import os, pathlib, sys
+
+top = pathlib.Path(sys.argv[1])
+root = pathlib.Path(sys.argv[2])
+listed = set()
+for line in (root / "MANIFEST.sha256").read_text(errors="replace").splitlines():
+    line = line.strip()
+    if not line:
+        continue
+    parts = line.split(None, 1)
+    if len(parts) != 2:
+        print(f"malformed manifest line: {line!r}", file=sys.stderr)
+        raise SystemExit(1)
+    listed.add(os.path.normpath(parts[1].lstrip("*").strip()))
+
+actual = set()
+for dirpath, _, filenames in os.walk(top):
+    for name in filenames:
+        if name == "MANIFEST.sha256":
+            continue
+        path = pathlib.Path(dirpath, name)
+        try:
+            actual.add(str(path.relative_to(root)))
+        except ValueError:
+            actual.add(f"../{path.relative_to(top)}")
+
+unlisted = sorted(actual - listed)
+if unlisted:
+    print("unlisted package members: " + ", ".join(unlisted), file=sys.stderr)
+    raise SystemExit(1)
 PY
 }
 
@@ -83,6 +120,10 @@ manifest="$(find "$TMP" -name MANIFEST.sha256 -type f -print -quit)"
 [ -n "$manifest" ] || fail "MANIFEST.sha256 missing"
 root="$(dirname "$manifest")"
 ( cd "$root" && tr -d '\r' < MANIFEST.sha256 | sha256sum -c - >/dev/null ) || fail "manifest mismatch"
+
+# sha256sum -c only checks the files the manifest names, so an extra member
+# (a shim earlier on PATH, a shadowing library, a stale binary) would pass.
+check_manifest_covers_archive "$TMP" "$root" || fail "package contains files not listed in MANIFEST.sha256"
 
 bad="$(find "$root" -type f \( -name 'priv_validator_key.json' -o -name 'node_key.json' \
   -o -name 'priv_validator_state.json' -o -name 'genesis.json' -o -name '*.wallet.json' \
