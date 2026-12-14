@@ -29,6 +29,13 @@ python3 scripts/security/address_format_check.py
 CI runs the same checks plus a multi-node devnet and a deterministic simulation
 job. Sixteen check-runs are expected on every head.
 
+The strict tiers (slow simulation matrix, full adversarial set) run on
+`workflow_dispatch` in `devnet.yml`, so a pull request can be merged without
+them. Adding the `strict-tiers` label to a pull request runs both tiers on that
+head through `.github/workflows/strict-tiers.yml` and uploads their evidence.
+The label is opt-in, not a required check, and it does not produce the combined
+readiness verdict, which needs the Windows tier from the same run.
+
 ## Evidence convention
 
 Each increment gets `docs/evidence/<date>-<slug>/` with:
