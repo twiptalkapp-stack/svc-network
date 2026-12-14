@@ -60,6 +60,14 @@ commit on any host, so two builders can compare `sbom_sha256` from
 `BUILD-INFO.txt`. It does not prove the binaries were built from those
 dependencies: that needs a signed release, which is still blocked.
 
+The document also records the SHA-256 of the three lock files it read
+(`inputs`) and `working_tree`, which is `clean`, `dirty` or `unavailable`. The
+package build runs `sbom.py --require-clean`, so packaging fails when
+`node/go.mod`, `node/go.sum` or `Cargo.lock` differ from `HEAD`, instead of
+stamping an inventory onto a commit that does not contain those files. A
+`dirty` value in a hand-built SBOM means the file content is not in the named
+commit.
+
 Windows (CI runtime-tested; physical laptop rehearsal still pending):
 
 ```powershell

@@ -714,6 +714,19 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence | `docs/evidence/2026-12-14-allocation-genesis-binding/` (`README.md`, `SHA256SUMS`). |
 | Boundaries | `REPO` only. No key, address, custodian, network ID, genesis time or hash is approved; no production genesis. |
 | Gate effect | None. F1 stays BLOCKED; the human two-person comparison and every founder value remain open. |
+| Merge | **Merged** as `3619075` (PR #107), exact head `64099462b972`. Not merged to `main`. |
+
+### 1.48 The SBOM names the lock files it read and packaging refuses a dirty tree
+
+| Item | Value |
+|---|---|
+| Branch | `feat/sbom-input-binding-2026-12-14` |
+| Base | `readiness/f1-f2-ci-2026-12-13` (`3619075`) |
+| Defect | The SBOM stamped `git rev-parse HEAD` but read the lock files from the working tree, so an edited `go.mod` produced an inventory attributed to a commit that does not contain it, while the digest still looked reproducible. |
+| Change | `inputs` records the SHA-256 of `node/go.mod`, `node/go.sum` and `Cargo.lock`; `working_tree` is `clean`, `dirty` or `unavailable`; `--require-clean` fails with rc 4 unless clean. `scripts/package-laptop.sh` passes `--require-clean` and no longer hides stderr. |
+| Tests | `scripts/test_sbom.py` 15 -> 20 cases. Verified on the tree: clean rc 0 (`sha256=48781efa3cda`), edited `go.mod` rc 4 `the dependency inputs do not match HEAD (working tree: dirty)`, plain run rc 0 with the warning. |
+| Boundaries | Still inventory, not attestation; no bundle or signature binding; no gate moved. |
+| Evidence | `docs/evidence/2026-12-14-sbom-input-binding/`. |
 | Merge | Pending exact-head CI and review into `readiness/f1-f2-ci-2026-12-13`. Not for `main`. |
 
 ## 2. Gate status and next action
