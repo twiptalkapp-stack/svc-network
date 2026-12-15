@@ -147,6 +147,8 @@ jobs:
           pwsh -NoProfile -File ./scripts/verify-artifact.ps1 -Path $pkg
           if ($LASTEXITCODE -eq 0) { throw 'a tampered SBOM was accepted' }
           Write-Host 'tampered SBOM refused as expected'
+          # The child pwsh exited 1 on purpose; do not fail the step with it.
+          exit 0
 
       - name: Show checksums
         shell: pwsh
