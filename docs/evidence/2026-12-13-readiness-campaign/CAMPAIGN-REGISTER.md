@@ -1331,6 +1331,33 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Resume here | Next repository-only increments, in order: `install.ps1` parity with `check_bundle.py`; a drill stop budget that tolerates a loaded runner without weakening the fail-closed check; then any slow-tier finding that is software rather than policy. Nothing on that list closes a gate. |
 | Founder actions that unblock the rest | Assign R1, P1, P2, O1, O2 (deadline 2026-12-16); record F4 and S-VEST (2026-12-17); then F1/F3/S-GOV (2026-12-18), F2/S-WS/S-PQ (2026-12-19), O1/P2/F5 (2026-12-20), O2 (2026-12-21), F6 (2026-12-22). |
 
+### 1.84 Release record: a package names the commit that built it
+
+| Field | Value |
+|---|---|
+| Gate | E2 (signed release and independent artifact verification) |
+| Class | `REPO` |
+| Status | repository evidence; E2 stays open |
+| Gap | A stranger could rebuild the package and compare the digest, but nothing published which commit and which run produced that digest. |
+| Change | `scripts/release/release_record.py` (`make` derives a record from the package archive, reading `BUILD-INFO.txt` and `sbom.json` from inside it; `check` re-verifies it, optionally against the archive); `scripts/test_release_record.py` (22 cases, including real tar.gz and zip fixtures); `docs/RELEASE-RECORD.md`; `scripts/test-reproducible-package.sh` now makes and checks a record from the package it just built, for both targets, in CI; `docs/evidence/2026-12-15-release-record/`. |
+| Refusals | missing `BUILD-INFO.txt` field; `SHA256SUMS` naming zero or two packages or a missing file; an artifact digest that disagrees with `SHA256SUMS`; a `sbom_sha256` that is not the shipped `sbom.json`; a package with no `sbom.json`; a package name that does not carry the version; a short or zero commit; a workflow reference that is not a run URL; on `check`, an unknown schema, a missing field, a malformed digest or date, fewer than three verification commands, open-ended wording, and an artifact or SBOM that moved after the record was written. |
+| Verification | `test_release_record.py` 22 tests OK; the first CI run failed with `BUILD-INFO.txt is missing` because the metadata lives inside the archive, not beside it; the tool now unpacks the artifact and the regression test is `test_make_reads_metadata_from_a_tar_gz_artifact`; `make` against a missing package directory fails with `BUILD-INFO.txt is missing`; `check-evidence.py` PASSED; `check-repo-safety.sh` PASSED. CI exercises `make` and `check` on the real package in the `Reproducible laptop package` job. |
+| Non-claims | The record is unsigned. It does not show the builder is honest and is not a substitute for the founder's release signature or the second-person rebuild. |
+
+### 1.86 Release record PR #148: two CI failures, both real
+
+| Field | Value |
+|---|---|
+| Gate | E2 |
+| Class | `REPO` |
+| PR | #148 `readiness/a15-resource-exhaustion` -> `readiness/f1-f2-ci-2026-12-13`, draft |
+| Head | `d6f3071fe317199f7eaca700365c14fdb5350eff` |
+| Exact-head checks | 36 success, 6 skipped, 0 failure: devnet `49598531464`, simulation `49598531477`, launch-simulation `49598531385`, ops-alerts `49598531390` (pull_request); push runs `49598512583`/`49598512650` |
+| Failure 1 | `49593226021` job `152717634772`: `FAIL: .../BUILD-INFO.txt is missing`. The packager writes `BUILD-INFO.txt` and `sbom.json` inside the archive, not beside it. Fixed in `a105cd1`: `make` unpacks the artifact and reads the metadata from inside it; tar/zip entries that are absolute, contain `..` or are links are refused. Regression test `test_make_reads_metadata_from_a_tar_gz_artifact`. |
+| Failure 2 | `49595725701`: `FAIL: BUILD-INFO.txt is missing build_epoch_utc`. The packager declares `source_date_epoch`, because a reproducible build has no wall-clock time. Fixed in `d6f3071`: the record carries `source_date_epoch`, and `make` and `check` both reject a non-numeric value. Regression test `test_make_refuses_a_non_numeric_source_date_epoch`. |
+| Tests | `test_release_record.py` 23 cases OK; `check-evidence.py` PASSED; `check-repo-safety.sh` PASSED. |
+| Non-claims | E2 stays `BLOCKED`: the record is unsigned and no second person has verified anything. |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`

@@ -22,3 +22,17 @@ for f in "$A"/*; do
 done
 
 echo "ok: $TARGET package is byte-identical across two builds"
+
+# A reproducible artifact is only usable if a stranger can tie it to a commit.
+# The record is derived from the package itself, then checked back against it.
+if [ -n "${GITHUB_RUN_ID:-}" ]; then
+  python3 "$ROOT/scripts/release/release_record.py" make \
+    --package-dir "$A" \
+    --commit "$GITHUB_SHA" \
+    --workflow-run "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+    --out "$A/release-record.json"
+  python3 "$ROOT/scripts/release/release_record.py" check \
+    "$A/release-record.json" --package-dir "$A"
+else
+  echo "skip: release record needs GITHUB_RUN_ID, GITHUB_SHA and GITHUB_REPOSITORY"
+fi
