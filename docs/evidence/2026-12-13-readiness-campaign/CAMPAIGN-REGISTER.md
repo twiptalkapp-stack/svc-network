@@ -1303,7 +1303,7 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Open | `install.ps1` keeps its PowerShell copy; folding it in needs a Python dependency on Windows laptop installs, which is a separate decision. |
 | Gate effect | None. |
 
-### 2026-12-15 session (ninth continuation)
+### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
   at `effc15a` (after #144), `main` at `302a1d0e741277706c35633ef7961db37c446154`
@@ -1321,22 +1321,38 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
   (`devnet` 49534042860, `build-windows-validator` 49534043438, `simulation`
   49534042846, `launch-simulation` 49534042896, `ops-alerts` 49534042849, plus
   the push runs 49534034845 and 49534034763).
-- Strict tiers on that head, `workflow_dispatch` `devnet` run 49535285479:
-  `Adversarial security exercise (slow tier, strict)` success,
-  `Mainnet-like simulation matrix (slow tier, strict)` success,
-  `Combined readiness verdict (matrix + adversarial)` success,
-  `Multi-node incident drill` success. These are the slow-tier dispatch
-  evidence; the pull_request runs skip them by design.
+- Strict tiers on that head. `devnet.yml` is the workflow that carries the slow
+  tiers, so a `devnet` dispatch is the slow-tier evidence; its 19 jobs on
+  `workflow_dispatch` run 49535285479 (head `4f72ee76`) all succeeded:
+  Secret and safety scan, Unit tests (Go and Rust), Windows x64 build/tests and
+  package, Adversarial security exercise (fast tier), Mainnet-like simulation
+  matrix (fast tier), SSH harness orchestration smoke, Ops monitor tests and
+  live smoke, Multi-node devnet verification, Key custody and start-guard
+  drill, Reproducible laptop package, Multi-node incident drill,
+  **Adversarial security exercise (slow tier, strict)**,
+  Light-client smoke, Linux and Windows laptop packages,
+  **Mainnet-like simulation matrix (slow tier, strict)**,
+  Dependency and vulnerability audit, Linux x64 operator package,
+  Readiness verdict (fast tier), **Combined readiness verdict (matrix +
+  adversarial)**. The pull_request runs skip the strict jobs by design, which is
+  why the dispatch is the evidence that counts.
 - PR #145 merged into `readiness/f1-f2-ci-2026-12-13` only, squash commit
   `6691b41397d388361bc0215da5b572121114e0b3`, merge API expected head
   `4f72ee7607bc3cae3475ca4f81667561616f671c`, `bypass_rules: false`.
   `main` untouched.
-- Gate counts after this session, from `docs/MAINNET-BLOCKER-REGISTER.md`:
-  12 gates, 8 `BLOCKED` (F1, F2, F3, F5, F6, E2, O1 and F4's decision), 4
-  `PREPARED` (F4 code, P1 adapters, P2 kit, E1 package, O2 software). No gate
-  changed state: every entry in this session is `REPO` evidence.
-- Next actionable increment, now implemented in this session's second PR:
-  point `scripts/laptop/install.sh` at `scripts/check_bundle.py` (register 1.81).
+- Gate counts, reconciled against both documents after PR #146 was opened with
+  wrong numbers in its description:
+  - `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md` lists 13 action packages
+    (F1-F6, R1, P1-P2, E1-E2, O1-O2): 7 BLOCKED, 6 PREPARED, 0 closed. This is
+    the number `scripts/mainnet/check_blocker_register.py` prints.
+  - `docs/MAINNET-BLOCKER-REGISTER.md` lists 12 gates (the same set without
+    R1): 7 BLOCKED (F1, F2, F3, F5, F6, E2, O1), 5 PREPARED (F4, P1, P2, E1,
+    O2), 0 closed.
+  - The two counts differ only by R1 (repository-admin), which has no gate row.
+    No gate and no action package changed state in this session: every entry is
+    `REPO` evidence.
+- Next actionable increment, implemented in this session's second PR: point
+  `scripts/laptop/install.sh` at `scripts/check_bundle.py` (register 1.81).
   After that, the remaining repository-only work is `install.ps1` parity, the
   drill's stop budget on a loaded runner, and the slow-tier findings that are
   software rather than policy.
