@@ -1289,6 +1289,58 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Evidence | `docs/evidence/2026-12-15-stop-path-fail-closed/`. |
 | Gate effect | None. O1 still needs real operators and multi-host evidence. |
 
+### 1.81 The laptop installer reads a bundle through the shared checker
+
+| Field | Value |
+|---|---|
+| Gate | E2, O1 |
+| Class | `REPO` |
+| Status | repository evidence; package jobs rebuild on the PR head |
+| Gap | `scripts/laptop/install.sh` kept its own `verify_manifest` and `verify_build_info`, so the installer, `verify-package.sh` and `verify-artifact.ps1` read one bundle format with three implementations. |
+| Change | `install.sh` calls `scripts/check_bundle.py` and refuses to install when it fails; `package-laptop.sh` ships the module in both stages; a missing `MANIFEST.sha256` is a refusal, not a traceback; `test-install.sh` stages the module and asserts the shared wording. |
+| Verification | Real `linux/amd64` package from `package-laptop.sh`: install succeeds; a byte appended to `bin/svc-wallet` gives `manifest digest mismatch`; the same byte with a refreshed manifest gives `artifact digest mismatch` from the SBOM binding. Fixture suite green. |
+| Evidence | `docs/evidence/2026-12-15-installer-shared-checker/`. |
+| Open | `install.ps1` keeps its PowerShell copy; folding it in needs a Python dependency on Windows laptop installs, which is a separate decision. |
+| Gate effect | None. |
+
+### 2026-12-15 session (ninth continuation)
+
+- Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
+  at `effc15a` (after #144), `main` at `302a1d0e741277706c35633ef7961db37c446154`
+  and untouched; PR #145 open and `CONFLICTING` because the branch carried its
+  own copy of the #144 change (`7ae8ee3`, byte-identical to `effc15a`).
+- PR #145 rebased onto `effc15a` with `git rebase --onto` dropping the duplicate
+  commit, force-pushed with `--force-with-lease` against head `57abf00`.
+- `devnet` run 49531402337 (pull_request, head `05d5af4`) failed only
+  `Multi-node incident drill` (job 152497200885) with
+  `pid 2920 did not stop; not forcing`, while `workflow_dispatch` run
+  49531472988 passed the same job at the same head. That is a flake in the
+  operator stop path, not in the bundle change; register 1.80 records the
+  defects it exposed and the fix.
+- Final head `4f72ee7607bc3cae3475ca4f81667561616f671c`: every check run green
+  (`devnet` 49534042860, `build-windows-validator` 49534043438, `simulation`
+  49534042846, `launch-simulation` 49534042896, `ops-alerts` 49534042849, plus
+  the push runs 49534034845 and 49534034763).
+- Strict tiers on that head, `workflow_dispatch` `devnet` run 49535285479:
+  `Adversarial security exercise (slow tier, strict)` success,
+  `Mainnet-like simulation matrix (slow tier, strict)` success,
+  `Combined readiness verdict (matrix + adversarial)` success,
+  `Multi-node incident drill` success. These are the slow-tier dispatch
+  evidence; the pull_request runs skip them by design.
+- PR #145 merged into `readiness/f1-f2-ci-2026-12-13` only, squash commit
+  `6691b41397d388361bc0215da5b572121114e0b3`, merge API expected head
+  `4f72ee7607bc3cae3475ca4f81667561616f671c`, `bypass_rules: false`.
+  `main` untouched.
+- Gate counts after this session, from `docs/MAINNET-BLOCKER-REGISTER.md`:
+  12 gates, 8 `BLOCKED` (F1, F2, F3, F5, F6, E2, O1 and F4's decision), 4
+  `PREPARED` (F4 code, P1 adapters, P2 kit, E1 package, O2 software). No gate
+  changed state: every entry in this session is `REPO` evidence.
+- Next actionable increment, now implemented in this session's second PR:
+  point `scripts/laptop/install.sh` at `scripts/check_bundle.py` (register 1.81).
+  After that, the remaining repository-only work is `install.ps1` parity, the
+  drill's stop budget on a loaded runner, and the slow-tier findings that are
+  software rather than policy.
+
 ### 2026-12-15 session (eighth continuation)
 
 - Live state at session start: campaign branch at `7264457` (after #137), `main`

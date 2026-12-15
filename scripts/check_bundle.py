@@ -96,6 +96,8 @@ def check_manifest(root, top=None):
     manifest = root / "MANIFEST.sha256"
     if not manifest.is_file():
         raise BundleError("MANIFEST.sha256 missing")
+    if not manifest.is_file():
+        raise BundleError("MANIFEST.sha256 missing")
     listed = {}
     for line in read_text(manifest).splitlines():
         line = line.strip()

@@ -12,6 +12,7 @@ make_pkg() {
   local dir="$1"
   mkdir -p "$dir/pkg/bin" "$dir/pkg/docs" "$dir/pkg/config" "$dir/pkg/scripts"
   cp "$INSTALL" "$dir/pkg/scripts/install.sh"
+  cp "$ROOT/scripts/check_bundle.py" "$dir/pkg/scripts/check_bundle.py"
   chmod +x "$dir/pkg/scripts/install.sh"
   for b in svc-node svc-wallet svc-launcher cometbft; do
     printf '#!/bin/sh\necho %s 0.1.0\n' "$b" > "$dir/pkg/bin/$b"
@@ -90,7 +91,7 @@ if run_install "$WORK/unlisted/pkg" "$WORK/prefix-unlisted"; then
   echo "FAIL: install accepted a package with an unlisted file" >&2
   exit 1
 fi
-grep -q "not listed in MANIFEST.sha256" "$WORK/out.txt" || {
+grep -q "files not listed in MANIFEST.sha256" "$WORK/out.txt" || {
   echo "FAIL: missing unlisted-file message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 [ ! -e "$WORK/prefix-unlisted" ] || {
   echo "FAIL: unlisted package created the prefix" >&2; exit 1; }
@@ -103,7 +104,7 @@ if run_install "$WORK/symlink/pkg" "$WORK/prefix-symlink"; then
   echo "FAIL: install accepted a package containing a symlink" >&2
   exit 1
 fi
-grep -q "not regular files" "$WORK/out.txt" || {
+grep -q "package contains a link" "$WORK/out.txt" || {
   echo "FAIL: missing non-regular-entry message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 [ ! -e "$WORK/prefix-symlink" ] || {
   echo "FAIL: symlink package created the prefix" >&2; exit 1; }
@@ -314,7 +315,7 @@ if run_install "$WORK/version-dir/svc-laptop-0.9.9-linux-amd64" "$WORK/prefix-ve
   echo "FAIL: install accepted a directory named for another version" >&2
   exit 1
 fi
-grep -q "directory name says 0.9.9" "$WORK/out.txt" || {
+grep -q "archive name says 0.9.9" "$WORK/out.txt" || {
   echo "FAIL: missing directory-version message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 
 # The installed copy keeps the SBOM beside BUILD-INFO.txt for later inspection.
