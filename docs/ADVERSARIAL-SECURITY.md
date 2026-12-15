@@ -150,8 +150,11 @@ $ python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 --evidence-dir
 {"failed": 0, "passed": 15, "launch_blockers": 3}
 ```
 
-The three launch blockers are ADV-003 (low, `untested`), ADV-004 (medium,
-`untested`) and ADV-005 (high, `external`). `mainnet_ready: false`. Evidence is
+The three launch blockers are ADV-003 (low; repository containment now
+measured, real infrastructure still `untested`), ADV-004 (medium, `untested`)
+and ADV-005 (high, `external`). `mainnet_ready: false`. ADV-003 and ADV-004 are
+not separate gates: they are the unverified halves of O1 and of F2+P2. See
+`docs/ADV-003-ADV-004-CLOSURE.md`. Evidence is
 in `docs/evidence/2026-12-14-adversarial-security/slow-tier/`.
 
 The pull-request job still runs the fast tier, which reports 11 passed and 4
@@ -164,8 +167,8 @@ The verdict refuses `mainnet_ready` while any finding is `open`, `untested` or
 
 | ID | Severity | Status | Attack | Precondition | Component | Software defect? | Smallest safe remediation | Still needs |
 |---|---|---|---|---|---|---|---|---|
-| ADV-003 | low | `untested` | A15 resource-exhaustion | An attacker can open connections or replay requests at a node faster than it drains them | CometBFT mempool, node `config.toml`, genesis block cap; the ABCI app does no per-peer accounting | No. The containment is an architectural choice, and the repository-side gap was that the chosen limits were not enforced | `home.CheckMainnetMempoolLimits` refuses, at mainnet start, a missing, raised or inconsistent `mempool.size` / `max_txs_bytes` / `max_tx_bytes` (`docs/evidence/2026-12-15-mempool-containment/`) | A load test against real infrastructure and an operator decision that mempool and block caps are the intended control |
-| ADV-004 | medium | `untested` | A02 sybil-equivocation-and-double-sign | An attacker accumulates a large stake share or many identities | Staking economics and validator set composition | No. Stake-based Sybil resistance is the approved model, and the simulation uses ephemeral identities with synthetic stake | None available. The code-side properties that can be shown are shown: a double sign is slashed once, a replay cannot slash twice, and one key cannot fill two authorization slots (A02 checks) | Real validators with independent owners and an independent review of the staking economics |
+| ADV-003 | low | `mitigated` (repository), `untested` (real infrastructure) | A15 resource-exhaustion | An attacker can open connections or replay requests at a node faster than it drains them | CometBFT mempool, node `config.toml`, genesis block cap; the ABCI app does no per-peer accounting | No. The containment is an architectural choice, and the repository-side gap was that the chosen limits were not enforced | `home.CheckMainnetMempoolLimits` refuses, at mainnet start, a missing, raised or inconsistent `mempool.size` / `max_txs_bytes` / `max_tx_bytes` (`docs/evidence/2026-12-15-mempool-containment/`); devnet `C17_load_containment` now measures it: 1,100 signed transfers accepted with 0 false rejections, 12 blocks committed during a 10 s replay flood, a 100 KiB transaction refused with `Tx too large. Max size is 65536`, 64/64 1 MiB bodies refused, memory growth under 40 MiB, mempool drained (`docs/evidence/2026-12-15-load-containment/`). Mempool cap saturation is not exercised on this devnet. | A load test against real infrastructure (O1) and an operator decision that mempool and block caps are the intended control |
+| ADV-004 | medium | `untested` | A02 sybil-equivocation-and-double-sign | An attacker accumulates a large stake share or many identities | Staking economics and validator set composition | No. Stake-based Sybil resistance is the approved model, and the simulation uses ephemeral identities with synthetic stake | None available. The code-side properties that can be shown are shown: a double sign is slashed once, a replay cannot slash twice, one key cannot fill two authorization slots, a candidate below `MinSelfBond` is not active, and a tombstoned validator cannot return (A02 checks plus the staking tests named in `docs/ADV-003-ADV-004-CLOSURE.md`). The economic adequacy itself depends on values the founder has not approved. | Real validators with independent owners (P2), the approved numbers (F2), and a quorum-cost computation plus a non-implementer review of the staking economics |
 | ADV-005 | high | `external` | all classes | Unknown | Whole system | No. It is the absence of an independent review | None available in-repository; see the split below | An external security audit and an independent verifier, post-launch under `F-POLICY-2026-12-15-LAUNCH` |
 
 ADV-005 splits in two under `F-POLICY-2026-12-15-LAUNCH`

@@ -1346,6 +1346,21 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.87 ADV-003 and ADV-004 resolved, load containment measured
+
+| Field | Value |
+|---|---|
+| Gates | O1 (ADV-003), F2+P2 (ADV-004) |
+| Class | `REPO` for the harness, the measurement and the mapping; `REAL-WORLD` for both closures |
+| Classification | Both are hard blockers under `F-POLICY-2026-12-15-LAUNCH` as unverified essential controls. Neither is a new gate: ADV-003 is O1's load half, ADV-004 is F2+P2's economic half. Denominator unchanged: 25 software, 12 pre-launch, 1 post-launch. |
+| Toolchain | Go 1.27.5 installed from go.dev; cometbft `v0.38.27` built by the harness |
+| New check | `C17_load_containment` in `scripts/devnet/run_devnet.py`; A15 now requires `C16` and `C17` |
+| Measurement | 1,100 signed transfers accepted, 0 refused; 1,800 replays over 10 s; 12 blocks committed during the sustained phase; 100 KiB tx refused with `Tx too large. Max size is 65536`; 64/64 1 MiB bodies HTTP 400; svc-node growth <= 2.4 MiB, cometbft <= 39 MiB; mempool 0 of 1,000 after drain; 17/17 devnet criteria passed |
+| Defects found | `cometbft_child_pid` matched the `svc-node` parent (its `--cometbft` flag matches the pattern), so C9/C16 stopped the parent and every cometbft memory reading was the parent's; fixed to search descendants, C9/C16/C17 pass. First C17 asserted liveness over a sub-two-second burst; split into burst and sustained phases. |
+| Honest residual | `mempool_cap_exercised: false`: the devnet commits faster than 1,100 transactions fill 1,000 slots, so cap saturation is unproven, and all real-infrastructure behaviour belongs to O1 |
+| Docs | `docs/ADV-003-ADV-004-CLOSURE.md` (threat models, acceptance criteria, six Sybil scenarios mapped to tests), `docs/GATE-ACTION-PACKS.md` (one pack per gate, exact action, evidence file and acceptance check) |
+| Non-claims | No gate closed, no severity downgraded, no value invented, no production artifact produced |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`

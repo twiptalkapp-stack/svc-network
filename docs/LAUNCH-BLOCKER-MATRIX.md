@@ -43,23 +43,33 @@ now; `Remaining action` is the single next action.
 | ID | Independent acceptance test | Class | Status | Evidence now | Remaining action |
 |---|---|---|---|---|---|
 | F1 | Manifest carries `svc-mainnet-1`, an approved network ID, genesis time, four real allocation addresses, custody policy and a passing `svc-node mainnet verify` | Founder value | BLOCKED | chain ID, F1 decisions 1-3 and the address-safeguard implementation recorded in `docs/evidence/2026-12-13-founder-chain-id-decision/`, `...-founder-f1-decision-1-policy/`, `...-f1-decision-2-policy/`, `...-f1-address-format-option-a/`, `docs/evidence/2026-12-14-allocation-genesis-binding/`; `config/mainnet.toml` still `REQUIRED_` | Founder records network ID, genesis time and four actual addresses; then a human compares the addresses against the policy |
-| F2 | D2-D5 numeric values, validator identities, operator separation and self-bond funding approved; staking genesis validates with at least four validators | Founder value plus authorization | BLOCKED | `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/evidence/2026-12-13-f2-decision-1-a2/` (policy only, `A2-DESIGN-REVIEW.md` says not safe to implement yet) | Founder approves numbers and identities; A2 implementation needs the structural design in that review |
+| F2 | D2-D5 numeric values, validator identities, operator separation and self-bond funding approved; staking genesis validates with at least four validators | Founder value plus authorization | BLOCKED | `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/evidence/2026-12-13-f2-decision-1-a2/` (policy only, `A2-DESIGN-REVIEW.md` says not safe to implement yet); code-side Sybil properties and the six exploit scenarios are in `docs/ADV-003-ADV-004-CLOSURE.md`, which also carries the ADV-004 half | Founder approves numbers and identities; A2 implementation needs the structural design in that review; then compute the 1/3 and 2/3 quorum cost from the approved genesis |
 | F3 | Manifest carries a governance decision ID, authority and model; `governance.enabled=false`; empty approval registry; written treasury and participation spending policy | Founder value | BLOCKED | `docs/evidence/2026-12-13-founder-d12-option-a-policy/` (policy only); `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md` (NO-GO as written, internal) | Founder records the decision ID, authority and treasury policy |
 | F4 | Vesting-month rule selected and bound into manifest and genesis | Founder value | PREPARED | `node/internal/vesting/schedule.go` computes both rules; `manifest.go` pins fixed 30-day; `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2 | Founder selects the rule (one value) |
 | F5 | Signed activation authorization over the exact manifest digest; trust set and threshold approved; `verify-authorization` succeeds | Founder signature | BLOCKED | policy in `docs/evidence/2026-12-13-founder-seven-blocker-policy/`; `node/internal/mainnet/auth.go`; nothing signed | Founder approves trust set and threshold, then signs |
 | F6 | Reproducible production genesis, published SHA-256 sidecar, signed release bundle, authorized deployment | Founder signature plus release | BLOCKED | `node/cmd/svc-node/mainnet_cmd.go` implements `build-genesis` and `verify-genesis`; no production genesis exists | After F1-F5, P1, P2, E2: build, sign and authorize |
 | R1 | `main` protected with required checks, no force-push or deletion, review required; a failing required check blocks a merge | Repository admin | PREPARED | ruleset `SVC Main Branch Protection` id `29397647` exists but `enforcement: disabled`; `GET /branches/main/protection` returns 403; `docs/GITHUB-BRANCH-PROTECTION.md` | Repository owner enables the ruleset and adds the 16 required contexts |
 | P1 | Hardware-backed signer configured, attestation recorded, rollback refused, backup and failover rehearsed, independently checked | Physical | PREPARED | `docs/PRODUCTION-SIGNER.md` (no device); adapters are S20 (software, verified) | Obtain the device, record attestation, run the rollback drill |
-| P2 | At least four independent validators on distinct hosts with drills and signed attestations | Physical and operations | PREPARED | `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md`; `scripts/multihost/verify_evidence.py`; no evidence directory | Recruit operators, run the kit, collect attestations |
+| P2 | At least four independent validators on distinct hosts with drills and signed attestations | Physical and operations | PREPARED | `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md`; `scripts/multihost/verify_evidence.py`; no evidence directory; operator independence is also the second half of ADV-004 | Recruit operators, run the kit, collect attestations |
 | E2 | Reproducible build, published SHA-256 and SBOM, signed release bundle under an approved trust set, second-person verification | Founder signature plus independent verifier | BLOCKED | reproducibility proven in CI; `scripts/release/release_record.py` binds artifact to commit and run (2026-12-15); no release key or signature | Founder approves trust set, signs the bundle; a second person verifies |
-| O1 | Public testnet with independent operators, distinct-host monitoring, and recorded failure, partition and alert-storm drills | Operations | BLOCKED | `config/testnet.toml` template only; `docs/NETWORKS.md` says no authoritative testnet parameters | Founder authorizes testnet identity; operations runs it |
+| O1 | Public testnet with independent operators, distinct-host monitoring, and recorded failure, partition and alert-storm drills | Operations | BLOCKED | `config/testnet.toml` template only; `docs/NETWORKS.md` says no authoritative testnet parameters; local load containment measured (`docs/evidence/2026-12-15-load-containment/`, check `C17_load_containment`), which is the ADV-003 repository half | Founder authorizes testnet identity; operations repeats the load, partition and alert-storm drills on real hosts |
 | O2 | Production monitoring with retention and multi-host targets, paging, named on-call, a real incident exercise with an independent reviewer | Operations | PREPARED | monitor software S18 verified; `docs/OPERATIONS-READINESS.md` lists the gaps | Deploy, page a real route, run the exercise |
 | E1 | Optional external audit published for public review | External assurance, post-launch | POST_LAUNCH | none; `docs/AUDIT-PACKAGE.md` says no auditor engaged | Post-launch; not a launch precondition under `F-POLICY-2026-12-15-LAUNCH` |
 
 Totals: 12 pre-launch hard gates, 0 closed, 5 PREPARED, 7 BLOCKED, plus 1
 post-launch item. That matches the register exactly.
 
-## 3. Folded sub-requirements
+## 3. Where ADV-003 and ADV-004 sit
+
+Both are hard blockers under `F-POLICY-2026-12-15-LAUNCH` and neither is a new
+gate, so the denominator does not move.
+
+| Finding | Absorbed by | Repository half now | External half |
+|---|---|---|---|
+| ADV-003 resource exhaustion | O1 | measured on a local four-validator devnet: 1,100 accepted transfers, 12 blocks during a 10 s replay flood, over-size transaction refused with the configured cap, memory bounded, mempool drained (`docs/evidence/2026-12-15-load-containment/`); cap saturation not exercised | load, partition and alert-storm drills on real hosts |
+| ADV-004 Sybil economics | F2 and P2 | six exploit scenarios mapped to the tests that cover them (`docs/ADV-003-ADV-004-CLOSURE.md`) | approved numbers, independent owners, quorum-cost computation and a non-implementer review |
+
+## 4. Folded sub-requirements
 
 | Folded ID | Folded into | Why it is not independent | Evidence |
 |---|---|---|---|
@@ -73,7 +83,7 @@ the founder decides to ship public light clients or post-quantum signatures at
 launch, B5 and a PQ migration return as hard gates with their own acceptance
 tests; nothing in this document prevents that.
 
-## 4. What is repository-fixable, and what is not
+## 5. What is repository-fixable, and what is not
 
 | Class | IDs | Can this repository close it? |
 |---|---|---|
@@ -89,7 +99,7 @@ repository work that remains is depth on unverified controls (ADV-003 load
 containment, ADV-004 Sybil economics), which the founder policy keeps as hard
 blockers but which cannot be closed by simulation either.
 
-## 5. Corrections applied
+## 6. Corrections applied
 
 - `docs/LAUNCH-BLOCKER-LEDGER.md`: 17 rows to 13, counts 16/1 to 12/1, folded
   table added, denominator paragraph corrected.

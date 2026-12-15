@@ -318,12 +318,14 @@ ATTACKS: list[Attack] = [
             go("./internal/ledger", "TestMemoAndAmountFormatLimits|TestDecodeRejectsTrailingData"),
             bash("python3 scripts/devnet/run_devnet.py --validators 4 --full-nodes 1 --json-out "
                  "$SVC_STEP_EVIDENCE/adv-load.json", "devnet latency and packet loss",
-                 require=("C16",), timeout=1800, needs=("go",)),
+                 require=("C16", "C17"), timeout=1800, needs=("go",)),
         ],
-        establishes="Size limits are enforced at decode, and the chain keeps finalising under injected "
-                    "latency and loss.",
-        cannot_establish="Sustained load behaviour, or per-peer rate limiting, which the application does "
-                         "not implement.",
+        establishes="Size limits are enforced at decode, an over-size transaction is refused with the "
+                    "configured cap, and under a signed-transaction burst plus a sustained replay flood the "
+                    "chain keeps finalising with bounded memory (C17).",
+        cannot_establish="Saturation of the mempool cap on this devnet, because it commits faster than the "
+                         "burst fills it, and any load behaviour on real infrastructure or per-peer rate "
+                         "limiting, which the application does not implement.",
         tier=SLOW,
     ),
 ]
