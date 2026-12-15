@@ -1,8 +1,8 @@
 {
   "tier": "fast",
-  "git_sha": "5b3470c5c52b553d2bb034c58577446afab6257b",
+  "git_sha": "3516524fef943e49f4aa49e2bfaf20797c14bb23",
   "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
-  "date_utc": "2026-12-15T03:47:33Z",
+  "date_utc": "2026-12-15T03:58:35Z",
   "attacks": [
     {
       "id": "A01",
@@ -25,8 +25,8 @@
           "name": "go-test ./internal/ledger TestDoubleSignSlashTombstoneAndReplay|TestCreateValidatorDelegateAndEpochSelection",
           "status": "passed",
           "log": "01-go-test-internal-ledger-testdoublesignsl-d0a5bc7a.log",
-          "sha256": "f8eb3f80ec6b450b96ffbe744d25e5c902001bf17c7c0c56460393fc2197a927",
-          "elapsed_s": 0.6,
+          "sha256": "a6629df6e72796a3aab3fdf719d174cdf7060ba433f24e439af7e7094b2bbeba",
+          "elapsed_s": 0.5,
           "assertions": [
             {
               "assert": "exit==0",
@@ -47,8 +47,8 @@
           "name": "go-test ./internal/mainnet TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs",
           "status": "passed",
           "log": "02-go-test-internal-mainnet-testdecodetrust-7b18d54e.log",
-          "sha256": "54aa4d5a185b8b7934cf5b67b9066643d3f6b7ef44a8d1e39b07a6c74c8be669",
-          "elapsed_s": 2.9,
+          "sha256": "268993375641839f41dc2795e62d8d4de6304c41eec5dbf64552e7062c38e386",
+          "elapsed_s": 1.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -69,8 +69,8 @@
           "name": "go-test ./internal/signer TestGuard|TestPrivValidator",
           "status": "passed",
           "log": "03-go-test-internal-signer-testguard-testpr-e1d70eba.log",
-          "sha256": "00f4d793d72c781b044258de47894b53e4f57bf594e20e1701aaab74576a943d",
-          "elapsed_s": 2.1,
+          "sha256": "bfa7e05b95093937d1332378c72009c58b56987daddecf108b3d795d36d92808",
+          "elapsed_s": 1.6,
           "assertions": [
             {
               "assert": "exit==0",
@@ -122,8 +122,8 @@
           "name": "go-test ./internal/ledger TestMemoAndAmountFormatLimits|TestDecodeRejectsTrailingData|TestNoMintTransactionType",
           "status": "passed",
           "log": "01-go-test-internal-ledger-testmemoandamoun-8bed2d07.log",
-          "sha256": "db198fe45f023c65c8c9c0e630169670c71c95dcadb61bbd28b3622c433243b3",
-          "elapsed_s": 0.6,
+          "sha256": "2f83e15189b020ded9cca2ee9971cbf3a7ecdf6fea673e99708428a7b44234b8",
+          "elapsed_s": 0.5,
           "assertions": [
             {
               "assert": "exit==0",
@@ -148,8 +148,8 @@
           "name": "go-test ./internal/mainnet ^Fuzz",
           "status": "passed",
           "log": "02-go-test-internal-mainnet-fuzz-7d427e2d.log",
-          "sha256": "015c69d0aca8e8556d118840c25e6ac036ecb65bcee603b0a84b1bb364c15cfb",
-          "elapsed_s": 2.8,
+          "sha256": "c44c906f321cc6bb504e0a308a80133a95f16b3951baefbdecf8dc9346a748a2",
+          "elapsed_s": 1.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -177,8 +177,8 @@
           "name": "go-test ./internal/ledger ^Fuzz",
           "status": "passed",
           "log": "01-go-test-internal-ledger-fuzz-c1c209b7.log",
-          "sha256": "92af9f856179d9b1442ddbba7d7271dd928c431bd8d098757df07a2bf173a05c",
-          "elapsed_s": 0.6,
+          "sha256": "ea7ddcaab7c0e0c57e82858998ad793b19965364a313217477dca57763ecf99f",
+          "elapsed_s": 0.5,
           "assertions": [
             {
               "assert": "exit==0",
@@ -195,8 +195,8 @@
           "name": "go-test ./internal/mainnet ^Fuzz",
           "status": "passed",
           "log": "02-go-test-internal-mainnet-fuzz-7d427e2d.log",
-          "sha256": "3e16c3388e1e7433fe4874e06f4b543ac4767df624bf376aa325bff256f735aa",
-          "elapsed_s": 2.8,
+          "sha256": "6566a0fe8ad214f6cfb8b07a0e4f46479f3e4b5b4323d74c80bdb1ad18969169",
+          "elapsed_s": 1.6,
           "assertions": [
             {
               "assert": "exit==0",
@@ -213,8 +213,8 @@
           "name": "go-test ./internal/genesis ^Fuzz",
           "status": "passed",
           "log": "03-go-test-internal-genesis-fuzz-ffb1e053.log",
-          "sha256": "3fb85afe0d20c1ed538dc5de6574d2e5db06b3846c2bbe5be2e0c52c49b14088",
-          "elapsed_s": 1.6,
+          "sha256": "1d14dfb85b960470212ec729bb090868448877673b795b70c27baa8277f683da",
+          "elapsed_s": 1.3,
           "assertions": [
             {
               "assert": "exit==0",
@@ -231,8 +231,8 @@
           "name": "go-test ./internal/checkpoint ^Fuzz",
           "status": "passed",
           "log": "04-go-test-internal-checkpoint-fuzz-24f5f863.log",
-          "sha256": "ac8e4dda6e09fb9bd015f6fd886b6e6091957ce7d6972d2d81ec656ef2314a06",
-          "elapsed_s": 0.6,
+          "sha256": "f59c14223a43791a44c31c764ec57bd37b1c0307ea8f6cea36b1a92ff939c07a",
+          "elapsed_s": 0.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -249,8 +249,8 @@
           "name": "go-test ./internal/lightclient ^Fuzz",
           "status": "passed",
           "log": "05-go-test-internal-lightclient-fuzz-26e8fd2e.log",
-          "sha256": "4b0df75b6cb59c2c07afe5d5c6600f47465128c82eae1a8909d334a06ff2c8bb",
-          "elapsed_s": 2.2,
+          "sha256": "dc5532d8088a010e28918eadb25fe7d600b9cd9fd55b31721ab68df874e44947",
+          "elapsed_s": 1.6,
           "assertions": [
             {
               "assert": "exit==0",
@@ -278,8 +278,8 @@
           "name": "go-test ./internal/mainnet TestVerifyAuthorizationThreshold|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportRejectsMissingEnvelope",
           "status": "passed",
           "log": "01-go-test-internal-mainnet-testverifyautho-693accfe.log",
-          "sha256": "f163c22a208e4acdb27434391422a7b97e67592b8682d73e3440716e4c74f047",
-          "elapsed_s": 3.2,
+          "sha256": "55467b885af156f04eb2ba28b944b9c025353e0d176b4e6b1d824d5ffbaca16f",
+          "elapsed_s": 1.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -304,8 +304,8 @@
           "name": "go-test ./internal/signer TestGuard|TestRemoteSigner|TestCommandSigner",
           "status": "passed",
           "log": "02-go-test-internal-signer-testguard-testre-4999e606.log",
-          "sha256": "42a7f777edaff4b0ba70413bd64abb1aeb2290bbdb46228fc38a4e05030c275f",
-          "elapsed_s": 2.5,
+          "sha256": "d9a180daf57bb0c6e5c813f2f6b5d48300210acd394dd0e14101a2ff3ec586c3",
+          "elapsed_s": 1.7,
           "assertions": [
             {
               "assert": "exit==0",
@@ -341,8 +341,8 @@
           "name": "go-test ./internal/ledger TestGovernanceTransactionsFailClosedWithoutStateChange|TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim|TestFeeEnforcedAndCreditedToTreasury|TestSlashDestinationTreasury|TestNoMintTransactionType|TestTotalSupplyStaysAtCapAcrossOperations",
           "status": "passed",
           "log": "01-go-test-internal-ledger-testgovernancetr-c7910794.log",
-          "sha256": "592691ecfa19e18ecde8ffa914122e03fcb1a6c9996ef821f9551ac7988c2b02",
-          "elapsed_s": 0.6,
+          "sha256": "9ed6feeb7ddec91c51cf04a195b9dca247f2d9e45d91a617fec9290d43f3581d",
+          "elapsed_s": 0.5,
           "assertions": [
             {
               "assert": "exit==0",
@@ -379,8 +379,8 @@
           "name": "go-test ./internal/governance",
           "status": "passed",
           "log": "02-go-test-internal-governance-fa103bbb.log",
-          "sha256": "9c6a565e6bb6379eea539b390429e33b4a7ad0dc4067197fa576458f24edc20c",
-          "elapsed_s": 0.8,
+          "sha256": "55d4238e2a5a0963388a1844133daa0fc5d047f743c836d45aea39f655554642",
+          "elapsed_s": 0.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -393,8 +393,8 @@
           "name": "go-test ./internal/vesting",
           "status": "passed",
           "log": "03-go-test-internal-vesting-4c538c25.log",
-          "sha256": "f99c3e18feacad56896ff48d17a5bb775640934c169e04090e888a8d3fd49320",
-          "elapsed_s": 0.5,
+          "sha256": "8bdd4db05c08ca0d8a3ae2474646c9b31ab291cab75d83c5cd9bd5daef2d3aa2",
+          "elapsed_s": 0.3,
           "assertions": [
             {
               "assert": "exit==0",
@@ -418,8 +418,8 @@
           "name": "go-test ./internal/ledger TestRejectsNonLocalNetworkID|TestGenesisRejectsUnapprovedSupply",
           "status": "passed",
           "log": "01-go-test-internal-ledger-testrejectsnonlo-4c33a428.log",
-          "sha256": "fa311b09e37b8e19c98f8be85552bcf599f6d987dab67648f6d8b7f15c7a5b0f",
-          "elapsed_s": 0.3,
+          "sha256": "500b563490cbbafc7a4c898d22136f495a0a649d95b3faa9821a9f5dc0f9654e",
+          "elapsed_s": 0.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -440,8 +440,8 @@
           "name": "go-test ./internal/mainnet TestValidateRejectsDevnetIdentity|TestValidateRejectsDevnetLikeIdentity|TestValidateGenesisDocRejectsAllocationDrift|TestValidateGenesisDocRejectsNonEmptyAppHash",
           "status": "passed",
           "log": "02-go-test-internal-mainnet-testvalidaterej-8224c280.log",
-          "sha256": "9df7f501c2bfb94bd34717c81b9abd0904415e8830c3a0b316b0a9c4de9f2564",
-          "elapsed_s": 2.0,
+          "sha256": "b8ea89449dee22e077286a417ec30148d9da6eb91ce7db2f63c05ce72016357b",
+          "elapsed_s": 1.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -470,8 +470,8 @@
           "name": "monitor genesis identity",
           "status": "passed",
           "log": "03-monitor-genesis-identity-3f876521.log",
-          "sha256": "f603a60a2a1fd1868766bbfa346c25a77484b63867fdc27feae215f15ffaabcb",
-          "elapsed_s": 11.3,
+          "sha256": "aae7e7d73d2eb0acb448560a05c9e0c9e439eec32e1b5129abd3b49619635bb9",
+          "elapsed_s": 11.2,
           "assertions": [
             {
               "assert": "exit==0",
@@ -499,8 +499,8 @@
           "name": "go-test ./internal/ledger TestStatePersistence|TestSimulationStateRoundTrip|TestSimulationStateMigrationIsDeterministic",
           "status": "passed",
           "log": "01-go-test-internal-ledger-teststatepersist-4ed9d2d0.log",
-          "sha256": "ac9ba0fb160ee5ae6ea1c371a5aea0b2c8cf06a244547cec5f2485b9ec857f40",
-          "elapsed_s": 0.7,
+          "sha256": "cdc9f38f89a2e3a5d0eb5066095e6a136240b17b3473a883969baa70c193b2a8",
+          "elapsed_s": 0.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -525,8 +525,8 @@
           "name": "go-test ./internal/checkpoint",
           "status": "passed",
           "log": "02-go-test-internal-checkpoint-68feff65.log",
-          "sha256": "443d4dcd0985249344fd83ade5bf20b6b098bc121967d4b1aa03bbeab7ce65d0",
-          "elapsed_s": 0.7,
+          "sha256": "c231a2c6043c6a7bb80d24de37061c281b871a9c5a87ca9e70311c06819d223d",
+          "elapsed_s": 0.6,
           "assertions": [
             {
               "assert": "exit==0",
@@ -539,8 +539,8 @@
           "name": "go-test ./internal/securefile",
           "status": "passed",
           "log": "03-go-test-internal-securefile-d2268d0f.log",
-          "sha256": "c0509695a9ee7c9ab9dd04e04e47ff7d7ecd6c70fdbf149ce8eb5d3d2a76efa1",
-          "elapsed_s": 0.6,
+          "sha256": "7529e69db703df2b4c59d0704a7c3f4ac6f1489599b5b6903048c115627e56c2",
+          "elapsed_s": 0.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -564,8 +564,8 @@
           "name": "go-test ./cmd/svc-node TestRpcConfigChecks|TestRpcLaddrIsLoopback|TestCorsAllowsAnyOrigin|TestTomlLookup",
           "status": "passed",
           "log": "01-go-test-cmd-svc-node-testrpcconfigchecks-da257585.log",
-          "sha256": "716e01fa79c39ea766b3c474fe498649b5f935f37fc2277c8cd42562004e3dea",
-          "elapsed_s": 3.6,
+          "sha256": "61ed6fcfe5a5928df3ea6b3341e48b794c1428ae96e5a9efd69e7673544a0e12",
+          "elapsed_s": 1.7,
           "assertions": [
             {
               "assert": "exit==0",
@@ -594,8 +594,8 @@
           "name": "doctor rpc surface on a generated home",
           "status": "passed",
           "log": "02-doctor-rpc-surface-on-a-generated-home-8f27f1b9.log",
-          "sha256": "219dca4b5725070eb34894c246e75b37cfb247bb61ab1236c4bb0b1326383509",
-          "elapsed_s": 2.2,
+          "sha256": "8da924b391829bb4c03bcc476f22589406b6ae4dd59bfd7146060d217caa25ea",
+          "elapsed_s": 2.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -623,8 +623,8 @@
           "name": "go build ./...",
           "status": "passed",
           "log": "01-go-build-854004a0.log",
-          "sha256": "c2ea72c8665228dffc5d81223a8b765e5ee8ad74965f498765da3f964abfc515",
-          "elapsed_s": 3.2,
+          "sha256": "44680d0fc09d16613420ff32e7eef83589249e714ae1860b205145d319e1cb19",
+          "elapsed_s": 2.4,
           "assertions": [
             {
               "assert": "exit==0",
@@ -637,8 +637,8 @@
           "name": "go mod verify",
           "status": "passed",
           "log": "02-go-mod-verify-26041f77.log",
-          "sha256": "feef917e7c149c5f6dc57da172f373e08ffa68a9e201729ed9f13859ef33bf72",
-          "elapsed_s": 1.5,
+          "sha256": "edf13e6686bcce605c80cf50f3ffe21b1fae74aba7b9dc4afacf458cc319dbe3",
+          "elapsed_s": 1.8,
           "assertions": [
             {
               "assert": "exit==0",
@@ -716,8 +716,8 @@
           "name": "go-test ./internal/home",
           "status": "passed",
           "log": "01-go-test-internal-home-bc6128b5.log",
-          "sha256": "d252e354edd4c8908e35a38df5abb90a47924df5a9a3440e475ca0d404978ca0",
-          "elapsed_s": 2.2,
+          "sha256": "c628edbb3114c51240a6f14b3e827f3147e17b1ea5c284ccbf452c85efbb113b",
+          "elapsed_s": 1.9,
           "assertions": [
             {
               "assert": "exit==0",
@@ -730,8 +730,8 @@
           "name": "go-test ./internal/mainnet TestValidateRejectsDevnetIdentity",
           "status": "passed",
           "log": "02-go-test-internal-mainnet-testvalidaterej-f65e12d2.log",
-          "sha256": "e5982001856a46765466f75e9f62229485567a5f9f18e70514ba2810fe8ae30f",
-          "elapsed_s": 1.4,
+          "sha256": "adb0e971dd0c49e8e70aa06a0ce6c93fac506410507fe1b39d6b0975e463b7c2",
+          "elapsed_s": 1.3,
           "assertions": [
             {
               "assert": "exit==0",
@@ -759,8 +759,8 @@
           "name": "go-test ./internal/ledger Migrate|Migration|TestSimulationStateMigrationIsDeterministic",
           "status": "passed",
           "log": "01-go-test-internal-ledger-migrate-migratio-d54ae775.log",
-          "sha256": "037b15b2d8efc054ba048591ecaaf7b743f33b06ae77dc597643b28e24df7049",
-          "elapsed_s": 0.4,
+          "sha256": "0583abf57c654e9ff1eaf4f1bab8458ef0282f956ba81b7252e53ec642153fd3",
+          "elapsed_s": 0.6,
           "assertions": [
             {
               "assert": "exit==0",
@@ -777,7 +777,7 @@
           "name": "go-test ./internal/checkpoint",
           "status": "passed",
           "log": "02-go-test-internal-checkpoint-68feff65.log",
-          "sha256": "638f87ecbf1f20746874243582007a1b1cc07399e5d30e0af2333cfcc64ce1c7",
+          "sha256": "a9552c8f595933d7e012c45a2496e1cada137aa7653838cc57be7220b126d795",
           "elapsed_s": 0.4,
           "assertions": [
             {

@@ -1,6 +1,8 @@
 # An adversarial artifact names the commit it ran at
 
 Date: 2026-12-15. Branch: `fix/adversarial-provenance-2026-12-15`.
+Head under test: `3516524fef943e49f4aa49e2bfaf20797c14bb23` (this branch on
+`ad9876ce`, the tier-coverage merge).
 Evidence class: `REPO`.
 
 ## Gap
@@ -29,7 +31,7 @@ matrix alone.
 - `scripts/sim/test_adversarial.py`: 22 -> 24 tests. `build_report()` carries the
   commit and tier, and counts failures from the results rather than from a
   variable computed beside them.
-- `scripts/sim/test_readiness_verdict.py`: 26 -> 29 tests. Another head exits 2,
+- `scripts/sim/test_readiness_verdict.py`: 31 -> 34 tests. Another head exits 2,
   a missing head exits 2, and a mixed head is refused even with no
   `--expect-commit`.
 - `checks.txt` sections 2 to 4 are the real CLI: a fast adversarial run at
