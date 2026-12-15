@@ -1331,6 +1331,19 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Resume here | Next repository-only increments, in order: `install.ps1` parity with `check_bundle.py`; a drill stop budget that tolerates a loaded runner without weakening the fail-closed check; then any slow-tier finding that is software rather than policy. Nothing on that list closes a gate. |
 | Founder actions that unblock the rest | Assign R1, P1, P2, O1, O2 (deadline 2026-12-16); record F4 and S-VEST (2026-12-17); then F1/F3/S-GOV (2026-12-18), F2/S-WS/S-PQ (2026-12-19), O1/P2/F5 (2026-12-20), O2 (2026-12-21), F6 (2026-12-22). |
 
+### 1.85 Denominator audit: the ledger counted four gates that do not exist
+
+| Field | Value |
+|---|---|
+| Gate | all 12 pre-launch hard gates, as a denominator audit |
+| Class | `REPO` |
+| Base | `readiness/f1-f2-ci-2026-12-13` at `d47cb2a96b913ce8916c7aa9d13f7609345aa789` |
+| Finding | The ledger listed 17 rows, 16 `HARD_GATE`, statuses 11 `BLOCKED` + 5 `PREPARED`, and described itself as non-software packages plus unverified software gates. All four extra rows (`S-GOV`, `S-WS`, `S-VEST`, `S-PQ`) were invented IDs: they are neither S01-S25 nor register items, and no software gate is unverified. The launch denominator read 16 instead of 12 and `BLOCKED` read 11 instead of 7. |
+| Correction | Ledger 17 to 13 rows with counts 12/1; `S-GOV` folded into F3, `S-VEST` into F4, `S-WS` into S08 plus B5, `S-PQ` recorded as out of launch scope per `docs/MAINNET-LAUNCH-MINIMUM.md`; baseline reduced to the 12 register IDs; `check_launch_ledger.py` now parses the register and fails on any extra, missing or re-severitied ID; `docs/LAUNCH-BLOCKER-MATRIX.md` states one acceptance test per row with class, evidence and next action; register section 3.2 item 4 no longer lists E1 in the pre-launch minimum. |
+| Verification | `check_launch_ledger.py` 13 rows/12 hard/1 post-launch/0 closed; `test_check_launch_ledger.py` 14 OK including an invented `F7` row and an `E1` severity that disagrees with the register; `check_blocker_register.py` PASSED; `check-evidence.py` PASSED; `check-repo-safety.sh` PASSED. |
+| Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
+| Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`

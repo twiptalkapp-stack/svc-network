@@ -137,7 +137,7 @@ activation authorization:
    founder-approved active set. Four validators is the one-fault-tolerance
    floor under the more-than-two-thirds quorum rule; the six-host kit is a
    recommended drill target, not a protocol hard requirement.
-4. E1 independent third-party audit and E2 signed release plus independent
+4. E2 signed release plus independent
    artifact verification.
 5. O1 public testnet and real-network drills and O2 production operations.
 

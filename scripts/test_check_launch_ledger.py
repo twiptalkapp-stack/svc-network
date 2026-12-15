@@ -69,7 +69,8 @@ class LedgerCheck(unittest.TestCase):
         self.edit("| F2 | HARD_GATE |", "| F2 | POST_LAUNCH |")
         result = self.run_checker()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("was downgraded", result.stderr)
+        self.assertIn("F2", result.stderr)
+        self.assertIn("register HARD_GATE", result.stderr)
 
     def test_unassigned_without_deadline_fails(self) -> None:
         self.edit("| UNASSIGNED | 2026-12-16 |", "| UNASSIGNED | — |")
@@ -105,7 +106,7 @@ class LedgerCheck(unittest.TestCase):
         self.assertIn("does not exist", result.stderr)
 
     def test_counts_mismatch_fails(self) -> None:
-        self.edit("| HARD_GATE | 16 | 0 |", "| HARD_GATE | 15 | 0 |")
+        self.edit("| HARD_GATE | 12 | 0 |", "| HARD_GATE | 11 | 0 |")
         result = self.run_checker()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("counts row", result.stderr)
@@ -129,11 +130,35 @@ class LedgerCheck(unittest.TestCase):
 
     def test_missing_row_fails(self) -> None:
         text = self.ledger.read_text()
-        lines = [l for l in text.splitlines() if not l.startswith("| S-PQ |")]
+        lines = [l for l in text.splitlines() if not l.startswith("| O2 |")]
         self.ledger.write_text("\n".join(lines) + "\n")
         result = self.run_checker()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("row set mismatch", result.stderr)
+
+    def test_an_id_the_register_does_not_define_fails(self) -> None:
+        # Any ID the register does not define is an inflation, including a
+        # plausible-looking extra founder gate.
+        # The exact inflation this checker exists to stop: a row that looks
+        # plausible but is not an independent gate in the register.
+        text = self.ledger.read_text()
+        row = ("| F7 | HARD_GATE | A seventh founder decision nobody recorded | Founder | ASSIGNED | — | "
+               "Decision | Decision recorded | None | `docs/DECISION-REGISTER.md` | 2026-12-19 | "
+               "Escalate | No | BLOCKED |")
+        text = text.replace("| HARD_GATE | 12 | 0 |", "| HARD_GATE | 13 | 0 |")
+        text = text.replace("| Total | 13 | 0 |", "| Total | 14 | 0 |")
+        self.ledger.write_text(text.replace("\n## Milestones", "\n" + row + "\n## Milestones", 1))
+        result = self.run_checker()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unexpected ['F7']", result.stderr)
+
+    def test_severity_that_disagrees_with_the_register_fails(self) -> None:
+        self.edit("| E1 | POST_LAUNCH |", "| E1 | HARD_GATE |")
+        self.edit("| POST_LAUNCH | 1 | 0 |", "| POST_LAUNCH | 0 | 0 |")
+        self.edit("| HARD_GATE | 12 | 0 |", "| HARD_GATE | 13 | 0 |")
+        result = self.run_checker()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("E1", result.stderr)
 
 
 if __name__ == "__main__":
