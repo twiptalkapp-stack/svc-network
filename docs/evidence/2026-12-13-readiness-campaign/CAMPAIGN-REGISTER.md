@@ -1317,6 +1317,20 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed. `E1` leaves the pre-launch denominator by founder decision, not by engineering. `ADV-005` stays `external` and the verdict stays `mainnet_ready: false`. |
 | Open | Six rows are `UNASSIGNED` (R1, P1, P2, O1, O2, E1) with an assignment deadline of 2026-12-16; nothing in the repository can assign them. |
 
+### 1.83 PR #146 merged; installer and ledger increments land together
+
+| Field | Value |
+|---|---|
+| Gate | E2, O1, plus the management rules for F1-F6, R1, P1, P2, E1, O2, S-GOV, S-WS, S-VEST, S-PQ |
+| Class | `REPO` |
+| Status | merged into `readiness/f1-f2-ci-2026-12-13`; `main` untouched |
+| PR | #146, head `7be8f7b1aa93c938ee9a08df8f3ccace954fad6c`, squash merge `d6e799989462e1a6387e5e7fe3150cfd39c5b32c`, expected-head merge API, no bypass |
+| Checks at the head | `devnet` 49550947795, `simulation` 49550947739, `launch-simulation` 49550947698, `ops-alerts` 49550947794; `workflow_dispatch` `devnet` 49552583388 with 19/19 jobs and 0 non-success (both strict slow tiers and the combined verdict), `build-windows-validator` 49552587185 |
+| Content | 1.81 installer/shared checker, 1.82 launch blocker ledger, `docs/TEST-EVIDENCE-INVENTORY.md`, `docs/AUDIT-SCOPE.md`, post-launch `E1`/`A9`, ADV-005 split |
+| Counts | 13 action packages = 7 BLOCKED + 5 PREPARED + 1 POST-LAUNCH; 12 gate rows = 7 BLOCKED + 5 PREPARED; 17 ledger rows = 16 HARD_GATE + 1 POST_LAUNCH; 0 closed |
+| Resume here | Next repository-only increments, in order: `install.ps1` parity with `check_bundle.py`; a drill stop budget that tolerates a loaded runner without weakening the fail-closed check; then any slow-tier finding that is software rather than policy. Nothing on that list closes a gate. |
+| Founder actions that unblock the rest | Assign R1, P1, P2, O1, O2 (deadline 2026-12-16); record F4 and S-VEST (2026-12-17); then F1/F3/S-GOV (2026-12-18), F2/S-WS/S-PQ (2026-12-19), O1/P2/F5 (2026-12-20), O2 (2026-12-21), F6 (2026-12-22). |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
