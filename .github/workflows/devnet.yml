@@ -37,6 +37,10 @@ jobs:
         run: python3 scripts/check-evidence.py
       - name: Check F1 address-format specification
         run: python3 scripts/security/address_format_check.py
+      - name: Check the blocker register and launch ledger
+        run: |
+          python3 scripts/mainnet/check_blocker_register.py
+          python3 scripts/mainnet/check_launch_ledger.py
 
   unit:
     name: Unit tests (Go and Rust)
@@ -65,6 +69,8 @@ jobs:
         run: bash scripts/test-verify-package.sh
       - name: Bundle self-description tests
         run: python3 scripts/test_check_bundle.py
+      - name: Launch ledger checker tests
+        run: python3 scripts/test_check_launch_ledger.py
       - name: Installer tests
         run: bash scripts/laptop/test-install.sh
       - name: Bootstrap stop tests

@@ -1,0 +1,20 @@
+# Hard gates that may not be downgraded to POST_LAUNCH.
+# E1 is deliberately absent: F-POLICY-2026-12-15-LAUNCH moved the optional
+# external audit out of the pre-launch denominator. Every other gate stays hard
+# until its closure test passes with evidence.
+F1
+F2
+F3
+F4
+F5
+F6
+R1
+P1
+P2
+E2
+O1
+O2
+S-GOV
+S-WS
+S-VEST
+S-PQ

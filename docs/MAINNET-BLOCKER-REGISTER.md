@@ -50,9 +50,11 @@ software gate, the checklist wins and this file must be corrected.
 | Register | Fixed denominator | Closed with evidence | Prepared, not closed | Blocked, no artifact | Readiness |
 |---|---:|---:|---:|---:|---|
 | Software launch-minimum gates S01-S25 | 25 | 25 | 0 | 0 | 25 / 25 = 1.0000 = **100.0%** |
-| Non-software hard launch blockers F/R/P/E/O | 13 | 0 | 6 | 7 | 0 / 13 = 0.0000 = **0.0%** |
+| Non-software launch blockers F/R/P/E/O, pre-launch | 12 | 0 | 5 | 7 | 0 / 12 = 0.0000 = **0.0%** |
+| Post-launch assurance E1 (optional, tracked) | 1 | 0 | 1 | 0 | excluded from launch readiness |
 | Optional post-launch items B01-B10 | 10 | n/a | n/a | n/a | excluded from launch readiness |
-| Total hard blockers (software + non-software) | 38 | 25 | 6 | 7 | **No composite percentage is claimed** |
+| Total hard blockers (software + pre-launch non-software) | 37 | 25 | 5 | 7 | **No composite percentage is claimed** |
+| Total tracked non-software items | 13 | 0 | 6 | 7 | 12 pre-launch + 1 post-launch |
 
 The software fraction `25 / 25 = 100.0%` is carried forward unchanged from the
 prior canonical software register. It was not recalculated against a different
@@ -60,9 +62,12 @@ denominator. Its current evidence is 19/19 successful check-runs at
 `45eeb9c`, `ce69596`, PR #60 code head `d810fcb` and PR #60 docs head
 `553f54a`, plus the five exact-head workflow runs recorded in section 6.
 
-The non-software fraction `0 / 13 = 0.0%` counts only items closed with direct
-evidence. Six items have prepared artifacts but do not meet acceptance; seven
-have no closing artifact. Prepared artifacts are useful work, not closure.
+The non-software fraction `0 / 12 = 0.0%` counts only pre-launch items closed
+with direct evidence. Five pre-launch items have prepared artifacts but do not
+meet acceptance; seven have no closing artifact. `E1` (optional external audit)
+is tracked with the same fields but is post-launch under
+`F-POLICY-2026-12-15-LAUNCH`: it does not block activation, and it is not
+counted as closed. Prepared artifacts are useful work, not closure.
 
 Re-run the arithmetic and required-field check with
 `python3 scripts/mainnet/check_blocker_register.py`. It is an offline check and
@@ -99,7 +104,7 @@ authorized to be executed.
 | R1 | Repository-admin | `main` branch protection, required checks, linear history and bypass policy (A10) | `GET /branches/main/protection` returns 200 with the 16 required contexts, `strict=true`, force pushes and deletions disabled, linear history and at least one approving review, or an equivalent active ruleset; a test PR with a failing required check cannot merge; a direct push is rejected. | 2026-12-13 recheck: ruleset `SVC Main Branch Protection` (id `29397647`) exists but is `enforcement: disabled` by founder preference; it must not be re-enabled, modified, deleted, bypassed or weakened by this work. When configured it covers `~DEFAULT_BRANCH` and `~ALL`: deletion, non-fast-forward, update, linear history, PR with 3 approvals/last-push approval/thread resolution, code quality and required signatures. No required-status-checks rule. `current_user_can_bypass: never`. `GET /branches/main/protection` returns HTTP 403 and the token has `admin=false`. `docs/GITHUB-BRANCH-PROTECTION.md`; `docs/evidence/2026-12-13-blocker-register-recheck/`. | Repository owner must decide when to re-enable the ruleset, scope linear history/signatures to `main` or exclude feature branches, add the 16 required contexts, and provide a signing path or narrowly scoped bypass. | Repository administrator | No | PREPARED (ruleset disabled by founder preference; required checks missing; R1 open) |
 | P1 | Physical/validator | Production signer hardware with external anti-rollback (A6, D9) | A physical HSM, TPM, KMS or remote signer is configured; device attestation is recorded; a watermark rollback attempt is refused; backup, restore and failover are rehearsed without double-signing; an independent reviewer checks the result. | `docs/PRODUCTION-SIGNER.md` states no physical device was validated; `manifest.go` rejects the file signer and flags signer modes as declarations only; signer adapters are software-only S20. | F1/F5 for chain identity and authorization. | Founder plus physical security engineer | No | PREPARED (adapters); no hardware |
 | P2 | Physical/validator | Independent physical validators and operators for the founder-approved active set, with drills (A7) | At least four independent validators, the one-fault-tolerance floor under the more-than-two-thirds quorum rule, or the larger founder-approved active set. `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` is the six-host drill target: when six are approved it must show `status: ok`, `scope.multi_host: true`, `scope.orchestration_only: false`, `distinct_machines == 6`, H1-H12 passed, serial/asset tags and signed attestations for every operator, one genesis hash, zero key transfer, no signer watermark regression, partition/rejoin timestamps, verifier exit 0; power-loss, disk-full and clock-skew drills recorded. | Kit and verifier prepared, not executed; `docs/physical/README.md`; `scripts/multihost/verify_evidence.py`; no physical-operator evidence directory. | F1/F2 for genesis and validator identities; P1 for signer custody. | Founder-approved operators, coordinator and independent reviewer | No | PREPARED (kit); not executed |
-| E1 | External third-party assurance | Independent third-party audit with no open Critical/High finding (A9) | An independent auditor is engaged; the scope in `docs/AUDIT-PACKAGE.md` is reviewed; a signed report is delivered; every Critical/High finding is fixed or explicitly accepted by the founder; auditor identity and date are recorded. | `docs/AUDIT-PACKAGE.md` says no auditor is engaged and nothing was transmitted; fresh-context reviews are internal simulation reviews, not a third-party audit; `manifest.go` lists external review as a blocker. | F1-F3 and a funded engagement. | Founder plus external auditor | No | PREPARED (package); no auditor |
+| E1 | External third-party assurance | Independent third-party audit with no open Critical/High finding (A9) | An independent auditor is engaged; the scope in `docs/AUDIT-PACKAGE.md` is reviewed; a signed report is delivered; every Critical/High finding is fixed or explicitly accepted by the founder; auditor identity and date are recorded. | `docs/AUDIT-PACKAGE.md` says no auditor is engaged and nothing was transmitted; fresh-context reviews are internal simulation reviews, not a third-party audit; `manifest.go` lists external review as a blocker. | F1-F3 and a funded engagement. | Founder plus external auditor | No | POST-LAUNCH (optional); no auditor |
 | E2 | External third-party assurance | Signed release bundle, release trust keys and independent artifact verification (A11). Working policy approved 2026-12-13: signed reproducible release, independent verification and a separate security review; implementer tests are not independent verification. | Release trust keys and threshold are approved; the bundle is signed; the build is reproducible; a second person verifies the published hash and the signed bundle; SBOM and checksums are published. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `docs/OPERATIONS-READINESS.md` release gap; no production release key, signed bundle or independent verification exists; `docs/MAINNET-LAUNCH.md`; release trust keys, threshold, signing ceremony and independent verifier remain open. | F1, F5, F6. | Founder plus independent verifier | Partially (prep only) | BLOCKED (policy approved; keys/signing/independent verification open) |
 | O1 | Operations | Public testnet operations and real-network drills (A8). Working policy approved 2026-12-13: a real public testnet with independent operators, monitoring, validator-failure drills and documented results is required before Mainnet activation. | Approved testnet chain ID, network ID, genesis and seeds exist; a public testnet runs with firewall/NAT; cross-site latency, DDoS/alert-storm and public incident exercises are recorded; monitoring covers distinct hosts; the founder authorizes public testnet operations. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `config/testnet.toml` is a template with `REQUIRED_` placeholders; `docs/NETWORKS.md` states no authoritative testnet parameters exist; `docs/evidence/2026-12-13-blocker-register-recheck/testnet-config-check.txt`; no public testnet evidence; testnet identity, infrastructure, operators and drill results remain open. | F1 for identity values; founder authorization; paid or authorized infrastructure. | Operations owner plus founder | Partially (prep only) | BLOCKED (policy approved; testnet identity/infrastructure/drills open) |
 | O2 | Operations | Production monitoring, alerting, on-call and incident response (A12) | Monitoring is deployed with real retention and multi-host targets; paging and escalation are configured; a named on-call rotation and service-level targets are approved; a real incident exercise with an independent reviewer and decision log is recorded. | `docs/OPERATIONS-READINESS.md` lists these as gaps; only loopback/single-host exercises exist; monitor software is S18. | O1 for public testnet operations. | Operations owner | Partially (software and runbooks only) | PREPARED (software); no production deployment |
@@ -110,13 +115,18 @@ working policy for all seven BLOCKED items. The exact record is
 approval does not close any item and does not approve numeric parameters,
 allocation addresses or custody arrangements, genesis time, signing threshold,
 activation time, production keys/genesis/signatures/deployment or launch. The
-status counts remain 0 CLOSED, 6 PREPARED and 7 BLOCKED.
+status counts remain 0 CLOSED, 5 PREPARED and 7 BLOCKED for the
+pre-launch items, plus 1 post-launch item (E1).
 
 ### 3.2 Hard versus optional
 
-All 13 items in section 3 are hard launch blockers for a secure public Mainnet.
-None is waived by this register. Items B01-B10 in section 5 are safely
-deferrable and are not hard blockers.
+Twelve items in section 3 are hard launch blockers for a secure public Mainnet.
+`E1` (optional external audit) is tracked there for continuity but is
+post-launch under `F-POLICY-2026-12-15-LAUNCH`
+(`docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`):
+an unresolved critical defect or unverified essential control stays a hard
+blocker, and the audit classification does not waive one. Items B01-B10 in
+section 5 are safely deferrable and are not hard blockers.
 
 The minimum secure launch therefore requires all of the following before any
 activation authorization:

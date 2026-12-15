@@ -65,9 +65,10 @@ CLASS_COUNTS = {
     "External third-party assurance": 2,
     "Operations": 2,
 }
-STATUS_COUNTS = {"CLOSED": 0, "PREPARED": 6, "BLOCKED": 7}
+STATUS_COUNTS = {"CLOSED": 0, "PREPARED": 5, "BLOCKED": 7, "POST-LAUNCH": 1}
 BLOCKED_IDS = {"F1", "F2", "F3", "F5", "F6", "E2", "O1"}
-PREPARED_IDS = {"F4", "R1", "P1", "P2", "E1", "O2"}
+PREPARED_IDS = {"F4", "R1", "P1", "P2", "O2"}
+POST_LAUNCH_IDS = {"E1"}
 PACKAGE_HEADING_RE = re.compile(r"^### ([FRPEO]\d+)\b", re.MULTILINE)
 
 PATH_RE = re.compile(r"`((?:docs|scripts|node|config)/[^`\s]+)`")
@@ -99,7 +100,7 @@ def table_rows(text: str, prefix: str) -> list[list[str]]:
 def check_arithmetic(text: str) -> None:
     required = [
         "25 / 25 = 1.0000 = **100.0%**",
-        "0 / 13 = 0.0000 = **0.0%**",
+        "0 / 12 = 0.0000 = **0.0%**",
         "No composite percentage is claimed",
     ]
     lowered = text.lower()
@@ -113,7 +114,7 @@ def check_non_software(rows: list[list[str]]) -> None:
         fail(f"expected {NON_SOFTWARE_IDS} non-software rows, found {len(rows)}")
 
     class_counts: dict[str, int] = {}
-    status_counts = {"CLOSED": 0, "PREPARED": 0, "BLOCKED": 0}
+    status_counts = {"CLOSED": 0, "PREPARED": 0, "BLOCKED": 0, "POST-LAUNCH": 0}
     seen: set[str] = set()
     for row in rows:
         if len(row) != 9:
@@ -134,6 +135,8 @@ def check_non_software(rows: list[list[str]]) -> None:
             status_counts["PREPARED"] += 1
         elif upper.startswith("BLOCKED"):
             status_counts["BLOCKED"] += 1
+        elif upper.startswith("POST-LAUNCH"):
+            status_counts["POST-LAUNCH"] += 1
         else:
             fail(f"row {ident} has unknown status {status!r}")
         if not remote.startswith(("Yes", "No", "Partially")):
@@ -192,19 +195,24 @@ def check_action_packages() -> None:
         fail(f"action packages not found: {ACTION_PACKAGES}")
     text = ACTION_PACKAGES.read_text()
 
-    total_row = "| **Total** | **13** | **13** | **6** | **7** |"
+    total_row = "| **Total** | **13** | **13** | **5** | **7** | **1** |"
     if total_row not in text:
-        fail("action packages total row does not show 13 = 6 PREPARED + 7 BLOCKED")
+        fail("action packages total row does not show 13 = 5 PREPARED + 7 BLOCKED + 1 POST-LAUNCH")
 
     blocked_section = section(
         text,
         "## 4. Blocked action packages (7)",
-        "## 5. Prepared action packages (6)",
+        "## 5. Prepared action packages (5)",
     )
     prepared_section = section(
         text,
-        "## 5. Prepared action packages (6)",
-        "## 6. Remotely executable work in this round",
+        "## 5. Prepared action packages (5)",
+        "## 6. Post-launch action packages (1)",
+    )
+    post_section = section(
+        text,
+        "## 6. Post-launch action packages (1)",
+        "## 7. Remotely executable work in this round",
     )
     blocked = set(PACKAGE_HEADING_RE.findall(blocked_section))
     prepared = set(PACKAGE_HEADING_RE.findall(prepared_section))
@@ -212,11 +220,16 @@ def check_action_packages() -> None:
         fail(f"blocked action packages {sorted(blocked)} != {sorted(BLOCKED_IDS)}")
     if prepared != PREPARED_IDS:
         fail(f"prepared action packages {sorted(prepared)} != {sorted(PREPARED_IDS)}")
+    post = set(PACKAGE_HEADING_RE.findall(post_section))
+    if post != POST_LAUNCH_IDS:
+        fail(f"post-launch action packages {sorted(post)} != {sorted(POST_LAUNCH_IDS)}")
 
     if "Blocked IDs: `F1, F2, F3, F5, F6, E2, O1`." not in text:
         fail("blocked ID list is missing or does not match the register")
-    if "Prepared IDs: `F4, R1, P1, P2, E1, O2`." not in text:
+    if "Prepared IDs: `F4, R1, P1, P2, O2`." not in text:
         fail("prepared ID list is missing or does not match the register")
+    if "Post-launch IDs: `E1`." not in text:
+        fail("post-launch ID list is missing or does not match the register")
 
 
 def check_policy_approval() -> None:
@@ -516,9 +529,9 @@ def main() -> int:
 
     print("blocker register check PASSED")
     print(f"  software: {SOFTWARE_IDS}/{SOFTWARE_IDS} VERIFIED")
-    print(f"  non-software: {NON_SOFTWARE_IDS} rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED")
+    print(f"  non-software: {NON_SOFTWARE_IDS} rows, 0 CLOSED, 5 PREPARED, 7 BLOCKED, 1 POST-LAUNCH")
     print(f"  optional: {OPTIONAL_IDS} rows, excluded from launch readiness")
-    print("  action packages: 7 blocked + 6 prepared, IDs match the register")
+    print("  action packages: 7 blocked + 5 prepared + 1 post-launch, IDs match the register")
     return 0
 
 
