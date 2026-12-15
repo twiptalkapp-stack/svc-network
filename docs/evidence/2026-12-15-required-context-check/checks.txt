@@ -1,0 +1,53 @@
+# Required status-check context drift check
+
+Date: 2026-12-15 (UTC). Head under test: 5b3470c5c52b553d2bb034c58577446afab6257b.
+
+## 1. Unit tests
+```
+$ python3 scripts/ci/test_check_required_contexts.py
+Ran 8 tests in 0.047s
+OK
+```
+
+## 2. The repository document matches the repository workflows
+```
+$ python3 scripts/ci/check-required-contexts.py
+16 documented contexts, 4 workflows: devnet.yml, launch-simulation.yml, ops-alerts.yml, simulation.yml
+REQUIRED CONTEXT CHECK PASSED
+EXIT=0
+```
+
+## 3. A documented context that no job produces fails
+```
+# /tmp/bp-drift.md is this document with "Ghost context" appended to the fenced list
+$ python3 scripts/ci/check-required-contexts.py --doc /tmp/bp-drift.md
+17 documented contexts, 4 workflows: devnet.yml, launch-simulation.yml, ops-alerts.yml, simulation.yml
+  PROBLEM `Ghost context` is documented but no job in devnet.yml, launch-simulation.yml, ops-alerts.yml, simulation.yml is named that
+  PROBLEM the ruleset payload is missing: Ghost context
+EXIT=1
+```
+
+## 4. A renamed job fails
+```
+# /tmp/wf is a copy of .github/workflows with the devnet.yml job renamed
+# "Multi-node devnet verification" -> "Multi-node devnet"
+$ python3 scripts/ci/check-required-contexts.py --workflow-dir /tmp/wf
+16 documented contexts, 4 workflows: devnet.yml, launch-simulation.yml, ops-alerts.yml, simulation.yml
+  PROBLEM `Multi-node devnet verification` is documented but no job in devnet.yml, launch-simulation.yml, ops-alerts.yml, simulation.yml is named that
+EXIT=1
+```
+
+## 5. A dispatch-only context fails
+```
+# covered by test_a_dispatch_only_context_is_reported and
+# test_a_workflow_without_a_pull_request_trigger_is_reported, which build the
+# workflow and the document in a temporary directory.
+```
+
+## 6. Repository checks
+```
+$ python3 scripts/check-evidence.py
+EVIDENCE CHECKSUM CHECK PASSED
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+```

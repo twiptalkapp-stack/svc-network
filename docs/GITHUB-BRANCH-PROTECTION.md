@@ -133,6 +133,13 @@ Deterministic simulation and fuzz smoke
 Local-first launch and founder-failover simulation
 ```
 
+`scripts/ci/check-required-contexts.py` compares this list with the workflows:
+every context must be the `name:` of a job in one of the four files, that job
+must run on `pull_request`, and the ruleset payload below must list exactly the
+same contexts. It runs in the `Unit tests (Go and Rust)` job, so a rename or a
+dispatch-only gate fails CI instead of silently leaving the ruleset unable to
+match. Run it by hand before proposing a change to this list.
+
 ### PR trigger scope
 
 The four PR workflows also run on `pull_request` targeting `integration/**` and

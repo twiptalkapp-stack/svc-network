@@ -1,4 +1,4 @@
 0ab2166f474c53d9e6257fe29bd33ed2c12d1e9cf66a2808f88307655f8f99c7  scripts/devnet/run_devnet.py
 f3353ab35cd54aba6b96a1c26fd00024b45820079a59b41678fefc1e25b40d81  scripts/devnet/test_port_blocks.py
-8f52643387d49443bc54e0106634b5b7bf9de4d545de59af0efd8ddd2e5f0ec4  .github/workflows/devnet.yml
+916a563aee6540d81736aa2cbb597930a43e1841ca44ec67a0b13ff00cf75d1c  .github/workflows/devnet.yml
 1d02763f789f10283ff19739e0e4800b78f8f0a1c31e984cd951a49e5190b031  docs/evidence/2026-12-14-devnet-port-lock-release/README.md
