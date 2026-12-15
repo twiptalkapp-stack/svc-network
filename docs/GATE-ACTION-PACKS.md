@@ -15,9 +15,9 @@ person spends minutes, not hours.
 |---|---|
 | Already recorded | `svc-mainnet-1`; four separate allocation addresses with independent custody as policy; four separate wallet authorities with a 2-of-3 treasury intent; F1 decision 3 (address-format residual risk accepted with off-chain safeguards) |
 | Still unapproved | network ID value, genesis time, the four **actual** addresses, named custodians |
-| Exact action | Fill `config/mainnet.toml` `network_id`, `genesis_time`, four `allocation` addresses and custodians; run `svc-node mainnet verify` and `svc-node mainnet allocation-preflight` |
+| Exact action | Fill `config/mainnet.toml` `network_id`, `genesis_time`, four `allocation` addresses and custodians; run `svc-node mainnet verify --manifest config/mainnet.toml` and `svc-wallet allocation-preflight --manifest config/mainnet.toml` |
 | Evidence file | `docs/evidence/<date>-f1-values/DECISION.md` plus the verify output |
-| Acceptance | `svc-node mainnet verify` reports no identity or allocation blocker; no `REQUIRED_` token remains in `config/mainnet.toml` |
+| Acceptance | `svc-node mainnet verify` reports no identity blocker; `svc-wallet allocation-preflight` reports four distinct addresses with matching public keys; no `REQUIRED_` token remains in `config/mainnet.toml` |
 | Repo state | ready: manifest validation rejects placeholders, preflight is public-key only, the active-network banner and genesis allowlist are implemented |
 | Blocking class | founder value; one human comparison of the four addresses |
 
