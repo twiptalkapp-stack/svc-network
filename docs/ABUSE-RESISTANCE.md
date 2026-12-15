@@ -21,6 +21,16 @@ published by this repository. Nothing here is a production DDoS guarantee.
 | `p2p.max_num_outbound_peers` | 8 | Bounds outbound dials |
 | `p2p.send_rate` / `recv_rate` | 2 MiB/s | Bounds per-peer bandwidth |
 
+The mempool rows are enforced, not only written. `svc-node start` refuses a
+mainnet home whose `[mempool]` is missing `size`, `max_txs_bytes` or
+`max_tx_bytes`, raises any of them above the values above, or sets
+`max_tx_bytes` above `mempool.max_txs_bytes` or `ledger.MaxTxBytes`
+(`home.CheckMainnetMempoolLimits`). An operator may lower a limit and may not
+raise it. `svc-node doctor` reports the same verdict as a `mempool_limits`
+check: an error on a mainnet home, a warning on a devnet home, which start does
+not gate. This is the containment ADV-003 names; it does not replace the
+real-infrastructure load test that finding still needs.
+
 The ABCI app also rejects an encoded transaction larger than
 `ledger.MaxTxBytes` (64 KiB) in both `CheckTx` and `FinalizeBlock`. The check is
 deterministic and happens before JSON decoding, so a node cannot be made to

@@ -1024,6 +1024,17 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Evidence class | `REPO` (CI-class). Transcript in `docs/evidence/2026-12-15-strict-ci-at-10df334/`. The three launch blockers stay `REAL-WORLD`; no repository change closes them. |
 | Strict tiers on a pull request | They already exist: entry 1.49 added `.github/workflows/strict-tiers.yml`, which runs both tiers on `pull_request: types: [labeled]` with the `strict-tiers` label, checked out at `head.sha`, same-repo PRs only. This dispatch is therefore not the only route to CI strict evidence; it is the route that also produces the combined verdict, because that verdict needs the Windows tier from the same run. Requiring the strict contexts in the `main` ruleset is still an administrator decision. |
 
+### 1.75 The mempool containment limits are enforced at mainnet start
+
+| Item | Value |
+|---|---|
+| Branch | `fix/mainnet-mempool-limits-2026-12-15`, base `7264457780c79bf1474278b1ee3fd077df3648c2` |
+| Gap | ADV-003 records that request containment rests on the CometBFT mempool limits and the genesis block cap, because the application does no per-peer accounting. The block cap is genesis-bound and validated (`internal/mainnet/consensus.go`). The mempool limits were written by `home.Init` and never read again, so a hand edit, a restored backup or a copied template could run a mainnet node at the CometBFT defaults (`size = 5000`, `max_txs_bytes = 1 GiB`) and nothing failed closed. |
+| Change | `home.CheckMainnetMempoolLimits` requires `mempool.size`, `mempool.max_txs_bytes` and `mempool.max_tx_bytes`, bounded by the values `init` writes (`1000`, `8 MiB`) and by `ledger.MaxTxBytes` (64 KiB), with `max_tx_bytes <= max_txs_bytes`. `svc-node start` calls it for the mainnet profile beside `CheckMainnetConsensusConfig`. Lowering a limit stays allowed; no consensus, economic, governance or identity value changed. |
+| Tests | `internal/home`: init values accepted, lowered values accepted, each raised key refused, missing or commented-out keys refused, other sections ignored, inline comments, digit separators, CRLF and padded headers accepted, duplicate keys and tables refused, quoted, hex and fractional values refused. `cmd/svc-node`: `TestStartRefusesARaisedMainnetMempoolLimit` raises the limit in a real mainnet home, requires `start --check-only` to refuse it, restores the file and requires the same command to pass; `TestDoctorReportsTheMainnetMempoolVerdict` and `TestDoctorWarnsOnADevnetMempoolWithoutFailingIt` pin the doctor verdict. |
+| Evidence | `docs/evidence/2026-12-15-mempool-containment/`. The ADV-003 `detail` in `scripts/sim/adversarial.py` now names the check, `docs/ADVERSARIAL-SECURITY.md` section 8 states each launch blocker's precondition, component and remediation, and `docs/ABUSE-RESISTANCE.md` says the mempool rows are enforced and that doctor reports the same verdict. |
+| Gate effect | None. ADV-003 stays `untested`: the load test and the operator decision are `REAL-WORLD`. The change removes the repository-side gap where the containment could be weakened silently. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -1139,6 +1150,54 @@ close any gate.
   4. Leave the strict tiers dispatch-only unless an owner accepts 40-90 minutes
      of CI per head; requiring the strict contexts in the `main` ruleset is an
      administrator decision, not a repository change.
+
+### 2026-12-15 session (eighth continuation)
+
+- Live state at session start: campaign branch at `7264457` (after #137), `main`
+  at `302a1d0e741277706c35633ef7961db37c446154` and untouched.
+- The three launch blockers were enumerated from the authoritative artifacts
+  (`scripts/sim/adversarial.py` `FINDINGS`, `docs/evidence/2026-12-14-adversarial-security/slow-tier/findings.json`)
+  and written into `docs/ADVERSARIAL-SECURITY.md` section 8 with precondition,
+  component, whether each is a software defect, the smallest safe remediation and
+  what it still needs:
+  - **ADV-003** (low, `untested`, A15 resource-exhaustion). Containment is the
+    mempool limits plus the genesis block cap; the app does no per-peer
+    accounting. Not a code defect, but the chosen limits were unenforced. Fixed
+    here (entry 1.75). Still needs a load test and an operator decision.
+  - **ADV-004** (medium, `untested`, A02 sybil/equivocation). Stake-based Sybil
+    resistance is the approved model and the simulation uses synthetic stake.
+    No repository change can close it; it needs real validators and an
+    independent economics review. The code-side properties are already shown by
+    the A02 checks.
+  - **ADV-005** (high, `external`, all classes). The absence of an independent
+    audit. Needs an external audit and an independent verifier.
+- D12 was re-verified, not changed: the participation allocation is
+  `KindLocked` with `0` tranches (`internal/ledger/state.go`), the state loader
+  refuses a tampered state that reclassifies it
+  (`TestLoadStateRejectsParticipationReclassification`), and
+  `TestParticipationAllocationHasNoReleasePath` passes. No numeric schedule,
+  activation height, pause authority or release path was added; zero release
+  stays the default.
+- Merged this session: #137 `ed5eafc` -> `7264457` (docs and CI evidence). Its
+  head was rebased onto the campaign branch first, because it had been cut from
+  the pre-squash #136 commit and the merge was not clean.
+- `pull_request`-triggered runs were not starting for this repository from 06:33Z;
+  `workflow_dispatch` was unaffected. Every head merged this session was verified
+  by a dispatch on that exact head (19/19 jobs), and the finding is recorded in
+  the seventh-continuation record.
+- Nothing was merged to `main`; no key, genesis, signature, deployment or
+  network activation happened; no policy, tokenomics or protocol identity
+  changed.
+- Next safe increments, in value order:
+  1. Have `doctor` report the same mempool containment verdict as `start`, so an
+     operator sees it before a start attempt fails.
+  2. Bind the release bundle to its SBOM. `BUILD-INFO.txt` carries
+     `sbom_sha256` but the bundle does not require it, the remaining
+     repository-side part of the E2 gap.
+  3. Assert the Windows transcript's `commit` against the matrix `git_sha` in
+     the same bundle, so a stale transcript fails the run.
+  4. Extend `Step.expect_files` to the scenarios whose value is a file rather
+     than stdout.
 
 ## 3. External prerequisites that cannot be closed from this repository
 
