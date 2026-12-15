@@ -1,0 +1,61 @@
+# Strict tiers and the combined verdict in CI at 10df334
+
+Date: 2026-12-15. Evidence class: `REPO` (CI-class: run by GitHub Actions, not by a person).
+
+Branch `readiness/f1-f2-ci-2026-12-13`, head `10df3346803d081c873ea1881fe5529336c987f2`,
+after #135 (`d8cb4e43`) and #136 (`10df3346`). Dispatch run `49477796912`,
+`workflow_dispatch` on that head. Both strict jobs are `workflow_dispatch` only, so
+no pull request can produce this evidence; the head is the merged branch head.
+
+## 1. Every job, with its conclusion
+
+```
+$ gh run view 49477796912 --json jobs --jq ...
+completed / success
+Secret and safety scan: completed/success
+Unit tests (Go and Rust): completed/success
+Windows x64 build, tests and package: completed/success
+Linux and Windows laptop packages: completed/success
+Multi-node devnet verification: completed/success
+Key custody and start-guard drill: completed/success
+Ops monitor tests and live smoke: completed/success
+Mainnet-like simulation matrix (fast tier): completed/success
+Adversarial security exercise (fast tier): completed/success
+Mainnet-like simulation matrix (slow tier, strict): completed/success
+Adversarial security exercise (slow tier, strict): completed/success
+Dependency and vulnerability audit: completed/success
+Reproducible laptop package: completed/success
+Multi-node incident drill: completed/success
+Light-client smoke (single host): completed/success
+SSH harness orchestration smoke (single host): completed/success
+Linux x64 operator package: completed/success
+Readiness verdict (fast tier, every push): completed/success
+Combined readiness verdict (matrix + adversarial): completed/success
+```
+
+## 2. The combined verdict
+
+```
+$ gh run view 49477796912 --log --job <combined verdict>
+{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "tiers_ran": ["slow", "windows"], "tiers_missing": ["fast"], "matrix": {"passed": 4}, "adversarial": {"passed": 15, "failed": 0, "not_a_pass": 0}}
+`mainnet_ready: false`
+Commit: `10df3346803d081c873ea1881fe5529336c987f2` (windows `10df3346803d081c873ea1881fe5529336c987f2`) (adversarial `10df3346803d081c873ea1881fe5529336c987f2`), generated 2026-12-15T06:22:26Z
+Tiers that ran: `slow`, `windows`.
+Tiers that did not run: `fast`. A tier that did not run is not a pass and is not covered by this verdict.
+| ADV-003 | low | untested | REAL-WORLD: needs a load test against real infrastructure and an operator decision on whether mempool limits are the intended control. | REAL-WORLD |
+| ADV-004 | medium | untested | REAL-WORLD: needs real validators and an independent review of the staking economics. | REAL-WORLD |
+| ADV-005 | high | external | REAL-WORLD: external audit and independent verifier, not a repository change. | REAL-WORLD |
+```
+
+The verdict reports `tiers_missing: [fast]` because that job downloads only the slow
+matrix, the Windows matrix and the adversarial findings. It says so instead of
+claiming the tier, which is the behaviour entry 1.67 added and entry 1.73 pins.
+
+## 3. What this does and does not establish
+
+- Establishes: at `10df334`, the strict slow matrix (S11, S12, S13 and the
+  multinode case) and the strict adversarial exercise pass in CI, the Windows
+  matrix is present and required, and the verdict refuses to claim `mainnet_ready`.
+- Does not establish: any `REAL-WORLD` gate. The three launch blockers are unchanged
+  and each needs evidence this repository cannot produce (a load test against real
+  infrastructure, real validators, an external audit and an independent verifier).
