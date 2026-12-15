@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +26,14 @@ const MetaSchemaVersion = 1
 // when the home is created and CheckMainnetConsensusConfig enforces it again at
 // start, because config.toml can be edited or restored from a backup after init.
 const MinMainnetCommitTimeout = time.Second
+
+// The mainnet mempool ceilings are the values Init writes. ADV-003 records that
+// request containment rests on the mempool limits and the genesis block cap, so a
+// config that raises them is refused at start; lowering them stays allowed.
+const (
+	MaxMainnetMempoolTxs   = 1000
+	MaxMainnetMempoolBytes = 8 << 20
+)
 
 type Meta struct {
 	SchemaVersion int    `json:"schema_version"`
@@ -380,6 +389,75 @@ func CheckMainnetConsensusConfig(p Paths) error {
 		return fmt.Errorf("mainnet consensus.timeout_commit %s is below the %s floor", d, MinMainnetCommitTimeout)
 	}
 	return nil
+}
+
+// CheckMainnetMempoolLimits refuses a mainnet home whose config.toml weakens the
+// mempool containment limits. The application does no per-peer accounting
+// (ADV-003), so these limits and the genesis block cap are the only request-side
+// bounds; a hand edit, a restored backup or a copied template can raise them
+// after init.
+func CheckMainnetMempoolLimits(p Paths) error {
+	b, err := os.ReadFile(p.ConfigFile())
+	if err != nil {
+		return fmt.Errorf("read config.toml: %w", err)
+	}
+	values := map[string]string{}
+	section := ""
+	for _, line := range strings.Split(string(b), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+			section = strings.Trim(trimmed, "[]")
+			continue
+		}
+		if section != "mempool" {
+			continue
+		}
+		key, value, ok := strings.Cut(trimmed, "=")
+		if !ok {
+			continue
+		}
+		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	}
+	size, err := mempoolInt(values, "size")
+	if err != nil {
+		return err
+	}
+	if size < 1 || size > MaxMainnetMempoolTxs {
+		return fmt.Errorf("mainnet mempool.size %d is outside 1..%d", size, MaxMainnetMempoolTxs)
+	}
+	maxTxsBytes, err := mempoolInt(values, "max_txs_bytes")
+	if err != nil {
+		return err
+	}
+	if maxTxsBytes < 1 || maxTxsBytes > MaxMainnetMempoolBytes {
+		return fmt.Errorf("mainnet mempool.max_txs_bytes %d is outside 1..%d", maxTxsBytes, MaxMainnetMempoolBytes)
+	}
+	maxTxBytes, err := mempoolInt(values, "max_tx_bytes")
+	if err != nil {
+		return err
+	}
+	if maxTxBytes < 1 || maxTxBytes > ledger.MaxTxBytes {
+		return fmt.Errorf("mainnet mempool.max_tx_bytes %d is outside 1..%d", maxTxBytes, ledger.MaxTxBytes)
+	}
+	if maxTxBytes > maxTxsBytes {
+		return fmt.Errorf("mainnet mempool.max_tx_bytes %d exceeds mempool.max_txs_bytes %d", maxTxBytes, maxTxsBytes)
+	}
+	return nil
+}
+
+func mempoolInt(values map[string]string, key string) (int64, error) {
+	raw, ok := values[key]
+	if !ok {
+		return 0, fmt.Errorf("config.toml mempool.%s is missing; a CometBFT default is not a containment limit", key)
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("config.toml mempool.%s %q is not an integer", key, raw)
+	}
+	return n, nil
 }
 
 func tomlStringValue(line string) (string, bool) {

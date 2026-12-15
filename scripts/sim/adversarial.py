@@ -367,7 +367,11 @@ FINDINGS: list[dict] = [
         "status": "untested",
         "title": "no per-peer request rate limiting in the application",
         "detail": "The ABCI application relies on CometBFT mempool limits and the block size cap; it does "
-                  "not count requests per peer.",
+                  "not count requests per peer. The start gate now refuses a mainnet config.toml whose "
+                  "mempool.size, max_txs_bytes or max_tx_bytes is missing, raised above the values init "
+                  "writes, or inconsistent with the ledger transaction cap (home.CheckMainnetMempoolLimits), "
+                  "so the containment this finding names cannot be weakened by a hand edit or a restored "
+                  "config.",
         "blocking_reason": "REAL-WORLD: needs a load test against real infrastructure and an operator "
                            "decision on whether mempool limits are the intended control.",
     },

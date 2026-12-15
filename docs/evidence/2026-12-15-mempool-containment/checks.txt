@@ -1,0 +1,85 @@
+# Mempool containment is enforced at mainnet start
+
+Date: 2026-12-15. Evidence class: `REPO`.
+Branch: `fix/mainnet-mempool-limits-2026-12-15`, based on
+`7264457780c79bf1474278b1ee3fd077df3648c2`.
+
+## 1. The defect
+
+ADV-003 says request containment rests on "CometBFT mempool limits and the block
+size cap", and the application does no per-peer accounting. The block cap is
+genesis-bound and validated (`internal/mainnet/consensus.go`, 1-32 MiB). The
+mempool limits were written by `init` and never checked again, so a hand edit, a
+restored backup or a copied template could run a mainnet node with the CometBFT
+defaults (`size = 5000`, `max_txs_bytes = 1 GiB`) and nothing refused it.
+
+At the base commit the check did not exist:
+
+```
+$ git grep -c CheckMainnetMempoolLimits 7264457 -- node/ ; echo "exit=$?"
+exit=1
+$ git grep -n "cfg.Mempool" 7264457 -- node/internal/home/home.go
+7264457:node/internal/home/home.go: cfg.Mempool.Size = 1000
+7264457:node/internal/home/home.go: cfg.Mempool.MaxTxsBytes = 8 << 20
+7264457:node/internal/home/home.go: cfg.Mempool.MaxTxBytes = ledger.MaxTxBytes
+```
+
+The values were written at init and nothing read them back at start.
+
+## 2. The change
+
+`home.CheckMainnetMempoolLimits` reads `[mempool]` from config.toml and refuses,
+at `svc-node start` for the mainnet profile, when:
+
+- `size`, `max_txs_bytes` or `max_tx_bytes` is missing (a commented-out or absent
+  key means the CometBFT default is in force, which is not a containment limit);
+- `size` is outside 1..1000, `max_txs_bytes` outside 1..8 MiB, or `max_tx_bytes`
+  outside 1..65536 (`ledger.MaxTxBytes`);
+- `max_tx_bytes` exceeds `max_txs_bytes`.
+
+The ceilings are the values `init` writes, so an operator may lower them and may
+not raise them. No new number is introduced and no economic or governance
+parameter changes.
+
+## 3. Tests
+
+```
+$ go test ./internal/home/ -run Mempool -count=1 -v
+TestCheckMainnetMempoolLimitsAcceptsInitValues
+--- PASS: TestCheckMainnetMempoolLimitsAcceptsInitValues (0.00s)
+TestCheckMainnetMempoolLimitsAcceptsLowerValues
+--- PASS: TestCheckMainnetMempoolLimitsAcceptsLowerValues (0.00s)
+TestCheckMainnetMempoolLimitsRejectsRaisedValues
+TestCheckMainnetMempoolLimitsRejectsRaisedValues/size_above_the_ceiling
+TestCheckMainnetMempoolLimitsRejectsRaisedValues/max_txs_bytes_above_the_ceiling
+TestCheckMainnetMempoolLimitsRejectsRaisedValues/max_tx_bytes_above_the_ledger
+TestCheckMainnetMempoolLimitsRejectsRaisedValues/max_tx_bytes_above_the_pool
+TestCheckMainnetMempoolLimitsRejectsRaisedValues/zero_size
+--- PASS: TestCheckMainnetMempoolLimitsRejectsRaisedValues (0.00s)
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey/size_missing
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey/max_txs_bytes_missing
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey/max_tx_bytes_missing
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey/commented_out
+TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey/no_mempool_section
+--- PASS: TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey (0.00s)
+TestCheckMainnetMempoolLimitsIgnoresOtherSections
+--- PASS: TestCheckMainnetMempoolLimitsIgnoresOtherSections (0.00s)
+
+$ go test ./cmd/svc-node/ -run TestStartRefusesARaisedMainnetMempoolLimit -count=1 -v
+--- PASS: TestStartRefusesARaisedMainnetMempoolLimit (0.01s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.019s
+```
+
+The integration test raises `mempool.max_txs_bytes` to 1 GiB in a real mainnet
+home, requires `start --check-only` to refuse it, then restores the file and
+requires the same command to pass.
+
+## 4. What this does not establish
+
+- ADV-003 stays `untested`. A load test against real infrastructure and an
+  operator decision that mempool and block caps are the intended control are
+  still `REAL-WORLD`, and the finding text now names this check so the claim and
+  the code agree.
+- Nothing here changes a consensus parameter, a token amount, the D12
+  zero-release default, the authority model or the chain identity.

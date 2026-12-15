@@ -59,6 +59,9 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 		if err := home.CheckMainnetConsensusConfig(paths); err != nil {
 			return nil, fmt.Errorf("refuse to start: %w", err)
 		}
+		if err := home.CheckMainnetMempoolLimits(paths); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
 	default:
 		return nil, fmt.Errorf("refuse to start: unsupported node home profile %q", meta.Profile)
 	}

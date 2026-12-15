@@ -231,3 +231,84 @@ func TestCheckMainnetConsensusConfigFailsClosedOnMissingEntry(t *testing.T) {
 		t.Fatal("missing config.toml was accepted")
 	}
 }
+
+func writeMempoolConfig(t *testing.T, mempool string) Paths {
+	t.Helper()
+	p := New(t.TempDir())
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[consensus]\ntimeout_commit = \"1s\"\n\n[mempool]\n" + mempool
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsInitValues(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n")
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("the values Init writes were rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsLowerValues(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 200\nmax_txs_bytes = 1048576\nmax_tx_bytes = 32768\n")
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a lowered containment limit was rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsRejectsRaisedValues(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"size above the ceiling":          "size = 5000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"max_txs_bytes above the ceiling": "size = 1000\nmax_txs_bytes = 1073741824\nmax_tx_bytes = 65536\n",
+		"max_tx_bytes above the ledger":   "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 131072\n",
+		"max_tx_bytes above the pool":     "size = 1000\nmax_txs_bytes = 32768\nmax_tx_bytes = 65536\n",
+		"zero size":                       "size = 0\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool)); err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+		})
+	}
+}
+
+func TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"no mempool section":    "",
+		"size missing":          "max_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"max_txs_bytes missing": "size = 1000\nmax_tx_bytes = 65536\n",
+		"max_tx_bytes missing":  "size = 1000\nmax_txs_bytes = 8388608\n",
+		"commented out":         "# size = 1000\n# max_txs_bytes = 8388608\n# max_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool))
+			if err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+			if !strings.Contains(err.Error(), "missing") {
+				t.Fatalf("%s gave an unexpected error: %v", name, err)
+			}
+		})
+	}
+	if err := CheckMainnetMempoolLimits(New(t.TempDir())); err == nil {
+		t.Fatal("missing config.toml was accepted")
+	}
+}
+
+func TestCheckMainnetMempoolLimitsIgnoresOtherSections(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n")
+	b, err := os.ReadFile(p.ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(b) + "\n[consensus]\nsize = 5000\nmax_txs_bytes = 1073741824\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a key outside [mempool] changed the result: %v", err)
+	}
+}

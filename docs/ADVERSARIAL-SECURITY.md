@@ -156,3 +156,18 @@ in `docs/evidence/2026-12-14-adversarial-security/slow-tier/`.
 
 The pull-request job still runs the fast tier, which reports 11 passed and 4
 `skipped-tier`. Only the `slow` tier exercises the devnet-backed classes.
+
+## 8. The three launch blockers, exactly
+
+The verdict refuses `mainnet_ready` while any finding is `open`, `untested` or
+`external`. Three are, and none of them is closed by a repository change.
+
+| ID | Severity | Status | Attack | Precondition | Component | Software defect? | Smallest safe remediation | Still needs |
+|---|---|---|---|---|---|---|---|---|
+| ADV-003 | low | `untested` | A15 resource-exhaustion | An attacker can open connections or replay requests at a node faster than it drains them | CometBFT mempool, node `config.toml`, genesis block cap; the ABCI app does no per-peer accounting | No. The containment is an architectural choice, and the repository-side gap was that the chosen limits were not enforced | `home.CheckMainnetMempoolLimits` refuses, at mainnet start, a missing, raised or inconsistent `mempool.size` / `max_txs_bytes` / `max_tx_bytes` (`docs/evidence/2026-12-15-mempool-containment/`) | A load test against real infrastructure and an operator decision that mempool and block caps are the intended control |
+| ADV-004 | medium | `untested` | A02 sybil-equivocation-and-double-sign | An attacker accumulates a large stake share or many identities | Staking economics and validator set composition | No. Stake-based Sybil resistance is the approved model, and the simulation uses ephemeral identities with synthetic stake | None available. The code-side properties that can be shown are shown: a double sign is slashed once, a replay cannot slash twice, and one key cannot fill two authorization slots (A02 checks) | Real validators with independent owners and an independent review of the staking economics |
+| ADV-005 | high | `external` | all classes | Unknown | Whole system | No. It is the absence of an independent review | None. A self-authored exercise cannot stand in for an audit | An external security audit and an independent verifier |
+
+`ADV-001` (doctor reported a permissive RPC config as safe) and `ADV-002`
+(CometBFT RPC has no authentication or rate limiting, contained by network
+policy) are `fixed` and `mitigated` and are not launch blockers.
