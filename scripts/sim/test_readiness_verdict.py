@@ -290,6 +290,66 @@ class WindowsMergeTests(unittest.TestCase):
             self.assertEqual(res.returncode, 2, res.stderr)
             self.assertIn("records no git_sha", res.stderr)
 
+    def test_coverage_names_the_tiers_that_ran(self):
+        base = matrix_run({"S01-a": "passed"})
+        base["tier"] = "fast"
+        win = matrix_run({"S14-package-lifecycle-windows": "passed"}, windows="passed")
+        win["tier"] = "windows"
+        cov = rv.tier_coverage(base, win)
+        self.assertEqual(cov["tiers_ran"], ["fast", "windows"])
+        self.assertEqual(cov["tiers_missing"], ["slow"])
+        self.assertEqual(cov["unnamed_artifacts"], [])
+
+    def test_an_artifact_without_a_tier_proves_no_coverage(self):
+        cov = rv.tier_coverage(matrix_run({"S01-a": "passed"}))
+        self.assertEqual(cov["tiers_ran"], [])
+        self.assertEqual(cov["tiers_missing"], ["fast", "slow", "windows"])
+        self.assertEqual(cov["unnamed_artifacts"], ["matrix"])
+
+    def test_markdown_says_the_strict_tier_did_not_run(self):
+        base = matrix_run({"S01-a": "passed"})
+        base["tier"] = "fast"
+        v = rv.verdict(base, adv_doc([PASSED_ATTACK], []))
+        v["coverage"] = rv.tier_coverage(base)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "V.md"
+            rv.write_markdown(out, v)
+            text = out.read_text()
+        self.assertIn("Tiers that ran: `fast`", text)
+        self.assertIn("Tiers that did not run: `slow`, `windows`", text)
+        self.assertIn("run only on `workflow_dispatch`", text)
+
+    def test_cli_requires_a_tier_that_did_not_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S01-a": "passed"})
+            base["tier"] = "fast"
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--require-tier", "slow", "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("no slow tier", res.stderr)
+            self.assertIn("tiers that ran: fast", res.stderr)
+
+    def test_cli_accepts_a_required_tier_that_ran(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S11-a": "passed"})
+            base["tier"] = "slow"
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--require-tier", "slow", "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            data = json.loads((tmp / "o" / "READINESS-VERDICT.json").read_text())
+            self.assertEqual(data["coverage"]["tiers_ran"], ["slow"])
+            self.assertIn("tiers_ran", json.loads(res.stdout))
+
     def test_cli_rejects_an_unusable_windows_matrix(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

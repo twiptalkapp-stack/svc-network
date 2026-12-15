@@ -1,0 +1,53 @@
+# Tier coverage checks
+
+Date: 2026-12-15 (UTC). Python 3.13, Go 1.26.12.
+
+## 1. Verdict unit tests
+```
+$ python3 scripts/sim/test_readiness_verdict.py
+Ran 31 tests in 0.447s
+OK
+```
+
+## 2. Matrix unit tests
+```
+$ python3 scripts/sim/test_matrix.py
+Ran 32 tests
+OK
+```
+
+## 3. Fast tier and fast adversarial, run locally for the transcript
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/tier-sim
+{"passed": 10}
+$ python3 scripts/sim/adversarial.py --tier fast --strict --evidence-dir /tmp/tier-adv
+EXIT=0
+```
+
+## 4. Verdict without a required tier names what did not run
+```
+$ python3 scripts/sim/readiness_verdict.py --matrix /tmp/tier-sim/results.json --adversarial /tmp/tier-adv/findings.json --out /tmp/tier-verdict --allow-blockers
+{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "tiers_ran": ["fast"], "tiers_missing": ["slow", "windows"], "matrix": {"passed": 10}, "adversarial": {"passed": 11, "failed": 0, "not_a_pass": 4}}
+EXIT=0
+
+$ sed -n "/## Tier coverage/,/^$/p" /tmp/tier-verdict/READINESS-VERDICT.md
+Tiers that ran: `fast`.
+Tiers that did not run: `slow`, `windows`. A tier that did not run is not a pass and is not covered by this verdict.
+
+The strict tiers (`slow`) run only on `workflow_dispatch`. S11, S12 and S13 are therefore absent from a verdict built from a pull-request run.
+```
+
+## 5. The same artifacts cannot satisfy a required tier
+```
+$ python3 scripts/sim/readiness_verdict.py --matrix /tmp/tier-sim/results.json --adversarial /tmp/tier-adv/findings.json --require-tier slow --out /tmp/tier-verdict2 --allow-blockers
+verdict input incomplete: no slow tier in the supplied artifacts; tiers that ran: fast
+EXIT=2
+```
+
+## 6. Repository checks
+```
+$ python3 scripts/check-evidence.py
+EVIDENCE CHECKSUM CHECK PASSED
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+```

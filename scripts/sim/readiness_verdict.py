@@ -34,6 +34,33 @@ PASS_STATUS = "passed"
 NOT_A_PASS = ("skipped-platform", "skipped-prereq", "partial-prereq", "skipped-tier")
 
 
+TIERS = ("fast", "slow", "windows")
+
+
+def tier_coverage(matrix: dict, windows: dict | None = None) -> dict:
+    """Name the tiers that actually ran, so a partial verdict cannot be read as a full one.
+
+    `matrix.py` records the tier it was asked for at the top of `results.json`.
+    An artifact that records no tier proves no coverage: it may come from a run
+    before the field existed, and guessing its tier would let a fast run stand in
+    for a strict one.
+    """
+    ran, unnamed = [], []
+    for label, doc in (("matrix", matrix), ("windows matrix", windows)):
+        if doc is None:
+            continue
+        tier = str(doc.get("tier", "")).strip()
+        if tier in TIERS:
+            ran.append(tier)
+        else:
+            unnamed.append(label)
+    return {
+        "tiers_ran": sorted(set(ran)),
+        "tiers_missing": [t for t in TIERS if t not in ran],
+        "unnamed_artifacts": unnamed,
+    }
+
+
 def is_blocking(status: str) -> bool:
     return status != PASS_STATUS and status not in NOT_A_PASS
 
@@ -156,6 +183,21 @@ def write_markdown(path: Path, v: dict) -> None:
         lines += [f"Commit: `{prov['matrix_git_sha']}`"
                   + (f" (windows `{prov['windows_git_sha']}`)" if prov.get("windows_git_sha") else "")
                   + f", generated {prov['generated_utc']}", ""]
+    cov = v.get("coverage")
+    if cov:
+        lines += ["## Tier coverage", ""]
+        lines += [f"Tiers that ran: {', '.join(f'`{t}`' for t in cov['tiers_ran']) or 'none'}."]
+        if cov["tiers_missing"]:
+            lines += [f"Tiers that did not run: {', '.join(f'`{t}`' for t in cov['tiers_missing'])}. "
+                      "A tier that did not run is not a pass and is not covered by this verdict."]
+        if cov["unnamed_artifacts"]:
+            lines += [f"Artifacts that record no tier: {', '.join(cov['unnamed_artifacts'])}. "
+                      "An artifact with no tier proves no coverage."]
+        if "slow" in cov["tiers_missing"]:
+            lines += ["", "The strict tiers (`slow`) run only on `workflow_dispatch`. "
+                          "S11, S12 and S13 are therefore absent from a verdict built from a "
+                          "pull-request run."]
+        lines += [""]
     lines += [
              "## Simulation matrix", "",
              "| Status | Count |", "|---|---|"]
@@ -216,6 +258,8 @@ def main() -> int:
                     help="results.json from a Windows runner, merged over the base matrix")
     ap.add_argument("--require-windows", action="store_true",
                     help="exit 2 when no Windows scenario is present")
+    ap.add_argument("--require-tier", action="append", default=[], choices=TIERS,
+                    help="exit 2 unless this tier ran in the supplied artifacts")
     ap.add_argument("--expect-commit", default="",
                     help="exit 2 unless every matrix records this git_sha; also refuses mixed heads")
     args = ap.parse_args()
@@ -254,6 +298,13 @@ def main() -> int:
                        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if windows_meta:
         v["windows_matrix"] = windows_meta
+    v["coverage"] = tier_coverage(matrix, windows if args.windows_matrix else None)
+    absent = [t for t in args.require_tier if t not in v["coverage"]["tiers_ran"]]
+    if absent:
+        print(f"verdict input incomplete: no {', '.join(absent)} tier in the supplied artifacts; "
+              f"tiers that ran: {', '.join(v['coverage']['tiers_ran']) or 'none'}",
+              file=sys.stderr)
+        return 2
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "READINESS-VERDICT.json").write_text(json.dumps(v, indent=2) + "\n")
@@ -261,6 +312,8 @@ def main() -> int:
     print(json.dumps({"mainnet_ready": v["mainnet_ready"],
                       "repo_failures": len(v["repo_failures"]),
                       "launch_blockers": len(v["launch_blockers"]),
+                      "tiers_ran": v["coverage"]["tiers_ran"],
+                      "tiers_missing": v["coverage"]["tiers_missing"],
                       "matrix": v["matrix"],
                       "adversarial": v["adversarial"]}))
     if v["repo_failures"]:
