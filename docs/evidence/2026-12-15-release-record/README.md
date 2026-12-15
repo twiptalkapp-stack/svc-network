@@ -18,21 +18,27 @@ comparison had no anchor.
 | File | Purpose |
 |---|---|
 | `scripts/release/release_record.py` | `make` derives a record from a package; `check` re-verifies it, optionally against the package |
-| `scripts/test_release_record.py` | 17 cases over real fixture files |
+| `scripts/test_release_record.py` | 22 cases, including real tar.gz and zip fixtures |
 | `docs/RELEASE-RECORD.md` | the refusals, in a table, with the exact message |
 | `scripts/test-reproducible-package.sh` | after the two builds agree, make a record from the build and check it back against the package |
 
 The record names the package digest, the SBOM digest, the commit, the CI run
 URL, the CometBFT and Go versions, the build epoch and four verification
-commands. `make` reads `BUILD-INFO.txt`, `SHA256SUMS`, the artifact and
-`sbom.json`, and refuses when any pair disagrees. It also refuses a package with
-no `sbom.json`, because a recorded SBOM digest that names no shipped file proves
-nothing.
+commands. `make` reads `SHA256SUMS` and the artifact, unpacks the artifact into a
+temporary directory and reads `BUILD-INFO.txt` and `sbom.json` from inside it, so
+the record describes the file a user downloads. It refuses when any pair
+disagrees, when the archive has no `BUILD-INFO.txt`, when the archive has no
+`sbom.json`, and when an archive entry is absolute, contains `..` or is a link.
+
+The first CI run of this change failed with `BUILD-INFO.txt is missing`, because
+the packager writes the metadata inside the archive and not beside it. The fix is
+to derive the record from the artifact; the test that would have caught it,
+`test_make_reads_metadata_from_a_tar_gz_artifact`, is now in the suite.
 
 ## Verification
 
 ```
-python3 scripts/test_release_record.py                      -> 17 tests OK
+python3 scripts/test_release_record.py                      -> 22 tests OK
 python3 scripts/release/release_record.py make --package-dir <missing> ... -> FAIL: BUILD-INFO.txt is missing
 ```
 

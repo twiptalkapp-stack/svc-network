@@ -15,9 +15,12 @@ python3 scripts/release/release_record.py make \
   --out dist/laptop/release-record.json
 ```
 
-The record is derived, never hand written. `make` reads `BUILD-INFO.txt`,
-`SHA256SUMS`, the artifact and `sbom.json`, and refuses when any of them
-disagrees with another.
+The record is derived, never hand written. `make` reads `SHA256SUMS`, the
+artifact and the metadata *inside* the artifact (`BUILD-INFO.txt`, `sbom.json`),
+and refuses when any of them disagrees with another. It unpacks the archive into
+a temporary directory itself, so the record describes what a user downloads, not
+what a staging directory happened to contain. Tar and zip entries that are
+absolute, contain `..`, or are links are refused before extraction.
 
 | Input | Refusal |
 |---|---|
@@ -27,6 +30,8 @@ disagrees with another.
 | a digest that does not match the artifact | `<name> sha256 <actual> != SHA256SUMS <recorded>` |
 | a `sbom_sha256` that is not the shipped `sbom.json` | `sbom.json sha256 <actual> != BUILD-INFO sbom_sha256 <declared>` |
 | a package with no `sbom.json` | `<path> is missing, so the recorded SBOM digest names nothing` |
+| an archive with no `BUILD-INFO.txt` | `<name> contains no BUILD-INFO.txt` |
+| an archive entry that escapes the package | `<name> contains an unsafe entry: <entry>` |
 | a package name that does not carry the version | `package name <name> does not carry version <v>` |
 | a short or zero commit | `--commit is not a 40-character lowercase SHA` / `--commit is the zero SHA` |
 | a workflow reference that is not a run URL | `--workflow-run is not a GitHub Actions run URL` |
@@ -46,9 +51,9 @@ or SBOM whose digest moved after the record was written.
 
 ## Where it runs
 
-- `scripts/test_release_record.py`: 17 cases over real fixture files.
+- `scripts/test_release_record.py`: 22 cases, including real tar.gz and zip fixtures.
 - The `Reproducible laptop package` CI job builds the package twice, then makes a
-  record from the second build and checks it back against the package. A record
+  record from the built archive and checks it back against that archive. A record
   that cannot be derived from a real package fails that job.
 
 ## What it does not do

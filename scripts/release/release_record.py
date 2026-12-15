@@ -15,7 +15,11 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import sys
+import tarfile
+import tempfile
+import zipfile
 from pathlib import Path
 
 SCHEMA = "svc-release-record-v1"
@@ -80,6 +84,40 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def extract(artifact, dest):
+    """Unpack the published artifact so the record comes from it, not a staging dir."""
+    dest = Path(dest)
+    if artifact.name.endswith(".tar.gz") or artifact.name.endswith(".tgz"):
+        with tarfile.open(artifact) as archive:
+            for member in archive.getmembers():
+                name = Path(member.name)
+                if name.is_absolute() or ".." in name.parts or member.issym() or member.islnk():
+                    raise RecordError(f"{artifact.name} contains an unsafe entry: {member.name}")
+            archive.extractall(dest)
+        return
+    if artifact.name.endswith(".zip"):
+        with zipfile.ZipFile(artifact) as archive:
+            for name in archive.namelist():
+                if Path(name).is_absolute() or ".." in Path(name).parts:
+                    raise RecordError(f"{artifact.name} contains an unsafe entry: {name}")
+            archive.extractall(dest)
+        return
+    raise RecordError(f"{artifact.name} is neither a .tar.gz nor a .zip")
+
+
+def metadata_dir(package_dir, artifact):
+    """Where BUILD-INFO.txt and sbom.json live: beside the artifact, or inside it."""
+    package_dir = Path(package_dir)
+    if (package_dir / "BUILD-INFO.txt").is_file():
+        return package_dir, None
+    work = tempfile.mkdtemp(prefix="svc-record-")
+    extract(artifact, work)
+    root = Path(work)
+    if not (root / "BUILD-INFO.txt").is_file():
+        raise RecordError(f"{artifact.name} contains no BUILD-INFO.txt")
+    return root, work
+
+
 def verify_sbom(package_dir, declared):
     """A record that names an SBOM digest must name the SBOM the package ships."""
     sbom = Path(package_dir) / "sbom.json"
@@ -92,17 +130,9 @@ def verify_sbom(package_dir, declared):
 
 def make(package_dir, commit, workflow_run):
     package_dir = Path(package_dir)
-    info_path = package_dir / "BUILD-INFO.txt"
     sums_path = package_dir / "SHA256SUMS"
-    if not info_path.is_file():
-        raise RecordError(f"{info_path} is missing")
     if not sums_path.is_file():
         raise RecordError(f"{sums_path} is missing")
-    info = read_build_info(info_path)
-    missing = [k for k in BUILD_INFO_KEYS if not info.get(k)]
-    if missing:
-        raise RecordError("BUILD-INFO.txt is missing " + ", ".join(missing))
-
     if not HEX40.match(commit):
         raise RecordError(f"--commit is not a 40-character lowercase SHA: {commit}")
     if commit == "0" * 40:
@@ -120,9 +150,19 @@ def make(package_dir, commit, workflow_run):
     actual = digest(artifact)
     if actual != recorded:
         raise RecordError(f"{name} sha256 {actual} != SHA256SUMS {recorded}")
-    if info["version"] not in name:
-        raise RecordError(f"package name {name} does not carry version {info['version']}")
-    verify_sbom(package_dir, info["sbom_sha256"])
+
+    info_root, work = metadata_dir(package_dir, artifact)
+    try:
+        info = read_build_info(info_root / "BUILD-INFO.txt")
+        missing = [k for k in BUILD_INFO_KEYS if not info.get(k)]
+        if missing:
+            raise RecordError("BUILD-INFO.txt is missing " + ", ".join(missing))
+        if info["version"] not in name:
+            raise RecordError(f"package name {name} does not carry version {info['version']}")
+        verify_sbom(info_root, info["sbom_sha256"])
+    finally:
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
 
     return {
         "schema": SCHEMA,
@@ -180,10 +220,15 @@ def check(record_path, package_dir=None):
         actual = digest(artifact)
         if actual != record["package_sha256"]:
             raise RecordError(f"{record['package']} sha256 {actual} != record {record['package_sha256']}")
-        info = read_build_info(package_dir / "BUILD-INFO.txt")
-        if info.get("sbom_sha256") != record["sbom_sha256"]:
-            raise RecordError(f"BUILD-INFO sbom_sha256 {info.get('sbom_sha256')} != record {record['sbom_sha256']}")
-        verify_sbom(package_dir, record["sbom_sha256"])
+        info_root, work = metadata_dir(package_dir, artifact)
+        try:
+            info = read_build_info(info_root / "BUILD-INFO.txt")
+            if info.get("sbom_sha256") != record["sbom_sha256"]:
+                raise RecordError(f"BUILD-INFO sbom_sha256 {info.get('sbom_sha256')} != record {record['sbom_sha256']}")
+            verify_sbom(info_root, record["sbom_sha256"])
+        finally:
+            if work:
+                shutil.rmtree(work, ignore_errors=True)
     return record
 
 

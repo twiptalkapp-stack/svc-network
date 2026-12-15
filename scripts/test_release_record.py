@@ -8,8 +8,11 @@ reason.
 """
 
 import hashlib
+import io
 import json
 import subprocess
+import tarfile
+import zipfile
 import sys
 import tempfile
 import unittest
@@ -191,6 +194,85 @@ class ReleaseRecordTest(unittest.TestCase):
         result = self.run_tool("check", self.out, "--package-dir", self.pkg.dir)
         self.assertEqual(result.returncode, 1)
         self.assertIn("sbom_sha256", result.stderr)
+
+    def build_archive(self, kind="tar.gz"):
+        """A real archive whose metadata lives inside it, as the packager writes it."""
+        stage = self.root / "stage"
+        (stage / "bin").mkdir(parents=True, exist_ok=True)
+        (stage / "bin" / "svc-node").write_bytes(b"binary\n")
+        sbom = stage / "sbom.json"
+        sbom.write_text('{"schema": "svc-sbom-v1", "artifacts": {"svc-node": "x"}}\n')
+        (stage / "BUILD-INFO.txt").write_text(
+            "\n".join([
+                "package: svc-laptop",
+                f"version: {self.pkg.version}",
+                "go_version: go1.23.4",
+                "cometbft_version: v0.38.27",
+                "build_epoch_utc: 2026-12-15T12:00:00Z",
+                f"sbom_sha256: {sha(sbom)}",
+            ]) + "\n")
+        out = self.pkg.dir / (self.pkg.name if kind == "tar.gz" else self.pkg.name.replace(".tar.gz", ".zip"))
+        self.pkg.artifact.unlink()
+        if kind == "tar.gz":
+            with tarfile.open(out, "w:gz") as archive:
+                archive.add(stage, arcname=".")
+        else:
+            with zipfile.ZipFile(out, "w") as archive:
+                for path in sorted(stage.rglob("*")):
+                    if path.is_file():
+                        archive.write(path, path.relative_to(stage).as_posix())
+        self.pkg.name = out.name
+        self.pkg.artifact = out
+        self.pkg.write_sums()
+        (self.pkg.dir / "BUILD-INFO.txt").unlink(missing_ok=True)
+        (self.pkg.dir / "sbom.json").unlink(missing_ok=True)
+        return out
+
+    def test_make_reads_metadata_from_a_tar_gz_artifact(self):
+        self.build_archive("tar.gz")
+        result = self.make()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        record = json.loads(self.out.read_text())
+        self.assertEqual(record["package"], self.pkg.name)
+
+    def test_make_reads_metadata_from_a_zip_artifact(self):
+        self.build_archive("zip")
+        result = self.make()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_check_re_reads_metadata_from_the_artifact(self):
+        self.build_archive("tar.gz")
+        self.assertEqual(self.make().returncode, 0)
+        result = self.run_tool("check", self.out, "--package-dir", self.pkg.dir)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_make_refuses_an_archive_without_build_info(self):
+        self.pkg.artifact.unlink()
+        with tarfile.open(self.pkg.dir / self.pkg.name, "w:gz") as archive:
+            data = b"nothing useful\n"
+            info = tarfile.TarInfo("README.txt")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+        self.pkg.artifact = self.pkg.dir / self.pkg.name
+        self.pkg.write_sums()
+        (self.pkg.dir / "BUILD-INFO.txt").unlink()
+        result = self.make()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("contains no BUILD-INFO.txt", result.stderr)
+
+    def test_make_refuses_an_archive_with_an_escaping_path(self):
+        self.pkg.artifact.unlink()
+        with tarfile.open(self.pkg.dir / self.pkg.name, "w:gz") as archive:
+            data = b"x"
+            info = tarfile.TarInfo("../escape.txt")
+            info.size = len(data)
+            archive.addfile(info, io.BytesIO(data))
+        self.pkg.artifact = self.pkg.dir / self.pkg.name
+        self.pkg.write_sums()
+        (self.pkg.dir / "BUILD-INFO.txt").unlink()
+        result = self.make()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unsafe entry", result.stderr)
 
     def test_check_refuses_an_unknown_schema(self):
         self.assertEqual(self.make().returncode, 0)
