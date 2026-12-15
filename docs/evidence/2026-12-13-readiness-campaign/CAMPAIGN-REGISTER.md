@@ -1289,6 +1289,88 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Evidence | `docs/evidence/2026-12-15-stop-path-fail-closed/`. |
 | Gate effect | None. O1 still needs real operators and multi-host evidence. |
 
+### 1.81 The laptop installer reads a bundle through the shared checker
+
+| Field | Value |
+|---|---|
+| Gate | E2, O1 |
+| Class | `REPO` |
+| Status | repository evidence; package jobs rebuild on the PR head |
+| Gap | `scripts/laptop/install.sh` kept its own `verify_manifest` and `verify_build_info`, so the installer, `verify-package.sh` and `verify-artifact.ps1` read one bundle format with three implementations. |
+| Change | `install.sh` calls `scripts/check_bundle.py` and refuses to install when it fails; `package-laptop.sh` ships the module in both stages; a missing `MANIFEST.sha256` is a refusal, not a traceback; `test-install.sh` stages the module and asserts the shared wording. |
+| Verification | Real `linux/amd64` package from `package-laptop.sh`: install succeeds; a byte appended to `bin/svc-wallet` gives `manifest digest mismatch`; the same byte with a refreshed manifest gives `artifact digest mismatch` from the SBOM binding. Fixture suite green. |
+| Evidence | `docs/evidence/2026-12-15-installer-shared-checker/`. |
+| Open | `install.ps1` keeps its PowerShell copy; folding it in needs a Python dependency on Windows laptop installs, which is a separate decision. |
+| Gate effect | None. |
+
+### 1.82 Launch blocker ledger, post-launch audit classification, test inventory
+
+| Field | Value |
+|---|---|
+| Gate | F1-F6, R1, P1, P2, E1, E2, O1, O2, S-GOV, S-WS, S-VEST, S-PQ |
+| Class | `REPO` for the ledger, checker and inventory; `FOUNDER-AUTH` for the policy decision |
+| Status | repository evidence; no gate closed, no owner invented |
+| Founder direction | `F-POLICY-2026-12-15-LAUNCH` in `docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`: launch is the objective, an optional external audit is post-launch, an unresolved critical defect stays hard, and every blocker needs a requirement, owner, closure test, dependency, evidence, target date and escalation. |
+| Change | `docs/LAUNCH-BLOCKER-LEDGER.md` (17 rows with every required field, milestones 2026-12-16 to 2026-12-22, fastest safe closure path); `docs/launch-blockers-baseline.txt` (16 hard gates that may not be downgraded); `scripts/mainnet/check_launch_ledger.py` plus `scripts/test_check_launch_ledger.py` (12 cases); `docs/TEST-EVIDENCE-INVENTORY.md`; `docs/AUDIT-SCOPE.md`; `E1`/`A9` moved to post-launch in the register, the action packages and the launch minimum; ADV-005 split in `docs/ADVERSARIAL-SECURITY.md`. |
+| Count reconciliation | 13 action packages = 7 BLOCKED + 5 PREPARED + 1 POST-LAUNCH; 12 gate rows = 7 BLOCKED + 5 PREPARED with E1 tracked separately; 17 ledger rows = 16 HARD_GATE + 1 POST_LAUNCH. The earlier `7 blocked / 6 prepared` and the PR #146 description's `8 blocked / 4 prepared` were both wrong in different ways; this entry is the reconciliation. |
+| Verification | Head `ee579810886c02199d28d4ca1a022b3de5a78926`: `devnet` pull_request run 49546606074 success (it now runs `check_blocker_register.py` and `check_launch_ledger.py`), `simulation` 49546606167, `launch-simulation` 49546606144, `ops-alerts` 49546606236; `workflow_dispatch` `devnet` run 49548145814 success with 19/19 jobs including both strict slow tiers and the combined verdict; `build-windows-validator` run 49548150762 success. Local: `check_launch_ledger.py` 17 rows/16 hard/1 post-launch/0 closed; `test_check_launch_ledger.py` 12 OK; `check_blocker_register.py` PASSED; `check-evidence.py` PASSED (735 verified); `check-repo-safety.sh` PASSED. |
+| Gate effect | None closed. `E1` leaves the pre-launch denominator by founder decision, not by engineering. `ADV-005` stays `external` and the verdict stays `mainnet_ready: false`. |
+| Open | Six rows are `UNASSIGNED` (R1, P1, P2, O1, O2, E1) with an assignment deadline of 2026-12-16; nothing in the repository can assign them. |
+
+### 2026-12-15 session (eleventh continuation)
+
+- Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
+  at `effc15a` (after #144), `main` at `302a1d0e741277706c35633ef7961db37c446154`
+  and untouched; PR #145 open and `CONFLICTING` because the branch carried its
+  own copy of the #144 change (`7ae8ee3`, byte-identical to `effc15a`).
+- PR #145 rebased onto `effc15a` with `git rebase --onto` dropping the duplicate
+  commit, force-pushed with `--force-with-lease` against head `57abf00`.
+- `devnet` run 49531402337 (pull_request, head `05d5af4`) failed only
+  `Multi-node incident drill` (job 152497200885) with
+  `pid 2920 did not stop; not forcing`, while `workflow_dispatch` run
+  49531472988 passed the same job at the same head. That is a flake in the
+  operator stop path, not in the bundle change; register 1.80 records the
+  defects it exposed and the fix.
+- Final head `4f72ee7607bc3cae3475ca4f81667561616f671c`: every check run green
+  (`devnet` 49534042860, `build-windows-validator` 49534043438, `simulation`
+  49534042846, `launch-simulation` 49534042896, `ops-alerts` 49534042849, plus
+  the push runs 49534034845 and 49534034763).
+- Strict tiers on that head. `devnet.yml` is the workflow that carries the slow
+  tiers, so a `devnet` dispatch is the slow-tier evidence; its 19 jobs on
+  `workflow_dispatch` run 49535285479 (head `4f72ee76`) all succeeded:
+  Secret and safety scan, Unit tests (Go and Rust), Windows x64 build/tests and
+  package, Adversarial security exercise (fast tier), Mainnet-like simulation
+  matrix (fast tier), SSH harness orchestration smoke, Ops monitor tests and
+  live smoke, Multi-node devnet verification, Key custody and start-guard
+  drill, Reproducible laptop package, Multi-node incident drill,
+  **Adversarial security exercise (slow tier, strict)**,
+  Light-client smoke, Linux and Windows laptop packages,
+  **Mainnet-like simulation matrix (slow tier, strict)**,
+  Dependency and vulnerability audit, Linux x64 operator package,
+  Readiness verdict (fast tier), **Combined readiness verdict (matrix +
+  adversarial)**. The pull_request runs skip the strict jobs by design, which is
+  why the dispatch is the evidence that counts.
+- PR #145 merged into `readiness/f1-f2-ci-2026-12-13` only, squash commit
+  `6691b41397d388361bc0215da5b572121114e0b3`, merge API expected head
+  `4f72ee7607bc3cae3475ca4f81667561616f671c`, `bypass_rules: false`.
+  `main` untouched.
+- Gate counts, reconciled against both documents after PR #146 was opened with
+  wrong numbers in its description:
+  - `docs/MAINNET-BLOCKER-ACTION-PACKAGES.md` lists 13 action packages
+    (F1-F6, R1, P1-P2, E1-E2, O1-O2): 7 BLOCKED, 6 PREPARED, 0 closed. This is
+    the number `scripts/mainnet/check_blocker_register.py` prints.
+  - `docs/MAINNET-BLOCKER-REGISTER.md` lists 12 gates (the same set without
+    R1): 7 BLOCKED (F1, F2, F3, F5, F6, E2, O1), 5 PREPARED (F4, P1, P2, E1,
+    O2), 0 closed.
+  - The two counts differ only by R1 (repository-admin), which has no gate row.
+    No gate and no action package changed state in this session: every entry is
+    `REPO` evidence.
+- Next actionable increment, implemented in this session's second PR: point
+  `scripts/laptop/install.sh` at `scripts/check_bundle.py` (register 1.81).
+  After that, the remaining repository-only work is `install.ps1` parity, the
+  drill's stop budget on a loaded runner, and the slow-tier findings that are
+  software rather than policy.
+
 ### 2026-12-15 session (eighth continuation)
 
 - Live state at session start: campaign branch at `7264457` (after #137), `main`

@@ -83,12 +83,14 @@ build_one() {
     cp "$ROOT/scripts/laptop/bootstrap.ps1" "$stage/scripts/bootstrap.ps1"
     cp "$ROOT/scripts/laptop/launch.ps1" "$stage/scripts/launch.ps1"
     cp "$ROOT/scripts/laptop/README-WINDOWS.txt" "$stage/README-LAPTOP.txt"
+    cp "$ROOT/scripts/check_bundle.py" "$stage/scripts/check_bundle.py"
   else
     cp "$ROOT/scripts/laptop/install.sh" "$stage/scripts/install.sh"
     cp "$ROOT/scripts/laptop/uninstall.sh" "$stage/scripts/uninstall.sh"
     cp "$ROOT/scripts/laptop/bootstrap.sh" "$stage/scripts/bootstrap.sh"
     cp "$ROOT/scripts/laptop/launch.sh" "$stage/scripts/launch.sh"
     cp "$ROOT/scripts/laptop/README-LINUX.txt" "$stage/README-LAPTOP.txt"
+    cp "$ROOT/scripts/check_bundle.py" "$stage/scripts/check_bundle.py"
     chmod +x "$stage/scripts/install.sh" "$stage/scripts/uninstall.sh" "$stage/scripts/bootstrap.sh" "$stage/scripts/launch.sh"
   fi
 

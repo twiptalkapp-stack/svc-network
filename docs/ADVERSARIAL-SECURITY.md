@@ -166,7 +166,16 @@ The verdict refuses `mainnet_ready` while any finding is `open`, `untested` or
 |---|---|---|---|---|---|---|---|---|
 | ADV-003 | low | `untested` | A15 resource-exhaustion | An attacker can open connections or replay requests at a node faster than it drains them | CometBFT mempool, node `config.toml`, genesis block cap; the ABCI app does no per-peer accounting | No. The containment is an architectural choice, and the repository-side gap was that the chosen limits were not enforced | `home.CheckMainnetMempoolLimits` refuses, at mainnet start, a missing, raised or inconsistent `mempool.size` / `max_txs_bytes` / `max_tx_bytes` (`docs/evidence/2026-12-15-mempool-containment/`) | A load test against real infrastructure and an operator decision that mempool and block caps are the intended control |
 | ADV-004 | medium | `untested` | A02 sybil-equivocation-and-double-sign | An attacker accumulates a large stake share or many identities | Staking economics and validator set composition | No. Stake-based Sybil resistance is the approved model, and the simulation uses ephemeral identities with synthetic stake | None available. The code-side properties that can be shown are shown: a double sign is slashed once, a replay cannot slash twice, and one key cannot fill two authorization slots (A02 checks) | Real validators with independent owners and an independent review of the staking economics |
-| ADV-005 | high | `external` | all classes | Unknown | Whole system | No. It is the absence of an independent review | None. A self-authored exercise cannot stand in for an audit | An external security audit and an independent verifier |
+| ADV-005 | high | `external` | all classes | Unknown | Whole system | No. It is the absence of an independent review | None available in-repository; see the split below | An external security audit and an independent verifier, post-launch under `F-POLICY-2026-12-15-LAUNCH` |
+
+ADV-005 splits in two under `F-POLICY-2026-12-15-LAUNCH`
+(`docs/AUDIT-SCOPE.md`). The audit report itself is optional post-launch
+assurance, tracked as `E1`. Any defect the audit would name stays a hard gate,
+and the pre-launch substitute is the recorded evidence: fresh-context reviews,
+the strict slow-tier adversarial exercise on the exact head, and the release and
+bundle verification chain. The verdict still reports `mainnet_ready: false`,
+because the tool does not distinguish an optional assurance gap from a defect
+gap and must not guess.
 
 `ADV-001` (doctor reported a permissive RPC config as safe) and `ADV-002`
 (CometBFT RPC has no authentication or rate limiting, contained by network

@@ -38,23 +38,30 @@ seven remain **BLOCKED**.
 
 ## 1. Count reconciliation
 
-Fixed non-software denominator: **13**. Reported split: **6 PREPARED + 7 BLOCKED
-= 13**. Optional post-launch items are excluded.
+Fixed non-software denominator: **13** tracked items. Reported split:
+**5 PREPARED + 7 BLOCKED pre-launch = 12**, plus **1 POST-LAUNCH (E1)**.
+`E1` moved to post-launch under `F-POLICY-2026-12-15-LAUNCH`
+(`docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`):
+an optional external audit is not a universal pre-launch gate, while an
+unresolved critical defect stays a hard blocker.
 
-| Class | IDs | Count | PREPARED | BLOCKED |
-|---|---|---:|---:|---:|
-| Founder decision | F1-F6 | 6 | 1 (F4) | 5 (F1, F2, F3, F5, F6) |
-| Repository-admin | R1 | 1 | 1 (R1) | 0 |
-| Physical/validator | P1-P2 | 2 | 2 (P1, P2) | 0 |
-| External third-party assurance | E1-E2 | 2 | 1 (E1) | 1 (E2) |
-| Operations | O1-O2 | 2 | 1 (O2) | 1 (O1) |
-| **Total** | **13** | **13** | **6** | **7** |
+| Class | IDs | Count | PREPARED | BLOCKED | POST-LAUNCH |
+|---|---|---:|---:|---:|---:|
+| Founder decision | F1-F6 | 6 | 1 (F4) | 5 (F1, F2, F3, F5, F6) | 0 |
+| Repository-admin | R1 | 1 | 1 (R1) | 0 | 0 |
+| Physical/validator | P1-P2 | 2 | 2 (P1, P2) | 0 | 0 |
+| External third-party assurance | E1-E2 | 2 | 0 | 1 (E2) | 1 (E1) |
+| Operations | O1-O2 | 2 | 1 (O2) | 1 (O1) | 0 |
+| **Total** | **13** | **13** | **5** | **7** | **1** |
 
-Prepared IDs: `F4, R1, P1, P2, E1, O2`.
+Prepared IDs: `F4, R1, P1, P2, O2`.
+
+Post-launch IDs: `E1`.
 
 Blocked IDs: `F1, F2, F3, F5, F6, E2, O1`.
 
-No percentage is claimed for this denominator. `0 / 13` remains the closed count.
+No percentage is claimed for this denominator. `0 / 12` pre-launch remains the
+closed count; `E1` is tracked post-launch and is not counted as closed.
 
 ## 2. Status and evidence rules
 
@@ -420,7 +427,7 @@ kit's role counts and acceptance criteria are adapted to that size.
   infrastructure needs authorization. **Status:** BLOCKED (policy approved;
   testnet identity/infrastructure/drills open).
 
-## 5. Prepared action packages (6)
+## 5. Prepared action packages (5)
 
 ### F4 - Vesting-month rule
 
@@ -478,17 +485,6 @@ kit's role counts and acceptance criteria are adapted to that size.
   genesis hash; zero key transfer; partition/rejoin timestamps; verifier exit 0;
   drill records. **Status:** PREPARED (kit); not executed.
 
-### E1 - Independent third-party audit
-
-- **Owner:** Founder; external auditor. **Prerequisites:** funded engagement;
-  audit scope; candidate freeze.
-- **Steps:** engage the auditor; review `docs/AUDIT-PACKAGE.md`; deliver the
-  scope; receive a signed report; fix or explicitly accept every Critical/High
-  finding; record auditor identity and date.
-- **Acceptance evidence:** signed audit report; finding disposition; founder
-  acceptance for any residual risk; auditor identity and date. **Status:**
-  PREPARED (package); no auditor.
-
 ### O2 - Production monitoring, alerting, on-call and incident response
 
 - **Owner:** Operations owner. **Prerequisites:** O1 or authorized production
@@ -501,12 +497,32 @@ kit's role counts and acceptance criteria are adapted to that size.
   configuration; approved rotation and service levels; incident exercise record;
   reviewer note. **Status:** PREPARED (software); no production deployment.
 
-## 6. Remotely executable work in this round
+## 6. Post-launch action packages (1)
+
+### E1 - Optional external audit
+
+- **Class:** post-launch assurance under `F-POLICY-2026-12-15-LAUNCH`.
+  Not a pre-launch gate; tracked with an owner state and a target date in
+  `docs/LAUNCH-BLOCKER-LEDGER.md`.
+- **Owner:** Founder; external auditor. **Owner state:** UNASSIGNED until a
+  named external party exists.
+- **Prerequisites:** funded engagement; audit scope; candidate freeze.
+- **Steps:** engage the auditor; review `docs/AUDIT-PACKAGE.md`; deliver the
+  scope; receive a signed report; fix or explicitly accept every Critical/High
+  finding; record auditor identity and date.
+- **Acceptance evidence:** signed audit report; finding disposition; founder
+  acceptance for any residual risk; auditor identity and date.
+- **Status:** POST-LAUNCH (optional); no auditor. Public review of the
+  published source, SBOM and checksums can start at launch; see
+  `docs/AUDIT-SCOPE.md`.
+
+## 7. Remotely executable work in this round
 
 Completed without founder, administrator, physical, auditor, production-secret
 or paid-infrastructure access:
 
-- reconciled the 13-row denominator and the 6 PREPARED / 7 BLOCKED split;
+- reconciled the 13-row denominator and the 5 PREPARED / 7 BLOCKED / 1
+  POST-LAUNCH split;
 - added the action packages above and the seven-row execution summary;
 - corrected the six-validator wording so the register uses the
   founder-approved active set with a four-validator one-fault-tolerance floor;
@@ -522,7 +538,7 @@ arrangement, genesis time, signing threshold, activation time, production key,
 genesis, signature, deployment or launch was approved. No software readiness
 percentage changed.
 
-## 7. Non-claims
+## 8. Non-claims
 
 This document does not claim physical host validation, external third-party
 audit, signed release, public testnet operation, production key custody,

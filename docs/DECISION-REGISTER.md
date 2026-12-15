@@ -66,7 +66,8 @@ founder decision and required evidence exist.
 | O1 | Real public testnet with independent operators, monitoring, validator-failure drills and documented results before Mainnet activation. | Testnet identity/genesis/seeds, public-operation authorization, infrastructure/endpoints, drills and evidence. |
 
 The policy approval does not change the fixed denominators or the status
-counts: the non-software register remains 0 CLOSED, 6 PREPARED and 7 BLOCKED.
+counts: the non-software register remains 0 CLOSED, 5 PREPARED and 7 BLOCKED
+pre-launch, plus 1 post-launch item (E1) under `F-POLICY-2026-12-15-LAUNCH`.
 
 ## F1 decision 1 - allocation addresses and custody policy (2026-12-13)
 
