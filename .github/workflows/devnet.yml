@@ -380,6 +380,8 @@ jobs:
             --require-windows \
             --expect-commit "${{ github.sha }}" \
             --adversarial "$RUNNER_TEMP/adv-slow/findings.json" \
+            --require-tier slow \
+            --require-tier windows \
             --out "$RUNNER_TEMP/readiness" \
             --allow-blockers
           cat "$RUNNER_TEMP/readiness/READINESS-VERDICT.md"

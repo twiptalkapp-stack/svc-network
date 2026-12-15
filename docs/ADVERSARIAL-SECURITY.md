@@ -88,6 +88,21 @@ code covers a Linux and Windows artifact from different commits: one verdict
 never mixes heads, and an artifact that records no commit cannot satisfy an
 expected one.
 
+### Combined verdict tier coverage
+
+A verdict names the tiers that ran. `readiness_verdict.py` reads the `tier`
+field that `matrix.py` writes into `results.json` and records
+`coverage.tiers_ran` and `coverage.tiers_missing` in the verdict, and
+`READINESS-VERDICT.md` prints both under "Tier coverage". An artifact that
+records no tier proves no coverage at all, so it is listed as unnamed instead of
+being guessed at.
+
+The strict tier (`slow`) runs only on `workflow_dispatch`, so the verdict that
+every pull request produces covers `fast` and `windows` and states that `slow`
+did not run. `--require-tier <tier>` turns that statement into a gate: the
+combined job passes `--require-tier slow --require-tier windows`, and a run whose
+artifact is missing either tier exits 2 instead of publishing a verdict.
+
 ## 4. Findings
 
 | Status | Meaning |
