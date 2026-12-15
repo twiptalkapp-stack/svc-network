@@ -1275,6 +1275,20 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
      of CI per head; requiring the strict contexts in the `main` ruleset is an
      administrator decision, not a repository change.
 
+### 1.80 The operator stop path fails closed and names what it saw
+
+| Field | Value |
+|---|---|
+| Gate | O1 |
+| Class | `REPO` |
+| Status | repository evidence; drill re-run on the PR head in `devnet.yml` |
+| Found by | `devnet` run 49531402337, job 152497200885: `Multi-node incident drill` failed with `pid 2920 did not stop; not forcing`, while a `workflow_dispatch` run of the same workflow at the same head passed. |
+| Gap | `bootstrap.sh stop` waited with `for _ in $(seq 1 30)`, so a failing command substitution made the wait a silent no-op; the failure named a pid and nothing else; and the pid was signalled without checking that it still belonged to the node, so a reused pid would receive SIGTERM (and SIGKILL under `--force`). |
+| Change | `wait_stop` counts with `SECONDS`; grace is `SVC_STOP_GRACE` (default 30 s) and named in the message; `describe_pid` prints `/proc/PID/stat`, the command line, `ps` and the kernel stack on timeout; `stop` compares `/proc/PID/cmdline` with `basename "$SVC_NODE"` and refuses with exit 1 rather than signalling a foreign process. |
+| Tests | `scripts/laptop/test-bootstrap-stop.sh` in `devnet.yml` with real stub processes: exits on TERM, ignores TERM (timeout + description + pid file kept), `--force` escalation, foreign live pid refused and left alive, dead pid, missing pid file. `scripts/ops/test-incident-drill.sh` re-run locally with real CometBFT `v0.38.27`: `status: ok`. |
+| Evidence | `docs/evidence/2026-12-15-stop-path-fail-closed/`. |
+| Gate effect | None. O1 still needs real operators and multi-host evidence. |
+
 ### 2026-12-15 session (eighth continuation)
 
 - Live state at session start: campaign branch at `7264457` (after #137), `main`

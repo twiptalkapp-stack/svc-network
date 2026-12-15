@@ -34,6 +34,41 @@ is_zombie() {
   [ -r "/proc/$1/stat" ] || return 1
   [ "$(awk '{print $3}' "/proc/$1/stat" 2>/dev/null)" = "Z" ]
 }
+
+# Seconds a SIGTERM gets before stop gives up (or escalates under --force).
+STOP_GRACE="${SVC_STOP_GRACE:-30}"
+
+# Wait for a pid to disappear, without depending on seq: an empty iteration
+# list would make the wait a no-op and report a live process as stopped.
+wait_stop() {
+  pid="$1"; limit="$2"
+  deadline=$((SECONDS + limit))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    kill -0 "$pid" 2>/dev/null || return 0
+    is_zombie "$pid" && return 0
+    sleep 1
+  done
+  return 0
+}
+
+# Say what the process is doing, so a stop that timed out is diagnosable from
+# the log alone.
+describe_pid() {
+  pid="$1"
+  if [ -r "/proc/$pid/stat" ]; then
+    echo "  stat: $(cat "/proc/$pid/stat" 2>/dev/null || true)" >&2
+  fi
+  if [ -r "/proc/$pid/cmdline" ]; then
+    echo "  cmdline: $(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)" >&2
+  fi
+  if command -v ps >/dev/null 2>&1; then
+    ps -o pid,ppid,stat,etime,args -p "$pid" >&2 2>/dev/null || true
+  fi
+  if [ -r "/proc/$pid/task/$pid/stack" ]; then
+    echo "  kernel stack:" >&2
+    cat "/proc/$pid/task/$pid/stack" >&2 2>/dev/null || true
+  fi
+}
 case "$cmd" in
   identity)
     home=""; public_host=""
@@ -127,14 +162,32 @@ case "$cmd" in
     if [ -f "$home/svc-node.pid" ]; then
       pid="$(cat "$home/svc-node.pid")"
       if kill -0 "$pid" 2>/dev/null; then
-        kill -TERM "$pid"
-        for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; is_zombie "$pid" && break; sleep 1; done
-        if kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && [ "$force" -eq 1 ]; then
-          echo "pid $pid did not stop gracefully; forcing" >&2
-          kill -KILL "$pid" 2>/dev/null || true
-          for _ in $(seq 1 5); do kill -0 "$pid" 2>/dev/null || break; is_zombie "$pid" && break; sleep 1; done
+        # A pid file that outlived its process can name an unrelated process
+        # after the pid is reused. Signalling it would stop something else on
+        # the host, so refuse and let the operator look.
+        if [ -r "/proc/$pid/cmdline" ]; then
+          cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+          case "$cmdline" in
+            *"$(basename "$SVC_NODE")"*) ;;
+            *)
+              echo "pid $pid is not $(basename "$SVC_NODE"): $cmdline" >&2
+              echo "refusing to signal it; check $home/svc-node.pid" >&2
+              exit 1
+              ;;
+          esac
         fi
-        kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && { echo "pid $pid did not stop; not forcing" >&2; exit 1; }
+        kill -TERM "$pid"
+        wait_stop "$pid" "$STOP_GRACE"
+        if kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid" && [ "$force" -eq 1 ]; then
+          echo "pid $pid did not stop gracefully after ${STOP_GRACE}s; forcing" >&2
+          kill -KILL "$pid" 2>/dev/null || true
+          wait_stop "$pid" 5
+        fi
+        if kill -0 "$pid" 2>/dev/null && ! is_zombie "$pid"; then
+          echo "pid $pid did not stop after ${STOP_GRACE}s (force=$force)" >&2
+          describe_pid "$pid" >&2
+          exit 1
+        fi
       fi
       rm -f "$home/svc-node.pid"
       echo "stopped"
