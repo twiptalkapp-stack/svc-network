@@ -16,6 +16,7 @@ make_pkg() {
   printf '#!/bin/sh\necho 0.1.0\n' > "$dir/pkg/bin/svc-wallet"
   chmod +x "$dir/pkg/bin/svc-node" "$dir/pkg/bin/cometbft" "$dir/pkg/bin/svc-launcher" \
     "$dir/pkg/bin/svc-wallet"
+  printf '0.1.0\n' > "$dir/pkg/VERSION"
   write_sbom "$dir/pkg" svc-laptop
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
@@ -77,6 +78,7 @@ open(path, "wb").write(buf)
 PY
   done
   write_sbom "$dir/pkg" svc-laptop
+  printf '0.1.0\r\n' > "$dir/pkg/VERSION"
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
   if [ "$crlf" = crlf ]; then
@@ -467,10 +469,43 @@ scope=local-devnet-only
 tokens_have_value=false
 INFO
 repack "$WORK/devnet-format"
-out="$("$VERIFY" "$WORK/devnet-format/svc-test-0.1.0-linux-x64.tar.gz")"
+mv "$WORK/devnet-format/svc-test-0.1.0-linux-x64.tar.gz" \
+  "$WORK/devnet-format/svc-devnet-0.1.0-linux-x64.tar.gz"
+( cd "$WORK/devnet-format" && sha256sum svc-devnet-0.1.0-linux-x64.tar.gz > SHA256SUMS )
+out="$("$VERIFY" "$WORK/devnet-format/svc-devnet-0.1.0-linux-x64.tar.gz")"
 case "$out" in
   *"sbom=not-declared"*) ;;
   *) echo "FAIL: devnet-format BUILD-INFO.txt did not verify: $out" >&2; exit 1 ;;
 esac
 
-echo "ok: package verifier accepts a good package and rejects bad checksums, forbidden files, manifest coverage gaps, ambiguous BUILD-INFO keys, relabelled products, unsafe artifact paths, unexpected binaries, symlinks and SBOM mismatches"
+# A release is identified by one version: the archive name, VERSION and
+# BUILD-INFO.txt must agree, so a bundle cannot claim two releases at once.
+make_pkg "$WORK/version-mismatch"
+printf '0.2.0\n' > "$WORK/version-mismatch/pkg/VERSION"
+repack "$WORK/version-mismatch"
+if "$VERIFY" "$WORK/version-mismatch/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package whose VERSION disagrees with BUILD-INFO accepted" >&2
+  exit 1
+fi
+
+# Dropping VERSION from a laptop bundle is not a way to skip the comparison.
+make_pkg "$WORK/version-absent"
+rm -f "$WORK/version-absent/pkg/VERSION"
+repack "$WORK/version-absent"
+if "$VERIFY" "$WORK/version-absent/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: laptop package with no VERSION file accepted" >&2
+  exit 1
+fi
+
+# An archive named for another release is refused even when everything inside
+# agrees with itself.
+make_pkg "$WORK/version-renamed"
+repack "$WORK/version-renamed"
+mv "$WORK/version-renamed/svc-test-0.1.0-linux-x64.tar.gz" "$WORK/version-renamed/svc-test-0.9.9-linux-x64.tar.gz"
+( cd "$WORK/version-renamed" && sha256sum svc-test-0.9.9-linux-x64.tar.gz > SHA256SUMS )
+if "$VERIFY" "$WORK/version-renamed/svc-test-0.9.9-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package whose archive name claims another version accepted" >&2
+  exit 1
+fi
+
+echo "ok: package verifier accepts a good package and rejects bad checksums, forbidden files, manifest coverage gaps, ambiguous BUILD-INFO keys, relabelled products, unsafe artifact paths, unexpected binaries, symlinks, SBOM mismatches and disagreeing versions"

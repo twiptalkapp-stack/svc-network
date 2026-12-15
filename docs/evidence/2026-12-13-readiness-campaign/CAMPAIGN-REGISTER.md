@@ -1049,7 +1049,7 @@ close any gate.
 | F3 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Governance decision ID/authority/model; treasury/participation spending policy; D12 numeric schedule; pause authority/custodians | Keep governance disabled and the approval registry empty. Prepare only documentation and regression tests. |
 | F5 | Founder decision | BLOCKED | `FOUNDER-AUTH` | Trust set, signer identities, threshold, activation statement/time, signatures | Ceremony tooling merged as `c8789e9` (PR #67): exact statement bytes and an auditable signer report. Await founder keys, trust set and signing ceremony. |
 | F6 | Founder decision | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Explicit Mainnet GO; frozen manifest digest; production genesis; signed release; deployment authorization | Pinning tooling merged: `verify-genesis --expect-sha256` (`c8789e9`, PR #67) and `--expect-digest` (`c8c004d`, PR #69). Await GO and release authorization. Do not build production genesis or keys. |
-| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. The SBOM gap is closed on the repository side (`3f6fefb`, PR #105: deterministic `sbom.json` plus `sbom_sha256` in `BUILD-INFO.txt`); the release bundle still does not bind its artifacts to one, and the signed release and independent verifier remain open. |
+| E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. The SBOM gap is closed on the repository side: deterministic `sbom.json` (`3f6fefb`, PR #105), binding of the laptop bundle's binaries to it (entry 1.77, `f4397a6f`), and one stated version per bundle (entry 1.78). The validator bundle is not bound yet, and the signed release and independent verifier remain open. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
 
 ### 1.76 Windows transcript binds to the commit it came from
@@ -1079,6 +1079,20 @@ close any gate.
 | Reproduction | Two builds of one tree produced the same archive, so the artefact digests did not cost reproducibility: `9b24c58a4f786a95bba93b2a6340cdee3f6b3a8241f4d77cab1b249135b638b9` after the review fixes. `verify-package.sh` reports `manifest=ok sbom=ok` on it and the unmodified bundle installs. Swapping `bin/svc-wallet` and regenerating `MANIFEST.sha256` gives `artifact digest mismatch: bin/svc-wallet` from both the verifier and the installer, and the installer exits 1 without creating a prefix. Relabelling the product and renaming the archive gives `laptop package does not declare sbom_sha256`; a second `sbom_sha256` gives `repeats the key sbom_sha256`; `product:` beside `package:` gives `declares both package and product`; an added `bin/svc-helper` gives `SBOM names binaries a laptop bundle does not ship: svc-helper`; a symlinked binary gives `package contains a non-regular entry: bin/svc-wallet`. |
 | Evidence | `docs/evidence/2026-12-15-sbom-bundle-binding/`. |
 | Gate effect | None. The digests prove internal consistency and let an operator pin an expected SBOM; they do not prove authorship. E2 stays BLOCKED. |
+
+### 1.78 A bundle states exactly one version
+
+| Field | Value |
+|---|---|
+| Gate | E2 |
+| Class | `REPO` |
+| Status | repository evidence only; E2 stays BLOCKED on the signing ceremony, the signer threshold and the independent verifier |
+| Gap | A package names its release three times — the archive name an operator pins, `VERSION` inside the bundle, and `version` in `BUILD-INFO.txt` — and nothing compared them. A bundle could ship `VERSION=0.2.0` with `version=0.1.0` and be published as `svc-laptop-0.9.9-...tar.gz`, and `verify-package.sh`, `install.sh` and `install.ps1` all accepted it. A frozen digest (F6) would identify bytes that name no release. |
+| Change | `verify-package.sh` gains `check_version_identity`; `install.sh` and `install.ps1` perform the same comparison before copying a file. `BUILD-INFO.txt` must state `version` once; `VERSION` must equal it when present, and a bundle shipping `bin/svc-wallet` or `bin/svc-launcher` must carry `VERSION`, so deleting it cannot skip the check; a `major.minor.patch` token in the archive or directory name must equal it too. The failure names the disagreement. |
+| Tests | `test-verify-package.sh`: disagreeing `VERSION`, laptop bundle with `VERSION` removed, archive renamed for another release — all refused; the devnet fixture is renamed to the real `svc-devnet-0.1.0-linux-x64.tar.gz` and still verifies. `test-install.sh` and `test-install.ps1`: the same three refusals before any file is copied. |
+| Reproduction | Real bundle `sha256=a8dffed51806935d6490e71313b3be3b8e603293635ac3de1e1c60f9682091e0` verifies `manifest=ok sbom=ok`; with `VERSION` rewritten to `0.2.0` and the manifest regenerated it reports `VERSION says 0.2.0, BUILD-INFO.txt says 0.1.0`; with `VERSION` deleted it reports `laptop package has no VERSION file`; republished as `svc-laptop-0.9.9-linux-amd64.tar.gz` it reports `archive name says 0.9.9, BUILD-INFO.txt says 0.1.0`. |
+| Evidence | `docs/evidence/2026-12-15-release-version-identity/`. |
+| Gate effect | None. A bundle now names one release; nothing here authenticates it. |
 
 ### 2026-12-15 session (ninth continuation)
 
@@ -1115,20 +1129,36 @@ close any gate.
 - Nothing was merged to `main`; no key, genesis, signature, deployment, network
   activation or policy change happened.
 
+### 2026-12-15 session (tenth continuation)
+
+- Live state at session start, re-read rather than assumed: `main` at
+  `302a1d0e741277706c35633ef7961db37c446154` and untouched; PR #64 (`bc914c33`)
+  and PR #65 (`b96db1e7`) were already merged into the readiness branch as
+  `80b4d92a` and `e653206d` on 2026-12-14, so the review action those heads
+  carried was closed and nothing was re-merged.
+- PR #143 was reviewed at `0fd9a962` and merged into
+  `readiness/f1-f2-ci-2026-12-13` as `f4397a6f` with the expected head SHA.
+  `pull_request` runs `49517601166`, `49517601262`, `49517601229` and
+  `49517601235` all succeeded at that head, and `workflow_dispatch` run
+  `49519546126` was 19/19 jobs success with none skipped.
+- Entry 1.78 closes a gap the SBOM work exposed: a bundle could name three
+  different versions and every verifier accepted it.
+- Nothing was merged to `main`; no key, genesis, signature, deployment, network
+  activation or policy change happened.
+
 #### Next actionable increment
 
-E2, `REPO` class: the release bundle does not bind its artefacts to its SBOM.
-`scripts/sbom.py` records the commit and the digests of `node/go.mod`,
-`node/go.sum` and `Cargo.lock`, but not the digests of the binaries it describes,
-and `scripts/laptop/install.sh` verifies `MANIFEST.sha256` without comparing
-`BUILD-INFO.txt`'s `sbom_sha256` to the `sbom.json` it ships. The smallest safe
-change is to make the SBOM name each packaged artefact with its digest, and to
-have the installer refuse a bundle whose `sbom.json` digest or artefact digests
-disagree. That is repository evidence only: the signed release, the independent
-verifier and the E2 signer threshold stay `FOUNDER-AUTH` and `REAL-WORLD`.
-
-Do not start from the mempool or Windows work: both are merged. Re-read sections
-1 and 2, then check live GitHub state for each head before acting.
+The validator bundle (`scripts/build-windows.ps1` → `svc-validator-*.zip`,
+verified by `scripts/verify-artifact.ps1`) still has the fail-open class entry
+1.77 closed for the laptop bundle: it carries no `sbom.json`, its verifier
+compares only `MANIFEST.sha256`, and that manifest is regenerated by the same
+script that writes the archive, so a swapped `bin/svc-validator.exe` with a fresh
+manifest passes. The smallest safe change is to have `build-windows.ps1` write
+`sbom.json` and `sbom_sha256` the way `package-laptop.sh` does, and to make
+`verify-artifact.ps1` refuse a bundle whose SBOM, manifest and `BUILD-INFO.txt`
+disagree and whose `bin/` holds files the manifest does not list. That is
+`REPO` evidence only and cannot be produced here (it needs a Windows MSVC
+runner), so it must be verified through `build-windows.yml` on a PR head.
 
 ### Resume instructions
 

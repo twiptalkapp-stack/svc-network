@@ -159,6 +159,35 @@ if ($result.Output -notmatch "does not ship: svc-helper") {
     throw "FAIL: extra binary failed without the expected message`n$($result.Output)"
 }
 
+# A release is identified by one version: VERSION, BUILD-INFO.txt and the
+# directory name must agree, and VERSION cannot simply be dropped.
+$versionMismatch = New-Package (Join-Path $Work "version-mismatch")
+Set-Content -Path (Join-Path $versionMismatch "VERSION") -Value "0.2.0"
+Update-Manifest $versionMismatch
+$result = Invoke-Install $versionMismatch (Join-Path $Work "prefix-version")
+Assert-Refused "VERSION that disagrees with BUILD-INFO" $result
+if ($result.Output -notmatch "VERSION says 0.2.0, BUILD-INFO.txt says 0.1.0") {
+    throw "FAIL: version mismatch failed without the expected message`n$($result.Output)"
+}
+
+$versionAbsent = New-Package (Join-Path $Work "version-absent")
+Remove-Item -Force (Join-Path $versionAbsent "VERSION")
+Update-Manifest $versionAbsent
+$result = Invoke-Install $versionAbsent (Join-Path $Work "prefix-version-absent")
+Assert-Refused "laptop package with no VERSION file" $result
+if ($result.Output -notmatch "laptop package has no VERSION file") {
+    throw "FAIL: missing VERSION failed without the expected message`n$($result.Output)"
+}
+
+$versionDir = New-Package (Join-Path $Work "version-dir")
+$renamed = Join-Path $Work "svc-laptop-0.9.9-windows-amd64"
+Move-Item -Path $versionDir -Destination $renamed
+$result = Invoke-Install $renamed (Join-Path $Work "prefix-version-dir")
+Assert-Refused "directory named for another version" $result
+if ($result.Output -notmatch "directory name says 0.9.9") {
+    throw "FAIL: directory version failed without the expected message`n$($result.Output)"
+}
+
 Assert-Refused "existing binary without -Force" (Invoke-Install $good $prefixGood)
 Assert-Ok "-Force upgrade" (Invoke-Install $good $prefixGood -Force)
 if (-not (Test-Path (Join-Path $prefixGood "bin\svc-node.exe"))) {

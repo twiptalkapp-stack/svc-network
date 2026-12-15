@@ -72,6 +72,26 @@ verify_build_info() {
     echo "BUILD-INFO.txt declares both package and product" >&2
     return 1
   fi
+  # A release is identified by one version, so the archive name, VERSION and
+  # BUILD-INFO.txt must agree. A laptop bundle must carry VERSION, otherwise
+  # deleting the file would be a way to skip the comparison.
+  local declared_version on_disk named
+  declared_version="$(tr -d '\r' < "$info" | sed -n 's/^version[=:][[:space:]]*//p')"
+  [ -n "$declared_version" ] || { echo "BUILD-INFO.txt does not state a version" >&2; return 1; }
+  if [ -e "$src/bin/svc-wallet" ] || [ -e "$src/bin/svc-launcher" ]; then
+    [ -f "$src/VERSION" ] || { echo "laptop package has no VERSION file" >&2; return 1; }
+  fi
+  if [ -f "$src/VERSION" ]; then
+    on_disk="$(tr -d '\r' < "$src/VERSION" | head -n1)"
+    [ "$on_disk" = "$declared_version" ] || {
+      echo "VERSION says $on_disk, BUILD-INFO.txt says $declared_version" >&2; return 1; }
+  fi
+  named="$(basename "$src" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+  if [ -n "$named" ] && [ "$named" != "$declared_version" ]; then
+    echo "directory name says $named, BUILD-INFO.txt says $declared_version" >&2
+    return 1
+  fi
+
   local declared
   declared="$(tr -d '\r' < "$info" | sed -n 's/^sbom_sha256[=:][[:space:]]*//p')"
   if [ -z "$declared" ]; then

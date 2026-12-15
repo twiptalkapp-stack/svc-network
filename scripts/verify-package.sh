@@ -83,6 +83,52 @@ if unlisted:
 PY
 }
 
+# A release is identified by one version. The archive name is what an operator
+# pins, VERSION is what a script reads, and BUILD-INFO.txt is what the SBOM
+# describes; if they disagree the bundle names no release at all, so each pair
+# that is present must agree. A laptop bundle must carry VERSION, otherwise
+# deleting the file would be a way to skip the comparison.
+check_version_identity() {
+  python3 - "$1" "$2" <<'PY'
+import pathlib, re, sys
+
+root = pathlib.Path(sys.argv[1])
+archive = sys.argv[2]
+LAPTOP_ARTIFACTS = ("svc-wallet", "svc-wallet.exe", "svc-launcher", "svc-launcher.exe")
+
+info_path = root / "BUILD-INFO.txt"
+if not info_path.is_file():
+    raise SystemExit("BUILD-INFO.txt missing")
+declared = ""
+for line in info_path.read_text(errors="replace").splitlines():
+    line = line.strip()
+    if not line or line.startswith("#"):
+        continue
+    cuts = [i for i in (line.find(":"), line.find("=")) if i >= 0]
+    if not cuts:
+        continue
+    key, value = line[:min(cuts)].strip(), line[min(cuts) + 1:].strip()
+    if key == "version":
+        if declared:
+            raise SystemExit("BUILD-INFO.txt repeats the key version")
+        declared = value
+
+version_file = root / "VERSION"
+on_disk = version_file.read_text().strip() if version_file.is_file() else ""
+laptop_shape = any((root / "bin" / n).exists() for n in LAPTOP_ARTIFACTS)
+
+if not declared:
+    raise SystemExit("BUILD-INFO.txt does not state a version")
+if laptop_shape and not on_disk:
+    raise SystemExit("laptop package has no VERSION file")
+if on_disk and on_disk != declared:
+    raise SystemExit(f"VERSION says {on_disk}, BUILD-INFO.txt says {declared}")
+named = re.search(r"(\d+\.\d+\.\d+)", archive)
+if named and named.group(1) != declared:
+    raise SystemExit(f"archive name says {named.group(1)}, BUILD-INFO.txt says {declared}")
+PY
+}
+
 # Bind the shipped binaries to the SBOM the bundle declares. A laptop package
 # must declare one; another product may not, and then this prints not-declared
 # instead of passing silently. Everything here fails closed: a repeated key, a
@@ -282,6 +328,8 @@ bad_entry="$(find "$TMP" ! -type f ! -type d -print -quit)"
 # sha256sum -c only checks the files the manifest names, so an extra member
 # (a shim earlier on PATH, a shadowing library, a stale binary) would pass.
 check_manifest_covers_archive "$TMP" "$root" || fail "package contains files not listed in MANIFEST.sha256"
+
+check_version_identity "$root" "$name" || fail "the bundle does not state one version"
 
 sbom_state="$(check_sbom_binding "$root" "$name")" || fail "the bundle does not match its SBOM"
 
