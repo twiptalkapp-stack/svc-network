@@ -2,6 +2,13 @@
 
 | Field | Value |
 |---|---|
+> Superseded denominator: this bundle records the ledger as it stood on
+> 2026-12-15. Its 17 rows counted `S-GOV`, `S-WS`, `S-VEST` and `S-PQ` as
+> separate gates. `docs/evidence/2026-12-15-ledger-denominator-audit/README.md`
+> shows they are sub-requirements, and the current denominator is 12 pre-launch
+> hard gates plus `E1` post-launch. The output lines below are kept as the
+> historical record.
+
 | Gate | F1-F6, R1, P1, P2, E1, E2, O1, O2, S-GOV, S-WS, S-VEST, S-PQ |
 | Class | `REPO` |
 | Decision basis | `F-POLICY-2026-12-15-LAUNCH` |
