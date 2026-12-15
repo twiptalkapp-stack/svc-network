@@ -34,6 +34,7 @@ Commands:
   tx transfer     Sign and broadcast a transfer.
   tx claim        Sign and broadcast a monthly vesting claim.
   query           Query balance, account, allocation, supply or network.
+                  Every answer carries chain_id and network_id.
   status          Print node status from the RPC endpoint.
   identity        Print only public node/validator identity for genesis assembly.
   governance      Validate or report disabled governance status (no activation).
