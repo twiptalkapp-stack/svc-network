@@ -176,6 +176,77 @@ class BuildTests(unittest.TestCase):
         self.assertIn("sha256=", err)
 
 
+class ArtifactTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = fixture_root(Path(self.tmp.name))
+        self.bin = Path(self.tmp.name) / "bin"
+        self.bin.mkdir()
+        (self.bin / "svc-node").write_bytes(b"node-bytes\n")
+        (self.bin / "cometbft").write_bytes(b"comet-bytes\n")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_artifacts_name_every_file_with_its_digest(self):
+        doc = sbom.build(self.root, self.bin)
+        self.assertEqual(sorted(doc["artifacts"]), ["cometbft", "svc-node"])
+        self.assertEqual(
+            doc["artifacts"]["svc-node"], hashlib.sha256(b"node-bytes\n").hexdigest()
+        )
+
+    def test_artifacts_are_sorted_and_byte_stable(self):
+        first = sbom.render(sbom.build(self.root, self.bin))
+        second = sbom.render(sbom.build(self.root, self.bin))
+        self.assertEqual(first, second)
+        self.assertLess(first.index('"cometbft"'), first.index('"svc-node"'))
+
+    def test_changed_binary_changes_the_sbom_digest(self):
+        before = sbom.digest(sbom.render(sbom.build(self.root, self.bin)))
+        (self.bin / "svc-node").write_bytes(b"other-bytes\n")
+        after = sbom.digest(sbom.render(sbom.build(self.root, self.bin)))
+        self.assertNotEqual(before, after)
+
+    def test_without_the_flag_there_is_no_artifacts_key(self):
+        self.assertNotIn("artifacts", sbom.build(self.root))
+
+    def test_missing_artifact_directory_fails_closed(self):
+        code, _, err = run_cli(
+            ["--root", str(self.root), "--artifacts", str(Path(self.tmp.name) / "nope")]
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("artifact directory not found", err)
+
+    def test_empty_artifact_directory_fails_closed(self):
+        empty = Path(self.tmp.name) / "empty"
+        empty.mkdir()
+        code, _, err = run_cli(["--root", str(self.root), "--artifacts", str(empty)])
+        self.assertEqual(code, 2)
+        self.assertIn("artifact directory is empty", err)
+
+    def test_symlinked_artifact_fails_closed(self):
+        (self.bin / "link").symlink_to(self.bin / "svc-node")
+        code, _, err = run_cli(["--root", str(self.root), "--artifacts", str(self.bin)])
+        self.assertEqual(code, 2)
+        self.assertIn("not a regular file: link", err)
+
+    def test_subdirectory_fails_closed(self):
+        (self.bin / "nested").mkdir()
+        code, _, err = run_cli(["--root", str(self.root), "--artifacts", str(self.bin)])
+        self.assertEqual(code, 2)
+        self.assertIn("not a regular file: nested", err)
+
+    def test_cli_writes_artifacts_and_reports_the_digest(self):
+        target = Path(self.tmp.name) / "sbom.json"
+        code, _, err = run_cli(
+            ["--root", str(self.root), "--artifacts", str(self.bin), "--out", str(target)]
+        )
+        self.assertEqual(code, 0)
+        doc = json.loads(target.read_text())
+        self.assertEqual(sorted(doc["artifacts"]), ["cometbft", "svc-node"])
+        self.assertIn(f"sha256={sbom.digest(target.read_text())}", err)
+
+
 class RepositoryTests(unittest.TestCase):
     def test_this_repository_builds_a_consistent_sbom(self):
         text = sbom.render(sbom.build(ROOT))

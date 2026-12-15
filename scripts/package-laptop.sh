@@ -93,7 +93,7 @@ build_one() {
   fi
 
   printf '%s\n' "$VERSION" > "$stage/VERSION"
-  python3 "$ROOT/scripts/sbom.py" --root "$ROOT" --out "$stage/sbom.json" --require-clean
+  python3 "$ROOT/scripts/sbom.py" --root "$ROOT" --out "$stage/sbom.json" --require-clean --artifacts "$stage/bin"
   {
     echo "package: svc-laptop"
     echo "version: $VERSION"

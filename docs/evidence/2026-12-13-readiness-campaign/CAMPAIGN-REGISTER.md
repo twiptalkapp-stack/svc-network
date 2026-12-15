@@ -1065,6 +1065,20 @@ close any gate.
 | Merge | PR #140, head `81bab32982db18eb39dbfc3c8790ecfffa7c1af8`, squash merge `6aa45e423b343f996342fb38e736030038d1f458` into `readiness/f1-f2-ci-2026-12-13`. |
 | CI at `81bab32` | `pull_request` run `49502036433` (devnet): 16 executed jobs success, 3 dispatch-only strict jobs skipped; the `Windows x64 build, tests and package` job passed, and its `Run the Windows-tier simulation scenario` step passed with the binding active, which is the assertion being exercised. `49502036627` (simulation), `49502036445` (launch-simulation), `49502036493` (ops-alerts) success. `workflow_dispatch` run `49504659565`: 19/19 jobs success. |
 
+### 1.77 The release bundle binds its binaries to its SBOM
+
+| Field | Value |
+|---|---|
+| Gate | E2 |
+| Class | `REPO` |
+| Status | merged in the campaign branch; E2 stays BLOCKED because the signing ceremony, the signer threshold and the independent verifier are `FOUNDER-AUTH` and `REAL-WORLD` |
+| Gap | `sbom.py` described the dependency set but not the binaries it shipped beside; `BUILD-INFO.txt` recorded `sbom_sha256` and each binary digest and nothing compared them; the three verifiers checked `MANIFEST.sha256`, which the packer regenerates, so a swapped binary with a fresh manifest installed cleanly. There is no `sbm_sha256` spelling in the repository; the key is `sbom_sha256` in all four producers. |
+| Change | `sbom.py --artifacts DIR` records a sorted `artifacts` map and refuses a symlink, a subdirectory or an empty directory. `package-laptop.sh` passes the staged `bin/`. `verify-package.sh`, `install.sh` and `install.ps1` require `BUILD-INFO.txt` to name the shipped SBOM, the SBOM to hash to that value, every `bin/` file to be named in `artifacts` and match, and `BUILD-INFO.txt`'s per-binary rows to agree with both. `verify-package.sh --expect-sbom-sha256` pins a digest obtained out of band. A laptop package must declare an SBOM; another product prints `sbom=not-declared` instead of implying a check it did not run. |
+| Tests | `scripts/test_sbom.py` (29 tests): artefact digests, byte stability, change detection, missing, empty, symlinked and nested directories. `scripts/test-verify-package.sh`: swapped binary, rewritten SBOM, missing SBOM, laptop bundle without an SBOM, SBOM that omits a binary, `not-declared` product, pin match and pin mismatch. `scripts/laptop/test-install.sh` and `test-install.ps1`: the same refusals before any file is copied, plus the installed `sbom.json`. |
+| Reproduction | Two builds of one tree produced the same archive `379600fb4c87da3ae954ea2bbf4849aeded2c421c31e476e7350118b607023be`, so the artefact digests did not cost reproducibility. `verify-package.sh` reports `sbom=ok` on it. Swapping `bin/svc-wallet` and regenerating `MANIFEST.sha256` gives `artifact digest mismatch: bin/svc-wallet` from both the verifier and the installer, and the installer exits 1 without creating a prefix. |
+| Evidence | `docs/evidence/2026-12-15-sbom-bundle-binding/`. |
+| Gate effect | None. The digests prove internal consistency and let an operator pin an expected SBOM; they do not prove authorship. E2 stays BLOCKED. |
+
 ### 2026-12-15 session (ninth continuation)
 
 - Live state at session start: campaign branch at `7264457`, `main` at

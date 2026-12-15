@@ -9,9 +9,15 @@ Two builds of one commit must produce one `sbom.json`. The output has no
 timestamps, every list is sorted and the JSON keys are sorted, so a digest
 mismatch means the dependency set changed, not the clock or the host.
 
-This is inventory, not attestation. It says which dependencies the build
-claims; it does not prove the artifact was built from them. Binding the SBOM to
-a signed release needs the release keys that E2 still waits on.
+With `--artifacts DIR` the inventory also names the digest of each file in that
+directory, so a package can ship one SBOM that describes both its dependencies
+and the exact binaries beside it. The digest of the SBOM then binds the whole
+bundle: rewriting a binary without rewriting the SBOM changes one or the other.
+
+This is inventory, not attestation. It says which dependencies the build claims
+and which bytes it shipped; it does not prove the artifact was built from them.
+Binding the SBOM to a signed release needs the release keys that E2 still waits
+on.
 """
 
 from __future__ import annotations
@@ -178,7 +184,25 @@ def input_digests(root: Path) -> dict:
     }
 
 
-def build(root: Path) -> dict:
+def artifact_digests(directory: Path) -> dict:
+    """Return the SHA-256 of every regular file in `directory`.
+
+    A symlink or a subdirectory is refused rather than followed: the SBOM must
+    name the bytes that are shipped, and a link names something else.
+    """
+    if not directory.is_dir():
+        raise ValueError(f"artifact directory not found: {directory}")
+    digests = {}
+    for entry in sorted(directory.iterdir(), key=lambda item: item.name):
+        if entry.is_symlink() or not entry.is_file():
+            raise ValueError(f"artifact is not a regular file: {entry.name}")
+        digests[entry.name] = hashlib.sha256(entry.read_bytes()).hexdigest()
+    if not digests:
+        raise ValueError(f"artifact directory is empty: {directory}")
+    return digests
+
+
+def build(root: Path, artifacts: Path | None = None) -> dict:
     go_mod = root / "node" / "go.mod"
     go_sum = root / "node" / "go.sum"
     cargo_lock = root / "Cargo.lock"
@@ -190,7 +214,7 @@ def build(root: Path) -> dict:
     sums = parse_go_sum(_read(go_sum))
     rust = parse_cargo_lock(_read(cargo_lock))
     state = git_state(root)
-    return {
+    doc = {
         "schema": SCHEMA,
         "commit": state["commit"],
         "working_tree": state["working_tree"],
@@ -205,6 +229,9 @@ def build(root: Path) -> dict:
             "rust_packages": len(rust["packages"]),
         },
     }
+    if artifacts is not None:
+        doc["artifacts"] = artifact_digests(artifacts)
+    return doc
 
 
 def render(doc: dict) -> str:
@@ -225,6 +252,11 @@ def main(argv: list[str] | None = None) -> int:
         help="fail unless the rendered SBOM has this SHA-256",
     )
     parser.add_argument(
+        "--artifacts",
+        default="",
+        help="also record the SHA-256 of every regular file in this directory",
+    )
+    parser.add_argument(
         "--require-clean",
         action="store_true",
         help="fail unless the dependency inputs match HEAD in a git checkout",
@@ -232,8 +264,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = Path(args.root)
+    artifacts = Path(args.artifacts) if args.artifacts else None
     try:
-        doc = build(root)
+        doc = build(root, artifacts)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
         print(f"error: cannot build the SBOM: {exc}", file=sys.stderr)
         return 2

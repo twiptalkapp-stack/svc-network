@@ -14,9 +14,45 @@ make_pkg() {
   printf '#!/bin/sh\necho v0.38.27\n' > "$dir/pkg/bin/cometbft"
   printf '#!/bin/sh\necho dev\n' > "$dir/pkg/bin/svc-launcher"
   chmod +x "$dir/pkg/bin/svc-node" "$dir/pkg/bin/cometbft" "$dir/pkg/bin/svc-launcher"
+  write_sbom "$dir/pkg" svc-laptop
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
   ( cd "$dir" && tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg && \
+    sha256sum svc-test-0.1.0-linux-x64.tar.gz > SHA256SUMS )
+}
+
+# A package describes itself: sbom.json names every binary, BUILD-INFO.txt names
+# the SBOM digest, and `product` decides whether an SBOM is required.
+write_sbom() {
+  local pkg="$1" product="${2:-svc-laptop}"
+  python3 - "$pkg" "$product" <<'PY'
+import hashlib, json, pathlib, sys
+
+pkg = pathlib.Path(sys.argv[1])
+product = sys.argv[2]
+artifacts = {
+    path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+    for path in sorted((pkg / "bin").iterdir())
+}
+(pkg / "sbom.json").write_text(
+    json.dumps({"schema": "svc-sbom-v1", "artifacts": artifacts}, sort_keys=True, indent=2) + "\n"
+)
+digest = hashlib.sha256((pkg / "sbom.json").read_bytes()).hexdigest()
+rows = ["package: " + product, "version: 0.1.0", "sbom_sha256: " + digest]
+for name, value in sorted(artifacts.items()):
+    stem = name[:-4] if name.endswith(".exe") else name
+    rows.append(f"{stem.replace('-', '_')}_sha256: {value}")
+(pkg / "BUILD-INFO.txt").write_text("\n".join(rows) + "\n")
+PY
+}
+
+# Repack after a deliberate edit so a test fails for the reason it names.
+repack() {
+  local dir="$1"
+  ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
+    xargs -0 sha256sum > MANIFEST.sha256 )
+  ( cd "$dir" && rm -f svc-test-0.1.0-linux-x64.tar.gz && \
+    tar -czf svc-test-0.1.0-linux-x64.tar.gz pkg && \
     sha256sum svc-test-0.1.0-linux-x64.tar.gz > SHA256SUMS )
 }
 
@@ -36,6 +72,7 @@ buf[0x80:0x84] = b"PE\0\0"
 struct.pack_into("<H", buf, 0x84, machine)
 open(path, "wb").write(buf)
 PY
+  write_sbom "$dir/pkg" svc-laptop
   ( cd "$dir/pkg" && find . -type f ! -name MANIFEST.sha256 -print0 | sort -z | \
     xargs -0 sha256sum > MANIFEST.sha256 )
   if [ "$crlf" = crlf ]; then
@@ -188,4 +225,84 @@ if "$VERIFY" "$WORK/missing-member/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2
   exit 1
 fi
 
-echo "ok: package verifier accepts a good package and rejects bad checksums, forbidden files and manifest coverage gaps"
+# The SBOM binding: a binary swapped with a regenerated manifest is caught only
+# by the digest the SBOM names.
+make_pkg "$WORK/sbom-swap"
+printf '#!/bin/sh\necho 0.1.0-tampered\n' > "$WORK/sbom-swap/pkg/bin/svc-launcher"
+chmod +x "$WORK/sbom-swap/pkg/bin/svc-launcher"
+repack "$WORK/sbom-swap"
+if "$VERIFY" "$WORK/sbom-swap/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package with a binary that disagrees with the SBOM accepted" >&2
+  exit 1
+fi
+
+# A rewritten SBOM that BUILD-INFO.txt does not name is refused.
+make_pkg "$WORK/sbom-rewritten"
+printf '{"schema":"svc-sbom-v1","artifacts":{}}\n' > "$WORK/sbom-rewritten/pkg/sbom.json"
+repack "$WORK/sbom-rewritten"
+if "$VERIFY" "$WORK/sbom-rewritten/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package with an SBOM BUILD-INFO.txt does not name accepted" >&2
+  exit 1
+fi
+
+# A missing sbom.json is refused when BUILD-INFO.txt names one.
+make_pkg "$WORK/sbom-missing"
+rm -f "$WORK/sbom-missing/pkg/sbom.json"
+repack "$WORK/sbom-missing"
+if "$VERIFY" "$WORK/sbom-missing/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package whose declared SBOM is missing accepted" >&2
+  exit 1
+fi
+
+# A laptop package that declares no SBOM at all is refused.
+make_pkg "$WORK/sbom-absent"
+sed -i '/^sbom_sha256:/d' "$WORK/sbom-absent/pkg/BUILD-INFO.txt"
+repack "$WORK/sbom-absent"
+if "$VERIFY" "$WORK/sbom-absent/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: laptop package without an SBOM accepted" >&2
+  exit 1
+fi
+
+# A binary the SBOM omits is refused even though the manifest names it.
+make_pkg "$WORK/sbom-partial"
+python3 - "$WORK/sbom-partial/pkg" <<'PY'
+import hashlib, json, pathlib, sys
+pkg = pathlib.Path(sys.argv[1])
+doc = json.loads((pkg / "sbom.json").read_text())
+doc["artifacts"].pop("cometbft")
+(pkg / "sbom.json").write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n")
+digest = hashlib.sha256((pkg / "sbom.json").read_bytes()).hexdigest()
+lines = ["sbom_sha256: " + digest if l.startswith("sbom_sha256:") else l
+         for l in (pkg / "BUILD-INFO.txt").read_text().splitlines()]
+(pkg / "BUILD-INFO.txt").write_text("\n".join(lines) + "\n")
+PY
+repack "$WORK/sbom-partial"
+if "$VERIFY" "$WORK/sbom-partial/svc-test-0.1.0-linux-x64.tar.gz" >/dev/null 2>&1; then
+  echo "FAIL: package whose SBOM omits a binary accepted" >&2
+  exit 1
+fi
+
+# A product with no SBOM is accepted, and the verifier says so instead of
+# implying it checked one.
+make_pkg "$WORK/product-nosbom"
+sed -i 's/^package: svc-laptop$/product=svc-devnet/; /^sbom_sha256:/d' \
+  "$WORK/product-nosbom/pkg/BUILD-INFO.txt"
+repack "$WORK/product-nosbom"
+out="$("$VERIFY" "$WORK/product-nosbom/svc-test-0.1.0-linux-x64.tar.gz")"
+case "$out" in
+  *"sbom=not-declared"*) ;;
+  *) echo "FAIL: verifier did not report a missing SBOM declaration: $out" >&2; exit 1 ;;
+esac
+
+# An out-of-band SBOM digest that does not match is refused, and the matching
+# one is accepted. This is how an operator pins the release they expect.
+make_pkg "$WORK/pinned"
+good="$(sha256sum "$WORK/pinned/pkg/sbom.json" | awk '{print $1}')"
+"$VERIFY" "$WORK/pinned/svc-test-0.1.0-linux-x64.tar.gz" --expect-sbom-sha256 "$good" >/dev/null
+if "$VERIFY" "$WORK/pinned/svc-test-0.1.0-linux-x64.tar.gz" \
+  --expect-sbom-sha256 0000000000000000000000000000000000000000000000000000000000000000 >/dev/null 2>&1; then
+  echo "FAIL: verifier accepted an SBOM that does not match the expected digest" >&2
+  exit 1
+fi
+
+echo "ok: package verifier accepts a good package and rejects bad checksums, forbidden files, manifest coverage gaps and SBOM mismatches"
