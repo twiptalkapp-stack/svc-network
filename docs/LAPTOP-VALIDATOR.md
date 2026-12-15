@@ -71,6 +71,10 @@ and `package` together with `product` are refused rather than resolved, so the
 verifier and the installer cannot read one file two ways. Archive members that
 are not regular files are refused, because every digest check follows links.
 
+A bundle also names exactly one release: `VERSION`, `version` in
+`BUILD-INFO.txt` and the version in the archive name must agree, and a laptop
+bundle must carry `VERSION`. A bundle that claims two releases is refused.
+
 If the release notes publish `sbom_sha256`, pass it to pin the release you
 expect. This is the only check that a repacked bundle cannot satisfy on its own:
 

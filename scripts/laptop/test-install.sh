@@ -286,6 +286,37 @@ fi
 grep -q "does not ship: svc-helper" "$WORK/out.txt" || {
   echo "FAIL: missing unexpected-binary message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 
+# A release is identified by one version, so VERSION and BUILD-INFO.txt must
+# agree, and a laptop bundle must not be able to drop VERSION to skip the check.
+make_pkg "$WORK/version-mismatch"
+printf '0.2.0\n' > "$WORK/version-mismatch/pkg/VERSION"
+remanifest "$WORK/version-mismatch/pkg"
+if run_install "$WORK/version-mismatch/pkg" "$WORK/prefix-version"; then
+  echo "FAIL: install accepted a VERSION that disagrees with BUILD-INFO" >&2
+  exit 1
+fi
+grep -q "VERSION says 0.2.0, BUILD-INFO.txt says 0.1.0" "$WORK/out.txt" || {
+  echo "FAIL: missing version-mismatch message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+make_pkg "$WORK/version-absent"
+rm -f "$WORK/version-absent/pkg/VERSION"
+remanifest "$WORK/version-absent/pkg"
+if run_install "$WORK/version-absent/pkg" "$WORK/prefix-version-absent"; then
+  echo "FAIL: install accepted a laptop package with no VERSION file" >&2
+  exit 1
+fi
+grep -q "laptop package has no VERSION file" "$WORK/out.txt" || {
+  echo "FAIL: missing VERSION-absent message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+make_pkg "$WORK/version-dir"
+mv "$WORK/version-dir/pkg" "$WORK/version-dir/svc-laptop-0.9.9-linux-amd64"
+if run_install "$WORK/version-dir/svc-laptop-0.9.9-linux-amd64" "$WORK/prefix-version-dir"; then
+  echo "FAIL: install accepted a directory named for another version" >&2
+  exit 1
+fi
+grep -q "directory name says 0.9.9" "$WORK/out.txt" || {
+  echo "FAIL: missing directory-version message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
 # The installed copy keeps the SBOM beside BUILD-INFO.txt for later inspection.
 [ -f "$WORK/prefix-good/share/svc/sbom.json" ] || { echo "FAIL: sbom not copied" >&2; exit 1; }
 

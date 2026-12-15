@@ -78,6 +78,23 @@ function Verify-BuildInfo {
         (Test-Path -LiteralPath (Join-Path $Src "bin\svc-launcher")) -or
         (Test-Path -LiteralPath (Join-Path $Src "bin\svc-launcher.exe"))
     $required = ($product -eq "svc-laptop") -or ((Split-Path -Leaf $Src) -like "*svc-laptop*") -or $laptopShape
+    # A release is identified by one version, so the archive name, VERSION and
+    # BUILD-INFO.txt must agree. A laptop bundle must carry VERSION, otherwise
+    # deleting the file would be a way to skip the comparison.
+    if (-not $fields.ContainsKey("version")) { throw "BUILD-INFO.txt does not state a version" }
+    $declaredVersion = $fields["version"]
+    $versionFile = Join-Path $Src "VERSION"
+    if ($laptopShape -and -not (Test-Path -LiteralPath $versionFile)) {
+        throw "laptop package has no VERSION file"
+    }
+    if (Test-Path -LiteralPath $versionFile) {
+        $onDisk = (Get-Content -LiteralPath $versionFile -TotalCount 1).Trim()
+        if ($onDisk -ne $declaredVersion) { throw "VERSION says $onDisk, BUILD-INFO.txt says $declaredVersion" }
+    }
+    $leaf = Split-Path -Leaf $Src
+    if ($leaf -match '(\d+\.\d+\.\d+)' -and $Matches[1] -ne $declaredVersion) {
+        throw "directory name says $($Matches[1]), BUILD-INFO.txt says $declaredVersion"
+    }
     $declared = ""
     if ($fields.ContainsKey("sbom_sha256")) { $declared = $fields["sbom_sha256"].ToLower() }
     if (-not $declared) {
