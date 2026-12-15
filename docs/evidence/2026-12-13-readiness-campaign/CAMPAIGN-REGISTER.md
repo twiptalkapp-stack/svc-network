@@ -881,6 +881,62 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Exact-head CI | Head `fc165c6f`: 19 non-skipped checks `success` (run `49411611011`; `49411610893` fuzz, `49411610928` launch simulation, `49411610886` alerts). Merged with `--match-head-commit`. |
 | Evidence class | `REPO`. No address-format decision, no tokenomics, no network, no funds. F1's founder-only items remain open. |
 
+### 1.62 A staking transaction names the validator before it signs
+
+| Item | Value |
+|---|---|
+| Branch | `feat/staking-validator-confirmation-2026-12-14`, head `8bd0929b`, merged as `4a077a3c` (PR #123) |
+| Defect | `tx stake-create` signed whatever `--validator-pubkey` held and printed nothing; `tx delegate`, `tx undelegate` and `tx unjail` signed any `--validator` value and let the node reject a typo after the key was used. A consensus address is 40 hex characters with no checksum. |
+| Change | The signing path derives and prints the consensus address before signing, refuses a malformed value before the key is loaded, and adds `--expect-validator`, which compares the derived address (`stake-create`) or `--validator` and fails closed with both values. Node-side validation is unchanged, so this is defence in depth. |
+| Tests | `node/cmd/svc-node/tx_cmd_test.go` covers the refusal and the match for all four commands; `docs/evidence/2026-12-14-staking-validator-confirmation/` records the transcript. |
+| Exact-head CI | Head `8bd0929b`: 19 non-skipped checks `success` (run `49450864522`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. No policy, tokenomics or network change. |
+
+### 1.63 A readiness verdict names the commit it was built from
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verdict-provenance-2026-12-15`, head `8f33d876` (rebased onto `0d5df5a4`), merged as `9b74b9b6` (PR #124) |
+| Defect | The combined verdict merged a matrix artifact and a Windows artifact by path only. A verdict built from an artifact of another commit, or from one matrix and a Windows run on a different head, looked identical to a valid one. |
+| Change | `scripts/sim/matrix.py` writes `git_sha`, `platform` and `date_utc` into `results.json`; `scripts/sim/readiness_verdict.py` records `provenance`, prints the commit, and adds `--expect-commit`, which exits 2 when an artifact records another commit or no commit; both verdict jobs in `.github/workflows/devnet.yml` pass `--expect-commit "${{ github.sha }}"`. |
+| Tests | `scripts/sim/test_matrix.py` and `scripts/sim/test_readiness_verdict.py` gain the provenance cases, including the mixed-head refusal; `docs/evidence/2026-12-15-verdict-provenance/` holds the transcript. |
+| Exact-head CI | Head `8f33d876`: 19 non-skipped checks `success` (run `49454453908`). The rebase onto `0d5df5a4` was needed because #125 and #127 changed the same evidence manifest; the manifest digests were recomputed and `check-evidence.py` passed before the push. Merged with the expected head SHA. |
+| Evidence class | `REPO`. A verdict is still `REPO` evidence; it does not close a gate. |
+
+### 1.64 The shipped templates must stay refused, and `config/` must carry no address
+
+| Item | Value |
+|---|---|
+| Branch | `fix/shipped-template-regression-2026-12-15`, head `32dc9096`, merged as `660bb0b4` (PR #125) |
+| Defect | Nothing loaded `config/mainnet.toml`, `config/testnet.toml` and `config/devnet.toml` through `ProfileConfig::load` plus `validate`, so a template that lost its `REQUIRED_` placeholders would only be noticed by an operator on a real host. The safety check passed when a real address was added beside the placeholders. |
+| Change | `src/config.rs` loads each embedded template and asserts it is refused, and asserts the messages still name `REQUIRED`; section 10 of `scripts/check-repo-safety.sh` fails when `config/*.toml` or `config/*.json` contains a production-shaped `svc` + 40 hex address. The scan covers `config/` only, so test fixtures and evidence keep their synthetic addresses. |
+| Tests | `cargo test --bin svc-validator`: 36 -> 38 tests. `docs/evidence/2026-12-15-shipped-template-guard/` records a filled document fed to the same assertion (fails) and an address appended to `config/mainnet.toml` (safety check fails, file restored). |
+| Exact-head CI | Head `32dc9096`: 19 non-skipped checks `success` (run `49452159315`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. The guard rejects a shape, not an approved value; the founder still supplies the addresses. |
+
+### 1.65 The participation allocation has no release path, and a test now says so
+
+| Item | Value |
+|---|---|
+| Branch | `test/d12-participation-zero-release-2026-12-15`, head `b08f8b92`, merged as `0d5df5a4` (PR #126) |
+| Finding | `D12` approves a protocol-enforced participation release schedule as policy but approves no numeric values, so zero release is the default. Reading `node/internal/ledger` (`tx.go`, `staking.go`, `governance.go`, `state.go`) found no release path at all: `ParticipationTotal` is `KindLocked` and `Claimable` is only computed for `KindVesting`, so a participation allocation can never be claimed, at any block time. |
+| Change | `node/internal/ledger/participation_release_test.go` pins it: the participation kind is locked, `Claimable` is zero at every sampled block time, and every release-type transaction from the participation address is rejected. A negative probe that flips the allocation to `KindVesting` makes the test fail, so the pin is not vacuous. |
+| Tests | `go test ./...` clean; `docs/evidence/2026-12-15-d12-participation-zero-release/` records the grep proofs and the probe. |
+| Exact-head CI | Head `b08f8b92`: 19 non-skipped checks `success` (run `49452814229`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. This is a safety pin on the current behaviour, not the D12 schedule; the numeric schedule stays a founder decision. |
+
+### 1.66 The Windows runtime proof now carries its transcript
+
+| Item | Value |
+|---|---|
+| Branch | `test/windows-smoke-transcript-2026-12-15`, head `384fd3da` (rebased onto `9b74b9b6`), merged as `5b3470c5` (PR #127) |
+| Defect | `scripts/laptop/test-windows-smoke.ps1` proves a Windows node starts, survives a hard kill, recovers to a higher height, encrypts its key into a vault and blocks a vault-only start, but the transcript went to `%RUNNER_TEMP%\svc-win-smoke\windows-smoke.json`. The matrix scenario that runs it left the file outside its evidence directory, so the scenario manifest covered only the stdout log, and nothing asserted the file existed. |
+| Change | The smoke copies the summary into `$SVC_STEP_EVIDENCE\win-smoke\` when the matrix sets that variable (only the summary: the work directory holds built binaries and a throwaway chain and stays in temp). `scripts/sim/matrix.py` gains `Step.expect_files`: a declared pattern that matches no file adds a failed assertion, and matches are recorded in `results.json` as `artefacts` with `path`, `sha256` and `bytes`. S14 requires `WINDOWS SMOKE PASSED` and declares the transcript. |
+| Tests | `python3 scripts/sim/test_matrix.py` 28 -> 32 tests, including a missing declared file, a recorded digest, and the S14 path resolving under the evidence directory; fast tier 10 of 10 with `--strict`; `check-evidence.py` and `check-repo-safety.sh` pass. |
+| Runtime proof | The real Windows job on this head (`49455522250`, job `152239491757`) ran S14 and passed, and the uploaded `svc-simulation-matrix-windows` artifact contains `S14-package-lifecycle-windows/win-smoke/windows-smoke.json` (sha256 `cc48fdd51f89f88082a84d05d6924358496aeb047b654648d651dc56cad70481`) listed in the bundle's `SHA256SUMS`, with `status: ok`, height 3, recovery to 4, `platform: Microsoft Windows NT 10.0.26100.0`. |
+| Exact-head CI | Head `384fd3da`: 19 non-skipped checks `success`, 3 skipped (slow tiers, combined verdict). Merged with the expected head SHA. |
+| Evidence class | `REPO`. One disposable Windows runner is not operator evidence and not a gate closure; S14 keeps saying so. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -1059,3 +1115,39 @@ represented as real-world gate closure.
   5. Apply the same `--expect-<field>` confirmation pattern to
      `tx create-validator` and `tx delegate` (validator address and consensus
      key), which still print nothing before signing.
+
+### 2026-12-15 session (fifth continuation)
+
+- Live state at session start: campaign branch at `c61d7478`; `main` at
+  `302a1d0e741277706c35633ef7961db37c446154` and untouched. PR #64 and PR #65
+  were merged into the campaign branch in an earlier session (entries 1.1 and
+  1.2), so no merge action was needed for them and neither is on `main`.
+- Merged this session, each reviewed at its exact head with non-skipped checks
+  green, each merged with the expected head SHA into
+  `readiness/f1-f2-ci-2026-12-13`:
+  - #125 `32dc9096` -> `660bb0b4` (shipped template guard, `config/` address scan)
+  - #123 `8bd0929b` -> `4a077a3c` (staking validator confirmation)
+  - #126 `b08f8b92` -> `0d5df5a4` (participation zero-release pin)
+  - #124 `8f33d876` -> `9b74b9b6` (verdict provenance)
+  - #127 `384fd3da` -> `5b3470c5` (Windows smoke transcript)
+- Two rebases were needed because #125, #124 and #127 all rewrote
+  `docs/evidence/2026-12-14-devnet-install-retry-and-test-entrypoints/SHA256SUMS`.
+  Each conflict was resolved by recomputing every digest in the file from the
+  working tree, then running `scripts/check-evidence.py` before the push; no
+  digest was hand-edited.
+- Nothing was merged to `main`; no key, genesis, signature, deployment or
+  network activation happened; no policy, tokenomics or protocol identity
+  changed.
+- Next safe increments, in value order:
+  1. Make the strict tiers reachable from a pull request without a manual label,
+     or fail the verdict when the label run is absent for the head under test.
+     This is the last item of the previous session's list that is still open.
+  2. Give the adversarial exercise the same `--expect-commit` treatment the
+     matrix and the verdict now have, so an adversarial artifact cannot be
+     merged from another head.
+  3. Assert the Windows transcript's `commit` against the matrix `git_sha` in
+     the same bundle, so a stale or mismatched transcript fails the run.
+  4. Extend `Step.expect_files` to the remaining scenarios whose value is a file
+     rather than stdout (package manifests, genesis digests, installer logs).
+  5. Apply the confirmation pattern to `tx governance` proposals, which still
+     print the target parameters only after the key is loaded.
