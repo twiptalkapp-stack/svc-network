@@ -1034,6 +1034,8 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Tests | `internal/home`: init values accepted, lowered values accepted, each raised key refused, missing or commented-out keys refused, other sections ignored, inline comments, digit separators, CRLF and padded headers accepted, duplicate keys and tables refused, quoted, hex and fractional values refused. `cmd/svc-node`: `TestStartRefusesARaisedMainnetMempoolLimit` raises the limit in a real mainnet home, requires `start --check-only` to refuse it, restores the file and requires the same command to pass; `TestDoctorReportsTheMainnetMempoolVerdict` and `TestDoctorWarnsOnADevnetMempoolWithoutFailingIt` pin the doctor verdict. |
 | Evidence | `docs/evidence/2026-12-15-mempool-containment/`. The ADV-003 `detail` in `scripts/sim/adversarial.py` now names the check, `docs/ADVERSARIAL-SECURITY.md` section 8 states each launch blocker's precondition, component and remediation, and `docs/ABUSE-RESISTANCE.md` says the mempool rows are enforced and that doctor reports the same verdict. |
 | Gate effect | None. ADV-003 stays `untested`: the load test and the operator decision are `REAL-WORLD`. The change removes the repository-side gap where the containment could be weakened silently. |
+| Merge | PR #139, head `57d89ed3e25a9940e12c72092a7c57173140ca7c`, squash merge `d7244378eb2d904cc2db31d3c29d5df7ee2fbb1a` into `readiness/f1-f2-ci-2026-12-13`. The first head, `98f79eb5f07b044e90840098610e5d6b9285abf4`, had passed dispatch `49493990428` (19/19) but was cut from `10df334` and conflicted with the campaign branch, so it was rebased onto `7264457` and the exact-head runs below were made at the rebased head. |
+| CI at `57d89ed` | `pull_request` runs `49496052102` (devnet, 16 executed jobs success and the 3 dispatch-only strict jobs skipped by design), `49496052111` (simulation), `49496052101` (launch-simulation), `49496052105` (ops-alerts), all success. `workflow_dispatch` run `49498827263`: 19/19 jobs success, including the strict slow-tier matrix, the strict adversarial exercise and the combined verdict. |
 
 ## 2. Gate status and next action
 
@@ -1060,6 +1062,40 @@ close any gate.
 | Change | `matrix.Step.commit_file` names a JSON artefact that must carry the commit the run was produced from. The Windows smoke step declares `windows-smoke.json`, which `test-windows-smoke.ps1` already stamps with `$env:GITHUB_SHA`. A transcript from another head now fails the step instead of being attached to this verdict. A local run records `local`; that is accepted outside CI and refused inside it, where the runner always exports a sha. |
 | Tests | `scripts/sim/test_matrix.py`: a transcript from this head passes, from another head fails, `local` is refused inside CI and accepted outside it, a transcript with no commit fails, and the Windows smoke step must declare the binding. |
 | Evidence | `docs/evidence/2026-12-15-windows-transcript-binding/`. |
+| Merge | PR #140, head `81bab32982db18eb39dbfc3c8790ecfffa7c1af8`, squash merge `6aa45e423b343f996342fb38e736030038d1f458` into `readiness/f1-f2-ci-2026-12-13`. |
+| CI at `81bab32` | `pull_request` run `49502036433` (devnet): 16 executed jobs success, 3 dispatch-only strict jobs skipped; the `Windows x64 build, tests and package` job passed, and its `Run the Windows-tier simulation scenario` step passed with the binding active, which is the assertion being exercised. `49502036627` (simulation), `49502036445` (launch-simulation), `49502036493` (ops-alerts) success. `workflow_dispatch` run `49504659565`: 19/19 jobs success. |
+
+### 2026-12-15 session (ninth continuation)
+
+- Live state at session start: campaign branch at `7264457`, `main` at
+  `302a1d0e741277706c35633ef7961db37c446154` and untouched.
+- PR #139 was reviewed at its then-head `98f79eb5`: exact-head dispatch
+  `49493990428` was 19/19, but no `pull_request` run existed for that head, and
+  GitHub reported the PR `CONFLICTING` because the branch had been cut from
+  `10df334` rather than the campaign head. It was rebased onto `7264457` with the
+  same tree, force-pushed as `57d89ed3`, and verified again at that head
+  (`49496052102` and `49498827263`) before the squash merge `d7244378`.
+- The TOML review requested before merging produced the parser hardening in entry
+  1.75: inline comments, digit separators, CRLF, padded keys and headers are
+  accepted; a repeated `[mempool]` table or key, a quoted value, `[[mempool]]`,
+  hex and fractional values are refused. A repeated table or key is refused
+  rather than resolved, because CometBFT's decoder and this check must agree on
+  the value in force.
+- ADV-003 stays `untested`. The start gate is `REPO` evidence; a
+  real-infrastructure load test and an operator acceptance of the limits remain
+  `REAL-WORLD`, and nothing here says otherwise.
+- `pull_request` triggering is not reliable in this repository: PR #139's `opened`
+  event produced no run at all (only `workflow_dispatch` covered its head), while
+  the force-push `synchronize` event started `49496052102` and PR #140's `opened`
+  event started `49502036433`. The strict slow-tier jobs are `workflow_dispatch`
+  only by design (`if: github.event_name == 'workflow_dispatch'`), so a
+  PR-triggered run can never contain them. Verify each head for itself; do not
+  assume either event fires.
+- Entry 1.76 closes the gap where a Windows transcript only had to exist. The
+  runner's `windows-smoke.json` now has to name the commit it came from, and the
+  Windows job passed with that assertion active.
+- Nothing was merged to `main`; no key, genesis, signature, deployment, network
+  activation or policy change happened.
 
 ### Resume instructions
 
