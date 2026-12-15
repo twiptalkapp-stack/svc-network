@@ -45,6 +45,20 @@ class AttackInventoryTests(unittest.TestCase):
                 self.assertEqual(a.tier, matrix.SLOW, a.id)
 
 
+class ReportTests(unittest.TestCase):
+    def test_findings_record_the_commit_and_the_tier(self):
+        doc = adversarial.build_report("fast", "a" * 40, [], [], [])
+        self.assertEqual(doc["git_sha"], "a" * 40)
+        self.assertEqual(doc["tier"], "fast")
+        self.assertIn("date_utc", doc)
+        self.assertIn("platform", doc)
+
+    def test_findings_count_failures_from_the_results(self):
+        results = [{"id": "A01", "status": "passed"}, {"id": "A02", "status": "failed"}]
+        doc = adversarial.build_report("slow", "b" * 40, results, [], [])
+        self.assertEqual(doc["summary"], {"failed": 1, "passed": 1, "launch_blockers": 0})
+
+
 class FindingTests(unittest.TestCase):
     def test_ids_are_unique(self):
         ids = [f["id"] for f in adversarial.FINDINGS]

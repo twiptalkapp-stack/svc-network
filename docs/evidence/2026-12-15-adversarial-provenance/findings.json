@@ -1,0 +1,885 @@
+{
+  "tier": "fast",
+  "git_sha": "5b3470c5c52b553d2bb034c58577446afab6257b",
+  "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+  "date_utc": "2026-12-15T03:47:33Z",
+  "attacks": [
+    {
+      "id": "A01",
+      "name": "consensus-manipulation-and-liveness",
+      "severity": "high",
+      "status": "skipped-tier",
+      "goal": "Steer block production or stall finality with a subset of validators.",
+      "checks": [],
+      "establishes": "The simulated chain finalises with a quorum and survives one validator stopping.",
+      "cannot_establish": "That a real quorum of independent operators behaves this way under load."
+    },
+    {
+      "id": "A02",
+      "name": "sybil-equivocation-and-double-sign",
+      "severity": "high",
+      "status": "passed",
+      "goal": "Register many identities, or sign two blocks at one height, without being slashed.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger TestDoubleSignSlashTombstoneAndReplay|TestCreateValidatorDelegateAndEpochSelection",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-testdoublesignsl-d0a5bc7a.log",
+          "sha256": "f8eb3f80ec6b450b96ffbe744d25e5c902001bf17c7c0c56460393fc2197a927",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDoubleSignSlashTombstoneAndReplay'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestCreateValidatorDelegateAndEpochSelection'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/mainnet TestDecodeTrustSetRejectsDuplicatePublicKeys|TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs",
+          "status": "passed",
+          "log": "02-go-test-internal-mainnet-testdecodetrust-7b18d54e.log",
+          "sha256": "54aa4d5a185b8b7934cf5b67b9066643d3f6b7ef44a8d1e39b07a6c74c8be669",
+          "elapsed_s": 2.9,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDecodeTrustSetRejectsDuplicatePublicKeys'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationRejectsOneKeyUnderTwoIDs'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/signer TestGuard|TestPrivValidator",
+          "status": "passed",
+          "log": "03-go-test-internal-signer-testguard-testpr-e1d70eba.log",
+          "sha256": "00f4d793d72c781b044258de47894b53e4f57bf594e20e1701aaab74576a943d",
+          "elapsed_s": 2.1,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGuard'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestPrivValidator'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "A double sign is slashed once, a replay cannot slash twice, and one key cannot fill two authorization slots.",
+      "cannot_establish": "That stake is distributed across independent owners; that a real key is not shared."
+    },
+    {
+      "id": "A03",
+      "name": "fifty-one-percent-control-assumptions",
+      "severity": "high",
+      "status": "skipped-tier",
+      "goal": "Take over consensus by holding a majority of stake or of signing keys.",
+      "checks": [],
+      "establishes": "The harness exercises a validator set larger than one and a liveness threshold that the chain reports.",
+      "cannot_establish": "That the live stake distribution resists a majority holder. No simulation can establish this; it is an economic and governance property."
+    },
+    {
+      "id": "A04",
+      "name": "partition-eclipse-and-cross-chain-replay",
+      "severity": "high",
+      "status": "skipped-tier",
+      "goal": "Split the network, isolate a node, or replay a transaction from another chain.",
+      "checks": [],
+      "establishes": "A partition heals, a replay from another node is refused, and a foreign chain ID is refused at the ledger.",
+      "cannot_establish": "Resistance to a real network-level adversary on a real topology."
+    },
+    {
+      "id": "A05",
+      "name": "transaction-and-mempool-abuse",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Push a transaction the ledger should refuse, or one that changes state twice.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger TestMemoAndAmountFormatLimits|TestDecodeRejectsTrailingData|TestNoMintTransactionType",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-testmemoandamoun-8bed2d07.log",
+          "sha256": "db198fe45f023c65c8c9c0e630169670c71c95dcadb61bbd28b3622c433243b3",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestMemoAndAmountFormatLimits'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestDecodeRejectsTrailingData'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestNoMintTransactionType'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/mainnet ^Fuzz",
+          "status": "passed",
+          "log": "02-go-test-internal-mainnet-fuzz-7d427e2d.log",
+          "sha256": "015c69d0aca8e8556d118840c25e6ac036ecb65bcee603b0a84b1bb364c15cfb",
+          "elapsed_s": 2.8,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "Oversized memos, malformed amounts, trailing bytes and an invented mint type are refused before state changes.",
+      "cannot_establish": "Behaviour of a real mempool under sustained load."
+    },
+    {
+      "id": "A06",
+      "name": "malformed-input-and-parser-fuzzing",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Crash or confuse a decoder with a crafted block, transaction, genesis or checkpoint.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger ^Fuzz",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-fuzz-c1c209b7.log",
+          "sha256": "92af9f856179d9b1442ddbba7d7271dd928c431bd8d098757df07a2bf173a05c",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/mainnet ^Fuzz",
+          "status": "passed",
+          "log": "02-go-test-internal-mainnet-fuzz-7d427e2d.log",
+          "sha256": "3e16c3388e1e7433fe4874e06f4b543ac4767df624bf376aa325bff256f735aa",
+          "elapsed_s": 2.8,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/genesis ^Fuzz",
+          "status": "passed",
+          "log": "03-go-test-internal-genesis-fuzz-ffb1e053.log",
+          "sha256": "3fb85afe0d20c1ed538dc5de6574d2e5db06b3846c2bbe5be2e0c52c49b14088",
+          "elapsed_s": 1.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/checkpoint ^Fuzz",
+          "status": "passed",
+          "log": "04-go-test-internal-checkpoint-fuzz-24f5f863.log",
+          "sha256": "ac8e4dda6e09fb9bd015f6fd886b6e6091957ce7d6972d2d81ec656ef2314a06",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/lightclient ^Fuzz",
+          "status": "passed",
+          "log": "05-go-test-internal-lightclient-fuzz-26e8fd2e.log",
+          "sha256": "4b0df75b6cb59c2c07afe5d5c6600f47465128c82eae1a8909d334a06ff2c8bb",
+          "elapsed_s": 2.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: '",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "The seeded corpora do not panic or accept malformed input on any decoder in the tree.",
+      "cannot_establish": "That an unseeded search would find nothing; sustained fuzzing is separate work."
+    },
+    {
+      "id": "A07",
+      "name": "signing-threshold-bypass",
+      "severity": "high",
+      "status": "passed",
+      "goal": "Produce an authorization that appears to meet the threshold without distinct signers.",
+      "checks": [
+        {
+          "name": "go-test ./internal/mainnet TestVerifyAuthorizationThreshold|TestAuthorizationStatementFailsClosed|TestVerifyAuthorizationReportRejectsMissingEnvelope",
+          "status": "passed",
+          "log": "01-go-test-internal-mainnet-testverifyautho-693accfe.log",
+          "sha256": "f163c22a208e4acdb27434391422a7b97e67592b8682d73e3440716e4c74f047",
+          "elapsed_s": 3.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationThreshold'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestAuthorizationStatementFailsClosed'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVerifyAuthorizationReportRejectsMissingEnvelope'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/signer TestGuard|TestRemoteSigner|TestCommandSigner",
+          "status": "passed",
+          "log": "02-go-test-internal-signer-testguard-testre-4999e606.log",
+          "sha256": "42a7f777edaff4b0ba70413bd64abb1aeb2290bbdb46228fc38a4e05030c275f",
+          "elapsed_s": 2.5,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGuard'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRemoteSigner'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestCommandSigner'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "Threshold counting requires distinct keys, the statement is bound to the payload, and the signer guard refuses a repeated or regressed height.",
+      "cannot_establish": "That real custodians are independent, or that a real ceremony happened."
+    },
+    {
+      "id": "A08",
+      "name": "unauthorized-mint-treasury-and-vesting",
+      "severity": "high",
+      "status": "passed",
+      "goal": "Mint beyond the cap, move locked or vesting balance, or redirect fees and slashes.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger TestGovernanceTransactionsFailClosedWithoutStateChange|TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim|TestFeeEnforcedAndCreditedToTreasury|TestSlashDestinationTreasury|TestNoMintTransactionType|TestTotalSupplyStaysAtCapAcrossOperations",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-testgovernancetr-c7910794.log",
+          "sha256": "592691ecfa19e18ecde8ffa914122e03fcb1a6c9996ef821f9551ac7988c2b02",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGovernanceTransactionsFailClosedWithoutStateChange'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestVestingAndLockedBalancesCannotBeTransferredBeforeClaim'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestFeeEnforcedAndCreditedToTreasury'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSlashDestinationTreasury'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestNoMintTransactionType'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestTotalSupplyStaysAtCapAcrossOperations'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/governance",
+          "status": "passed",
+          "log": "02-go-test-internal-governance-fa103bbb.log",
+          "sha256": "9c6a565e6bb6379eea539b390429e33b4a7ad0dc4067197fa576458f24edc20c",
+          "elapsed_s": 0.8,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/vesting",
+          "status": "passed",
+          "log": "03-go-test-internal-vesting-4c538c25.log",
+          "sha256": "f99c3e18feacad56896ff48d17a5bb775640934c169e04090e888a8d3fd49320",
+          "elapsed_s": 0.5,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        }
+      ],
+      "establishes": "Disabled governance changes nothing, locked balance cannot move early, and fees and slashes land in the treasury with supply held at the cap.",
+      "cannot_establish": "That treasury custodians follow the approved spending policy."
+    },
+    {
+      "id": "A09",
+      "name": "chain-id-and-genesis-confusion",
+      "severity": "high",
+      "status": "passed",
+      "goal": "Make a node accept a devnet or foreign genesis as the intended network.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger TestRejectsNonLocalNetworkID|TestGenesisRejectsUnapprovedSupply",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-testrejectsnonlo-4c33a428.log",
+          "sha256": "fa311b09e37b8e19c98f8be85552bcf599f6d987dab67648f6d8b7f15c7a5b0f",
+          "elapsed_s": 0.3,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRejectsNonLocalNetworkID'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestGenesisRejectsUnapprovedSupply'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/mainnet TestValidateRejectsDevnetIdentity|TestValidateRejectsDevnetLikeIdentity|TestValidateGenesisDocRejectsAllocationDrift|TestValidateGenesisDocRejectsNonEmptyAppHash",
+          "status": "passed",
+          "log": "02-go-test-internal-mainnet-testvalidaterej-8224c280.log",
+          "sha256": "9df7f501c2bfb94bd34717c81b9abd0904415e8830c3a0b316b0a9c4de9f2564",
+          "elapsed_s": 2.0,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateRejectsDevnetIdentity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateRejectsDevnetLikeIdentity'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateGenesisDocRejectsAllocationDrift'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateGenesisDocRejectsNonEmptyAppHash'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "monitor genesis identity",
+          "status": "passed",
+          "log": "03-monitor-genesis-identity-3f876521.log",
+          "sha256": "f603a60a2a1fd1868766bbfa346c25a77484b63867fdc27feae215f15ffaabcb",
+          "elapsed_s": 11.3,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches 'OK'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "A devnet-like identity, a drifted allocation and a non-empty app hash are refused, and the monitor alarms on a genesis mismatch.",
+      "cannot_establish": "That the pinned production genesis is the approved one; that is FOUNDER-AUTH."
+    },
+    {
+      "id": "A10",
+      "name": "state-corruption-and-recovery",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Corrupt persisted state so a node loads a forged or truncated ledger.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger TestStatePersistence|TestSimulationStateRoundTrip|TestSimulationStateMigrationIsDeterministic",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-teststatepersist-4ed9d2d0.log",
+          "sha256": "ac9ba0fb160ee5ae6ea1c371a5aea0b2c8cf06a244547cec5f2485b9ec857f40",
+          "elapsed_s": 0.7,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestStatePersistence'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationStateRoundTrip'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationStateMigrationIsDeterministic'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/checkpoint",
+          "status": "passed",
+          "log": "02-go-test-internal-checkpoint-68feff65.log",
+          "sha256": "443d4dcd0985249344fd83ade5bf20b6b098bc121967d4b1aa03bbeab7ce65d0",
+          "elapsed_s": 0.7,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/securefile",
+          "status": "passed",
+          "log": "03-go-test-internal-securefile-d2268d0f.log",
+          "sha256": "c0509695a9ee7c9ab9dd04e04e47ff7d7ecd6c70fdbf149ce8eb5d3d2a76efa1",
+          "elapsed_s": 0.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        }
+      ],
+      "establishes": "A corrupt or truncated state file is refused, and migration is deterministic.",
+      "cannot_establish": "Recovery from real disk failure or from a compromised host."
+    },
+    {
+      "id": "A11",
+      "name": "rpc-and-api-surface",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Reach a node RPC interface that is unauthenticated, permissive or rate-limit free.",
+      "checks": [
+        {
+          "name": "go-test ./cmd/svc-node TestRpcConfigChecks|TestRpcLaddrIsLoopback|TestCorsAllowsAnyOrigin|TestTomlLookup",
+          "status": "passed",
+          "log": "01-go-test-cmd-svc-node-testrpcconfigchecks-da257585.log",
+          "sha256": "716e01fa79c39ea766b3c474fe498649b5f935f37fc2277c8cd42562004e3dea",
+          "elapsed_s": 3.6,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRpcConfigChecks'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestRpcLaddrIsLoopback'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestCorsAllowsAnyOrigin'",
+              "ok": true
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestTomlLookup'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "doctor rpc surface on a generated home",
+          "status": "passed",
+          "log": "02-doctor-rpc-surface-on-a-generated-home-8f27f1b9.log",
+          "sha256": "219dca4b5725070eb34894c246e75b37cfb247bb61ab1236c4bb0b1326383509",
+          "elapsed_s": 2.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches 'ok: rpc surface defaults'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "A generated node binds RPC to loopback with empty CORS and unsafe mode off, and the doctor reports a permissive config as an error whatever its formatting.",
+      "cannot_establish": "That a real deployment is firewalled. CometBFT RPC has no authentication and no rate limiting, so containment is an operator control."
+    },
+    {
+      "id": "A12",
+      "name": "supply-chain-and-package-tampering",
+      "severity": "high",
+      "status": "passed",
+      "goal": "Ship a package with an added, removed, modified or unlisted file.",
+      "checks": [
+        {
+          "name": "go build ./...",
+          "status": "passed",
+          "log": "01-go-build-854004a0.log",
+          "sha256": "c2ea72c8665228dffc5d81223a8b765e5ee8ad74965f498765da3f964abfc515",
+          "elapsed_s": 3.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        },
+        {
+          "name": "go mod verify",
+          "status": "passed",
+          "log": "02-go-mod-verify-26041f77.log",
+          "sha256": "feef917e7c149c5f6dc57da172f373e08ffa68a9e201729ed9f13859ef33bf72",
+          "elapsed_s": 1.5,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        },
+        {
+          "name": "package verifier",
+          "status": "passed",
+          "log": "03-package-verifier-9b9494eb.log",
+          "sha256": "c297f7b188375b8fa8eb7d7e4849ca008c4700f996d7155e8be9acdb0ea7410e",
+          "elapsed_s": 1.3,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches 'ok:'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "installer manifest coverage",
+          "status": "passed",
+          "log": "04-installer-manifest-coverage-eb46a563.log",
+          "sha256": "e3ec89dbcadc4e5488252aedb66ec1a9cbc9cfdf256e68d24d94fa74a80f2adf",
+          "elapsed_s": 0.3,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches 'ok:'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "repository safety scan",
+          "status": "passed",
+          "log": "05-repository-safety-scan-d44bda5d.log",
+          "sha256": "abaf4f6419b7c3018635a0fa9a1e39392fdf7f732e6e2d5ccdd5f7f27bfda54f",
+          "elapsed_s": 0.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches 'PASSED'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "Module hashes match go.sum, and a package with an extra, missing, modified or non-regular entry is refused before install.",
+      "cannot_establish": "That the publisher is the real publisher; that a human reviewed the build."
+    },
+    {
+      "id": "A13",
+      "name": "peer-discovery-abuse",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Poison the address book or join a node to a foreign peer set.",
+      "checks": [
+        {
+          "name": "go-test ./internal/home",
+          "status": "passed",
+          "log": "01-go-test-internal-home-bc6128b5.log",
+          "sha256": "d252e354edd4c8908e35a38df5abb90a47924df5a9a3440e475ca0d404978ca0",
+          "elapsed_s": 2.2,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/mainnet TestValidateRejectsDevnetIdentity",
+          "status": "passed",
+          "log": "02-go-test-internal-mainnet-testvalidaterej-f65e12d2.log",
+          "sha256": "e5982001856a46765466f75e9f62229485567a5f9f18e70514ba2810fe8ae30f",
+          "elapsed_s": 1.4,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestValidateRejectsDevnetIdentity'",
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "establishes": "Generated peer settings keep strict address-book and duplicate-IP rules, and the doctor flags the devnet-only relaxations.",
+      "cannot_establish": "Resistance to a real eclipse attempt on a public network."
+    },
+    {
+      "id": "A14",
+      "name": "upgrade-and-migration-abuse",
+      "severity": "medium",
+      "status": "passed",
+      "goal": "Roll state back or force a migration that changes balances.",
+      "checks": [
+        {
+          "name": "go-test ./internal/ledger Migrate|Migration|TestSimulationStateMigrationIsDeterministic",
+          "status": "passed",
+          "log": "01-go-test-internal-ledger-migrate-migratio-d54ae775.log",
+          "sha256": "037b15b2d8efc054ba048591ecaaf7b743f33b06ae77dc597643b28e24df7049",
+          "elapsed_s": 0.4,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            },
+            {
+              "assert": "stdout matches '--- PASS: TestSimulationStateMigrationIsDeterministic'",
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "go-test ./internal/checkpoint",
+          "status": "passed",
+          "log": "02-go-test-internal-checkpoint-68feff65.log",
+          "sha256": "638f87ecbf1f20746874243582007a1b1cc07399e5d30e0af2333cfcc64ce1c7",
+          "elapsed_s": 0.4,
+          "assertions": [
+            {
+              "assert": "exit==0",
+              "ok": true,
+              "observed": 0
+            }
+          ]
+        }
+      ],
+      "establishes": "Migration is deterministic and a regressed state or checkpoint is refused.",
+      "cannot_establish": "A real on-chain upgrade vote and operator rollout."
+    },
+    {
+      "id": "A15",
+      "name": "resource-exhaustion",
+      "severity": "medium",
+      "status": "skipped-tier",
+      "goal": "Exhaust node memory, disk or CPU with oversized or repeated requests.",
+      "checks": [],
+      "establishes": "Size limits are enforced at decode, and the chain keeps finalising under injected latency and loss.",
+      "cannot_establish": "Sustained load behaviour, or per-peer rate limiting, which the application does not implement."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ADV-001",
+      "attack": "A11",
+      "severity": "medium",
+      "status": "fixed",
+      "title": "doctor reported a permissive RPC config as safe",
+      "detail": "The RPC checks searched the config text for literal strings, so unsafe=true, cors_allowed_origins = [\"*\", \"https://a.example\"] and a multiline list containing \"*\" all reported ok.",
+      "evidence": "PR #91, docs/evidence/2026-12-14-doctor-rpc-config",
+      "retest": "go test ./cmd/svc-node -run TestRpcConfigChecks"
+    },
+    {
+      "id": "ADV-002",
+      "attack": "A11",
+      "severity": "medium",
+      "status": "mitigated",
+      "title": "CometBFT RPC has no authentication and no rate limiting",
+      "detail": "The RPC endpoint cannot be authenticated or throttled by the node itself. Containment is a network control.",
+      "mitigation": "Generated config binds 127.0.0.1 with empty CORS; doctor errors on unsafe or permissive CORS and warns on a non-loopback bind (PR #91); the operator runbook requires a firewall in front of any exposed RPC.",
+      "residual": "An operator who exposes RPC and misconfigures the firewall is exposed. No repository check can see their network.",
+      "evidence": "PR #91, docs/evidence/2026-12-14-doctor-rpc-config",
+      "retest": "go test ./cmd/svc-node -run TestRpcConfigChecks"
+    },
+    {
+      "id": "ADV-003",
+      "attack": "A15",
+      "severity": "low",
+      "status": "untested",
+      "title": "no per-peer request rate limiting in the application",
+      "detail": "The ABCI application relies on CometBFT mempool limits and the block size cap; it does not count requests per peer.",
+      "blocking_reason": "REAL-WORLD: needs a load test against real infrastructure and an operator decision on whether mempool limits are the intended control."
+    },
+    {
+      "id": "ADV-004",
+      "attack": "A02",
+      "severity": "medium",
+      "status": "untested",
+      "title": "Sybil resistance is stake-based only and is not simulated",
+      "detail": "The simulation uses ephemeral identities with synthetic stake. It cannot show that stake is held by independent owners.",
+      "blocking_reason": "REAL-WORLD: needs real validators and an independent review of the staking economics."
+    },
+    {
+      "id": "ADV-005",
+      "attack": "all",
+      "severity": "high",
+      "status": "external",
+      "title": "novel exploits and adversarial review by an independent party",
+      "detail": "A defensive exercise over known attack classes cannot stand in for an external security audit.",
+      "blocking_reason": "REAL-WORLD: external audit and independent verifier, not a repository change."
+    }
+  ],
+  "launch_blockers": [
+    {
+      "id": "ADV-003",
+      "severity": "low",
+      "status": "untested",
+      "title": "no per-peer request rate limiting in the application",
+      "reason": "REAL-WORLD: needs a load test against real infrastructure and an operator decision on whether mempool limits are the intended control."
+    },
+    {
+      "id": "ADV-004",
+      "severity": "medium",
+      "status": "untested",
+      "title": "Sybil resistance is stake-based only and is not simulated",
+      "reason": "REAL-WORLD: needs real validators and an independent review of the staking economics."
+    },
+    {
+      "id": "ADV-005",
+      "severity": "high",
+      "status": "external",
+      "title": "novel exploits and adversarial review by an independent party",
+      "reason": "REAL-WORLD: external audit and independent verifier, not a repository change."
+    }
+  ],
+  "mainnet_ready": false,
+  "summary": {
+    "failed": 0,
+    "passed": 11,
+    "launch_blockers": 3
+  }
+}
