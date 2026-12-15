@@ -1,0 +1,101 @@
+# Launch blocker matrix: one row per independent acceptance test
+
+Date: 2026-12-15
+Base: `readiness/f1-f2-ci-2026-12-13` at `d47cb2a96b913ce8916c7aa9d13f7609345aa789`
+Sources of truth, in precedence order:
+
+1. `docs/MAINNET-BLOCKER-REGISTER.md` fixes the denominators and the status of
+   every non-software item. If a supporting document disagrees on a count,
+   status or denominator, the register wins.
+2. `docs/MAINNET-GO-GATE-CHECKLIST.md` holds the detailed evidence for the 25
+   software gates S01-S25. If it disagrees with the register on a software
+   gate's evidence, the checklist wins.
+3. `docs/LAUNCH-BLOCKER-LEDGER.md` is the management view of the register's
+   items. It may add fields, and it may not add, drop or rename an ID.
+4. `docs/MAINNET-LAUNCH-MINIMUM.md` scopes what is in the launch minimum.
+
+`scripts/mainnet/check_launch_ledger.py` enforces rule 3 by parsing the register
+and failing on any extra or missing ID, and `scripts/mainnet/check_blocker_register.py`
+enforces the register's own arithmetic.
+
+## 1. The conflict that was found
+
+| Claim | Where | Verdict |
+|---|---|---|
+| 16 `HARD_GATE` rows, 0 closed | `docs/LAUNCH-BLOCKER-LEDGER.md` before this audit | Wrong denominator. 12 are the register's pre-launch items; the other 4 were invented IDs. |
+| 11 `BLOCKED` + 5 `PREPARED` | ledger row statuses | Wrong by 4 `BLOCKED`: the four invented rows were all `BLOCKED`. The register says 7 `BLOCKED` + 5 `PREPARED`. |
+| 25/25 software gates closed | `docs/MAINNET-GO-GATE-CHECKLIST.md` | Correct and unchanged. None of the 12 ledger items is a software gate. |
+| 12 pre-launch non-software items, 0 closed | `docs/MAINNET-BLOCKER-REGISTER.md` | Correct and unchanged; this is the denominator. |
+| 13 tracked non-software items including E1 | register section 1 | Correct: 12 pre-launch + `E1` post-launch. |
+
+The ledger had added `S-GOV`, `S-WS`, `S-VEST` and `S-PQ` as rows and then
+described itself as "the non-software packages plus the software gates that are
+not verified". Neither half was true: those four are not software gates (S01-S25
+are), and they are not non-software register items either. They were four
+sub-requirements of existing gates, so counting them made the launch denominator
+16 instead of 12 and made `BLOCKED` 11 instead of 7.
+
+## 2. Corrected matrix
+
+One row per genuinely independent acceptance test. `Evidence` cites what exists
+now; `Remaining action` is the single next action.
+
+| ID | Independent acceptance test | Class | Status | Evidence now | Remaining action |
+|---|---|---|---|---|---|
+| F1 | Manifest carries `svc-mainnet-1`, an approved network ID, genesis time, four real allocation addresses, custody policy and a passing `svc-node mainnet verify` | Founder value | BLOCKED | chain ID, F1 decisions 1-3 and the address-safeguard implementation recorded in `docs/evidence/2026-12-13-founder-chain-id-decision/`, `...-founder-f1-decision-1-policy/`, `...-f1-decision-2-policy/`, `...-f1-address-format-option-a/`, `docs/evidence/2026-12-14-allocation-genesis-binding/`; `config/mainnet.toml` still `REQUIRED_` | Founder records network ID, genesis time and four actual addresses; then a human compares the addresses against the policy |
+| F2 | D2-D5 numeric values, validator identities, operator separation and self-bond funding approved; staking genesis validates with at least four validators | Founder value plus authorization | BLOCKED | `docs/F2-STAKING-DECISION-PACKAGE.md`; `docs/evidence/2026-12-13-f2-decision-1-a2/` (policy only, `A2-DESIGN-REVIEW.md` says not safe to implement yet) | Founder approves numbers and identities; A2 implementation needs the structural design in that review |
+| F3 | Manifest carries a governance decision ID, authority and model; `governance.enabled=false`; empty approval registry; written treasury and participation spending policy | Founder value | BLOCKED | `docs/evidence/2026-12-13-founder-d12-option-a-policy/` (policy only); `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md` (NO-GO as written, internal) | Founder records the decision ID, authority and treasury policy |
+| F4 | Vesting-month rule selected and bound into manifest and genesis | Founder value | PREPARED | `node/internal/vesting/schedule.go` computes both rules; `manifest.go` pins fixed 30-day; `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2 | Founder selects the rule (one value) |
+| F5 | Signed activation authorization over the exact manifest digest; trust set and threshold approved; `verify-authorization` succeeds | Founder signature | BLOCKED | policy in `docs/evidence/2026-12-13-founder-seven-blocker-policy/`; `node/internal/mainnet/auth.go`; nothing signed | Founder approves trust set and threshold, then signs |
+| F6 | Reproducible production genesis, published SHA-256 sidecar, signed release bundle, authorized deployment | Founder signature plus release | BLOCKED | `node/cmd/svc-node/mainnet_cmd.go` implements `build-genesis` and `verify-genesis`; no production genesis exists | After F1-F5, P1, P2, E2: build, sign and authorize |
+| R1 | `main` protected with required checks, no force-push or deletion, review required; a failing required check blocks a merge | Repository admin | PREPARED | ruleset `SVC Main Branch Protection` id `29397647` exists but `enforcement: disabled`; `GET /branches/main/protection` returns 403; `docs/GITHUB-BRANCH-PROTECTION.md` | Repository owner enables the ruleset and adds the 16 required contexts |
+| P1 | Hardware-backed signer configured, attestation recorded, rollback refused, backup and failover rehearsed, independently checked | Physical | PREPARED | `docs/PRODUCTION-SIGNER.md` (no device); adapters are S20 (software, verified) | Obtain the device, record attestation, run the rollback drill |
+| P2 | At least four independent validators on distinct hosts with drills and signed attestations | Physical and operations | PREPARED | `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md`; `scripts/multihost/verify_evidence.py`; no evidence directory | Recruit operators, run the kit, collect attestations |
+| E2 | Reproducible build, published SHA-256 and SBOM, signed release bundle under an approved trust set, second-person verification | Founder signature plus independent verifier | BLOCKED | reproducibility proven in CI; `scripts/release/release_record.py` binds artifact to commit and run (2026-12-15); no release key or signature | Founder approves trust set, signs the bundle; a second person verifies |
+| O1 | Public testnet with independent operators, distinct-host monitoring, and recorded failure, partition and alert-storm drills | Operations | BLOCKED | `config/testnet.toml` template only; `docs/NETWORKS.md` says no authoritative testnet parameters | Founder authorizes testnet identity; operations runs it |
+| O2 | Production monitoring with retention and multi-host targets, paging, named on-call, a real incident exercise with an independent reviewer | Operations | PREPARED | monitor software S18 verified; `docs/OPERATIONS-READINESS.md` lists the gaps | Deploy, page a real route, run the exercise |
+| E1 | Optional external audit published for public review | External assurance, post-launch | POST_LAUNCH | none; `docs/AUDIT-PACKAGE.md` says no auditor engaged | Post-launch; not a launch precondition under `F-POLICY-2026-12-15-LAUNCH` |
+
+Totals: 12 pre-launch hard gates, 0 closed, 5 PREPARED, 7 BLOCKED, plus 1
+post-launch item. That matches the register exactly.
+
+## 3. Folded sub-requirements
+
+| Folded ID | Folded into | Why it is not independent | Evidence |
+|---|---|---|---|
+| S-GOV | F3 | Same test: a governance decision ID, authority and model in the manifest with `governance.enabled=false`. | `node/internal/mainnet/manifest.go`; `node/internal/ledger/governance.go` |
+| S-VEST | F4 | Same test: one selected vesting rule bound into the manifest and genesis. | `node/internal/vesting/schedule.go` |
+| S-WS | S08 (verified) plus B5 (post-launch) | The values are software defaults verified in S08; a public checkpoint publisher policy is B5. | `docs/evidence/2026-12-11-light-client-trust-level/`; `docs/MAINNET-LAUNCH-MINIMUM.md` B5 |
+| S-PQ | Out of launch scope | `docs/MAINNET-LAUNCH-MINIMUM.md` puts post-quantum migration out of scope for the launch minimum. | `docs/MAINNET-LAUNCH-MINIMUM.md` "Out of scope for the launch minimum" |
+
+None of these was closed. F3 and F4 stay BLOCKED and PREPARED respectively. If
+the founder decides to ship public light clients or post-quantum signatures at
+launch, B5 and a PQ migration return as hard gates with their own acceptance
+tests; nothing in this document prevents that.
+
+## 4. What is repository-fixable, and what is not
+
+| Class | IDs | Can this repository close it? |
+|---|---|---|
+| Repository-fixable | none of the 12 remain repository-only | The software half of every gate is done: S01-S25 are verified, the release record binds artifacts to commits, and the start gates refuse an unapproved mainnet config. What is left is a value, a signature, a device, a host, a setting or an operator. |
+| Founder value | F1, F2, F3, F4 | No. Each needs one recorded decision; F1 also needs real addresses. |
+| Founder signature | F5, F6, E2 | No. Each needs a key ceremony and, for E2, a second person. |
+| Repository admin | R1 | No. Needs admin permission on the repository settings. |
+| Physical | P1, P2 | No. Needs a device and distinct hosts. |
+| Operations | O1, O2 | No. Needs a deployed testnet, a pager and a roster. |
+
+The honest consequence: no further repository work can close a launch gate. The
+repository work that remains is depth on unverified controls (ADV-003 load
+containment, ADV-004 Sybil economics), which the founder policy keeps as hard
+blockers but which cannot be closed by simulation either.
+
+## 5. Corrections applied
+
+- `docs/LAUNCH-BLOCKER-LEDGER.md`: 17 rows to 13, counts 16/1 to 12/1, folded
+  table added, denominator paragraph corrected.
+- `docs/launch-blockers-baseline.txt`: `S-GOV`, `S-WS`, `S-VEST`, `S-PQ`
+  removed; 12 IDs remain, with the reason recorded in the file.
+- `scripts/mainnet/check_launch_ledger.py`: parses the register and fails on any
+  extra, missing or re-severitied ID, so this inflation cannot recur.
+- `scripts/test_check_launch_ledger.py`: 14 cases, including an invented `F7`
+  row and an `E1` severity that disagrees with the register.

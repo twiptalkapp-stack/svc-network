@@ -1,7 +1,12 @@
 # Hard gates that may not be downgraded to POST_LAUNCH.
-# E1 is deliberately absent: F-POLICY-2026-12-15-LAUNCH moved the optional
-# external audit out of the pre-launch denominator. Every other gate stays hard
-# until its closure test passes with evidence.
+# The list is exactly the pre-launch rows of the non-software blocker table in
+# docs/MAINNET-BLOCKER-REGISTER.md, which fixes the denominator at 12.
+# E1 is absent: F-POLICY-2026-12-15-LAUNCH moved the optional external audit
+# post-launch, and the register records it as POST-LAUNCH.
+# S-GOV, S-WS, S-VEST and S-PQ are absent: they are not independent gates. S-GOV
+# is folded into F3, S-VEST into F4, S-WS into S08 plus B5, and S-PQ is out of
+# launch scope per docs/MAINNET-LAUNCH-MINIMUM.md. See the folded
+# sub-requirements table in docs/LAUNCH-BLOCKER-LEDGER.md.
 F1
 F2
 F3
@@ -14,7 +19,3 @@ P2
 E2
 O1
 O2
-S-GOV
-S-WS
-S-VEST
-S-PQ

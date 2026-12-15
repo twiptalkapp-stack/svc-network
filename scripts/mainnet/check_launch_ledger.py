@@ -23,6 +23,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "docs" / "LAUNCH-BLOCKER-LEDGER.md"
 BASELINE = ROOT / "docs" / "launch-blockers-baseline.txt"
+REGISTER = ROOT / "docs" / "MAINNET-BLOCKER-REGISTER.md"
+REGISTER_CLASSES = {
+    "Founder decision",
+    "Repository-admin",
+    "Physical/validator",
+    "External third-party assurance",
+    "Operations",
+}
 
 COLUMNS = [
     "ID",
@@ -40,17 +48,29 @@ COLUMNS = [
     "Repository work?",
     "Status",
 ]
-ROW_RE = re.compile(r"^\|\s*((?:F|R|P|E|O)\d+|S-[A-Z]+)\s*\|")
+ROW_RE = re.compile(r"^\|\s*((?:F|R|P|E|O)\d+)\s*\|\s*(HARD_GATE|POST_LAUNCH)\s*\|")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SEVERITIES = {"HARD_GATE", "POST_LAUNCH"}
 OWNER_STATES = {"ASSIGNED", "UNASSIGNED"}
 STATUSES = {"OPEN", "PREPARED", "BLOCKED", "CLOSED"}
 OPEN_ENDED = ("tbd", "to be decided", "asap", "in progress", "ongoing", "open-ended", "unknown")
-EXPECTED_IDS = {
-    "F1", "F2", "F3", "F4", "F5", "F6",
-    "R1", "P1", "P2", "E1", "E2", "O1", "O2",
-    "S-GOV", "S-WS", "S-VEST", "S-PQ",
-}
+def register_ids(path: Path) -> dict[str, str]:
+    """The register fixes the denominator; this ledger may not invent an ID."""
+    if not path.is_file():
+        fail(f"register not found: {path}")
+    found: dict[str, str] = {}
+    for line in path.read_text().splitlines():
+        if not line.startswith("|"):
+            continue
+        values = cells(line)
+        if len(values) < 3 or values[1] not in REGISTER_CLASSES:
+            continue
+        ident = values[0]
+        status = values[-1]
+        found[ident] = "POST_LAUNCH" if status.upper().startswith("POST-LAUNCH") else "HARD_GATE"
+    if not found:
+        fail(f"{path} has no non-software blocker rows")
+    return found
 
 
 def fail(message: str) -> None:
@@ -76,6 +96,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--ledger", default=str(LEDGER))
     parser.add_argument("--baseline", default=str(BASELINE))
     parser.add_argument("--root", default=str(ROOT))
+    parser.add_argument("--register", default=str(REGISTER))
     parser.add_argument(
         "--strict",
         action="store_true",
@@ -117,10 +138,14 @@ def main(argv: list[str]) -> int:
             fail(f"{ident} appears twice")
         rows[ident] = row
 
-    if set(rows) != EXPECTED_IDS:
-        missing = sorted(EXPECTED_IDS - set(rows))
-        extra = sorted(set(rows) - EXPECTED_IDS)
-        fail(f"row set mismatch; missing {missing}, unexpected {extra}")
+    expected = register_ids(Path(args.register))
+    if set(rows) != set(expected):
+        missing = sorted(set(expected) - set(rows))
+        extra = sorted(set(rows) - set(expected))
+        fail(f"row set mismatch against the register; missing {missing}, unexpected {extra}")
+    for ident, severity in expected.items():
+        if rows[ident]["Severity"] != severity:
+            fail(f"{ident}: ledger severity {rows[ident]['Severity']} != register {severity}")
 
     for ident, row in rows.items():
         for column in COLUMNS:

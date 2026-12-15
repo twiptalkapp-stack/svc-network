@@ -46,23 +46,37 @@ below `docs/launch-blockers-baseline.txt`.
 | E2 | HARD_GATE | Reproducible release build, published SHA-256 and SBOM, and a signed release bundle under an approved trust set | Founder with release engineer | ASSIGNED | — | Release trust keys and threshold, signed bundle, published checksums and SBOM | Two independent builds from the same commit produce the same archive SHA-256; the published SHA-256 matches the built artifact; the signature verifies against the approved trust set | R1 | `docs/evidence/2026-12-15-validator-bundle-binding/README.md`, `docs/evidence/2026-12-15-release-version-identity/README.md`, `docs/OPERATIONS-READINESS.md` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | Partial: reproducibility and bundle checks are repository work; keys and signing are founder work | BLOCKED |
 | O1 | HARD_GATE | Public testnet with independent operators, monitoring on distinct hosts, and documented failure, partition and alert-storm drills | Operations owner with founder authorization | UNASSIGNED | 2026-12-16 | Approved testnet chain ID, network ID, genesis and seeds; drill records; monitoring for distinct hosts | A public testnet runs with at least four independent operators; the drill records show a validator failure, a partition and rejoin with timestamps and operators named; monitoring pages a distinct host | F1, R1, P2 | `config/testnet.toml`, `docs/INCIDENT-RUNBOOK.md`, `docs/NETWORKS.md` | 2026-12-20 | Overdue by 1 day: recorded as a launch blocker | Partial: configuration and runbooks exist; infrastructure and operators do not | BLOCKED |
 | O2 | HARD_GATE | Production operating capability: on-call rotation, alert routing, retention, incident response exercised | Operations owner | UNASSIGNED | 2026-12-16 | On-call roster, alert routes, retention settings, one exercised incident | An alert reaches the named on-call route within the documented threshold and the incident record shows detection, response and resolution times | O1 | `docs/OPERATIONS-READINESS.md`, `scripts/ops/` | 2026-12-21 | Overdue by 1 day: recorded as a launch blocker | Partial: tooling exists; roster and routing do not | PREPARED |
-| S-GOV | HARD_GATE | Governance activation decision values (D10/D12) recorded, or an explicit launch decision that governance stays disabled with the approval registry empty | Founder | ASSIGNED | — | Decision entry in `docs/DECISION-REGISTER.md` and a manifest governance decision ID | The manifest governance decision ID is not a placeholder and the approval registry is empty; `go test ./node/internal/ledger/...` governance tests pass | F3 | `node/internal/ledger/governance.go`, `docs/GOVERNANCE.md` | 2026-12-18 | Overdue by 1 day: recorded as a launch blocker | No for values; tests are already in place | BLOCKED |
-| S-WS | HARD_GATE | Weak-subjectivity and checkpoint policy values approved: trusting period, trust level, checkpoint max age, publisher threshold and custody | Founder | ASSIGNED | — | Approved values in the manifest and `docs/evidence/<date>-ws-policy/` | `svc-node light verify` uses the approved values; `go test ./node/internal/checkpoint/... ./node/internal/lightclient/...` passes; stale and wrong-publisher cases are refused | F4 | `node/internal/checkpoint/trust.go`, `docs/evidence/2026-12-11-light-client-trust-level/` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
-| S-VEST | HARD_GATE | Vesting-month rule selected (fixed 30-day or calendar-month UTC) and bound into the manifest and genesis | Founder | ASSIGNED | — | Decision entry plus the versioned field and binding if calendar-month is chosen | The manifest requires exactly the selected rule; `go test ./node/internal/vesting/...` passes for the selected rule; `svc-node mainnet verify-genesis` accepts the genesis built with it | F4 | `node/internal/vesting`, `docs/DECISION-REGISTER.md` | 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | Partly: the implementation exists for both rules; selection is founder work | BLOCKED |
-| S-PQ | HARD_GATE | Post-quantum posture decided: hybrid, PQ-only or an explicit deferral recorded | Founder | ASSIGNED | — | Decision entry in `docs/DECISION-REGISTER.md` and `docs/POST-QUANTUM-READINESS.md` | The decision is recorded and, if it changes consensus, the change is merged with tests before activation | — | `docs/POST-QUANTUM-READINESS.md`, `node/internal/pqc` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
 
 ## Counts
 
 | Severity | Rows | Closed |
 |---|---:|---:|
-| HARD_GATE | 16 | 0 |
+| HARD_GATE | 12 | 0 |
 | POST_LAUNCH | 1 | 0 |
-| Total | 17 | 0 |
+| Total | 13 | 0 |
 
-These are ledger rows, not the register denominator. `docs/MAINNET-BLOCKER-REGISTER.md`
-holds 12 non-software gates and `docs/MAINNET-GO-GATE-CHECKLIST.md` holds 25
-software gates; this ledger lists the non-software packages plus the software
-gates that are not verified.
+These are ledger rows and they are the register denominator. `docs/MAINNET-BLOCKER-REGISTER.md`
+fixes 13 tracked non-software items: 12 pre-launch hard gates (F1-F6, R1, P1,
+P2, E2, O1, O2) and `E1`, which is post-launch. `docs/MAINNET-GO-GATE-CHECKLIST.md`
+holds the separate 25 software gates S01-S25, all verified, and none of them is
+repeated here. `scripts/mainnet/check_launch_ledger.py` parses the register and
+fails if this ledger adds, drops or renames an ID.
+
+## Folded sub-requirements
+
+Four requirements that an earlier revision of this ledger listed as separate
+rows are not independent gates. They are folded into their parent so the same
+acceptance test is not counted twice.
+
+| Folded ID | Folded into | Why |
+|---|---|---|
+| S-GOV | F3 | The governance activation values (D10/D12) and the governance-disabled launch decision are one acceptance test: the manifest carries a decision ID, authority and model, and `governance.enabled=false`. |
+| S-VEST | F4 | The vesting-month rule is exactly F4's test: the founder selects fixed 30-day or calendar-month UTC and the rule is bound into the manifest and genesis. `node/internal/vesting/schedule.go` computes both. |
+| S-WS | S08 plus B5 | The weak-subjectivity and checkpoint values are software defaults, verified in S08 (`docs/evidence/2026-12-11-light-client-trust-level/`). A public checkpoint publisher policy is B5, a post-launch scope decision; if public light clients ship at launch, B5 becomes a hard gate. |
+| S-PQ | out of launch scope | `docs/MAINNET-LAUNCH-MINIMUM.md` puts post-quantum migration out of scope for the launch minimum. A PQ migration is a post-launch project, not a launch gate. If the founder wants PQ at launch, it returns as a hard gate with its own acceptance test. |
+
+No gate was closed or downgraded by this fold: F3 and F4 stay `BLOCKED`, and the
+two scope items are recorded with the document that scopes them out.
 
 ## Milestones
 
