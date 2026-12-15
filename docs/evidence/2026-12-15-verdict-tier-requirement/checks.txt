@@ -1,0 +1,32 @@
+# The PR-time verdict must require the tier it reads
+
+Date: 2026-12-15. Evidence class: `REPO`.
+
+The pre-change workflow is read from `73a9045`, so the "before" output is a real run, not a retyped one:
+
+```
+$ git show 73a9045:.github/workflows/devnet.yml > /tmp/pre/devnet.yml
+$ python3 scripts/ci/check-verdict-tiers.py --workflow-dir /tmp/pre
+devnet.yml job `Readiness verdict (fast tier, every push)`: matrix `fast`, required nothing
+devnet.yml job `Combined readiness verdict (matrix + adversarial)`: matrix `slow`, required slow, windows
+  PROBLEM devnet.yml job `Readiness verdict (fast tier, every push)` passes no --require-tier, so a verdict can pass on an artifact that records no tier
+  PROBLEM devnet.yml job `Readiness verdict (fast tier, every push)` does not require the `fast` tier of the artifact it reads
+exit=1
+```
+
+After adding `--require-tier fast` to that step:
+
+```
+$ python3 scripts/ci/check-verdict-tiers.py
+devnet.yml job `Readiness verdict (fast tier, every push)`: matrix `fast`, required fast
+devnet.yml job `Combined readiness verdict (matrix + adversarial)`: matrix `slow`, required slow, windows
+VERDICT TIER CHECK PASSED
+```
+
+```
+$ python3 scripts/ci/test_check_verdict_tiers.py
+----------------------------------------------------------------------
+Ran 9 tests in 0.060s
+
+OK
+```

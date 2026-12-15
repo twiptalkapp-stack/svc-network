@@ -996,13 +996,23 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 
 | Item | Value |
 |---|---|
-| Branch | `test/d12-participation-tamper-2026-12-15` (this increment) |
+| Branch | `test/d12-participation-tamper-2026-12-15`, head `7bbcbb93b21b3260ea9d04679a04b2a5915d4551`, merged as `d8cb4e43aac10e3611d9f3dd7258ae6fefe44eda` (PR #135) |
 | Defect | D12 approves a protocol-enforced participation release schedule as policy with no numeric values, so zero release is the default and the allocation is `KindLocked` with no tranches, interval or start time. Entry 1.65 pinned that no transaction can move it. `decodeState` still accepts a state file a host operator can edit, and `validateApprovedAllocations` is the only thing that stops such a file from redefining the approved economics. Its tamper table covered the founder, founders and treasury allocations but not participation, so nothing proved a forged state cannot give participation a vesting schedule — the "release path without an approved schedule" defect D12 names. |
 | Change | `TestLoadStateRejectsParticipationReclassification` in `node/internal/ledger/state_design_test.go` adds three tampered states: participation reclassified as vesting with the founder schedule, participation given tranches while locked, and participation's total swapped with the treasury's (which keeps the sum at the cap, so supply conservation alone would not catch it). Each case asserts the refusal names `participation`, so an unrelated check cannot stand in. Test-only change; no policy, parameter or release path changed. |
 | Tests | The three cases pass with the exact refusal asserted; `go test ./internal/ledger/ -count=1` passes; the same test name does not exist at `73a9045`, so the coverage is new. |
 | Defect found by the first CI run | `validateApprovedAllocations` ranged over the `s.Allocations` map, so with two bad allocations the refusal named whichever the runtime visited first. The third case failed on CI for that reason. The loop now iterates sorted ids and the test loads the tampered state 20 times requiring the same message; with the sorted iteration stashed the test fails. Same states accepted and refused, stable reported reason. |
 | Strict tiers at the same head | Run locally at `73a9045` because both strict jobs are `workflow_dispatch` only: `matrix.py --tier slow --strict` 3/3 passed (S11, S12, S13) and `adversarial.py --tier all --strict --jobs 1` 15 passed / 0 failed / 3 launch blockers (`ADV-003` low, `ADV-004` medium, `ADV-005` high, all `REAL-WORLD`), `mainnet_ready: false`. Transcripts in `docs/evidence/2026-12-15-d12-and-strict-tiers/`. |
 | Evidence class | `REPO`. Proves a tampered state file is refused at load. It does not approve a schedule and does not close D12: the numeric schedule, activation height, pause authority and the release path itself still need an explicit founder decision. |
+
+### 1.73 The PR-time verdict requires the tier it reads
+
+| Item | Value |
+|---|---|
+| Branch | `ci/verdict-tier-requirement-2026-12-15` (this increment) |
+| Defect | Entry 1.67 added `--require-tier` to `readiness_verdict.py` and the dispatch-only slow verdict uses it, but the PR-time verdict passed only `--require-windows`. It therefore accepted a matrix artifact that records no tier or another tier and exited 0, printing the missing tier only as prose. Removing the flag from either job would have been invisible. |
+| Change | The PR-time verdict step passes `--require-tier fast`. `scripts/ci/check-verdict-tiers.py` reads the workflows and fails when a verdict step passes no `--require-tier`, when it does not require the tier named by its `--matrix` artifact path, or when it reads a `--windows-matrix` that neither `--require-windows` nor `--require-tier windows` covers. It skips `test_readiness_verdict.py`, which is a unit test, not a verdict. The unit job runs the checker and its tests. |
+| Tests | `scripts/ci/test_check_verdict_tiers.py`: 9 tests, `OK`, including one that checks the repository workflow itself. Before the workflow change the checker reports two problems for the PR-time job and exits 1; after it, it passes. `docs/evidence/2026-12-15-verdict-tier-requirement/` holds both transcripts. |
+| Evidence class | `REPO`. Proves the PR-time verdict now refuses an artifact that does not record the `fast` tier. It does not make the strict tiers run on a pull request; both strict jobs remain `workflow_dispatch` only. |
 
 ## 2. Gate status and next action
 
