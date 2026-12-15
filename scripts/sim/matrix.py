@@ -16,6 +16,7 @@ independence, custody, external infrastructure or production authorization.
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -48,6 +49,11 @@ class Step:
     files: tuple[str, ...] = ()
     shell: str = "exec"  # exec | bash | pwsh
     cwd: Path | None = None  # default: repository root
+    # Files the step must leave behind, e.g. a runtime transcript. A declared
+    # file that is missing fails the step, so a run that printed "passed" but
+    # produced no artefact cannot pass. `$SVC_STEP_EVIDENCE` expands to the
+    # scenario's evidence directory.
+    expect_files: tuple[str, ...] = ()
 
 
 @dataclass
@@ -330,7 +336,9 @@ SCENARIOS: list[Scenario] = [
             Step(name="windows installer tests", shell="pwsh",
                  cmd=["./scripts/laptop/test-install.ps1"], needs=("pwsh",)),
             Step(name="windows smoke", shell="pwsh",
-                 cmd=["./scripts/laptop/test-windows-smoke.ps1"], needs=("pwsh",), timeout=1200),
+                 cmd=["./scripts/laptop/test-windows-smoke.ps1"], needs=("pwsh",), timeout=1200,
+                 require=(r"WINDOWS SMOKE PASSED",),
+                 expect_files=("$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json",)),
         ],
     ),
 ]
@@ -439,10 +447,30 @@ def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
         hit = re.search(pattern, out) is not None
         assertions.append({"assert": f"stdout does not match {pattern!r}", "ok": not hit})
 
+    captured = []
+    for pattern in step.expect_files:
+        hits = expect_paths(pattern, step, log_dir)
+        assertions.append({"assert": f"file present {pattern!r}", "ok": bool(hits)})
+        captured += [{"path": str(p), "sha256": sha256(p), "bytes": p.stat().st_size}
+                     for p in hits]
+
     ok = all(a["ok"] for a in assertions)
-    return {"name": step.name, "status": "passed" if ok else "failed",
-            "log": log_path.name, "sha256": sha256(log_path), "elapsed_s": elapsed,
-            "assertions": assertions}
+    record = {"name": step.name, "status": "passed" if ok else "failed",
+              "log": log_path.name, "sha256": sha256(log_path), "elapsed_s": elapsed,
+              "assertions": assertions}
+    if step.expect_files:
+        record["artefacts"] = captured
+    return record
+
+
+def expect_paths(pattern: str, step: Step, log_dir: Path) -> list[Path]:
+    """Resolve a declared artefact pattern to the files it matched."""
+    expanded = pattern.replace("$SVC_STEP_EVIDENCE", str(log_dir.resolve()))
+    expanded = os.path.expandvars(os.path.expanduser(expanded))
+    path = Path(expanded)
+    if not path.is_absolute():
+        path = (step.cwd or REPO) / path
+    return sorted(Path(p) for p in glob.glob(str(path), recursive=True) if Path(p).is_file())
 
 
 def run_scenario(sc: Scenario, evidence: Path, strict: bool) -> dict:

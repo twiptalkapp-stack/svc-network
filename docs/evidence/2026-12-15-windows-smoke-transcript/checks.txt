@@ -1,0 +1,37 @@
+# Checks for 2026-12-15-windows-smoke-transcript
+
+Date: 2026-12-15 (UTC). Python 3.13, Go 1.26.12, PyYAML installed locally for the fast tier.
+
+## Matrix unit tests
+```
+$ python3 scripts/sim/test_matrix.py
+Ran 32 tests in 0.224s
+OK
+```
+
+## Verdict unit tests
+```
+$ python3 scripts/sim/test_readiness_verdict.py
+Ran 22 tests in 0.228s
+OK
+```
+
+## Fast tier, strict
+```
+$ python3 scripts/sim/matrix.py --tier fast --strict --evidence-dir /tmp/mx-fast3
+{"passed": 10}
+```
+
+## Repository checks
+```
+$ python3 scripts/check-evidence.py
+EVIDENCE CHECKSUM CHECK PASSED
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+```
+
+## Fail-closed probe
+```
+$ python3 scripts/sim/test_matrix.py  # test_a_declared_artefact_must_exist
+a step whose declared transcript is missing is recorded as failed with artefacts: []
+```
