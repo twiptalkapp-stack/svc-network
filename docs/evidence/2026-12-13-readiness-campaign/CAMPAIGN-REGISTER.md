@@ -1014,6 +1014,16 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Tests | `scripts/ci/test_check_verdict_tiers.py`: 9 tests, `OK`, including one that checks the repository workflow itself. Before the workflow change the checker reports two problems for the PR-time job and exits 1; after it, it passes. `docs/evidence/2026-12-15-verdict-tier-requirement/` holds both transcripts. |
 | Evidence class | `REPO`. Proves the PR-time verdict now refuses an artifact that does not record the `fast` tier. It does not make the strict tiers run on a pull request; both strict jobs remain `workflow_dispatch` only. |
 
+### 1.74 The strict tiers and the verdict, in CI, at the merged head
+
+| Item | Value |
+|---|---|
+| Run | `49477796912`, `workflow_dispatch`, head `10df3346803d081c873ea1881fe5529336c987f2` on `readiness/f1-f2-ci-2026-12-13`, after #135 (`d8cb4e43aac10e3611d9f3dd7258ae6fefe44eda`) and #136 (`10df3346803d081c873ea1881fe5529336c987f2`) |
+| Result | 19/19 jobs success, including `Mainnet-like simulation matrix (slow tier, strict)`, `Adversarial security exercise (slow tier, strict)` and `Combined readiness verdict (matrix + adversarial)`. Verdict: `repo_failures: 0`, `launch_blockers: 3`, `tiers_ran: ["slow", "windows"]`, `matrix.passed: 4`, `adversarial: 15 passed / 0 failed / 0 not_a_pass`, `mainnet_ready: false`. |
+| Why a dispatch | Both strict jobs and the combined verdict are `if: github.event_name == 'workflow_dispatch'`, so no pull request produces this evidence. The head is the merged branch head, so the tree under test contains #135 and #136. |
+| Evidence class | `REPO` (CI-class). Transcript in `docs/evidence/2026-12-15-strict-ci-at-10df334/`. The three launch blockers stay `REAL-WORLD`; no repository change closes them. |
+| Pull-request strict tiers | Still absent by design. A label-gated strict job would re-run the whole workflow on every label event and costs 40-90 minutes per head, so the recorded default is a dispatch on the head under review. Requiring the strict contexts in the `main` ruleset is an administrator decision, not a repository change. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -1069,6 +1079,53 @@ close any gate.
      placeholder leak is caught by CI.
   4. Make the strict tiers reachable from a pull request (label-gated job) so a
      merge cannot happen with the strict tiers unrun in CI.
+
+### 2026-12-15 session (seventh continuation)
+
+- Live state at session start: campaign branch at `73a9045`; `main` at
+  `302a1d0e741277706c35633ef7961db37c446154` and untouched. PR #64 and PR #65
+  were re-checked first, as the hand-off asked: both are still **MERGED** (#64
+  head `bc914c33`, #65 head `b96db1e7`), not open drafts, and `f65113fe` is an
+  ancestor of the merged #65 head. No merge action was available or needed.
+- Merged this session, each reviewed at its exact head with its non-skipped
+  checks green and merged with the expected head SHA into
+  `readiness/f1-f2-ci-2026-12-13`:
+  - #135 `7bbcbb9` -> `d8cb4e4` (entry 1.72). The first CI run of the branch
+    failed, and the failure was real: `validateApprovedAllocations` ranged over
+    a map, so a state with two bad allocations was refused with a reason that
+    varied between loads. The loop now iterates sorted ids and the test requires
+    the same message 20 times.
+  - #136 `0dfbd7b` -> `10df334` (entry 1.73). The PR-time verdict now passes
+    `--require-tier fast`, and `scripts/ci/check-verdict-tiers.py` fails when a
+    verdict step does not require the tier of the artifact it reads.
+- Dispatch run `49477796912` on the merged head `10df334`: 19/19 jobs success,
+  including both strict jobs and the combined verdict. The verdict reports
+  `repo_failures: 0`, `launch_blockers: 3`, `tiers_ran: ["slow", "windows"]`,
+  `matrix.passed: 4`, `adversarial: 15 passed / 0 failed / 0 not_a_pass`,
+  `mainnet_ready: false` (entry 1.74,
+  `docs/evidence/2026-12-15-strict-ci-at-10df334/`). This replaces the local-only
+  strict transcripts of the previous session with CI-class evidence at the same
+  tier.
+- Correction to the previous session's increment list: item 3 asked to apply the
+  `--expect-<field>` confirmation pattern to `tx governance` proposals. There is
+  no such command. `svc-node governance` has `status` and `validate` only; both
+  are read-only, and `cmdGovernance` cannot create a proposal or change ledger
+  state. A proposal-signing path would need the F3 governance model, which is a
+  founder decision, so that item is withdrawn rather than implemented.
+- Nothing was merged to `main`; no key, genesis, signature, deployment or
+  network activation happened; no policy, tokenomics or protocol identity
+  changed; the three launch blockers stay `REAL-WORLD`.
+- Next safe increments, in value order:
+  1. Bind the release bundle to its SBOM. `BUILD-INFO.txt` carries
+     `sbom_sha256` (entry 1.48) but the bundle does not require it, which is the
+     remaining repository-side part of the E2 gap named in section 2.
+  2. Extend `Step.expect_files` to the scenarios whose value is a file rather
+     than stdout (package manifests, genesis digests, installer logs).
+  3. Assert the Windows transcript's `commit` against the matrix `git_sha` in
+     the same bundle, so a stale transcript fails the run.
+  4. Leave the strict tiers dispatch-only unless an owner accepts 40-90 minutes
+     of CI per head; requiring the strict contexts in the `main` ruleset is an
+     administrator decision, not a repository change.
 
 ## 3. External prerequisites that cannot be closed from this repository
 
