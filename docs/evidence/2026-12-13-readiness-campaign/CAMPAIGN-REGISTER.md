@@ -1050,6 +1050,17 @@ close any gate.
 | E2 | External third-party assurance | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Release trust keys/threshold; signing ceremony; independent verifier; separate security review | Prepare reproducible-build evidence only. Implementer tests are not independent verification. The SBOM gap is closed on the repository side (`3f6fefb`, PR #105: deterministic `sbom.json` plus `sbom_sha256` in `BUILD-INFO.txt`); the release bundle still does not bind its artifacts to one, and the signed release and independent verifier remain open. |
 | O1 | Operations | BLOCKED | `FOUNDER-AUTH` + `REAL-WORLD` | Approved testnet identity; authorized infrastructure; independent operators; public drills; founder authorization | Prepare configuration and runbooks only. Bundle verification now binds the genesis identity to the bundle identity (entry 1.10), so a testnet or local artifact cannot be verified as another network. Do not start a public testnet or expose endpoints. |
 
+### 1.76 Windows transcript binds to the commit it came from
+
+| Field | Value |
+|---|---|
+| Gate | O1, E2 |
+| Class | `REPO` |
+| Status | merged in the campaign branch; the binding is exercised by the Windows runner on the first run after merge |
+| Change | `matrix.Step.commit_file` names a JSON artefact that must carry the commit the run was produced from. The Windows smoke step declares `windows-smoke.json`, which `test-windows-smoke.ps1` already stamps with `$env:GITHUB_SHA`. A transcript from another head now fails the step instead of being attached to this verdict. A local run records `local`; that is accepted outside CI and refused inside it, where the runner always exports a sha. |
+| Tests | `scripts/sim/test_matrix.py`: a transcript from this head passes, from another head fails, `local` is refused inside CI and accepted outside it, a transcript with no commit fails, and the Windows smoke step must declare the binding. |
+| Evidence | `docs/evidence/2026-12-15-windows-transcript-binding/`. |
+
 ### Resume instructions
 
 - `AGENTS.md` describes branch policy, the checks to run, the evidence convention

@@ -9,10 +9,13 @@ pass.
 
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import matrix
 
@@ -156,6 +159,44 @@ class StepShellTests(unittest.TestCase):
             result = matrix.run_step(matrix.Step(name="plain", cmd=["true"]), Path(tmp), 1)
         self.assertNotIn("artefacts", result)
 
+    def _commit_verdict(self, body: str, env: dict | None = None) -> dict:
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            target = log_dir / "run" / "summary.json"
+            target.parent.mkdir()
+            target.write_text(body)
+            step = matrix.Step(name="transcript", cmd=["true"],
+                               commit_file="$SVC_STEP_EVIDENCE/run/summary.json")
+            with mock.patch.dict(os.environ, env or {}, clear=False):
+                if env is not None:
+                    for key in ("GITHUB_SHA", "CI"):
+                        if key not in env:
+                            os.environ.pop(key, None)
+                return matrix.commit_assertion(step.commit_file, step, log_dir)
+
+    def test_a_transcript_from_this_head_passes(self):
+        verdict = self._commit_verdict(json.dumps({"commit": matrix.git_sha()}), env={})
+        self.assertTrue(verdict["ok"], verdict)
+
+    def test_a_transcript_from_another_head_fails(self):
+        verdict = self._commit_verdict(json.dumps({"commit": "0" * 40}), env={})
+        self.assertFalse(verdict["ok"], verdict)
+        self.assertEqual(verdict["observed"], "0" * 40)
+
+    def test_a_local_transcript_is_refused_inside_ci(self):
+        verdict = self._commit_verdict(json.dumps({"commit": "local"}),
+                                       env={"GITHUB_SHA": "abc123"})
+        self.assertFalse(verdict["ok"], verdict)
+
+    def test_a_local_transcript_is_accepted_outside_ci(self):
+        verdict = self._commit_verdict(json.dumps({"commit": "local"}), env={})
+        self.assertTrue(verdict["ok"], verdict)
+
+    def test_a_transcript_without_a_commit_fails(self):
+        verdict = self._commit_verdict(json.dumps({"status": "ok"}), env={})
+        self.assertFalse(verdict["ok"], verdict)
+        self.assertIsNone(verdict["observed"])
+
     def test_the_windows_smoke_transcript_resolves_inside_the_evidence_dir(self):
         """The declared path must resolve under the run, not under a runner temp dir."""
         step = [s for sc in matrix.SCENARIOS if sc.tier == matrix.WINDOWS
@@ -175,6 +216,8 @@ class StepShellTests(unittest.TestCase):
         self.assertTrue(smoke, "no windows smoke step found")
         for step in smoke:
             self.assertTrue(step.expect_files, f"{step.name} does not require a transcript")
+            self.assertEqual(step.commit_file, step.expect_files[0],
+                             f"{step.name} does not bind its transcript to the commit")
             self.assertIn("WINDOWS SMOKE PASSED", " ".join(step.require))
 
     def test_every_pwsh_step_declares_the_pwsh_prerequisite(self):
