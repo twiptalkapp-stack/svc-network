@@ -1303,6 +1303,20 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Open | `install.ps1` keeps its PowerShell copy; folding it in needs a Python dependency on Windows laptop installs, which is a separate decision. |
 | Gate effect | None. |
 
+### 1.82 Launch blocker ledger, post-launch audit classification, test inventory
+
+| Field | Value |
+|---|---|
+| Gate | F1-F6, R1, P1, P2, E1, E2, O1, O2, S-GOV, S-WS, S-VEST, S-PQ |
+| Class | `REPO` for the ledger, checker and inventory; `FOUNDER-AUTH` for the policy decision |
+| Status | repository evidence; no gate closed, no owner invented |
+| Founder direction | `F-POLICY-2026-12-15-LAUNCH` in `docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`: launch is the objective, an optional external audit is post-launch, an unresolved critical defect stays hard, and every blocker needs a requirement, owner, closure test, dependency, evidence, target date and escalation. |
+| Change | `docs/LAUNCH-BLOCKER-LEDGER.md` (17 rows with every required field, milestones 2026-12-16 to 2026-12-22, fastest safe closure path); `docs/launch-blockers-baseline.txt` (16 hard gates that may not be downgraded); `scripts/mainnet/check_launch_ledger.py` plus `scripts/test_check_launch_ledger.py` (12 cases); `docs/TEST-EVIDENCE-INVENTORY.md`; `docs/AUDIT-SCOPE.md`; `E1`/`A9` moved to post-launch in the register, the action packages and the launch minimum; ADV-005 split in `docs/ADVERSARIAL-SECURITY.md`. |
+| Count reconciliation | 13 action packages = 7 BLOCKED + 5 PREPARED + 1 POST-LAUNCH; 12 gate rows = 7 BLOCKED + 5 PREPARED with E1 tracked separately; 17 ledger rows = 16 HARD_GATE + 1 POST_LAUNCH. The earlier `7 blocked / 6 prepared` and the PR #146 description's `8 blocked / 4 prepared` were both wrong in different ways; this entry is the reconciliation. |
+| Verification | Head `ee579810886c02199d28d4ca1a022b3de5a78926`: `devnet` pull_request run 49546606074 success (it now runs `check_blocker_register.py` and `check_launch_ledger.py`), `simulation` 49546606167, `launch-simulation` 49546606144, `ops-alerts` 49546606236; `workflow_dispatch` `devnet` run 49548145814 success with 19/19 jobs including both strict slow tiers and the combined verdict; `build-windows-validator` run 49548150762 success. Local: `check_launch_ledger.py` 17 rows/16 hard/1 post-launch/0 closed; `test_check_launch_ledger.py` 12 OK; `check_blocker_register.py` PASSED; `check-evidence.py` PASSED (735 verified); `check-repo-safety.sh` PASSED. |
+| Gate effect | None closed. `E1` leaves the pre-launch denominator by founder decision, not by engineering. `ADV-005` stays `external` and the verdict stays `mainnet_ready: false`. |
+| Open | Six rows are `UNASSIGNED` (R1, P1, P2, O1, O2, E1) with an assignment deadline of 2026-12-16; nothing in the repository can assign them. |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
