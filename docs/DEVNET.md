@@ -167,6 +167,13 @@ recipient that is not a canonical `svc` address. Pass `--expect-to ADDR` with
 the address you verified out of band: a mismatch refuses to sign and shows both
 fingerprints.
 
+The staking commands use the same rule. `tx stake-create` prints the consensus
+address derived from `--validator-pubkey`, with the moniker, commission and self
+bond, and `tx delegate`, `tx undelegate` and `tx unjail` print the `--validator`
+address. A validator argument that is not 40 hex characters is refused before
+the key is loaded. Pass `--expect-validator ADDR` with the consensus address you
+verified out of band: a mismatch refuses to sign.
+
 Amounts are base units (`asvc`, 8 decimals). Transfers must be sequential per
 key because nonces are strict. A rejected transaction exits non-zero and prints
 an ABCI code: 1 invalid format, 2 bad signature, 3 bad nonce, 4 insufficient
