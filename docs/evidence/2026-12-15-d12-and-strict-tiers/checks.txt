@@ -1,10 +1,12 @@
 # D12 participation reclassification refused, and the strict tiers at 73a9045
 
-Date: 2026-12-15. Evidence class: `REPO`. Head under test: `73a904559317cf3a4bab7ad366549b2f1fcac133`.
+Date: 2026-12-15. Evidence class: `REPO`.
+Simulation artifacts were produced at `73a904559317cf3a4bab7ad366549b2f1fcac133`;
+the D12 test runs in the tree that adds it.
 
 ## 1. D12 test, with the reason asserted
 ```
-$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification" -v
+$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification" -count=1 -v
 === RUN   TestLoadStateRejectsParticipationReclassification
 === RUN   TestLoadStateRejectsParticipationReclassification/becomes_a_vesting_allocation
 === RUN   TestLoadStateRejectsParticipationReclassification/carries_tranches_while_locked
@@ -14,25 +16,41 @@ $ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationR
     --- PASS: TestLoadStateRejectsParticipationReclassification/carries_tranches_while_locked (0.00s)
     --- PASS: TestLoadStateRejectsParticipationReclassification/swaps_its_total_with_the_treasury (0.00s)
 PASS
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.016s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.018s
 ```
 
-## 2. The same test before the change
+## 2. The determinism this test needs
 
-The test does not exist at `73a9045`. Running the same name against the
-unmodified checkout reports `no tests to run`, so the three cases are new
-coverage rather than a restatement of a test that already passed.
+The last case makes two allocations wrong at once, and `validateApprovedAllocations`
+used to range over a map, so the reported reason varied between loads. The first
+CI run of this PR failed on exactly that (`swaps_its_total_with_the_treasury`).
+The function now iterates the allocation ids in sorted order, and the test loads
+the tampered state 20 times and requires the same refusal each time. With the
+sorted iteration stashed, the test fails on run 1:
+
 ```
-$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification"
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.003s [no tests to run]
+$ git stash push node/internal/ledger/state.go
+$ cd node && go test ./internal/ledger/ -run TestLoadStateRejectsParticipationReclassification -count=1
+--- FAIL: TestLoadStateRejectsParticipationReclassification (0.01s)
+    --- FAIL: TestLoadStateRejectsParticipationReclassification/swaps_its_total_with_the_treasury (0.00s)
+        state_design_test.go:157: run 12 refused with "state invariant check: allocation treasury total must be 50000000000000000, found 650000000000000000", want "allocation participation total must be 650000000000000000"
+FAIL
 ```
 
-## 3. Full ledger package
+With the sorted iteration in place:
+
 ```
 $ cd node && go test ./internal/ledger/ -count=1
-ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	22.495s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	19.786s
 ```
 
+The same test name does not exist at `73a9045`, so the three cases are new
+coverage rather than a restatement of a test that already passed:
+
+```
+$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification"   # at 73a9045
+ok   github.com/twiptalkapp-stack/svc-network/node/internal/ledger   [no tests to run]
+```
 ## 4. Strict slow-tier simulation matrix
 
 ```

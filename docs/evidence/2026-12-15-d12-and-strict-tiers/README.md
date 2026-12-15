@@ -36,8 +36,22 @@ Each case asserts that the error mentions `participation`, so a refusal from an
 unrelated check cannot stand in for the D12 rule. The sum stays at the cap in the
 third case, so supply conservation alone would not catch it.
 
-The test is a test-only change. No policy, parameter or protocol identity
-changed, and no release path was added.
+### The determinism the third case needs
+
+The first CI run of this branch failed on `swaps its total with the treasury`:
+`validateApprovedAllocations` ranged over `s.Allocations`, a map, so with two bad
+allocations the refusal named whichever the runtime visited first. The message
+varied between loads, and so did the reason an operator would read.
+
+`validateApprovedAllocations` now iterates the allocation ids in sorted order.
+The test loads the tampered state 20 times and requires the exact refusal each
+time, and with the sorted iteration stashed it fails on an early run (run 12 in
+the recorded transcript). This is a determinism fix in the validator, not a
+policy change: the same states are accepted and refused, and only the reported
+reason becomes stable.
+
+No policy, parameter or protocol identity changed, and no release path was
+added.
 
 ## Strict tiers at the same head
 
