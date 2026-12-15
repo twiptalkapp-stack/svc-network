@@ -122,6 +122,16 @@ then
 fi
 ok "python test scripts define every class before the __main__ block"
 
+echo "== 10. shipped config must not carry a production-shaped address =="
+# A config file is consumed by a real node. Section 5 only proves that some
+# REQUIRED_ placeholder survives in each file, so a real address could be added
+# beside it. The address format is 43 characters and has no checksum, so a
+# leaked address in a shipped profile is the one place a wrong value is used
+# without a human comparing it. Test fixtures and evidence keep their synthetic
+# addresses; only config/ is scanned.
+m=$(git grep -I -n -E '\bsvc[0-9a-f]{40}\b' -- 'config/*.toml' 'config/*.json')
+judge "no production-shaped svc address in config/" $? "$m"
+
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2
   exit 1

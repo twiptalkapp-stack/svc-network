@@ -1,0 +1,30 @@
+# Shipped template guard: transcript
+
+Date: 2026-12-15 (UTC). Rust 1.100.1, Go 1.26.12.
+
+## 1. cargo test --bin svc-validator (38 passed)
+```
+test config::tests::shipped_mainnet_template_still_names_its_placeholders ... ok
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+```
+
+## 2. Negative probe: a filled testnet document fed to the same assertion
+```
+thread ... panicked at src/config.rs:1214:13:
+the shipped testnet template validated as usable: [Issue { level: Warning, code: "node.binary.unpinned", ... }]
+test result: FAILED. 0 passed; 1 failed
+```
+
+## 3. check-repo-safety.sh section 10, clean tree
+```
+== 10. shipped config must not carry a production-shaped address ==
+ok: no production-shaped svc address in config/
+REPO SAFETY CHECK PASSED
+```
+
+## 4. Negative probe: an address appended to config/mainnet.toml
+```
+FAIL: no production-shaped svc address in config/
+config/mainnet.toml:57:allocation_address = "svc0123456789abcdef0123456789abcdef01234567"
+REPO SAFETY CHECK FAILED
+```
