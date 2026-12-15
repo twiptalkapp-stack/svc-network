@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Repository safety gate: fails if secrets, key material, build outputs or
 # unsafe mainnet defaults are committed. Runs in CI and locally.
+# Self-tested by scripts/test_check_repo_safety.py: a rule that stops firing
+# fails that suite instead of passing silently.
 set -uo pipefail
 
 status=0

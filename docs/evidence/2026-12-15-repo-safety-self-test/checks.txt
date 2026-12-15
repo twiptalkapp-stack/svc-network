@@ -1,0 +1,50 @@
+# Repository safety gate self-test
+
+Date: 2026-12-15 (UTC). Head under test: ad9876ce49f7 (branch tip before this increment).
+
+## 1. The self-test passes on the unmodified tree
+```
+$ python3 scripts/test_check_repo_safety.py
+Ran 8 tests in 4.110s
+OK
+```
+
+## 2. Each rule the suite exercises
+```
+test_the_unmodified_clone_passes                 gate exit 0
+test_a_tracked_private_key_file_fails           "secret-bearing file names"
+test_tracked_key_material_fails                 "secret-like content"
+test_a_github_token_fails                       "secret-like content"
+test_an_enabled_mainnet_default_fails           "must default allow_mainnet = false"
+test_a_removed_placeholder_fails                "lost its REQUIRED placeholders"
+test_a_production_shaped_address_in_config_fails "no production-shaped svc address"
+test_a_test_class_after_the_main_block_fails    "__main__ block precedes class"
+```
+
+## 3. A neutralised gate fails the suite
+```
+# In a copy of the tree, judge() is replaced with "ok $1" so it never fails:
+$ sed -n 9,12p scripts/check-repo-safety.sh
+judge() {
+  ok "$1"
+}
+$ python3 scripts/test_check_repo_safety.py
+FAIL: test_a_github_token_fails (__main__.SafetyGateTests.test_a_github_token_fails)
+FAIL: test_a_production_shaped_address_in_config_fails (__main__.SafetyGateTests.test_a_production_shaped_address_in_config_fails)
+FAIL: test_a_tracked_private_key_file_fails (__main__.SafetyGateTests.test_a_tracked_private_key_file_fails)
+FAIL: test_tracked_key_material_fails (__main__.SafetyGateTests.test_tracked_key_material_fails)
+Ran 8 tests in 4.019s
+FAILED (failures=4)
+```
+
+The four `judge` rules fail the suite; the three rules that call `fail` directly
+still fired, so they still passed. That is the intended behaviour: the suite
+tests each rule independently.
+
+## 4. Repository checks
+```
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+$ python3 scripts/check-evidence.py
+EVIDENCE CHECKSUM CHECK PASSED
+```
