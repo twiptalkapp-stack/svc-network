@@ -99,6 +99,8 @@ jobs:
         run: |
           python3 scripts/ci/test_check_required_contexts.py
           python3 scripts/ci/check-required-contexts.py
+          python3 scripts/ci/test_check_verdict_tiers.py
+          python3 scripts/ci/check-verdict-tiers.py
 
   ops-monitor:
     name: Ops monitor tests and live smoke
@@ -342,6 +344,7 @@ jobs:
             --matrix "$RUNNER_TEMP/sim-fast/results.json" \
             --windows-matrix "$RUNNER_TEMP/sim-windows/results.json" \
             --require-windows \
+            --require-tier fast \
             --expect-commit "${{ github.sha }}" \
             --adversarial "$RUNNER_TEMP/adv-fast/findings.json" \
             --out "$RUNNER_TEMP/readiness" \
