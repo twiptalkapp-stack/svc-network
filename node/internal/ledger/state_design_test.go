@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -105,6 +106,47 @@ func TestLoadStateRejectsTamperedApprovedDesign(t *testing.T) {
 			path := tamperedState(t, tc.mutate)
 			if _, err := LoadState(path); err == nil {
 				t.Fatal("tampered state was accepted")
+			}
+		})
+	}
+}
+
+// D12 approves a protocol-enforced participation release schedule as policy but
+// no numeric values, so zero release is the default. The allocation is locked
+// and carries no schedule. A state file edited after commit must not be able to
+// turn it into a vesting allocation, give it tranches, or move its total into
+// the treasury while keeping the sum at the cap. Each case asserts the reason,
+// so a refusal from an unrelated check cannot stand in for the D12 rule.
+func TestLoadStateRejectsParticipationReclassification(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(map[string]any)
+	}{
+		{"becomes a vesting allocation", func(doc map[string]any) {
+			founder := allocationDoc(t, doc, "founder")
+			a := allocationDoc(t, doc, "participation")
+			a["kind"] = KindVesting
+			a["tranches"] = founder["tranches"]
+			a["interval_seconds"] = founder["interval_seconds"]
+			a["start_time"] = founder["start_time"]
+		}},
+		{"carries tranches while locked", func(doc map[string]any) {
+			allocationDoc(t, doc, "participation")["tranches"] = float64(1)
+		}},
+		{"swaps its total with the treasury", func(doc map[string]any) {
+			allocationDoc(t, doc, "participation")["total"] = TreasuryTotal
+			allocationDoc(t, doc, "treasury")["total"] = ParticipationTotal
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path := tamperedState(t, tc.mutate)
+			_, err := LoadState(path)
+			if err == nil {
+				t.Fatal("tampered state was accepted")
+			}
+			if !strings.Contains(err.Error(), "participation") {
+				t.Fatalf("refused for a different reason: %v", err)
 			}
 		})
 	}

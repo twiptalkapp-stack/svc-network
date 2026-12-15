@@ -981,6 +981,28 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Exact-head CI | Head `13092931`: 19 non-skipped checks `success` (devnet run `49460110728`; simulation `49460112356`, ops `49460110726`, launch `49460110794`). Merged with the expected head SHA. |
 | Evidence class | `REPO`. Proves the rules fire on the constructed violations; it is not an external audit and does not prove the patterns catch every secret. |
 
+### 1.71 Every query answer names the chain it came from
+
+| Item | Value |
+|---|---|
+| Branch | `feat/query-chain-identity-2026-12-15`, head `bf9ae9e390906968ce4737222eddba248d1d2fa6`, merged as `73a904559317cf3a4bab7ad366549b2f1fcac133` (PR #134) |
+| Defect | `svc-node query balance --address <addr> --rpc tcp://<host>:27657` returned an amount with nothing saying which chain produced it. The wallet prints a network banner beside every address and `svc-node tx` confirms the recipient before signing; the query path had no equivalent. An operator who points `--rpc` at the wrong host reads a treasury balance, an allocation or a validator set that looks exactly like the right one, and the address format carries no checksum or network prefix (the F1-D3 residual risk), so the identity has to come from elsewhere. |
+| Change | `App.Query` already funnelled every answer through one `respond` closure. The closure now merges `chain_id` and `network_id` into the payload through `withChainIdentity`, which refuses a payload that carries a different identity rather than overwriting it, and merges typed maps by reflection so `SupplyView` values are copied unchanged instead of round-tripped through `float64`. Every current path and any path added later is stamped. Additive for JSON consumers: `run_devnet.py`, `run-vm-testnet.py`, `svc-monitor.py` and the Windows collector read named keys. |
+| Tests | `TestEveryQueryAnswerNamesTheChain` (seven paths), `TestQueryIdentityDisagreementIsRefused` (agreeing payload, three disagreeing payloads, typed map). `go test ./...` 18 packages ok; `scripts.devnet` and `scripts.ops` Python tests 43 ok. Live transcript from the four-node local bootstrap in `docs/evidence/2026-12-15-query-chain-identity/`. |
+| Exact-head CI | Head `bf9ae9e3`: 19 non-skipped checks `success` (devnet run `49462272742`, simulation `49462272760`, launch `49462272686`, ops `49462272740`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. Proves a query answer names the chain its node state describes. A forged state file that passes the committed invariants would report the forged identity, and the F1-D3 residual risk stays with the founder. |
+
+### 1.72 A forged state cannot give participation a vesting schedule
+
+| Item | Value |
+|---|---|
+| Branch | `test/d12-participation-tamper-2026-12-15` (this increment) |
+| Defect | D12 approves a protocol-enforced participation release schedule as policy with no numeric values, so zero release is the default and the allocation is `KindLocked` with no tranches, interval or start time. Entry 1.65 pinned that no transaction can move it. `decodeState` still accepts a state file a host operator can edit, and `validateApprovedAllocations` is the only thing that stops such a file from redefining the approved economics. Its tamper table covered the founder, founders and treasury allocations but not participation, so nothing proved a forged state cannot give participation a vesting schedule — the "release path without an approved schedule" defect D12 names. |
+| Change | `TestLoadStateRejectsParticipationReclassification` in `node/internal/ledger/state_design_test.go` adds three tampered states: participation reclassified as vesting with the founder schedule, participation given tranches while locked, and participation's total swapped with the treasury's (which keeps the sum at the cap, so supply conservation alone would not catch it). Each case asserts the refusal names `participation`, so an unrelated check cannot stand in. Test-only change; no policy, parameter or release path changed. |
+| Tests | The three cases pass; `go test ./internal/ledger/ -count=1` passes; the same test name does not exist at `73a9045`, so the coverage is new. |
+| Strict tiers at the same head | Run locally at `73a9045` because both strict jobs are `workflow_dispatch` only: `matrix.py --tier slow --strict` 3/3 passed (S11, S12, S13) and `adversarial.py --tier all --strict --jobs 1` 15 passed / 0 failed / 3 launch blockers (`ADV-003` low, `ADV-004` medium, `ADV-005` high, all `REAL-WORLD`), `mainnet_ready: false`. Transcripts in `docs/evidence/2026-12-15-d12-and-strict-tiers/`. |
+| Evidence class | `REPO`. Proves a tampered state file is refused at load. It does not approve a schedule and does not close D12: the numeric schedule, activation height, pause authority and the release path itself still need an explicit founder decision. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
@@ -1195,3 +1217,44 @@ represented as real-world gate closure.
      rather than stdout (package manifests, genesis digests, installer logs).
   5. Apply the confirmation pattern to `tx governance` proposals, which still
      print the target parameters only after the key is loaded.
+
+### 2026-12-15 session (sixth continuation)
+
+- Live state at session start: campaign branch at `73a9045`; `main` at
+  `302a1d0e741277706c35633ef7961db37c446154` and untouched.
+- The previous session stopped after merging #133 (`c926c32` -> `3486b36`) and
+  #134 (`bf9ae9e` -> `73a9045`) without writing the register entries. That was a
+  session boundary, not a failure: the last command exited 0 and no check was
+  red. The missing entries are 1.71 and 1.72 above.
+- PR #64 and PR #65 were re-checked against live GitHub state because the
+  hand-off asked for a review of them as open drafts. Both are **MERGED**:
+  #64 at head `bc914c33` on 2026-12-14T05:15:47Z and #65 at head `b96db1e7` on
+  2026-12-14T05:27:30Z, into the campaign branch in earlier sessions. No merge
+  action was taken or needed, nothing was implied about a founder decision, and
+  neither is on `main`.
+- Strict tiers, which no pull request runs because both jobs are
+  `workflow_dispatch` only, were executed locally at `73a9045`: slow matrix 3/3
+  (S11, S12, S13) and adversarial all-tier 15 passed / 0 failed / 3
+  `REAL-WORLD` launch blockers. Entry 1.72 and
+  `docs/evidence/2026-12-15-d12-and-strict-tiers/` hold the transcripts.
+- D12 verification: the participation allocation is `KindLocked` with no
+  schedule, entry 1.65 rejects every transaction type from it, and this session
+  added the missing fail-closed test that a tampered state file cannot
+  reclassify it. Nothing in D12 is approved beyond the policy model.
+- Nothing was merged to `main`; no key, genesis, signature, deployment or
+  network activation happened; no policy, tokenomics or protocol identity
+  changed.
+- Next safe increments, in value order:
+  1. Let the PR-time verdict require the `fast` tier (`--require-tier fast`) so a
+     matrix artifact with no or another tier cannot pass the combined verdict,
+     the way `--require-windows` already does.
+  2. Dispatch `devnet.yml` on `workflow_dispatch` at the merged head so the slow
+     tier and the slow verdict have CI run IDs rather than local transcripts
+     only, and record those IDs here.
+  3. Apply the `--expect-<field>` confirmation pattern to `tx governance`
+     proposals, which still print the target parameters only after the key is
+     loaded.
+  4. Extend `Step.expect_files` to the remaining scenarios whose value is a file
+     rather than stdout (package manifests, genesis digests, installer logs).
+  5. Assert the Windows transcript's `commit` against the matrix `git_sha` in the
+     same bundle, so a stale or mismatched transcript fails the run.
