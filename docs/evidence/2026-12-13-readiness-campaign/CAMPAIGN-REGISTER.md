@@ -1115,18 +1115,19 @@ close any gate.
 - Nothing was merged to `main`; no key, genesis, signature, deployment or
   network activation happened; no policy, tokenomics or protocol identity
   changed; the three launch blockers stay `REAL-WORLD`.
-- GitHub Actions stopped starting runs for this repository after dispatch
-  `49477796912` (created 2026-12-15T06:16:03Z, completed 06:22Z). From 06:33Z,
+- Pull-request-triggered workflow runs stopped starting for this repository after
+  the #136 merge run (`49477779433`, created 2026-12-15T06:15:56Z). From 06:33Z,
   PR #137 (`docs/strict-ci-evidence-2026-12-15`, head `d001fe2c`) got no run on
   `opened`, none on `synchronize` (an empty commit) and none on `reopened`; a
-  probe PR #138 from a second branch also got none, and its branch and PR were
-  deleted. `commits/d001fe2c/check-runs` reports `total_count: 0`, and
-  `githubstatus.com` reported Actions operational throughout. The repository
-  stopped producing runs while the service did not, which points at an
-  account-level limit rather than a workflow defect: no file in this repository
-  changed to cause it. **PR #137 is therefore left open as a draft with its
-  docs-only head unverified by CI**, and the next session must poll for
-  recovery before merging it. This is `REAL-WORLD`/administrator, not `REPO`.
+  probe PR #138 from a second branch got none either, and its branch and PR were
+  deleted. `commits/d001fe2c/check-runs` reported `total_count: 0` and
+  `githubstatus.com` reported Actions operational. `workflow_dispatch` was
+  unaffected: run `49484284572` on the same docs head started at 07:01:37Z. So the
+  service, the workflow files and the account's ability to run jobs were all
+  working, and only `pull_request` events were not producing runs. The cause is
+  outside this repository; no file here changed to cause it. **PR #137 was
+  therefore verified by a dispatch on its own head instead**, and the next session
+  must check whether `pull_request` runs have resumed before relying on them.
 - Next safe increments, in value order:
   1. Bind the release bundle to its SBOM. `BUILD-INFO.txt` carries
      `sbom_sha256` (entry 1.48) but the bundle does not require it, which is the
