@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
@@ -12,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
+	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 )
 
 // stubChain serves just enough JSON-RPC for the tx command: node status with a
@@ -96,6 +99,158 @@ func captureStderr(t *testing.T, fn func() error) (string, error) {
 	runErr := fn()
 	w.Close()
 	return <-done, runErr
+}
+
+// writeConsensusKey writes a priv_validator_key.json the way CometBFT does and
+// returns the path, the base64 public key and the derived consensus address.
+func writeConsensusKey(t *testing.T) (string, string, string) {
+	t.Helper()
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := map[string]any{
+		"address": ledger.ConsensusAddress(pub),
+		"pub_key": map[string]string{
+			"type":  "tendermint/PubKeyEd25519",
+			"value": base64.StdEncoding.EncodeToString(pub),
+		},
+		"priv_key": map[string]string{
+			"type":  "tendermint/PrivKeyEd25519",
+			"value": base64.StdEncoding.EncodeToString(priv),
+		},
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "priv_validator_key.json")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path, base64.StdEncoding.EncodeToString(pub), ledger.ConsensusAddress(pub)
+}
+
+const (
+	validatorA = "0123456789ABCDEF0123456789ABCDEF01234567"
+	validatorB = "89ABCDEF0123456789ABCDEF0123456789ABCDEF"
+)
+
+func TestTxDelegateRejectsMalformedValidator(t *testing.T) {
+	for _, v := range []string{"1234", "svc0123456789abcdef0123456789abcdef01234567", "ZZ"} {
+		srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+		err := cmdTxSubmit(ledger.TxDelegate, []string{
+			"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+			"--validator", v, "--amount", "1", "--rpc", srv.URL,
+		})
+		if err == nil || !strings.Contains(err.Error(), "40-character consensus address") {
+			t.Fatalf("validator %q accepted: %v", v, err)
+		}
+		if broadcasts.Load() != 0 {
+			t.Fatalf("validator %q was signed and broadcast", v)
+		}
+	}
+}
+
+func TestTxDelegateRefusesMismatchedExpectValidator(t *testing.T) {
+	srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+	err := cmdTxSubmit(ledger.TxDelegate, []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--validator", validatorA, "--expect-validator", validatorB,
+		"--amount", "1", "--rpc", srv.URL,
+	})
+	if err == nil || !strings.Contains(err.Error(), "does not match --expect-validator") {
+		t.Fatalf("mismatched --expect-validator accepted: %v", err)
+	}
+	if broadcasts.Load() != 0 {
+		t.Fatal("a mismatched validator was signed and broadcast")
+	}
+}
+
+func TestTxDelegatePrintsTheValidatorBeforeSigning(t *testing.T) {
+	srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+	stderr, err := captureStderr(t, func() error {
+		return cmdTxSubmit(ledger.TxDelegate, []string{
+			"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+			"--validator", strings.ToLower(validatorA), "--expect-validator", validatorA,
+			"--amount", "1", "--rpc", srv.URL,
+		})
+	})
+	if err != nil {
+		t.Fatalf("matching --expect-validator refused: %v", err)
+	}
+	if broadcasts.Load() != 1 {
+		t.Fatalf("broadcasts = %d, want 1", broadcasts.Load())
+	}
+	for _, want := range []string{"validator " + validatorA, "svc-local-devnet-1", "does not encode the network"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr is missing %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestTxUnjailRejectsMalformedValidator(t *testing.T) {
+	srv, broadcasts := stubChain(t, "svc-local-devnet-1")
+	err := cmdTxSubmit(ledger.TxUnjail, []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--validator", "svc0123456789abcdef0123456789abcdef01234567", "--rpc", srv.URL,
+	})
+	if err == nil || !strings.Contains(err.Error(), "40-character consensus address") {
+		t.Fatalf("unjail with a malformed validator accepted: %v", err)
+	}
+	if broadcasts.Load() != 0 {
+		t.Fatal("a malformed validator was signed and broadcast")
+	}
+}
+
+func TestTxCreateValidatorPrintsTheDerivedConsensusAddress(t *testing.T) {
+	keyPath, pubB64, cons := writeConsensusKey(t)
+	stderr, err := captureStderr(t, func() error {
+		return cmdTxSubmit(ledger.TxCreateValidator, []string{
+			"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+			"--validator-pubkey", pubB64, "--consensus-key", keyPath,
+			"--moniker", "op-a", "--amount", "1", "--commission-bps", "500",
+			"--nonce", "0", "--dry-run", "--rpc", "tcp://127.0.0.1:1",
+		})
+	})
+	if err != nil {
+		t.Fatalf("offline stake-create failed: %v", err)
+	}
+	for _, want := range []string{"validator " + cons, "moniker op-a", "commission 500 bps", "svc-local-devnet-1"} {
+		if !strings.Contains(stderr, want) {
+			t.Fatalf("stderr is missing %q: %q", want, stderr)
+		}
+	}
+}
+
+func TestTxCreateValidatorRefusesMismatchedExpectValidator(t *testing.T) {
+	keyPath, pubB64, _ := writeConsensusKey(t)
+	err := cmdTxSubmit(ledger.TxCreateValidator, []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--validator-pubkey", pubB64, "--consensus-key", keyPath,
+		"--moniker", "op-a", "--amount", "1", "--commission-bps", "500",
+		"--expect-validator", validatorB,
+		"--nonce", "0", "--dry-run", "--rpc", "tcp://127.0.0.1:1",
+	})
+	if err == nil || !strings.Contains(err.Error(), "does not match --expect-validator") {
+		t.Fatalf("mismatched --expect-validator accepted: %v", err)
+	}
+}
+
+func TestTxCreateValidatorRejectsMalformedPubKey(t *testing.T) {
+	keyPath, _, _ := writeConsensusKey(t)
+	err := cmdTxSubmit(ledger.TxCreateValidator, []string{
+		"--key", writeTxKey(t), "--chain-id", "svc-local-devnet-1",
+		"--validator-pubkey", "not-a-pubkey", "--consensus-key", keyPath,
+		"--moniker", "op-a", "--amount", "1", "--commission-bps", "500",
+		"--nonce", "0", "--dry-run", "--rpc", "tcp://127.0.0.1:1",
+	})
+	if err == nil || !strings.Contains(err.Error(), "--validator-pubkey") {
+		t.Fatalf("malformed --validator-pubkey accepted: %v", err)
+	}
 }
 
 func TestTxRejectsNonCanonicalRecipient(t *testing.T) {

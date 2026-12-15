@@ -1,0 +1,37 @@
+# Transcript: staking validator confirmation
+
+Date: 2026-12-14 (UTC). Go 1.26.12.
+
+## 1. tx tests (15 pass)
+```
+--- PASS: TestTxDelegateRejectsMalformedValidator (0.01s)
+--- PASS: TestTxDelegateRefusesMismatchedExpectValidator (0.00s)
+--- PASS: TestTxDelegatePrintsTheValidatorBeforeSigning (0.00s)
+--- PASS: TestTxUnjailRejectsMalformedValidator (0.00s)
+--- PASS: TestTxCreateValidatorPrintsTheDerivedConsensusAddress (0.00s)
+--- PASS: TestTxCreateValidatorRefusesMismatchedExpectValidator (0.00s)
+--- PASS: TestTxCreateValidatorRejectsMalformedPubKey (0.00s)
+--- PASS: TestTxRejectsNonCanonicalRecipient (0.00s)
+--- PASS: TestTxRefusesMismatchedExpectTo (0.00s)
+--- PASS: TestTxAcceptsMatchingExpectTo (0.00s)
+--- PASS: TestTxPrintsTheDestinationBeforeSigning (0.00s)
+--- PASS: TestTxRefusesChainIDMismatch (0.00s)
+--- PASS: TestTxConfirmsChainIDBeforeBroadcast (0.00s)
+--- PASS: TestTxOfflineDryRunNeedsNoEndpoint (0.00s)
+--- PASS: TestTxReportsChainIDInOutput (0.00s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.057s
+```
+
+## 2. Negative case: confirmation calls removed from tx_cmd.go
+```
+--- FAIL: TestTxDelegateRejectsMalformedValidator (0.01s)
+    tx_cmd_test.go:150: validator "1234" accepted: <nil>
+--- FAIL: TestTxCreateValidatorPrintsTheDerivedConsensusAddress (0.00s)
+    tx_cmd_test.go:224: stderr is missing "validator 1B17745FA45E3305133AFF4797994DD81280CDEC": ""
+```
+
+## 3. Full package suite after restore
+```
+$ go vet ./...  -> clean
+$ go test ./... -count=1 -> every package ok
+```

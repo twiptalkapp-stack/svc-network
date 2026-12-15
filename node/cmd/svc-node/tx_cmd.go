@@ -66,12 +66,57 @@ func confirmRecipient(to, expectTo, chainID string) error {
 	return nil
 }
 
+// confirmValidator derives the consensus address from --validator-pubkey and
+// prints it with the rest of the registration before anything is signed. A
+// consensus address is 40 hex characters with no checksum, so an operator
+// copying one from a chat message has no way to notice a typo.
+func confirmValidator(pubKeyB64, expect, moniker string, commissionBps uint32, amount, chainID string) error {
+	cons, err := ledger.ConsensusAddressFromB64(pubKeyB64)
+	if err != nil {
+		return fmt.Errorf("--validator-pubkey: %w", err)
+	}
+	if expect != "" {
+		want := strings.ToUpper(strings.TrimSpace(expect))
+		if !ledger.ValidConsensusAddress(want) {
+			return fmt.Errorf("--expect-validator is not a 40-character consensus address: %q", expect)
+		}
+		if want != cons {
+			return fmt.Errorf("refusing to sign: validator %s does not match --expect-validator %s", cons, want)
+		}
+	}
+	fmt.Fprintf(os.Stderr, "validator %s\nmoniker %s\ncommission %d bps\nself bond %s\nchain-id %s (the address does not encode the network)\n",
+		cons, moniker, commissionBps, amount, chainID)
+	return nil
+}
+
+// confirmConsensusAddress validates a --validator argument for the staking
+// commands that name an already registered validator, prints it, and returns the
+// upper-case form the transaction carries.
+func confirmConsensusAddress(validator, expect, chainID string) (string, error) {
+	v := strings.ToUpper(strings.TrimSpace(validator))
+	if !ledger.ValidConsensusAddress(v) {
+		return "", fmt.Errorf("--validator is not a 40-character consensus address: %q", validator)
+	}
+	if expect != "" {
+		want := strings.ToUpper(strings.TrimSpace(expect))
+		if !ledger.ValidConsensusAddress(want) {
+			return "", fmt.Errorf("--expect-validator is not a 40-character consensus address: %q", expect)
+		}
+		if want != v {
+			return "", fmt.Errorf("refusing to sign: --validator %s does not match --expect-validator %s", v, want)
+		}
+	}
+	fmt.Fprintf(os.Stderr, "validator %s\nchain-id %s (the address does not encode the network)\n", v, chainID)
+	return v, nil
+}
+
 func cmdTxSubmit(kind string, args []string) error {
 	fs := newFlagSet("tx " + kind)
 	keyPath := fs.String("key", "", "signing key file (required)")
 	chainID := fs.String("chain-id", "svc-local-devnet-1", "chain ID")
 	to := fs.String("to", "", "recipient SVC address (transfer/claim only)")
 	expectTo := fs.String("expect-to", "", "the full recipient address verified out of band; a mismatch refuses to sign (transfer/claim only)")
+	expectValidator := fs.String("expect-validator", "", "the validator address verified out of band; a mismatch refuses to sign (staking only)")
 	amount := fs.String("amount", "", "amount in base units (asvc, 1 SVC = 100000000)")
 	rpcURL := fs.String("rpc", "tcp://127.0.0.1:27657", "RPC endpoint")
 	memo := fs.String("memo", "", "optional memo (max 256 bytes)")
@@ -101,15 +146,28 @@ func cmdTxSubmit(kind string, args []string) error {
 		if *validatorPubKey == "" || *consensusKeyPath == "" || *moniker == "" || *amount == "" {
 			return fmt.Errorf("--validator-pubkey, --consensus-key, --moniker and --amount are required")
 		}
+		if err := confirmValidator(*validatorPubKey, *expectValidator, *moniker, uint32(*commissionBps), *amount, *chainID); err != nil {
+			return err
+		}
 	case ledger.TxDelegate, ledger.TxUndelegate:
 		if *validator == "" || *amount == "" {
 			return fmt.Errorf("--validator and --amount are required")
 		}
+		v, err := confirmConsensusAddress(*validator, *expectValidator, *chainID)
+		if err != nil {
+			return err
+		}
+		*validator = v
 	case ledger.TxUnjail:
 		if *validator == "" {
 			return fmt.Errorf("--validator is required")
 		}
 		*amount = "0"
+		v, err := confirmConsensusAddress(*validator, *expectValidator, *chainID)
+		if err != nil {
+			return err
+		}
+		*validator = v
 	case ledger.TxFundRewards:
 		if *amount == "" {
 			return fmt.Errorf("--amount is required")

@@ -232,6 +232,13 @@ preserved.
 (mode 0600). It is read only to sign the registration proof and is never
 printed or copied into the transaction.
 
+The client prints the consensus address it is about to act on and refuses a
+`--validator` that is not 40 hex characters, before the signing key is loaded.
+Pass `--expect-validator <CONSENSUS_ADDRESS>` with the address you verified out
+of band; `stake-create` compares it with the address derived from
+`--validator-pubkey`, and the other staking commands compare it with
+`--validator`. A mismatch refuses to sign.
+
 ## Tests
 
 ```bash
