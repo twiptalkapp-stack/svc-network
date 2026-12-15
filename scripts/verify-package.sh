@@ -9,13 +9,15 @@ set -euo pipefail
 
 ARCHIVE=""
 SUMS=""
+EXPECT_SBOM=""
 JSON=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sums) SUMS="$2"; shift 2 ;;
+    --expect-sbom-sha256) EXPECT_SBOM="$2"; shift 2 ;;
     --json) JSON=1; shift ;;
     -h|--help)
-      echo "usage: $0 ARCHIVE [--sums SHA256SUMS] [--json]"
+      echo "usage: $0 ARCHIVE [--sums SHA256SUMS] [--expect-sbom-sha256 HEX64] [--json]"
       exit 0 ;;
     -*) echo "unknown argument: $1" >&2; exit 2 ;;
     *) ARCHIVE="$1"; shift ;;
@@ -81,6 +83,158 @@ if unlisted:
 PY
 }
 
+# Bind the shipped binaries to the SBOM the bundle declares. A laptop package
+# must declare one; another product may not, and then this prints not-declared
+# instead of passing silently. Everything here fails closed: a repeated key, a
+# line that is not a key/value pair, a contradictory product name, an unexpected
+# binary, a symlink or a path outside bin/ is refused rather than read as "no
+# SBOM declared".
+check_sbom_binding() {
+  python3 - "$1" "$2" "$EXPECT_SBOM" <<'PY'
+import hashlib, json, pathlib, re, sys
+
+root = pathlib.Path(sys.argv[1])
+archive = sys.argv[2]
+expect = sys.argv[3].strip().lower()
+
+# The four binaries a laptop bundle is known to ship. Stripping the .exe suffix
+# lets one list cover both targets.
+LAPTOP_ARTIFACTS = {"cometbft", "svc-launcher", "svc-node", "svc-wallet"}
+SCHEMA = "svc-sbom-v1"
+
+
+def fail(message):
+    print(message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+info_path = root / "BUILD-INFO.txt"
+if not info_path.is_file():
+    fail("BUILD-INFO.txt missing")
+info = {}
+for line in info_path.read_text(errors="replace").splitlines():
+    line = line.strip()
+    if not line or line.startswith("#"):
+        continue
+    # The earliest separator wins: devnet rows look like
+    # build_epoch_utc=2026-12-15T00:00:00Z, and splitting at the ':' inside the
+    # timestamp would invent a key.
+    cuts = [i for i in (line.find(":"), line.find("=")) if i >= 0]
+    if not cuts:
+        fail(f"BUILD-INFO.txt line is not a key/value pair: {line}")
+    key, value = line[:min(cuts)].strip(), line[min(cuts) + 1:].strip()
+    if not key or not value:
+        fail(f"BUILD-INFO.txt line has an empty key or value: {line}")
+    if key in info:
+        # Two readings of one key are an ambiguity, not something to merge: this
+        # verifier and the installers must never disagree about which one wins.
+        fail(f"BUILD-INFO.txt repeats the key {key}")
+    info[key] = value
+
+if "package" in info and "product" in info:
+    fail("BUILD-INFO.txt declares both package and product")
+product = info.get("package") or info.get("product") or ""
+if not product:
+    fail("BUILD-INFO.txt does not name a package or product")
+
+# The archive name is what the operator downloaded, and the wallet and launcher
+# are what only a laptop bundle ships. Either one decides that an SBOM is
+# required, so neither relabelling the product nor renaming the archive can opt
+# out without also removing a binary the operator expects.
+laptop_shape = any((root / "bin" / n).exists() for n in
+                   ("svc-wallet", "svc-wallet.exe", "svc-launcher", "svc-launcher.exe"))
+required = product == "svc-laptop" or "svc-laptop" in archive or laptop_shape
+
+declared = info.get("sbom_sha256", "").lower()
+if not declared:
+    if required:
+        fail("laptop package does not declare sbom_sha256")
+    print("not-declared")
+    raise SystemExit(0)
+if not re.fullmatch(r"[0-9a-f]{64}", declared):
+    fail(f"BUILD-INFO.txt sbom_sha256 is not a SHA-256: {declared}")
+
+sbom_path = root / "sbom.json"
+if sbom_path.is_symlink():
+    fail("sbom.json is a symlink")
+if not sbom_path.is_file():
+    fail("BUILD-INFO.txt names an SBOM but sbom.json is missing")
+actual = sha256(sbom_path)
+if actual != declared:
+    fail(f"sbom.json sha256 {actual} != BUILD-INFO sbom_sha256 {declared}")
+if expect and actual != expect:
+    fail(f"sbom.json sha256 {actual} != expected {expect}")
+
+try:
+    doc = json.loads(sbom_path.read_text())
+except ValueError as exc:
+    fail(f"sbom.json is not valid JSON: {exc}")
+if not isinstance(doc, dict):
+    fail("sbom.json is not a JSON object")
+if doc.get("schema") != SCHEMA:
+    fail(f"sbom.json schema is {doc.get('schema')!r}, expected {SCHEMA!r}")
+
+artifacts = doc.get("artifacts")
+if artifacts is None:
+    if required:
+        fail("laptop SBOM names no artifacts")
+    print("not-declared")
+    raise SystemExit(0)
+if not isinstance(artifacts, dict) or not artifacts:
+    fail("sbom.json artifacts is not a non-empty object")
+
+bin_dir = root / "bin"
+if not bin_dir.is_dir():
+    fail("package has an SBOM with artifacts but no bin directory")
+for name in sorted(artifacts):
+    if name.startswith("/") or "\\" in name or ".." in pathlib.PurePosixPath(name).parts:
+        fail(f"SBOM names an unsafe artifact path: {name}")
+    path = bin_dir / name
+    if path.is_symlink():
+        fail(f"SBOM names a symlinked artifact: bin/{name}")
+    if not path.is_file():
+        fail(f"SBOM names an artifact that is not shipped: bin/{name}")
+    if sha256(path) != str(artifacts[name]).lower():
+        fail(f"artifact digest mismatch: bin/{name}")
+
+shipped = sorted(p.name for p in bin_dir.iterdir() if p.is_file())
+unlisted = [name for name in shipped if name not in artifacts]
+if unlisted:
+    fail("binaries not named in the SBOM: " + ", ".join(unlisted))
+
+# A bundle that was rewritten consistently can still smuggle an extra binary, so
+# for a laptop bundle the set of names is fixed rather than read from the SBOM.
+if required:
+    named = {name[:-4] if name.endswith(".exe") else name for name in artifacts}
+    unexpected = sorted(named - LAPTOP_ARTIFACTS)
+    missing = sorted(LAPTOP_ARTIFACTS - named)
+    if unexpected:
+        fail("SBOM names binaries a laptop bundle does not ship: " + ", ".join(unexpected))
+    if missing:
+        fail("SBOM omits binaries a laptop bundle ships: " + ", ".join(missing))
+
+# BUILD-INFO's own per-binary rows must agree with the bytes and the SBOM.
+rows = {"svc_node_sha256": "svc-node", "svc_wallet_sha256": "svc-wallet",
+        "svc_launcher_sha256": "svc-launcher", "cometbft_sha256": "cometbft"}
+for key, stem in rows.items():
+    if key not in info:
+        continue
+    name = next((n for n in shipped if n == stem or n == f"{stem}.exe"), None)
+    if name is None:
+        fail(f"BUILD-INFO.txt names {key} but bin/{stem} is not shipped")
+    if info[key].lower() != sha256(bin_dir / name):
+        fail(f"BUILD-INFO.txt {key} does not match bin/{name}")
+    if info[key].lower() != str(artifacts.get(name, "")).lower():
+        fail(f"BUILD-INFO.txt {key} disagrees with the SBOM for bin/{name}")
+
+print("ok")
+PY
+}
+
 # Reject anything that is not a PE x86-64 executable, so a Windows package
 # cannot ship the wrong ABI even when it cannot be executed on this host.
 check_pe_x64() {
@@ -119,11 +273,17 @@ esac
 manifest="$(find "$TMP" -name MANIFEST.sha256 -type f -print -quit)"
 [ -n "$manifest" ] || fail "MANIFEST.sha256 missing"
 root="$(dirname "$manifest")"
+# A tar member can be a symlink, and every digest check follows links, so a
+# bundle could ship bin/svc-node -> /etc/passwd and still hash consistently.
+bad_entry="$(find "$TMP" ! -type f ! -type d -print -quit)"
+[ -z "$bad_entry" ] || fail "package contains a non-regular entry: ${bad_entry#"$TMP"/}"
 ( cd "$root" && tr -d '\r' < MANIFEST.sha256 | sha256sum -c - >/dev/null ) || fail "manifest mismatch"
 
 # sha256sum -c only checks the files the manifest names, so an extra member
 # (a shim earlier on PATH, a shadowing library, a stale binary) would pass.
 check_manifest_covers_archive "$TMP" "$root" || fail "package contains files not listed in MANIFEST.sha256"
+
+sbom_state="$(check_sbom_binding "$root" "$name")" || fail "the bundle does not match its SBOM"
 
 bad="$(find "$root" -type f \( -name 'priv_validator_key.json' -o -name 'node_key.json' \
   -o -name 'priv_validator_state.json' -o -name 'genesis.json' -o -name '*.wallet.json' \
@@ -150,8 +310,8 @@ if [ "$(uname -s)" = "Linux" ] && [ -x "$root/bin/svc-node" ]; then
 fi
 
 if [ "$JSON" = 1 ]; then
-  printf '{"ok":true,"archive":"%s","sha256":"%s","manifest":"ok","pe_x64_checked":%d,"binaries_run":"%s"}\n' \
-    "$name" "$actual" "$pe_checked" "$ran"
+  printf '{"ok":true,"archive":"%s","sha256":"%s","manifest":"ok","sbom":"%s","pe_x64_checked":%d,"binaries_run":"%s"}\n' \
+    "$name" "$actual" "$sbom_state" "$pe_checked" "$ran"
 else
-  echo "ok: $name sha256=$actual manifest=ok pe_x64_checked=$pe_checked binaries_run=${ran:-none}"
+  echo "ok: $name sha256=$actual manifest=ok sbom=$sbom_state pe_x64_checked=$pe_checked binaries_run=${ran:-none}"
 fi

@@ -25,6 +25,25 @@ function Update-Manifest([string]$Pkg) {
     Set-Content -Path (Join-Path $Pkg "MANIFEST.sha256") -Value $lines
 }
 
+function Write-BuildInfo([string]$Pkg) {
+    # A package describes itself: sbom.json names every binary and BUILD-INFO.txt
+    # names the SBOM digest plus each binary digest.
+    $artifacts = [ordered]@{}
+    foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $Pkg "bin") -File | Sort-Object Name)) {
+        $artifacts[$file.Name] = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLower()
+    }
+    $doc = [ordered]@{ schema = "svc-sbom-v1"; artifacts = $artifacts }
+    $sbomPath = Join-Path $Pkg "sbom.json"
+    Set-Content -Path $sbomPath -Value ($doc | ConvertTo-Json -Depth 4)
+    $sbomDigest = (Get-FileHash -Algorithm SHA256 -LiteralPath $sbomPath).Hash.ToLower()
+    $rows = @("package: svc-laptop", "version: 0.1.0", "sbom_sha256: $sbomDigest")
+    foreach ($name in $artifacts.Keys) {
+        $stem = ($name -replace '\.exe$', '') -replace '-', '_'
+        $rows += "${stem}_sha256: $($artifacts[$name])"
+    }
+    Set-Content -Path (Join-Path $Pkg "BUILD-INFO.txt") -Value $rows
+}
+
 function New-Package([string]$Dir) {
     $pkg = Join-Path $Dir "pkg"
     foreach ($sub in @("bin", "docs", "config", "scripts")) {
@@ -37,8 +56,8 @@ function New-Package([string]$Dir) {
     Set-Content -Path (Join-Path $pkg "docs\README.md") -Value "usage"
     Set-Content -Path (Join-Path $pkg "config\mainnet.toml") -Value "allow_mainnet = false"
     Set-Content -Path (Join-Path $pkg "SECURITY.md") -Value "security"
-    Set-Content -Path (Join-Path $pkg "BUILD-INFO.txt") -Value "package: svc-laptop"
     Set-Content -Path (Join-Path $pkg "VERSION") -Value "0.1.0"
+    Write-BuildInfo $pkg
     Update-Manifest $pkg
     return $pkg
 }
@@ -95,6 +114,51 @@ $missing = New-Package (Join-Path $Work "missing")
 Remove-Item -Force (Join-Path $missing "bin\svc-launcher.exe")
 Assert-Refused "package missing a manifest entry" (Invoke-Install $missing (Join-Path $Work "prefix-missing"))
 
+# A binary swapped for a different build with a regenerated manifest is caught
+# only by the SBOM digest, so the installer must check it.
+$swapped = New-Package (Join-Path $Work "swapped")
+Copy-Item -Force (Join-Path $env:SystemRoot "System32\whoami.exe") (Join-Path $swapped "bin\svc-wallet.exe")
+Update-Manifest $swapped
+$result = Invoke-Install $swapped (Join-Path $Work "prefix-swapped")
+Assert-Refused "package whose binary disagrees with the SBOM" $result
+if ($result.Output -notmatch "artifact digest mismatch: bin/svc-wallet.exe") {
+    throw "FAIL: swapped package failed without the expected message`n$($result.Output)"
+}
+
+# A laptop package that declares no SBOM is refused rather than trusted.
+$nosbom = New-Package (Join-Path $Work "nosbom")
+$info = Get-Content -LiteralPath (Join-Path $nosbom "BUILD-INFO.txt") |
+    Where-Object { $_ -notmatch '^sbom_sha256:' }
+Set-Content -Path (Join-Path $nosbom "BUILD-INFO.txt") -Value $info
+Update-Manifest $nosbom
+$result = Invoke-Install $nosbom (Join-Path $Work "prefix-nosbom")
+Assert-Refused "laptop package with no SBOM" $result
+if ($result.Output -notmatch "does not declare sbom_sha256") {
+    throw "FAIL: no-SBOM package failed without the expected message`n$($result.Output)"
+}
+
+# A repeated key is ambiguous, so the installer must not pick one.
+$dupKey = New-Package (Join-Path $Work "dup-key")
+Add-Content -Path (Join-Path $dupKey "BUILD-INFO.txt") -Value ("sbom_sha256: " + ("0" * 64))
+Update-Manifest $dupKey
+$result = Invoke-Install $dupKey (Join-Path $Work "prefix-dup-key")
+Assert-Refused "package with a repeated BUILD-INFO key" $result
+if ($result.Output -notmatch "repeats the key sbom_sha256") {
+    throw "FAIL: repeated key failed without the expected message`n$($result.Output)"
+}
+
+# An extra binary that every file agrees on is still refused: the laptop set is
+# fixed, so a consistent rewrite cannot smuggle a helper into bin/.
+$extra = New-Package (Join-Path $Work "extra-binary")
+Copy-Item -Force $FakeExe (Join-Path $extra "bin\svc-helper.exe")
+Write-BuildInfo $extra
+Update-Manifest $extra
+$result = Invoke-Install $extra (Join-Path $Work "prefix-extra")
+Assert-Refused "package with an extra binary" $result
+if ($result.Output -notmatch "does not ship: svc-helper") {
+    throw "FAIL: extra binary failed without the expected message`n$($result.Output)"
+}
+
 Assert-Refused "existing binary without -Force" (Invoke-Install $good $prefixGood)
 Assert-Ok "-Force upgrade" (Invoke-Install $good $prefixGood -Force)
 if (-not (Test-Path (Join-Path $prefixGood "bin\svc-node.exe"))) {
@@ -121,4 +185,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Remove-Item -Recurse -Force $Work
-Write-Host "ok: Windows installer verifies manifest coverage, checksums and overwrite rules; uninstall removes binaries and is idempotent"
+Write-Host "ok: Windows installer verifies manifest coverage, checksums, SBOM binding, ambiguous keys and overwrite rules; uninstall removes binaries and is idempotent"
