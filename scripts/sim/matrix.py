@@ -54,6 +54,9 @@ class Step:
     # produced no artefact cannot pass. `$SVC_STEP_EVIDENCE` expands to the
     # scenario's evidence directory.
     expect_files: tuple[str, ...] = ()
+    # A JSON artefact that must name the commit it was produced from. A
+    # transcript from another head cannot be attached to this verdict.
+    commit_file: str = ""
 
 
 @dataclass
@@ -338,7 +341,8 @@ SCENARIOS: list[Scenario] = [
             Step(name="windows smoke", shell="pwsh",
                  cmd=["./scripts/laptop/test-windows-smoke.ps1"], needs=("pwsh",), timeout=1200,
                  require=(r"WINDOWS SMOKE PASSED",),
-                 expect_files=("$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json",)),
+                 expect_files=("$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json",),
+                 commit_file="$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json"),
         ],
     ),
 ]
@@ -454,6 +458,9 @@ def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
         captured += [{"path": str(p), "sha256": sha256(p), "bytes": p.stat().st_size}
                      for p in hits]
 
+    if step.commit_file:
+        assertions.append(commit_assertion(step.commit_file, step, log_dir))
+
     ok = all(a["ok"] for a in assertions)
     record = {"name": step.name, "status": "passed" if ok else "failed",
               "log": log_path.name, "sha256": sha256(log_path), "elapsed_s": elapsed,
@@ -461,6 +468,29 @@ def run_step(step: Step, log_dir: Path, index: int = 0) -> dict:
     if step.expect_files:
         record["artefacts"] = captured
     return record
+
+
+def commit_assertion(pattern: str, step: Step, log_dir: Path) -> dict:
+    """Require the transcript to name the commit the run was produced from.
+
+    A local run records "local" because it has no checkout sha; that is accepted
+    outside CI and refused inside it, where the runner always exports one.
+    """
+    recorded = None
+    for path in expect_paths(pattern, step, log_dir):
+        try:
+            body = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        value = body.get("commit") if isinstance(body, dict) else None
+        if isinstance(value, str) and value:
+            recorded = value
+            break
+    want = git_sha()
+    in_ci = bool(os.environ.get("GITHUB_SHA") or os.environ.get("CI"))
+    ok = recorded == want or (recorded == "local" and not in_ci)
+    return {"assert": f"{Path(pattern).name} commit == {want[:12]}",
+            "ok": ok, "observed": recorded}
 
 
 def expect_paths(pattern: str, step: Step, log_dir: Path) -> list[Path]:
