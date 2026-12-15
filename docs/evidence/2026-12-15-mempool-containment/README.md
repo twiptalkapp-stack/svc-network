@@ -22,9 +22,30 @@ defaults (`size = 5000`, `max_txs_bytes = 1 GiB`) and nothing failed closed.
 - `svc-node start` calls it next to `CheckMainnetConsensusConfig` for the mainnet
   profile, so the refusal happens before the node starts.
 - The ADV-003 detail now names the check, so the finding and the code agree.
+- `svc-node doctor` reports the same verdict as `mempool_limits`: an error on a
+  mainnet home, a warning on a devnet home, which start does not gate.
 
 Lowering a limit stays allowed. No consensus, economic, governance or identity
 parameter changed.
+
+## Parser edge cases
+
+The check reads `config.toml` itself, so the tests pin the forms a valid TOML
+file may take and the forms that are ambiguous:
+
+| Input | Result |
+|---|---|
+| inline comment (`size = 1000 # ceiling`) | accepted |
+| digit separators (`8_388_608`) | accepted |
+| no spaces around `=`, padded keys, CRLF | accepted |
+| `[ mempool ] # containment` | accepted |
+| duplicate key inside `[mempool]` | refused: `appears more than once` |
+| `[mempool]` defined twice | refused: `defines [mempool] more than once` |
+| quoted value (`size = "1000"`) | refused: `is a quoted string, not an integer` |
+| `[[mempool]]`, hex or fractional values | refused; the keys count as missing |
+
+A repeated table or key is refused rather than resolved, because CometBFT's
+decoder and this check must agree on which value is in force.
 
 ## Tests
 

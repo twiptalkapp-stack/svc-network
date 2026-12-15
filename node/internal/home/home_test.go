@@ -312,3 +312,63 @@ func TestCheckMainnetMempoolLimitsIgnoresOtherSections(t *testing.T) {
 		t.Fatalf("a key outside [mempool] changed the result: %v", err)
 	}
 }
+
+func TestCheckMainnetMempoolLimitsAcceptsValidTomlForms(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"inline comments":    "size = 1000 # ceiling\nmax_txs_bytes = 8388608 # 8 MiB\nmax_tx_bytes = 65536\n",
+		"digit separators":   "size = 1_000\nmax_txs_bytes = 8_388_608\nmax_tx_bytes = 65_536\n",
+		"no spaces around =": "size=1000\nmax_txs_bytes=8388608\nmax_tx_bytes=65536\n",
+		"padded keys":        "  size   =   1000\n  max_txs_bytes = 8388608\n  max_tx_bytes = 65536\n",
+		"crlf line endings":  "size = 1000\r\nmax_txs_bytes = 8388608\r\nmax_tx_bytes = 65536\r\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool)); err != nil {
+				t.Fatalf("%s was rejected: %v", name, err)
+			}
+		})
+	}
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsPaddedTableHeader(t *testing.T) {
+	p := New(t.TempDir())
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[consensus]\ntimeout_commit = \"1s\"\n\n[ mempool ] # containment\nsize = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a padded table header was rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsRefusesAmbiguousValues(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"duplicate key":    "size = 1000\nsize = 5000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"duplicate table":  "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n\n[mempool]\nsize = 5000\n",
+		"quoted value":     "size = \"1000\"\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"array of tables":  "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n\n[[mempool]]\nsize = 5000\n",
+		"hex value":        "size = 0x3e8\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"fractional value": "size = 1000.0\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool))
+			if err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+		})
+	}
+}
+
+func TestMempoolTableReportsWhyAValueIsAmbiguous(t *testing.T) {
+	if _, err := mempoolTable("[mempool]\nsize = 1000\nsize = 2000\n"); err == nil || !strings.Contains(err.Error(), "appears more than once") {
+		t.Fatalf("duplicate key error = %v", err)
+	}
+	if _, err := mempoolTable("[mempool]\nsize = 1000\n[mempool]\nsize = 1000\n"); err == nil || !strings.Contains(err.Error(), "defines [mempool] more than once") {
+		t.Fatalf("duplicate table error = %v", err)
+	}
+	if _, err := mempoolTable("[mempool]\nsize = \"1000\"\n"); err != nil {
+		t.Fatalf("mempoolTable rejected a value it should hand to the integer check: %v", err)
+	}
+}

@@ -110,6 +110,7 @@ func cmdDoctor(args []string) error {
 	} else {
 		add("config", "error", err.Error())
 	}
+	checks = append(checks, mempoolLimitCheck(meta.Profile, paths))
 
 	// Optional live checks. A stopped node is not a doctor failure, but it is
 	// reported clearly so an operator does not mistake it for a healthy chain.
@@ -182,6 +183,20 @@ func cmdDoctor(args []string) error {
 		return fmt.Errorf("doctor found %d error(s)", errors)
 	}
 	return nil
+}
+
+// mempoolLimitCheck reports the verdict mainnet start enforces. A devnet home is
+// not gated on it, so a bad value there is a warning rather than an error.
+func mempoolLimitCheck(profile string, p home.Paths) doctorCheck {
+	err := home.CheckMainnetMempoolLimits(p)
+	if err == nil {
+		return doctorCheck{Name: "mempool_limits", Status: "ok", Detail: "within the containment ceilings"}
+	}
+	status := "warn"
+	if profile == ledger.ProfileMainnet {
+		status = "error"
+	}
+	return doctorCheck{Name: "mempool_limits", Status: status, Detail: err.Error()}
 }
 
 func checkKeyMode(add func(string, string, string), name, path, badStatus string) {

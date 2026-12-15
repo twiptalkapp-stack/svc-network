@@ -401,25 +401,9 @@ func CheckMainnetMempoolLimits(p Paths) error {
 	if err != nil {
 		return fmt.Errorf("read config.toml: %w", err)
 	}
-	values := map[string]string{}
-	section := ""
-	for _, line := range strings.Split(string(b), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
-			continue
-		}
-		if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
-			section = strings.Trim(trimmed, "[]")
-			continue
-		}
-		if section != "mempool" {
-			continue
-		}
-		key, value, ok := strings.Cut(trimmed, "=")
-		if !ok {
-			continue
-		}
-		values[strings.TrimSpace(key)] = strings.TrimSpace(value)
+	values, err := mempoolTable(string(b))
+	if err != nil {
+		return err
 	}
 	size, err := mempoolInt(values, "size")
 	if err != nil {
@@ -448,12 +432,75 @@ func CheckMainnetMempoolLimits(p Paths) error {
 	return nil
 }
 
+// mempoolTable reads the [mempool] table. It refuses a repeated table or key
+// instead of choosing one, because CometBFT's decoder and this check must agree
+// on which value is in force.
+func mempoolTable(config string) (map[string]string, error) {
+	values := map[string]string{}
+	section := ""
+	tables := 0
+	for _, line := range strings.Split(config, "\n") {
+		trimmed := strings.TrimSpace(stripInlineComment(line))
+		if trimmed == "" {
+			continue
+		}
+		if name, ok := tableHeader(trimmed); ok {
+			section = name
+			if section == "mempool" {
+				tables++
+				if tables > 1 {
+					return nil, fmt.Errorf("config.toml defines [mempool] more than once")
+				}
+			}
+			continue
+		}
+		if section != "mempool" {
+			continue
+		}
+		key, raw, ok := strings.Cut(trimmed, "=")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if _, dup := values[key]; dup {
+			return nil, fmt.Errorf("config.toml mempool.%s appears more than once", key)
+		}
+		values[key] = strings.TrimSpace(raw)
+	}
+	return values, nil
+}
+
+// tableHeader recognises `[name]` and `[ "name" ]`. An array of tables
+// (`[[name]]`) and an array value (`[1, 2]`) are not table headers.
+func tableHeader(line string) (string, bool) {
+	if !strings.HasPrefix(line, "[") || !strings.HasSuffix(line, "]") {
+		return "", false
+	}
+	inner := strings.TrimSpace(line[1 : len(line)-1])
+	if inner == "" || strings.ContainsAny(inner, "[]") {
+		return "", false
+	}
+	return strings.Trim(inner, `"'`), true
+}
+
+// stripInlineComment removes a trailing `#` comment. Every value this check
+// reads is a bare integer, so a `#` is never part of the value.
+func stripInlineComment(raw string) string {
+	if i := strings.IndexByte(raw, '#'); i >= 0 {
+		return raw[:i]
+	}
+	return raw
+}
+
 func mempoolInt(values map[string]string, key string) (int64, error) {
 	raw, ok := values[key]
 	if !ok {
 		return 0, fmt.Errorf("config.toml mempool.%s is missing; a CometBFT default is not a containment limit", key)
 	}
-	n, err := strconv.ParseInt(raw, 10, 64)
+	if strings.HasPrefix(raw, `"`) || strings.HasPrefix(raw, "'") {
+		return 0, fmt.Errorf("config.toml mempool.%s %q is a quoted string, not an integer", key, raw)
+	}
+	n, err := strconv.ParseInt(strings.ReplaceAll(raw, "_", ""), 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("config.toml mempool.%s %q is not an integer", key, raw)
 	}
