@@ -1331,6 +1331,19 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Resume here | Next repository-only increments, in order: `install.ps1` parity with `check_bundle.py`; a drill stop budget that tolerates a loaded runner without weakening the fail-closed check; then any slow-tier finding that is software rather than policy. Nothing on that list closes a gate. |
 | Founder actions that unblock the rest | Assign R1, P1, P2, O1, O2 (deadline 2026-12-16); record F4 and S-VEST (2026-12-17); then F1/F3/S-GOV (2026-12-18), F2/S-WS/S-PQ (2026-12-19), O1/P2/F5 (2026-12-20), O2 (2026-12-21), F6 (2026-12-22). |
 
+### 1.84 Release record: a package names the commit that built it
+
+| Field | Value |
+|---|---|
+| Gate | E2 (signed release and independent artifact verification) |
+| Class | `REPO` |
+| Status | repository evidence; E2 stays open |
+| Gap | A stranger could rebuild the package and compare the digest, but nothing published which commit and which run produced that digest. |
+| Change | `scripts/release/release_record.py` (`make` derives a record from a package; `check` re-verifies it, optionally against the package); `scripts/test_release_record.py` (17 cases); `docs/RELEASE-RECORD.md`; `scripts/test-reproducible-package.sh` now makes and checks a record from the package it just built, for both targets, in CI; `docs/evidence/2026-12-15-release-record/`. |
+| Refusals | missing `BUILD-INFO.txt` field; `SHA256SUMS` naming zero or two packages or a missing file; an artifact digest that disagrees with `SHA256SUMS`; a `sbom_sha256` that is not the shipped `sbom.json`; a package with no `sbom.json`; a package name that does not carry the version; a short or zero commit; a workflow reference that is not a run URL; on `check`, an unknown schema, a missing field, a malformed digest or date, fewer than three verification commands, open-ended wording, and an artifact or SBOM that moved after the record was written. |
+| Verification | `test_release_record.py` 17 tests OK; `make` against a missing package directory fails with `BUILD-INFO.txt is missing`; `check-evidence.py` PASSED; `check-repo-safety.sh` PASSED. CI exercises `make` and `check` on the real package in the `Reproducible laptop package` job. |
+| Non-claims | The record is unsigned. It does not show the builder is honest and is not a substitute for the founder's release signature or the second-person rebuild. |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`
