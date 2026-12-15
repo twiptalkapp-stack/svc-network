@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -317,6 +318,33 @@ func (a *App) Commit(context.Context, *abcitypes.RequestCommit) (*abcitypes.Resp
 	return &abcitypes.ResponseCommit{RetainHeight: 0}, nil
 }
 
+// withChainIdentity stamps every query answer with the chain it came from. An
+// operator points --rpc at a host and reads an address, a balance or a validator
+// list; without the identity in the payload the answer looks the same on testnet
+// and on mainnet. A payload that carries a different identity is an error rather
+// than an override, because that payload disagrees with the state it was read
+// from.
+func withChainIdentity(st *ledger.State, v any) (any, error) {
+	body := map[string]any{}
+	rv := reflect.ValueOf(v)
+	if rv.Kind() == reflect.Map && rv.Type().Key().Kind() == reflect.String {
+		for _, k := range rv.MapKeys() {
+			body[k.String()] = rv.MapIndex(k).Interface()
+		}
+	} else {
+		body["result"] = v
+	}
+	for key, want := range map[string]string{"chain_id": st.ChainID, "network_id": st.NetworkID} {
+		if have, ok := body[key]; ok {
+			if got, isString := have.(string); !isString || got != want {
+				return nil, fmt.Errorf("query payload %s %v disagrees with the state %s", key, have, want)
+			}
+		}
+		body[key] = want
+	}
+	return body, nil
+}
+
 func (a *App) Query(_ context.Context, req *abcitypes.RequestQuery) (*abcitypes.ResponseQuery, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -325,7 +353,11 @@ func (a *App) Query(_ context.Context, req *abcitypes.RequestQuery) (*abcitypes.
 	}
 	st := a.state
 	respond := func(v any) (*abcitypes.ResponseQuery, error) {
-		b, err := json.Marshal(v)
+		body, err := withChainIdentity(st, v)
+		if err != nil {
+			return &abcitypes.ResponseQuery{Code: 1, Log: err.Error(), Height: st.Height}, nil
+		}
+		b, err := json.Marshal(body)
 		if err != nil {
 			return nil, err
 		}
