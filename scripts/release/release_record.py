@@ -33,7 +33,7 @@ REQUIRED = (
     "workflow_run",
     "cometbft_version",
     "go_version",
-    "build_epoch_utc",
+    "source_date_epoch",
     "verification",
 )
 BUILD_INFO_KEYS = (
@@ -42,12 +42,12 @@ BUILD_INFO_KEYS = (
     "sbom_sha256",
     "cometbft_version",
     "go_version",
-    "build_epoch_utc",
+    "source_date_epoch",
 )
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 RUN_URL = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]+$")
-EPOCH = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+EPOCH = re.compile(r"^\d+$")
 OPEN_ENDED = ("tbd", "todo", "unknown", "in progress", "ongoing", "asap", "n/a")
 
 
@@ -157,6 +157,8 @@ def make(package_dir, commit, workflow_run):
         missing = [k for k in BUILD_INFO_KEYS if not info.get(k)]
         if missing:
             raise RecordError("BUILD-INFO.txt is missing " + ", ".join(missing))
+        if not EPOCH.match(info["source_date_epoch"]):
+            raise RecordError("BUILD-INFO.txt source_date_epoch is not a whole number of seconds")
         if info["version"] not in name:
             raise RecordError(f"package name {name} does not carry version {info['version']}")
         verify_sbom(info_root, info["sbom_sha256"])
@@ -174,7 +176,7 @@ def make(package_dir, commit, workflow_run):
         "workflow_run": workflow_run,
         "cometbft_version": info["cometbft_version"],
         "go_version": info["go_version"],
-        "build_epoch_utc": info["build_epoch_utc"],
+        "source_date_epoch": info["source_date_epoch"],
         "verification": [
             f"sha256sum -c SHA256SUMS  # expects {recorded}  {name}",
             f"python3 scripts/check_bundle.py {name}",
@@ -202,8 +204,8 @@ def check(record_path, package_dir=None):
         raise RecordError(f"{record_path}: commit is not a real 40-character SHA")
     if not RUN_URL.match(record["workflow_run"]):
         raise RecordError(f"{record_path}: workflow_run is not a GitHub Actions run URL")
-    if not EPOCH.match(record["build_epoch_utc"]):
-        raise RecordError(f"{record_path}: build_epoch_utc is not YYYY-MM-DDTHH:MM:SSZ")
+    if not EPOCH.match(record["source_date_epoch"]):
+        raise RecordError(f"{record_path}: source_date_epoch is not a whole number of seconds")
     if record["version"] not in record["package"]:
         raise RecordError(f"{record_path}: package {record['package']} does not carry version {record['version']}")
     if not isinstance(record["verification"], list) or len(record["verification"]) < 3:

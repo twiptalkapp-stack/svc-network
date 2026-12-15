@@ -35,6 +35,7 @@ absolute, contain `..`, or are links are refused before extraction.
 | a package name that does not carry the version | `package name <name> does not carry version <v>` |
 | a short or zero commit | `--commit is not a 40-character lowercase SHA` / `--commit is the zero SHA` |
 | a workflow reference that is not a run URL | `--workflow-run is not a GitHub Actions run URL` |
+| a `source_date_epoch` that is not a whole number | `BUILD-INFO.txt source_date_epoch is not a whole number of seconds` |
 
 ## Check one
 
@@ -43,7 +44,10 @@ python3 scripts/release/release_record.py check dist/laptop/release-record.json 
   --package-dir dist/laptop
 ```
 
-`check` refuses an unknown schema, a missing field, a malformed digest or date, a
+The record carries `source_date_epoch`, not a wall-clock time: a reproducible
+build has no wall-clock time by design, and inventing one would be a false claim.
+
+`check` refuses an unknown schema, a missing field, a malformed digest or epoch, a
 commit that is not real, a version the package name does not carry, fewer than
 three verification commands, open-ended wording (`TBD`, `unknown`, `in progress`,
 `ongoing`, `ASAP`, `n/a`) in any string, and, when given the package, an artifact

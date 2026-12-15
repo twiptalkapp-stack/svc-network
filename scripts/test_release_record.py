@@ -51,7 +51,7 @@ class Package:
             "target": "linux/amd64",
             "go_version": "go1.23.4",
             "cometbft_version": "v0.38.27",
-            "build_epoch_utc": "2026-12-15T12:00:00Z",
+            "source_date_epoch": "0",
             "sbom_sha256": sha(self.sbom),
             "contains_keys": "false",
         }
@@ -208,7 +208,7 @@ class ReleaseRecordTest(unittest.TestCase):
                 f"version: {self.pkg.version}",
                 "go_version: go1.23.4",
                 "cometbft_version: v0.38.27",
-                "build_epoch_utc: 2026-12-15T12:00:00Z",
+                "source_date_epoch: 0",
                 f"sbom_sha256: {sha(sbom)}",
             ]) + "\n")
         out = self.pkg.dir / (self.pkg.name if kind == "tar.gz" else self.pkg.name.replace(".tar.gz", ".zip"))
@@ -273,6 +273,12 @@ class ReleaseRecordTest(unittest.TestCase):
         result = self.make()
         self.assertEqual(result.returncode, 1)
         self.assertIn("unsafe entry", result.stderr)
+
+    def test_make_refuses_a_non_numeric_source_date_epoch(self):
+        self.pkg.write_info(source_date_epoch="yesterday")
+        result = self.make()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("source_date_epoch", result.stderr)
 
     def test_check_refuses_an_unknown_schema(self):
         self.assertEqual(self.make().returncode, 0)
