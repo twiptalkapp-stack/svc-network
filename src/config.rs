@@ -1180,6 +1180,50 @@ mainnet_acknowledged = false
         assert!(issues.iter().all(|i| !i.is_error()), "unexpected errors: {issues:?}");
     }
 
+    /// The templates the binary ships are the ones an operator copies. They
+    /// must parse and must fail validation, so a placeholder that is dropped
+    /// from `config/mainnet.toml` or `config/testnet.toml` is caught here
+    /// instead of by a real operator on a real host.
+    fn shipped(name: &str) -> ProfileConfig {
+        let text = match name {
+            "mainnet" => include_str!("../config/mainnet.toml"),
+            "testnet" => include_str!("../config/testnet.toml"),
+            "devnet" => include_str!("../config/devnet.toml"),
+            other => panic!("unknown shipped profile {other}"),
+        };
+        let dir = tmpdir(&format!("shipped-{name}"));
+        let path = dir.join(format!("{name}.toml"));
+        std::fs::write(&path, text).unwrap();
+        ProfileConfig::load(&path)
+            .unwrap_or_else(|issues| panic!("shipped {name} template must parse: {issues:?}"))
+    }
+
+    #[test]
+    fn every_shipped_template_is_refused_until_an_operator_fills_it() {
+        for (name, network) in [
+            ("mainnet", Network::Mainnet),
+            ("testnet", Network::Testnet),
+            ("devnet", Network::Devnet),
+        ] {
+            let cfg = shipped(name);
+            let issues = cfg.validate(network, &std::env::temp_dir().join("svc-validator-fixtures"));
+            assert!(
+                issues.iter().any(|i| i.is_error()),
+                "the shipped {name} template validated as usable: {issues:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn shipped_mainnet_template_still_names_its_placeholders() {
+        let cfg = shipped("mainnet");
+        let issues = cfg.validate(Network::Mainnet, &std::env::temp_dir().join("svc-validator-fixtures"));
+        assert!(
+            issues.iter().any(|i| i.message.to_ascii_uppercase().contains("REQUIRED")),
+            "the shipped mainnet template should still carry REQUIRED placeholders: {issues:?}"
+        );
+    }
+
     #[test]
     fn rejects_placeholder_chain_id() {
         let text = valid_testnet_doc().replace("svc-testnet-1", "REQUIRED_TESTNET_CHAIN_ID");
