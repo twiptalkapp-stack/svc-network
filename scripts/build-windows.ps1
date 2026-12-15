@@ -116,6 +116,7 @@ try {
     Copy-Item (Join-Path $repo 'config/mainnet.toml') (Join-Path $stage 'config/')
     Copy-Item (Join-Path $repo 'scripts/install-windows.ps1') (Join-Path $stage 'scripts/')
     Copy-Item (Join-Path $repo 'scripts/verify-artifact.ps1') (Join-Path $stage 'scripts/')
+    Copy-Item (Join-Path $repo 'scripts/check_bundle.py') (Join-Path $stage 'scripts/')
     Copy-Item (Join-Path $repo 'README.md') (Join-Path $stage 'README.md')
     if (Test-Path (Join-Path $repo 'docs')) {
         Get-ChildItem (Join-Path $repo 'docs') -Filter *.md | ForEach-Object {
@@ -129,6 +130,27 @@ try {
         $gitSha = ((& git rev-parse --short=12 HEAD) -join '').Trim()
     }
     $rustcVersion = (& rustc --version) -join ' '
+
+    Write-Host '== Write SBOM =='
+    # The bundle has to name the binary it ships, and BUILD-INFO.txt has to name
+    # the SBOM, or a verifier can only compare the archive with itself: the
+    # manifest is written by this script too, so a swapped binary with a fresh
+    # manifest would otherwise pass. The bytes are written explicitly rather
+    # than through a JSON serialiser so the SBOM is byte-stable between builds.
+    $validatorHash = (Get-FileHash -Algorithm SHA256 (Join-Path $stage 'bin/svc-validator.exe')).Hash.ToLower()
+    $sbomPath = Join-Path $stage 'sbom.json'
+    $sbomText = @"
+{
+  "artifacts": {
+    "svc-validator.exe": "$validatorHash"
+  },
+  "schema": "svc-sbom-v1"
+}
+"@
+    $sbomText = ($sbomText -replace "`r`n", "`n").TrimEnd("`n") + "`n"
+    [IO.File]::WriteAllText($sbomPath, $sbomText, ([Text.UTF8Encoding]::new($false)))
+    $sbomHash = (Get-FileHash -Algorithm SHA256 $sbomPath).Hash.ToLower()
+
     $buildInfo = @(
         "product=svc-validator",
         "version=$version",
@@ -139,7 +161,9 @@ try {
         "source_date_epoch=$SourceDateEpoch",
         "reproducible=true",
         "rustc=$rustcVersion",
-        "cargo=$cargoVersion"
+        "cargo=$cargoVersion",
+        "svc_validator_sha256=$validatorHash",
+        "sbom_sha256=$sbomHash"
     ) -join "`n"
     Set-Content -Path (Join-Path $stage 'BUILD-INFO.txt') -Value $buildInfo -Encoding utf8
 
@@ -208,7 +232,9 @@ try {
         "os_version=$([Environment]::OSVersion.VersionString)",
         "powershell=$($PSVersionTable.PSVersion)",
         "rustc=$rustcVersion",
-        "cargo=$cargoVersion"
+        "cargo=$cargoVersion",
+        "svc_validator_sha256=$validatorHash",
+        "sbom_sha256=$sbomHash"
     ) -join "`n"
     Set-Content -Path (Join-Path $OutDir 'build-report.txt') -Value $report -Encoding utf8
 

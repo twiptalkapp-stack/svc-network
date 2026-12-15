@@ -115,6 +115,41 @@ jobs:
           if (-not $zip) { throw 'no zip artifact found' }
           ./scripts/verify-artifact.ps1 -Path $zip.FullName
 
+      - name: A rewritten SBOM is refused
+        shell: pwsh
+        run: |
+          # The verifier must fail when the SBOM disagrees with the bytes, even
+          # though BUILD-INFO.txt and MANIFEST.sha256 were rewritten to agree
+          # with the rewritten SBOM. Only the binding to the binary is wrong.
+          $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
+          $tmp = Join-Path $env:RUNNER_TEMP 'tamper'
+          Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force
+          $pkg = (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName
+          $sbom = Join-Path $pkg 'sbom.json'
+          $doc = Get-Content $sbom -Raw | ConvertFrom-Json
+          $name = ($doc.artifacts | Get-Member -MemberType NoteProperty).Name
+          $doc.artifacts.$name = ('0' * 64)
+          ($doc | ConvertTo-Json -Depth 5) | Set-Content -Path $sbom -Encoding utf8
+          $digest = (Get-FileHash -Algorithm SHA256 $sbom).Hash.ToLower()
+          $info = Join-Path $pkg 'BUILD-INFO.txt'
+          (Get-Content $info) -replace '^sbom_sha256[=:].*', "sbom_sha256=$digest" |
+            Set-Content -Path $info -Encoding utf8
+          $manifest = Join-Path $pkg 'MANIFEST.sha256'
+          $stageFull = (Resolve-Path -LiteralPath $pkg).Path
+          $lines = Get-ChildItem $pkg -Recurse -File |
+            Where-Object { $_.Name -ne 'MANIFEST.sha256' } |
+            Sort-Object FullName |
+            ForEach-Object {
+              $rel = $_.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
+              "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $rel"
+            }
+          Set-Content -Path $manifest -Value ($lines -join "`n") -Encoding ascii
+          pwsh -NoProfile -File ./scripts/verify-artifact.ps1 -Path $pkg
+          if ($LASTEXITCODE -eq 0) { throw 'a tampered SBOM was accepted' }
+          Write-Host 'tampered SBOM refused as expected'
+          # The child pwsh exited 1 on purpose; do not fail the step with it.
+          exit 0
+
       - name: Show checksums
         shell: pwsh
         run: Get-Content dist/SHA256SUMS.txt
