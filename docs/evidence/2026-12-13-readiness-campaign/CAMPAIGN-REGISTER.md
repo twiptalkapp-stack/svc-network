@@ -1022,7 +1022,7 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Result | 19/19 jobs success, including `Mainnet-like simulation matrix (slow tier, strict)`, `Adversarial security exercise (slow tier, strict)` and `Combined readiness verdict (matrix + adversarial)`. Verdict: `repo_failures: 0`, `launch_blockers: 3`, `tiers_ran: ["slow", "windows"]`, `matrix.passed: 4`, `adversarial: 15 passed / 0 failed / 0 not_a_pass`, `mainnet_ready: false`. |
 | Why a dispatch | Both strict jobs and the combined verdict are `if: github.event_name == 'workflow_dispatch'`, so no pull request produces this evidence. The head is the merged branch head, so the tree under test contains #135 and #136. |
 | Evidence class | `REPO` (CI-class). Transcript in `docs/evidence/2026-12-15-strict-ci-at-10df334/`. The three launch blockers stay `REAL-WORLD`; no repository change closes them. |
-| Pull-request strict tiers | Still absent by design. A label-gated strict job would re-run the whole workflow on every label event and costs 40-90 minutes per head, so the recorded default is a dispatch on the head under review. Requiring the strict contexts in the `main` ruleset is an administrator decision, not a repository change. |
+| Strict tiers on a pull request | They already exist: entry 1.49 added `.github/workflows/strict-tiers.yml`, which runs both tiers on `pull_request: types: [labeled]` with the `strict-tiers` label, checked out at `head.sha`, same-repo PRs only. This dispatch is therefore not the only route to CI strict evidence; it is the route that also produces the combined verdict, because that verdict needs the Windows tier from the same run. Requiring the strict contexts in the `main` ruleset is still an administrator decision. |
 
 ## 2. Gate status and next action
 
@@ -1115,6 +1115,18 @@ close any gate.
 - Nothing was merged to `main`; no key, genesis, signature, deployment or
   network activation happened; no policy, tokenomics or protocol identity
   changed; the three launch blockers stay `REAL-WORLD`.
+- GitHub Actions stopped starting runs for this repository after dispatch
+  `49477796912` (created 2026-12-15T06:16:03Z, completed 06:22Z). From 06:33Z,
+  PR #137 (`docs/strict-ci-evidence-2026-12-15`, head `d001fe2c`) got no run on
+  `opened`, none on `synchronize` (an empty commit) and none on `reopened`; a
+  probe PR #138 from a second branch also got none, and its branch and PR were
+  deleted. `commits/d001fe2c/check-runs` reports `total_count: 0`, and
+  `githubstatus.com` reported Actions operational throughout. The repository
+  stopped producing runs while the service did not, which points at an
+  account-level limit rather than a workflow defect: no file in this repository
+  changed to cause it. **PR #137 is therefore left open as a draft with its
+  docs-only head unverified by CI**, and the next session must poll for
+  recovery before merging it. This is `REAL-WORLD`/administrator, not `REPO`.
 - Next safe increments, in value order:
   1. Bind the release bundle to its SBOM. `BUILD-INFO.txt` carries
      `sbom_sha256` (entry 1.48) but the bundle does not require it, which is the

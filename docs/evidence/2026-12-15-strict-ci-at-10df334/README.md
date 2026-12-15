@@ -35,8 +35,9 @@ The verdict JSON: `repo_failures: 0`, `launch_blockers: 3`,
 - Not a `REAL-WORLD` gate. The three launch blockers (`ADV-003` low, `ADV-004`
   medium, `ADV-005` high) are unchanged and each needs evidence from outside this
   repository.
-- Not a pull-request gate. The strict jobs still do not run on a PR. Making them
-  run there is a cost and policy decision: a strict run takes 40-90 minutes per
-  head, and a label-gated job would re-run the whole workflow on every label event.
-  The safe default stays a dispatch on the head under review, recorded here.
+- Not the only route to strict evidence on a pull request. Entry 1.49 added
+  `.github/workflows/strict-tiers.yml`, which runs both tiers on a PR head when a
+  maintainer applies the `strict-tiers` label. This dispatch is the route that also
+  produces the combined verdict, because the verdict needs the Windows tier from the
+  same run.
 - Not a founder decision. `mainnet_ready: false` is the verdict's own output.
