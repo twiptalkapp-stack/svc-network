@@ -937,6 +937,50 @@ Simulation, a local devnet run, a prepared runbook or an implementer test is
 | Exact-head CI | Head `384fd3da`: 19 non-skipped checks `success`, 3 skipped (slow tiers, combined verdict). Merged with the expected head SHA. |
 | Evidence class | `REPO`. One disposable Windows runner is not operator evidence and not a gate closure; S14 keeps saying so. |
 
+### 1.67 A verdict names the tiers that ran
+
+| Item | Value |
+|---|---|
+| Branch | `fix/verdict-tier-coverage-2026-12-15`, head `be9c293a`, merged as `ad9876ce` (PR #129) |
+| Defect | `READINESS-VERDICT.md` listed scenario counts, the Windows scenario, the attacks and the launch blockers, but not which tiers produced them. The strict tier runs only on `workflow_dispatch`, so the verdict every pull request produced was built from `fast` and `windows` while its headline counts looked the same as a run that included S11 multinode consensus, S12 launch and founder failover and S13 Linux package lifecycle. |
+| Change | `readiness_verdict.py` gains `tier_coverage()`, which reads the `tier` field `matrix.py` writes and records `coverage.tiers_ran`, `coverage.tiers_missing` and `coverage.unnamed_artifacts`; the Markdown gains a "Tier coverage" section; `--require-tier <tier>` exits 2 when a requested tier did not run, and the combined dispatch job passes `--require-tier slow --require-tier windows`. An artifact that records no tier claims nothing instead of being assumed `fast`. |
+| Tests | `test_readiness_verdict.py` 26 -> 31 tests. `docs/evidence/2026-12-15-verdict-tier-coverage/` records the fast-tier CLI transcript and the `--require-tier slow` refusal. |
+| Exact-head CI | Head `be9c293a`: 19 non-skipped checks `success` (devnet run `49457637773`; simulation `49457637763`, ops `49457637761`, launch `49457637928`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. Whether the strict tier must run before every merge stays an open operational decision with its cost stated: 90 minutes on a shared runner. |
+
+### 1.68 The adversarial artifact names the commit it ran at
+
+| Item | Value |
+|---|---|
+| Branch | `fix/adversarial-provenance-2026-12-15`, head `8abf268b`, merged as `2772c078` (PR #130) |
+| Defect | Entry 1.63 made a verdict refuse a matrix from another head and covered the Linux and Windows matrices, but `findings.json` carried `git_sha` only inside `environment.txt`, and `readiness_verdict.py` read `--adversarial` without inspecting its head. A verdict could print `Commit: <matrix sha>` while its attack list and launch blockers came from a different commit. |
+| Change | `adversarial.py` builds `findings.json` in `build_report()`, which records `git_sha`, `tier`, `platform` and `date_utc`; the verdict applies `--expect-commit` to the adversarial artifact too, refuses a mixed head even with no expectation, and records `provenance.adversarial_git_sha`. |
+| Tests | `test_adversarial.py` 22 -> 24 tests, `test_readiness_verdict.py` 31 -> 34 tests. `docs/evidence/2026-12-15-adversarial-provenance/` holds a fast run at `3516524f`, the accepted verdict (`tiers_ran: ["fast"]`, `tiers_missing: ["slow","windows"]`) and the same file with a foreign `git_sha` exiting 2. |
+| Exact-head CI | Head `8abf268b`: 19 non-skipped checks `success` (devnet run `49459331041`; simulation `49459331016`, ops `49459331042`, launch `49459331023`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. Binds an artifact to a commit; it does not make the attack list complete and does not close a gate. |
+
+### 1.69 The documented required checks must be able to report
+
+| Item | Value |
+|---|---|
+| Branch | `fix/required-contexts-check-2026-12-15`, head `95e1a3f2`, merged as `01eeac49` (PR #131) |
+| Defect | R1 asks the founder to enable a ruleset with 16 contexts listed in `docs/GITHUB-BRANCH-PROTECTION.md`, and nothing checked that those contexts exist. A renamed job, a job newly gated on `workflow_dispatch`, or a hand-typed context would leave the ruleset requiring a check that never reports, which blocks every merge. The document warned about this for `build-windows-validator`; the warning was the only defence. |
+| Change | `scripts/ci/check-required-contexts.py` reads the document, the ruleset payload and the four named workflows, and fails when a context matches no job, when the matching job does not run on `pull_request`, or when the payload and the list disagree. It runs in the `Unit tests (Go and Rust)` job, whose name is unchanged. |
+| Tests | `scripts/ci/test_check_required_contexts.py`, 8 tests, including the real document against the real workflows. `docs/evidence/2026-12-15-required-context-check/` records the pass, an extra context exiting 1, and a renamed job exiting 1. |
+| Exact-head CI | Head `95e1a3f2`: 19 non-skipped checks `success` (devnet run `49458967990`; simulation `49458967998`, ops `49458967993`, launch `49458967997`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. The 16 contexts are consistent today; the ruleset stays disabled and R1 stays `BLOCKED` until the founder authorizes it. |
+
+### 1.70 The repository safety gate tests itself
+
+| Item | Value |
+|---|---|
+| Branch | `test/repo-safety-self-test-2026-12-15`, head `13092931`, merged as `c98f56f2` (PR #132) |
+| Defect | Every section of `scripts/check-repo-safety.sh` is a `grep` pattern, a `judge` call or an inline Python program, and nothing tested that they still fire. A pattern with a typo or an inverted `judge` would leave the first CI job green forever. `scripts/test_check_evidence.py` already tests the evidence gate this way; the safety gate had no equivalent. |
+| Change | `scripts/test_check_repo_safety.py` clones the tree into a temporary directory, copies the tracked files from the tree under test (uncommitted edits included), and introduces one violation per rule, requiring the gate to exit 1 and name that rule. The unit job runs it. |
+| Tests | 8 tests, all `OK`. Replacing `judge()` with `ok "$1"` in a copy of the tree fails four of them; the three rules that call `fail` directly still fired. The suite's first version was itself flagged by the gate for carrying a literal private-key header, which is recorded in `docs/evidence/2026-12-15-repo-safety-self-test/` as a defect it found. |
+| Exact-head CI | Head `13092931`: 19 non-skipped checks `success` (devnet run `49460110728`; simulation `49460112356`, ops `49460110726`, launch `49460110794`). Merged with the expected head SHA. |
+| Evidence class | `REPO`. Proves the rules fire on the constructed violations; it is not an external audit and does not prove the patterns catch every secret. |
+
 ## 2. Gate status and next action
 
 Status values are copied from the authoritative register; this campaign did not
