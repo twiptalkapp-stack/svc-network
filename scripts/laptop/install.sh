@@ -20,15 +20,24 @@ done
 
 BINDIR="$PREFIX/bin"
 SHAREDIR="$PREFIX/share/svc"
+
+CHECK="$SRC/scripts/check_bundle.py"
+command -v python3 >/dev/null 2>&1 || {
+  echo "python3 is required to verify the package (bootstrap.sh needs it too)" >&2
+  exit 1
+}
+[ -f "$CHECK" ] || { echo "package is missing scripts/check_bundle.py" >&2; exit 1; }
+
+# The bundle is checked by the module the Linux verifier and the Windows
+# verifier also use, so an installer cannot accept what they refuse: manifest
+# coverage, one version, and every binary bound to the SBOM.
+if ! python3 "$CHECK" "$SRC" "$(basename "$SRC")"; then
+  echo "package verification failed; refusing to install" >&2
+  exit 1
+fi
+
 mkdir -p "$BINDIR" "$SHAREDIR" "$HOME/.svc"
 chmod 700 "$HOME/.svc"
-
-if [ -f "$SRC/MANIFEST.sha256" ]; then
-  ( cd "$SRC" && sha256sum -c MANIFEST.sha256 >/dev/null ) || {
-    echo "package checksum verification failed" >&2
-    exit 1
-  }
-fi
 
 for b in svc-node svc-wallet svc-launcher cometbft; do
   if [ -e "$BINDIR/$b" ] && [ "$FORCE" -ne 1 ]; then
@@ -46,6 +55,7 @@ cp -a "$SRC/docs/." "$SHAREDIR/docs/"
 cp -a "$SRC/config/." "$SHAREDIR/config/"
 cp -a "$SRC/SECURITY.md" "$SHAREDIR/SECURITY.md"
 cp -a "$SRC/BUILD-INFO.txt" "$SHAREDIR/BUILD-INFO.txt"
+cp -a "$SRC/sbom.json" "$SHAREDIR/sbom.json"
 cp -a "$SRC/VERSION" "$SHAREDIR/VERSION"
 cp -a "$SRC/MANIFEST.sha256" "$SHAREDIR/MANIFEST.sha256"
 

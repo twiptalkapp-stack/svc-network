@@ -31,8 +31,14 @@ svc-node mainnet digest --manifest mainnet.manifest.json
 # Validate, attach the verification clock, and print blockers.
 svc-node mainnet verify --manifest mainnet.manifest.json --now 2030-01-01T00:00:00Z
 
-# Verify founder signatures over the digest with an approved trust set.
-svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json
+# Print the exact bytes a founder signs for this manifest (read-only).
+svc-node mainnet authorization-statement \
+  --manifest mainnet.manifest.json \
+  --out authorization-statement.txt
+
+# Verify the genesis against the frozen manifest and the published hashes.
+svc-node mainnet verify-genesis --manifest mainnet.manifest.json --genesis genesis.json \
+  --expect-digest <published-manifest-digest> --expect-sha256 <published-sha256>
 svc-node mainnet verify-authorization \
   --manifest mainnet.manifest.json \
   --trust founder-trust-set.json
@@ -47,6 +53,11 @@ svc-node mainnet build-genesis \
 svc-node start --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 svc-node abci  --home <dir> --ack-mainnet --manifest-digest <published-sha256>
 ```
+
+`verify-genesis` recomputes the manifest digest and the genesis file hash.
+Passing `--expect-digest` and `--expect-sha256` compares them with the published
+values, so a structurally valid but different manifest or genesis file fails
+closed. Both pins are optional and accept upper or lower case.
 
 `mainnet verify` exits non-zero when the manifest has any blocker. That includes
 gates that code cannot satisfy, such as the physical validator rehearsal for the
@@ -89,8 +100,9 @@ Hard failures, all fail closed:
 - denom, decimals and maximum supply must match the approved economics exactly;
 - the four approved allocations must match their IDs, totals, kinds, tranche
   counts and unique valid addresses, and must sum to 10,000,000,000 SVC;
-- vesting allocations must have a 28-31 day monthly cadence and start at
-  genesis; the exact production month length remains a founder decision;
+- vesting allocations must use exactly the 30-day devnet month (`MonthSeconds`)
+  in this build and start at genesis; a 28-31 day production month rule remains
+  a founder decision and is not implemented;
 - staking genesis is required and must pass the same staking validator used by
   devnet genesis;
 - validators must have unique base64 ed25519 consensus keys, unique valid
@@ -143,6 +155,13 @@ manifest validator does not invent a split of the treasury or participation
 bucket; it rejects a staking genesis that spends funds an operator does not
 hold.
 
+A2 policy (`F2-D1-A2-2026-12-13`) selects treasury-funded and treasury-owned
+initial self-bonds. The manifest schema and staking ledger do not implement an
+owner field yet: the current validator requires unique operator addresses and
+requires the operator itself to hold the liquid allocation. A2 would require a
+separate `self_bond_owner` field, a cross-check against staking genesis and a
+schema bump. That is a proposal only; no code change is authorized.
+
 ## Deterministic digest and authorization
 
 `Digest` hashes a canonical JSON encoding of the manifest with the
@@ -171,7 +190,10 @@ The trust set is an explicit founder decision:
 }
 ```
 
-`verify-authorization` counts distinct trusted public keys with valid
+`verify-authorization` prints `verified_key_ids`, `unknown_key_ids` and
+`invalid_signature_key_ids` with the counts, so a ceremony record shows which
+approved keys signed and which entries were rejected, not only pass or fail. It
+counts distinct trusted public keys with valid
 signatures. A key registered under two IDs counts once, and duplicate signatures
 from one key count once. The trust-set decoder rejects duplicate public keys,
 including non-canonical base64 encodings that decode to the same bytes.
@@ -179,6 +201,15 @@ Untrusted, malformed or non-verifying signatures are ignored, so the threshold
 fails closed. The authorization decision ID must match
 `activation.decision_id`. Signing is done with the founders' own tooling; this
 repository never handles founder private keys.
+
+`svc-node mainnet authorization-statement --manifest <file>` prints the digest,
+the exact statement bytes, their SHA-256 and the byte length, and creates no
+signature. `--out <file>` writes the bytes verbatim and refuses to overwrite an
+existing file. Signers must sign the file byte for byte: `echo`, editors and
+copy/paste commonly add a trailing newline or change line endings, which breaks
+verification. Signers should compare the printed `statement_sha256` with the
+hash of the file they sign, and `verify-authorization` then confirms the
+signature over the same bytes.
 
 ## What this does not do
 

@@ -1,0 +1,53 @@
+# D12 participation: zero release pinned by a test
+
+Date: 2026-12-15 (UTC). Go 1.26.12.
+
+## 1. No release path exists in code
+```
+$ git grep -n "ParticipationSchedule\|participation_schedule\|ParticipationPlan" -- "*.go" "*.rs"
+(no matches)
+$ git grep -n "ParticipationTotal" node/internal/ledger/state.go
+node/internal/ledger/state.go:29:  ParticipationTotal = "650000000000000000"  // 6,500,000,000 SVC
+node/internal/ledger/state.go:204:  "participation": {ParticipationTotal, KindLocked, 0},
+```
+
+## 2. New test passes
+```
+$ go test ./internal/ledger/ -run TestParticipationAllocationHasNoReleasePath -v
+=== RUN   TestParticipationAllocationHasNoReleasePath
+--- PASS: TestParticipationAllocationHasNoReleasePath (0.00s)
+ok   github.com/twiptalkapp-stack/svc-network/node/internal/ledger
+```
+
+## 3. Negative probe: give the allocation a vesting schedule
+```
+locked.Kind = KindVesting; locked.Tranches = 48; locked.IntervalSeconds = MonthSeconds; locked.StartTime = st.LastBlockTime
+$ go test ./internal/ledger/ -run TestParticipationAllocationHasNoReleasePath
+--- FAIL: TestParticipationAllocationHasNoReleasePath (0.00s)
+    participation_release_test.go:56: participation allocation is claimable at 1702592000: 13541666666666666
+FAIL
+```
+The probe is reverted before the commit; the assertion is not vacuous.
+
+## 4. Full suite
+```
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-launcher	0.022s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.928s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.018s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.138s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.012s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.102s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.005s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.038s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.831s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.147s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	20.672s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.022s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.032s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/pqc	0.004s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.009s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.270s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/vesting	0.004s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	1.957s
+EXIT=0
+```

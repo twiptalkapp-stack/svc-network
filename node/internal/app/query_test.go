@@ -382,3 +382,66 @@ func TestQueryReflectsTransferAndVestingClaim(t *testing.T) {
 		t.Fatalf("over-transfer code %d: %s", res.Code, res.Log)
 	}
 }
+
+func TestEveryQueryAnswerNamesTheChain(t *testing.T) {
+	genesisBytes, privs := queryGenesis(t)
+	a := newQueryApp(t, genesisBytes)
+	treasury := ledger.AddressFromPublicKey(privs["treasury"].Public().(ed25519.PublicKey))
+	for _, q := range []struct {
+		path string
+		data []byte
+	}{
+		{"/balance", []byte(treasury)},
+		{"/account", []byte(treasury)},
+		{"/allocation", []byte("founder")},
+		{"/supply", nil},
+		{"/network", nil},
+		{"/staking", nil},
+		{"/staking/params", nil},
+	} {
+		body := queryMap(t, a, q.path, q.data)
+		if got := mustString(t, body, "chain_id"); got != a.state.ChainID {
+			t.Fatalf("%s chain_id %q, want %q", q.path, got, a.state.ChainID)
+		}
+		if got := mustString(t, body, "network_id"); got != a.state.NetworkID {
+			t.Fatalf("%s network_id %q, want %q", q.path, got, a.state.NetworkID)
+		}
+	}
+}
+
+func TestQueryIdentityDisagreementIsRefused(t *testing.T) {
+	genesisBytes, _ := queryGenesis(t)
+	st := newQueryApp(t, genesisBytes).state
+
+	agree := map[string]string{"chain_id": st.ChainID, "network_id": st.NetworkID}
+	body, err := withChainIdentity(st, agree)
+	if err != nil {
+		t.Fatalf("an agreeing payload was refused: %v", err)
+	}
+	if m := body.(map[string]any); m["chain_id"] != st.ChainID {
+		t.Fatalf("identity not carried through: %v", m)
+	}
+
+	for _, payload := range []map[string]any{
+		{"chain_id": "svc-local-someone-else"},
+		{"network_id": "svc-testnet-someone-else"},
+		{"chain_id": 7},
+	} {
+		if _, err := withChainIdentity(st, payload); err == nil {
+			t.Fatalf("a disagreeing payload %v was accepted", payload)
+		}
+	}
+
+	// A typed map is merged, not nested, so the identity sits beside the fields.
+	merged, err := withChainIdentity(st, st.SupplyView())
+	if err != nil {
+		t.Fatalf("supply view refused: %v", err)
+	}
+	m := merged.(map[string]any)
+	if m["max_supply"] != ledger.MaxSupply {
+		t.Fatalf("typed map was not merged: %v", m)
+	}
+	if m["chain_id"] != st.ChainID {
+		t.Fatalf("identity missing from the merged map: %v", m)
+	}
+}

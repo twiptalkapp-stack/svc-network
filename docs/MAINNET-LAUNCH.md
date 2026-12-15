@@ -69,12 +69,22 @@ mainnet-manifest.json        # mainnet profile only
 ```
 
 The template keeps `REQUIRED_MAINNET_CHAIN_ID` because the full identity
-package is not approved. The approved Mainnet chain ID `svc-mainnet-1` is
+package is not approved. A test and the repository safety check fail if any
+identity, hash or signature field in the shipped template stops being a
+`REQUIRED` placeholder; populating it is a founder release action. The approved Mainnet chain ID `svc-mainnet-1` is
 recorded in D7. Do not substitute it into a production bundle until the network
 ID, genesis file/hash, allocations, custody and activation are approved.
 
 `signature` (one object) is still accepted for older local-sim bundles, but a
 mainnet bundle is verified only against the founder release trust set.
+
+`svc-launcher verify` rejects a bundle unless the genesis file belongs to the
+bundle: the genesis `chain_id` must equal the bundle `chain_id`, the genesis
+`app_state.network_id` must equal the bundle `network_id`, and a non-mainnet
+bundle must not carry a genesis whose `app_state.profile` is `mainnet`. The
+verified output reports both identities (`genesis_chain_id`,
+`genesis_network_id`) so an operator can compare them with the published
+network. A genesis file the node cannot load is also rejected.
 
 `svc-launcher verify` rejects a mainnet bundle unless:
 
@@ -114,8 +124,27 @@ repository contains no production release key.
 The same binding is available offline as:
 
 ```text
-svc-node mainnet verify-genesis --manifest mainnet-manifest.json --genesis genesis.json
+svc-node mainnet verify-genesis --manifest mainnet-manifest.json --genesis genesis.json \
+  --expect-digest <published-manifest-digest> --expect-sha256 <published-genesis-sha256>
 ```
+
+Operators pass the published manifest digest and genesis SHA-256 so a
+structurally valid but different manifest or genesis file fails closed. Without
+the pins the command only checks structural agreement with the manifest.
+
+The launcher takes the same pins for the bundle itself:
+
+```text
+svc-launcher verify --bundle BUNDLE_DIR --trust release-trust.json \
+  --expect-digest <published-bundle-digest> \
+  --expect-genesis-sha256 <published-genesis-sha256>
+```
+
+Both values are optional and both are 64 hex characters, compared without case.
+A malformed value fails before any bundle file is read. A mismatch prints the
+published and the computed value, so an operator can tell a substituted bundle
+from a wrong publication. Without the flags the launcher prints the computed
+digest and checks nothing against a publication.
 
 The signature is over the canonical JSON with the `signature` and `signatures`
 fields removed. The release signing key, certificate, threshold and publication

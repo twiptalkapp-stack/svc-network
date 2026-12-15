@@ -28,6 +28,22 @@ groups:
         annotations:
           summary: "SVC cluster height spread is {{ $value }} blocks"
           description: "Reachable nodes differ by more than the operator threshold."
+      - alert: SvcClusterGenesisMismatch
+        expr: svc_cluster_genesis_consistent == 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SVC nodes serve different genesis documents"
+          description: "At least two reachable nodes report a different canonical genesis digest. Do not let them vote; compare the genesis files before restarting anything."
+      - alert: SvcNodeGenesisMissing
+        expr: svc_node_genesis_present == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SVC node {{ $labels.node }} did not report a genesis document"
+          description: "The monitor could not read or canonicalise the genesis document for five minutes, so genesis identity is unverified for this node."
       - alert: SvcMonitorCriticalAlert
         expr: svc_monitor_alert_active{severity="critical"} > 0
         for: 1m

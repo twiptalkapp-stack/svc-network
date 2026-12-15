@@ -7,8 +7,14 @@ runs an operator-supplied alert command. It starts no service and needs no
 paid infrastructure.
 
 Rules: reachability, network identity, catching_up, peer count, minimum
-height, height progress (watch mode), and cross-node height spread. It never
-changes chain state, keys or configuration.
+height, height progress (watch mode), cross-node height spread, and genesis
+identity. It never changes chain state, keys or configuration.
+
+Genesis identity is a canonical SHA-256 of the genesis document as served by
+`/genesis`: parsed JSON re-serialised with sorted keys and no whitespace, so a
+node that serves a different genesis is detected without trusting the file on
+disk. `--genesis-file` pins the expected value; without it, nodes are compared
+against each other.
 
 Exit codes: 0 healthy, 1 alert active, 2 usage/error.
 """
@@ -16,6 +22,7 @@ Exit codes: 0 healthy, 1 alert active, 2 usage/error.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -42,6 +49,25 @@ def rpc(url: str, method: str, params=None, timeout: float = 10.0) -> dict:
         err = payload["error"]
         raise RuntimeError(f"rpc {method}: {err.get('message')} ({err.get('code')})")
     return payload["result"]
+
+
+def canonical_genesis_sha256(doc) -> str:
+    """SHA-256 of the genesis document with sorted keys and no whitespace.
+
+    Floats are rejected: their text form is not stable across encoders, so a
+    digest over them would not mean the same thing on both sides.
+    """
+    def walk(value):
+        if isinstance(value, float):
+            raise ValueError("genesis document contains a float, which has no stable canonical form")
+        if isinstance(value, dict):
+            return {k: walk(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [walk(v) for v in value]
+        return value
+
+    canonical = json.dumps(walk(doc), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 @dataclass
@@ -83,6 +109,12 @@ def sample(node: Node, timeout: float) -> dict:
         except Exception as exc:  # noqa: BLE001
             out["peers"] = -1
             out["net_info_error"] = str(exc)
+        try:
+            gen = rpc(node.url, "genesis", timeout=timeout).get("genesis", {})
+            out["genesis_sha256"] = canonical_genesis_sha256(gen)
+            out["genesis_chain_id"] = str(gen.get("chain_id", ""))
+        except Exception as exc:  # noqa: BLE001
+            out["genesis_error"] = str(exc)
     except Exception as exc:  # noqa: BLE001
         out["error"] = str(exc)
     node.state = out
@@ -115,6 +147,24 @@ def evaluate(node: Node, prev_height: int | None, args, chain_id: str) -> list[A
     if prev_height is not None and height <= prev_height:
         alerts.append(Alert(node.name, "progress", "critical",
                             f"height did not advance ({prev_height} -> {height})"))
+    expected_genesis = getattr(args, "expect_genesis_sha256", "")
+    got_genesis = st.get("genesis_sha256", "")
+    if st.get("genesis_error") and not expected_genesis:
+        alerts.append(Alert(node.name, "genesis", "warning",
+                            f"genesis identity unavailable: {st['genesis_error']}"))
+    if expected_genesis and not got_genesis:
+        # A pinned digest that cannot be read is not a warning: the check that
+        # the operator asked for did not run.
+        reason = st.get("genesis_error") or "the node returned no genesis document"
+        alerts.append(Alert(node.name, "genesis", "critical",
+                            f"genesis digest is pinned but could not be verified: {reason}"))
+    elif expected_genesis and got_genesis != expected_genesis:
+        alerts.append(Alert(node.name, "genesis", "critical",
+                            f"genesis digest {got_genesis} != expected {expected_genesis}"))
+    genesis_chain = st.get("genesis_chain_id", "")
+    if genesis_chain and st.get("network") and genesis_chain != st["network"]:
+        alerts.append(Alert(node.name, "genesis_chain_id", "critical",
+                            f"genesis chain_id {genesis_chain!r} != status network {st['network']!r}"))
     if node.expected_validator and st.get("validator_address") != node.expected_validator.upper():
         alerts.append(Alert(node.name, "validator_address", "warning",
                             f"validator {st.get('validator_address')!r} != expected {node.expected_validator!r}"))
@@ -130,6 +180,15 @@ def spread_alert(nodes: list[Node], tolerance: int) -> Alert | None:
                      f"height spread {max(heights) - min(heights)} > {tolerance} "
                      f"(min {min(heights)}, max {max(heights)})")
     return None
+
+
+def genesis_alert(nodes: list[Node]) -> Alert | None:
+    seen = {n.state.get("genesis_sha256"): n.name for n in nodes
+            if n.state.get("reachable") and n.state.get("genesis_sha256")}
+    if len(seen) < 2:
+        return None
+    detail = ", ".join(f"{name}={digest[:12]}" for digest, name in sorted(seen.items(), key=lambda kv: kv[1]))
+    return Alert("cluster", "genesis", "critical", f"nodes serve different genesis documents: {detail}")
 
 
 def metrics_text(nodes: list[Node], alerts: list[Alert], chain_id: str) -> str:
@@ -149,9 +208,14 @@ def metrics_text(nodes: list[Node], alerts: list[Alert], chain_id: str) -> str:
             lines.append(f'svc_node_catching_up{{node="{n.name}"}} '
                          f'{1 if st.get("catching_up") else 0}')
             lines.append(f'svc_node_peers{{node="{n.name}"}} {st.get("peers", -1)}')
+            lines.append(f'svc_node_genesis_present{{node="{n.name}"}} '
+                         f'{1 if st.get("genesis_sha256") else 0}')
     heights = [n.state.get("height") for n in nodes if n.state.get("reachable")]
     if len(heights) >= 2:
         lines.append(f'svc_cluster_height_spread {max(heights) - min(heights)}')
+    digests = {n.state.get("genesis_sha256") for n in nodes
+               if n.state.get("reachable") and n.state.get("genesis_sha256")}
+    lines.append(f"svc_cluster_genesis_consistent {1 if len(digests) <= 1 else 0}")
     lines.append(f'svc_monitor_network_info{{chain_id="{chain_id}"}} 1')
     return "\n".join(lines) + "\n"
 
@@ -198,6 +262,8 @@ def main() -> int:
     ap.add_argument("--validator", action="append", default=[],
                     help="name=EXPECTED_VALIDATOR_ADDRESS (optional, repeatable)")
     ap.add_argument("--chain-id", default="", help="expected CometBFT network/chain ID")
+    ap.add_argument("--genesis-file", default="",
+                    help="genesis.json to pin the expected canonical genesis digest")
     ap.add_argument("--min-peers", type=int, default=1)
     ap.add_argument("--min-height", type=int, default=1)
     ap.add_argument("--height-tolerance", type=int, default=50)
@@ -216,6 +282,15 @@ def main() -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    args.expect_genesis_sha256 = ""
+    if args.genesis_file:
+        try:
+            doc = json.loads(Path(args.genesis_file).read_text())
+            args.expect_genesis_sha256 = canonical_genesis_sha256(doc)
+        except (OSError, ValueError) as exc:
+            print(f"error: --genesis-file: {exc}", file=sys.stderr)
+            return 2
+
     prev: dict[str, int] = {}
     cycles = args.cycles
     cycle = 0
@@ -232,6 +307,9 @@ def main() -> int:
             sa = spread_alert(nodes, args.height_tolerance)
             if sa:
                 alerts.append(sa)
+            ga = genesis_alert(nodes)
+            if ga:
+                alerts.append(ga)
             alerts.sort(key=lambda a: (-SEVERITY_ORDER.get(a.severity, 0), a.node, a.rule))
             last_exit = 1 if alerts else 0
             snapshot = {

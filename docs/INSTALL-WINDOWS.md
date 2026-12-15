@@ -54,10 +54,17 @@ Get-FileHash .\svc-validator-0.1.0-windows-x64.zip -Algorithm SHA256
 # 2. Extract
 Expand-Archive .\svc-validator-0.1.0-windows-x64.zip -DestinationPath .
 
-# 3. Verify the package contents (manifest, PE x64, CLI behaviour)
+# 3. Verify the package contents (SBOM binding, manifest, PE x64, CLI behaviour)
 pwsh .\svc-validator-0.1.0-windows-x64\scripts\verify-artifact.ps1 `
   -Path .\svc-validator-0.1.0-windows-x64
+```
 
+Step 3 needs `python` on `PATH`. It compares `sbom.json` with the binary and
+with `BUILD-INFO.txt`, and refuses a package whose files are not all listed in
+`MANIFEST.sha256`. A package that only agrees with itself is not enough: the
+manifest is written by the same script as the archive.
+
+```powershell
 # 4. Install (elevated PowerShell recommended)
 pwsh .\svc-validator-0.1.0-windows-x64\scripts\install-windows.ps1 -Profile testnet
 ```
@@ -96,6 +103,24 @@ dist/SHA256SUMS.txt                                 exe + zip SHA-256
 dist/build-report.txt                               build evidence
 ```
 
+The package is byte-reproducible. The supervisor is linked with `/Brepro`, the
+staged files and every zip entry are stamped with `SOURCE_DATE_EPOCH`
+(`1700000000` by default, override with `-SourceDateEpoch` or the environment
+variable), and `BUILD-INFO.txt` inside the package records
+`build_epoch_utc`, `source_date_epoch` and `reproducible=true` instead of a
+build clock. Host, toolchain and clock details live in `build-report.txt`,
+outside the package, because they differ between machines.
+
+Rebuild from the same commit and compare to confirm:
+
+```powershell
+pwsh .\scripts\build-windows.ps1 -OutDir dist-again -SkipTests
+Get-FileHash dist\*.zip, dist-again\*.zip -Algorithm SHA256
+```
+
+The CI job `build-windows-validator` does the same comparison and fails if
+either the supervisor binary or the zip hash changes between two builds.
+
 If `link.exe` is not found, open a "x64 Native Tools Command Prompt for VS
 2022" and run the script from there.
 
@@ -125,6 +150,7 @@ genesis_sha256 = "..."    # 64 hex chars, SHA-256 of that exact file
 
 [node]
 binary = "C:\\...\\svc-node.exe"
+binary_sha256 = "..."     # 64 hex chars, SHA-256 of that exact executable
 home_dir = "C:\\ProgramData\\SVC\\svc-validator\\testnet\\data"
 command = ["{binary}", "start", "--home", "{home}", "--chain-id", "{chain_id}"]
 
@@ -151,8 +177,20 @@ Then validate:
 svc-validator validate --profile testnet --root "C:\ProgramData\SVC\svc-validator"
 ```
 
-Validation fails closed on placeholders, hash mismatches, wrong ports, wrong
-network, a non-x64 node binary, or a data directory outside the profile root.
+Validation fails closed on placeholders, hash mismatches, a genesis document
+whose `chain_id` is not the configured chain, wrong ports, wrong network, a
+non-x64 node binary, or a data directory outside the profile root.
+
+`node.binary_sha256` pins the executable the same way `chain.genesis_sha256`
+pins the genesis. A configured pin is checked on every `validate`, `doctor` and
+`start`, so a replaced `svc-node.exe` fails before it can run with the validator
+key. The field is optional: when it is empty the validator still starts and
+reports a `node.binary.unpinned` warning. Fill it from the published release
+checksum.
+
+```
+PS> Get-FileHash -Algorithm SHA256 .\svc-node.exe
+```
 
 ## Day-to-day workflow
 
@@ -195,11 +233,16 @@ The supervisor enforces all of the following:
 - listener ports must be inside the profile's range
   (testnet `26000-26999`, mainnet `36000-36999`);
 - `node.home_dir` must resolve inside the profile root;
-- the genesis file SHA-256 must match the pinned value;
+- the genesis file SHA-256 must match the pinned value, and the genesis
+  document's own `chain_id` must equal `chain.chain_id`;
+- the node itself refuses to start when the exported `SVC_CHAIN_ID` or
+  `SVC_GENESIS_SHA256` does not match its home, so a file swapped between
+  `validate` and `start` cannot run under the wrong identity;
 - the node binary must be a Windows x64 PE.
 
 A testnet profile cannot accidentally point at mainnet data, ports or identity,
-and vice versa.
+and vice versa. Pinning a mainnet genesis hash into a testnet profile fails
+because the genesis document names a different chain.
 
 ## Mainnet is fail-closed
 
@@ -221,5 +264,6 @@ review is complete and the founder explicitly approves activation.
 | `link.exe not found` | Install VS Build Tools C++ workload or use the VS developer prompt. |
 | `node.binary.arch` error | The supplied node executable is not x86-64. Obtain the x64 build. |
 | `genesis.hash_mismatch` | The genesis file differs from the pinned hash. Re-obtain the official file. |
+| `node.binary.hash_mismatch` | The node executable differs from the pinned hash. Re-obtain the official release. |
 | `mainnet.fail_closed` | Expected. Mainnet is locked until official parameters and approval exist. |
 | `already running` | A live pid file exists. Run `status`, then `stop`. |

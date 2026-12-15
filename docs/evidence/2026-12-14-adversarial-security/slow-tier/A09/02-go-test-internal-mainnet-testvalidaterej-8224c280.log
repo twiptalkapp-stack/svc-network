@@ -1,0 +1,14 @@
+$ go test ./internal/mainnet -count=1 -run TestValidateRejectsDevnetIdentity|TestValidateRejectsDevnetLikeIdentity|TestValidateGenesisDocRejectsAllocationDrift|TestValidateGenesisDocRejectsNonEmptyAppHash -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   TestValidateGenesisDocRejectsNonEmptyAppHash
+--- PASS: TestValidateGenesisDocRejectsNonEmptyAppHash (0.00s)
+=== RUN   TestValidateGenesisDocRejectsAllocationDrift
+--- PASS: TestValidateGenesisDocRejectsAllocationDrift (0.00s)
+=== RUN   TestValidateRejectsDevnetIdentity
+--- PASS: TestValidateRejectsDevnetIdentity (0.00s)
+=== RUN   TestValidateRejectsDevnetLikeIdentity
+--- PASS: TestValidateRejectsDevnetLikeIdentity (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.015s

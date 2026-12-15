@@ -56,6 +56,12 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 				return nil, fmt.Errorf("refuse to start: mainnet home contains a local validator key; use the configured remote signer")
 			}
 		}
+		if err := home.CheckMainnetConsensusConfig(paths); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
+		if err := home.CheckMainnetMempoolLimits(paths); err != nil {
+			return nil, fmt.Errorf("refuse to start: %w", err)
+		}
 	default:
 		return nil, fmt.Errorf("refuse to start: unsupported node home profile %q", meta.Profile)
 	}
@@ -116,7 +122,65 @@ func loadStartInputs(homeDir string, ackMainnet bool, pinnedDigest string) (*sta
 			return nil, fmt.Errorf("refuse to start: genesis sha256 %s does not match sidecar %s", sum, strings.TrimSpace(string(sidecar)))
 		}
 	}
+	if err := verifyAppStateIdentity(paths, doc, gs); err != nil {
+		return nil, err
+	}
+	if err := enforceSupervisorPins(meta, sum); err != nil {
+		return nil, err
+	}
 	return &startInputs{paths: paths, meta: meta, doc: doc, gs: gs, genesisSHA: sum}, nil
+}
+
+// verifyAppStateIdentity refuses to start over app state that belongs to a
+// different chain. InitChain only runs on an empty state, so a restored backup
+// or a swapped genesis would otherwise be applied to foreign state.
+func verifyAppStateIdentity(paths home.Paths, doc *cmttypes.GenesisDoc, gs *ledger.GenesisState) error {
+	path := paths.AppStateFile()
+	st, err := ledger.LoadState(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("refuse to start: app state %s is unreadable: %w", path, err)
+	}
+	if st.ChainID != doc.ChainID || st.NetworkID != gs.NetworkID || st.Profile != gs.Profile {
+		return fmt.Errorf("refuse to start: app state belongs to chain %q network %q profile %q, but this home is chain %q network %q profile %q", st.ChainID, st.NetworkID, st.Profile, doc.ChainID, gs.NetworkID, gs.Profile)
+	}
+	return nil
+}
+
+// enforceSupervisorPins honours the identity the Windows control plane exported
+// after its own validation, so a home or genesis file swapped between that
+// check and this start cannot run under the wrong identity.
+func enforceSupervisorPins(meta *home.Meta, genesisSHA string) error {
+	if want := strings.TrimSpace(os.Getenv("SVC_CHAIN_ID")); want != "" && want != meta.ChainID {
+		return fmt.Errorf("refuse to start: SVC_CHAIN_ID %s does not match node home chain_id %s", want, meta.ChainID)
+	}
+	if want := strings.TrimSpace(os.Getenv("SVC_GENESIS_SHA256")); want != "" && !strings.EqualFold(want, genesisSHA) {
+		return fmt.Errorf("refuse to start: SVC_GENESIS_SHA256 %s does not match genesis file %s", want, genesisSHA)
+	}
+	return nil
+}
+
+// reportStartChecks prints what a real start would use, after passing the same
+// gate a real start passes. It touches no app state and needs no CometBFT binary.
+func reportStartChecks(homeDir string, in *startInputs) error {
+	out := map[string]any{
+		"ok":             true,
+		"check_only":     true,
+		"home":           homeDir,
+		"profile":        in.meta.Profile,
+		"chain_id":       in.meta.ChainID,
+		"network_id":     in.meta.NetworkID,
+		"genesis_sha256": in.genesisSHA,
+		"rpc_port":       in.meta.RPCPort,
+		"p2p_port":       in.meta.P2PPort,
+		"abci_port":      in.meta.ABCIPort,
+	}
+	if in.meta.RemoteSigner != "" {
+		out["remote_signer"] = in.meta.RemoteSigner
+	}
+	return printJSON(out)
 }
 
 func loadMainnetManifest(path string) (*mainnet.Manifest, error) {
@@ -134,6 +198,7 @@ func cmdStart(args []string) error {
 	cometPath := fs.String("cometbft", "", "path to the CometBFT binary (default: next to svc-node or on PATH)")
 	ackMainnet := fs.Bool("ack-mainnet", false, "required to start a mainnet-profile home")
 	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
+	checkOnly := fs.Bool("check-only", false, "run every start check and exit without starting the node")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -143,6 +208,9 @@ func cmdStart(args []string) error {
 	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
+	}
+	if *checkOnly {
+		return reportStartChecks(*homeDir, inputs)
 	}
 	paths, meta, doc, gs, sum := inputs.paths, inputs.meta, inputs.doc, inputs.gs, inputs.genesisSHA
 	application, err := app.New(paths.AppStateFile())
@@ -209,6 +277,7 @@ func cmdABCI(args []string) error {
 	listen := fs.String("listen", "", "ABCI listen address (default tcp://127.0.0.1:<abci_port>)")
 	ackMainnet := fs.Bool("ack-mainnet", false, "required for a mainnet-profile home")
 	manifestDigest := fs.String("manifest-digest", "", "founder-published SHA-256 of the mainnet manifest (required for mainnet)")
+	checkOnly := fs.Bool("check-only", false, "run every start check and exit without starting the node")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -218,6 +287,9 @@ func cmdABCI(args []string) error {
 	inputs, err := loadStartInputs(*homeDir, *ackMainnet, *manifestDigest)
 	if err != nil {
 		return err
+	}
+	if *checkOnly {
+		return reportStartChecks(*homeDir, inputs)
 	}
 	meta := inputs.meta
 	if *listen == "" {

@@ -61,7 +61,6 @@ The smallest secure, operationally coherent Mainnet release is:
 - physical validators for the founder-approved active set (at least four, the
   one-fault-tolerance floor; the six-host kit is a recommended drill target),
   public-testnet operations and real network drills;
-- an independent third-party audit;
 - branch protection, a signed release bundle and independent artifact
   verification;
 - explicit founder activation authorization.
@@ -86,7 +85,7 @@ safely deferrable to a post-launch upgrade with the stated rationale.
 | A6 | Production signer custody | A | Mainnet rejects the file signer and requires an HSM/remote/TPM/KMS signer with an external watermark. No physical device was tested. | `node/internal/mainnet/manifest.go:279,585`; D9 | Founder + physical |
 | A7 | Physical validators/operators for the founder-approved active set | A | The kit is prepared but not executed. No signed attestations, no distinct physical hosts, no power-loss or partition drill. At least four validators is the one-fault-tolerance floor; the six-host kit is a recommended drill target, not a protocol requirement. | `docs/physical/README.md`; `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` | Physical |
 | A8 | Public testnet and real-network drills | A | No public testnet, firewall/NAT, cross-site latency, DDoS or public incident exercise exists. | `docs/MAINNET-CANDIDATE-STATUS.md`; `docs/OPERATIONS-READINESS.md` | Physical/external |
-| A9 | Independent third-party audit | A | The fresh-context reviews are simulation reviews, not a signed third-party audit. The manifest lists the external review as a blocker. | `docs/evidence/2026-12-12-independent-review/`; `docs/evidence/2026-12-12-initchain-binding/`; `node/internal/mainnet/manifest.go:586` | External |
+| A9 | Independent third-party audit | B | Reclassified by `F-POLICY-2026-12-15-LAUNCH`: an optional external audit or endorsement is not a universal pre-launch gate. An unresolved critical defect or unverified essential control stays an A item under its own entry. Public review of the source, SBOM and published checksums can start at launch. | `docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`; `docs/AUDIT-SCOPE.md`; `docs/evidence/2026-12-12-independent-review/` | Post-launch / external |
 | A10 | Branch protection and required checks | A | `main` protection is not active; the automation identity receives HTTP 403 and the ruleset list is empty. | `docs/evidence/2026-12-12-branch-protection/` | Repository admin |
 | A11 | Signed release bundle, release trust keys and independent artifact verification | A | No production release key, signed bundle or independent artifact check exists. | `docs/MAINNET-LAUNCH.md`; `docs/OPERATIONS-READINESS.md` | Founder + external |
 | A12 | Production monitoring, alerting, on-call and incident response | A | Only loopback/single-host exercises exist. No pager, retention, on-call rotation or real incident exercise. | `docs/OPERATIONS-READINESS.md` | Operational |
@@ -136,7 +135,9 @@ locally tested and exact-head CI verified at `ce69596` (and prior `45eeb9c`).
 A mainnet node still
 cannot start without `--ack-mainnet` and a founder-published manifest digest,
 and the builder requires the same digest before writing a genesis plus SHA-256
-sidecar. The chain ID `svc-mainnet-1` is approved. Founder values for the
+sidecar. `start --check-only` runs the identical gate and reports the resolved
+identity without starting a process or touching app state, so the rehearsal
+cannot pass where a real start would fail. The chain ID `svc-mainnet-1` is approved. Founder values for the
 network ID, genesis time, allocations, staking parameters, validator identities
 and self-bond funding are still required before a real genesis can be built.
 
@@ -240,8 +241,8 @@ Shortest mandatory list:
    a public testnet exercise the network, including power-loss, partition,
    disk-full, firewall/NAT and restart drills (A7/A8/A12). The six-host kit is
    a recommended drill target, not a protocol requirement.
-5. An independent third-party audit is completed with no open Critical/High
-   finding (A9).
+5. No unresolved critical defect or unverified essential control remains. An
+   optional external audit (A9) is post-launch and is not a precondition.
 6. Branch protection is active, the release is reproducible and signed, and a
    second person verifies the artifact (A10/A11).
 7. The founder generates and signs the genesis and release bundle, then issues
@@ -269,8 +270,8 @@ demonstrably satisfied. The hard blockers are:
 - production signer hardware with anti-rollback;
 - physical validators for the founder-approved active set (at least four) and
   public-testnet operations;
-- independent third-party audit;
-- branch protection, signed release and independent artifact verification;
+- branch protection, signed release and independent artifact verification
+  (post-launch: an optional independent third-party audit);
 - explicit founder mainnet authorization.
 
 None of these is waived. No physical evidence is claimed. No simulated host is

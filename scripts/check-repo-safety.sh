@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Repository safety gate: fails if secrets, key material, build outputs or
 # unsafe mainnet defaults are committed. Runs in CI and locally.
+# Self-tested by scripts/test_check_repo_safety.py: a rule that stops firing
+# fails that suite instead of passing silently.
 set -uo pipefail
 
 status=0
@@ -70,6 +72,67 @@ if grep -qiE 'mainnet|testnet' config/devnet.toml | grep -vqE '^#'; then
   fi
 fi
 ok "devnet profile is local-only"
+
+echo "== 7. launch bundle template must stay a placeholder =="
+for field in chain_id network_id genesis_sha256 node_binary_sha256 comet_binary_sha256; do
+  if ! grep -q "\"$field\": \"REQUIRED_" config/mainnet-launch-bundle.template.json; then
+    fail "launch bundle template $field must stay a REQUIRED placeholder"
+  fi
+done
+for field in key_id public_key signature; do
+  if ! grep -q "\"$field\": \"REQUIRED_" config/mainnet-launch-bundle.template.json; then
+    fail "launch bundle template signature.$field must stay a REQUIRED placeholder"
+  fi
+done
+ok "launch bundle template is a placeholder"
+
+echo "== 8. founder authorization templates must stay empty =="
+if ! python3 scripts/mainnet/check_authorization_pack.py; then
+  fail "founder authorization templates gained a value or a key"
+fi
+ok "founder authorization templates are empty"
+
+echo "== 9. python test scripts must not skip or shadow test classes =="
+# CI runs several test_*.py files directly. A class defined after the
+# `if __name__ == "__main__":` block never runs, and a second class with the
+# same name silently replaces the first, so a suite can report OK while whole
+# test classes are dead.
+if ! python3 - <<'PY'
+import pathlib, sys
+
+bad = []
+for path in sorted(pathlib.Path(".").rglob("test_*.py")):
+    if ".git" in path.parts:
+        continue
+    lines = path.read_text().splitlines()
+    classes = [(i, line.split("(")[0][len("class "):].strip())
+               for i, line in enumerate(lines) if line.startswith("class ")]
+    for i, line in enumerate(lines):
+        if line.startswith("if __name__") and classes and i < classes[-1][0]:
+            bad.append(f"{path}:{i + 1}: __main__ block precedes class {classes[-1][1]}")
+    seen = {}
+    for i, name in classes:
+        if name in seen:
+            bad.append(f"{path}:{i + 1}: class {name} redefines line {seen[name]}")
+        seen[name] = i + 1
+for line in bad:
+    print(line, file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY
+then
+  fail "a python test script defines a class after its __main__ block or reuses a class name"
+fi
+ok "python test scripts define every class before the __main__ block"
+
+echo "== 10. shipped config must not carry a production-shaped address =="
+# A config file is consumed by a real node. Section 5 only proves that some
+# REQUIRED_ placeholder survives in each file, so a real address could be added
+# beside it. The address format is 43 characters and has no checksum, so a
+# leaked address in a shipped profile is the one place a wrong value is used
+# without a human comparing it. Test fixtures and evidence keep their synthetic
+# addresses; only config/ is scanned.
+m=$(git grep -I -n -E '\bsvc[0-9a-f]{40}\b' -- 'config/*.toml' 'config/*.json')
+judge "no production-shaped svc address in config/" $? "$m"
 
 if [ "$status" -ne 0 ]; then
   echo "REPO SAFETY CHECK FAILED" >&2

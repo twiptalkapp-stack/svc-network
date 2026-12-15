@@ -1,0 +1,4 @@
+$ bash -c bash scripts/test-verify-package.sh
+exit=0 elapsed=1.3s
+
+ok: package verifier accepts a good package and rejects bad checksums, forbidden files and manifest coverage gaps

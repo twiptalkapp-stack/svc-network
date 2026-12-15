@@ -165,6 +165,80 @@ PR #58 node tree at `6b65903` plus PR #59 (`followup/initchain-binding`),
 whose code tree is `282dac9` and whose current exact head is `ce69596`
 (docs-only after `45eeb9c`). PR #43 remains a separate Windows preview.
 
+## Recheck (2026-12-14, readiness head `a973381`)
+
+Nothing in the 25-gate software denominator changed state. The recheck confirms
+the earlier evidence still holds at the readiness head and records two items
+that were open in prose but are now settled or newly constrained:
+
+| Item | Result at `a973381` |
+|---|---|
+| Exact-head CI | `devnet.yml` `workflow_dispatch` run [`49400308259`](https://github.com/twiptalkapp-stack/svc-network/actions/runs/49400308259) — 20/20 jobs success, including the slow-tier matrix, the strict adversarial set and the combined readiness verdict |
+| Combined verdict | `mainnet_ready: false`; matrix 4 passed, adversarial 15 passed / 0 failed, `repo_failures: []`; the only blockers are `ADV-003`, `ADV-004`, `ADV-005`, all `REAL-WORLD` |
+| Windows matrix in the verdict | Settled: `windows_package` is populated (`S14-package-lifecycle-windows` passed) and `--require-windows` is enforced in both verdict jobs |
+| Linux package reproducibility | Verified: `svc-devnet-0.1.0-linux-x64.tar.gz` is byte-identical across two runs at the same commit (`41f48574…a168c`) |
+| Windows package reproducibility | **Regression found**: the two runs produced different zips because MSVC stamped `svc-validator.exe` with the link time and a PDB GUID, and `Compress-Archive` recorded real mtimes. PR #116 links with `/Brepro`, pins zip entry timestamps and adds fail-closed rebuild comparisons |
+| Mainnet start guard | Strengthened at `6049ab6` (PR #115): `start` and `start --check-only` now refuse a `config.toml` commit timeout below the 1s mainnet floor, not only `init` |
+
+The `Linux/Windows package reproducibility` row above stays `DONE` for the
+laptop package and for the Linux devnet package; the Windows devnet package is
+tracked by PR #116 until a green double-build exists.
+
+## Recheck (2026-12-15, readiness head `10df334`)
+
+The head is `10df3346803d081c873ea1881fe5529336c987f2`, after #135
+(`d8cb4e43`, the D12 tamper test) and #136 (`10df3346`, the PR-time verdict tier
+requirement). Every job of dispatch run `49477796912` passed, including the strict
+slow matrix, the strict adversarial exercise and the combined verdict, which still
+reports `mainnet_ready: false` with the same three `REAL-WORLD` blockers
+(`docs/evidence/2026-12-15-strict-ci-at-10df334/`). The 25-gate software
+denominator is unchanged.
+
+## Recheck (2026-12-15, readiness head `73a9045`)
+
+Nothing in the 25-gate software denominator changed state. The recheck records
+what the readiness branch has merged since `a973381` and what the strict tiers
+report at the current head.
+
+| Item | Result at `73a9045` |
+|---|---|
+| Exact-head CI for the merged increments | #133 `c926c32` -> `3486b36` and #134 `bf9ae9e` -> `73a9045`, each merged with its expected head SHA after 19 non-skipped checks passed. #134: devnet `49462272742`, simulation `49462272760`, launch `49462272686`, ops `49462272740`. #133: devnet `49461451836`, simulation `49461451850`, launch `49461451835`, ops `49461451840`. |
+| Strict slow-tier matrix | Run locally at `73a9045` (the CI job is `workflow_dispatch` only): 3/3 passed — S11 multi-node consensus and failure injection, S12 launch and founder failover, S13 Linux package lifecycle. `docs/evidence/2026-12-15-d12-and-strict-tiers/` |
+| Strict adversarial, all tiers | Run locally at `73a9045`: 15 passed, 0 failed, 3 launch blockers `ADV-003` (low), `ADV-004` (medium), `ADV-005` (high), all `REAL-WORLD`; `mainnet_ready: false` in `findings.json`. |
+| D12 participation schedule | Implementation matches the approved policy model and nothing more: the allocation is `KindLocked` with no tranches, interval or start time; entry 1.65 rejects every transaction type from the participation address; the new `TestLoadStateRejectsParticipationReclassification` refuses a tampered state that reclassifies it as vesting, gives it tranches, or swaps its total with the treasury. No numeric schedule, activation height, pause authority or release path exists. |
+| Query answers | Every ABCI query answer carries `chain_id` and `network_id` (entry 1.71), so a result cannot be read as another chain. |
+| Verdict | **MAINNET NO-GO**. The software denominator is unchanged and the blockers are the same three `REAL-WORLD` adversarial items plus every founder and physical gate below. |
+
+Remaining non-software inputs, exactly:
+
+1. `FOUNDER-AUTH` F1: technical/security validation of the 2-of-3 treasury
+   arrangement; four production allocation public keys/addresses; named
+   custodians; the D7/D8 decisions.
+2. `FOUNDER-AUTH` F2: numeric D2-D5 staking parameters; initial validator count
+   and self-bond budget; validator identities and operator separation; the
+   authorization that would allow A2 to be implemented at all.
+3. `FOUNDER-AUTH` F3/D12: governance decision ID and authority; treasury and
+   participation spending policy; the numeric D12 schedule (start, epoch length,
+   amounts or curve, cumulative cap), activation height, pause authority and
+   custodian identities. Zero release stays the default until that approval.
+4. `FOUNDER-AUTH` F5: release trust set, signer identities, threshold and the
+   signed activation statement.
+5. `FOUNDER-AUTH` F6: the explicit Mainnet GO, the frozen manifest digest, the
+   production genesis and the signed release.
+6. `FOUNDER-AUTH` N-4: the exact vesting-month rule (fixed 30-day or calendar
+   month UTC).
+7. `REAL-WORLD` O1: real independent validators and operators, a public testnet
+   and drills, approved testnet identity, and authorized infrastructure.
+8. `REAL-WORLD` E2: an external security audit and an independent verifier of the
+   signed release artifacts.
+9. `REAL-WORLD` custody/legal: HSM/TPM/KMS or remote signer with anti-rollback,
+   custody and legal evidence.
+10. Repository administration: `main` branch protection, required checks,
+    linear history and bypass policy (the token has `admin:false`).
+
+None of these is a repository change. No simulation closes any of them, and no
+simulation result above should be read as one.
+
 ## Change evidence (2026-12-12)
 
 Local verification with Go `1.26.12`. The baseline `main` is

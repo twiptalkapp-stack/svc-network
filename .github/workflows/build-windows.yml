@@ -6,6 +6,12 @@ on:
     branches:
       - build/windows-validator
       - main
+  pull_request:
+    paths:
+      - scripts/build-windows.ps1
+      - scripts/install-windows.ps1
+      - scripts/verify-artifact.ps1
+      - .github/workflows/build-windows.yml
 
 # Least privilege: every job only reads the repository.
 permissions:
@@ -55,6 +61,26 @@ jobs:
         shell: pwsh
         run: ./scripts/build-windows.ps1 -OutDir dist
 
+      - name: Verify the package is reproducible
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = (Get-ChildItem dist -Directory | Select-Object -First 1).FullName
+          $firstZip = (Get-FileHash (Get-ChildItem dist -Filter *.zip | Select-Object -First 1).FullName -Algorithm SHA256).Hash.ToLower()
+          $firstExe = (Get-FileHash (Join-Path $stage 'bin/svc-validator.exe') -Algorithm SHA256).Hash.ToLower()
+          # A second target directory forces cargo to relink, so the comparison
+          # proves the link is reproducible instead of comparing a cached file.
+          ./scripts/build-windows.ps1 -OutDir dist-again -SkipTests -TargetDir target-again
+          $againStage = (Get-ChildItem dist-again -Directory | Select-Object -First 1).FullName
+          $secondZip = (Get-FileHash (Get-ChildItem dist-again -Filter *.zip | Select-Object -First 1).FullName -Algorithm SHA256).Hash.ToLower()
+          $secondExe = (Get-FileHash (Join-Path $againStage 'bin/svc-validator.exe') -Algorithm SHA256).Hash.ToLower()
+          Write-Host "supervisor 1: $firstExe"
+          Write-Host "supervisor 2: $secondExe"
+          Write-Host "package 1   : $firstZip"
+          Write-Host "package 2   : $secondZip"
+          if ($firstExe -ne $secondExe) { throw 'the supervisor binary is not reproducible across two builds' }
+          if ($firstZip -ne $secondZip) { throw 'the package is not reproducible across two builds' }
+
       - name: Upload package artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -88,6 +114,41 @@ jobs:
           $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
           if (-not $zip) { throw 'no zip artifact found' }
           ./scripts/verify-artifact.ps1 -Path $zip.FullName
+
+      - name: A rewritten SBOM is refused
+        shell: pwsh
+        run: |
+          # The verifier must fail when the SBOM disagrees with the bytes, even
+          # though BUILD-INFO.txt and MANIFEST.sha256 were rewritten to agree
+          # with the rewritten SBOM. Only the binding to the binary is wrong.
+          $zip = Get-ChildItem dist -Filter *.zip | Select-Object -First 1
+          $tmp = Join-Path $env:RUNNER_TEMP 'tamper'
+          Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force
+          $pkg = (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName
+          $sbom = Join-Path $pkg 'sbom.json'
+          $doc = Get-Content $sbom -Raw | ConvertFrom-Json
+          $name = ($doc.artifacts | Get-Member -MemberType NoteProperty).Name
+          $doc.artifacts.$name = ('0' * 64)
+          ($doc | ConvertTo-Json -Depth 5) | Set-Content -Path $sbom -Encoding utf8
+          $digest = (Get-FileHash -Algorithm SHA256 $sbom).Hash.ToLower()
+          $info = Join-Path $pkg 'BUILD-INFO.txt'
+          (Get-Content $info) -replace '^sbom_sha256[=:].*', "sbom_sha256=$digest" |
+            Set-Content -Path $info -Encoding utf8
+          $manifest = Join-Path $pkg 'MANIFEST.sha256'
+          $stageFull = (Resolve-Path -LiteralPath $pkg).Path
+          $lines = Get-ChildItem $pkg -Recurse -File |
+            Where-Object { $_.Name -ne 'MANIFEST.sha256' } |
+            Sort-Object FullName |
+            ForEach-Object {
+              $rel = $_.FullName.Substring($stageFull.Length + 1).Replace('\', '/')
+              "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $rel"
+            }
+          Set-Content -Path $manifest -Value ($lines -join "`n") -Encoding ascii
+          pwsh -NoProfile -File ./scripts/verify-artifact.ps1 -Path $pkg
+          if ($LASTEXITCODE -eq 0) { throw 'a tampered SBOM was accepted' }
+          Write-Host 'tampered SBOM refused as expected'
+          # The child pwsh exited 1 on purpose; do not fail the step with it.
+          exit 0
 
       - name: Show checksums
         shell: pwsh

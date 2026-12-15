@@ -1,0 +1,38 @@
+# Reviewed code head and PR state
+
+Reviewed repository: twiptalkapp-stack/svc-network
+Reviewed branch: readiness/f1-f2-ci-2026-12-13
+Reviewed head: 236cb8886b29c21395cc600b60b0384bad802b5d
+Reviewed head date: 2026-12-13T17:21:19Z
+Reviewed head subject: docs: review D12 upgrade timelock and legacy reward pool
+
+## PR #63
+{"baseRefName":"docs/seven-blocker-policy-approval-2026-12-13","closed":false,"headRefName":"readiness/f1-f2-ci-2026-12-13","isDraft":true,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","mergedAt":null,"number":63,"state":"OPEN","title":"DRAFT: Record F2 A2 policy, complete internal A2 review and verify next validator decision","url":"https://github.com/twiptalkapp-stack/svc-network/pull/63"}
+
+## Files changed in reviewed head (GitHub API)
+sha 236cb8886b29c21395cc600b60b0384bad802b5d
+parents ['c202e055e93f73ed005074d143b3121e11a3883b']
+modified docs/DECISION-REGISTER.md 13 3
+modified docs/MAINNET-BLOCKER-REGISTER.md 1 1
+modified docs/STATUS.md 7 4
+added docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md 261 0
+added docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/LEGACY-REWARDPOOL-MIGRATION.md 130 0
+added docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/README.md 79 0
+added docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/SHA256SUMS 4 0
+added docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/TEST-MATRIX.md 110 0
+
+## PR checks at reviewed head
+Dependency and vulnerability audit	pass	30s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482471	
+Key custody and start-guard drill	pass	1m7s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482495	
+Light-client smoke (single host)	pass	1m3s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482460	
+Linux and Windows laptop packages	pass	1m32s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482588	
+Linux x64 operator package	pass	54s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151163077413	
+Multi-node alert and recovery exercise	pass	1m14s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893807/job/151162128644	
+Multi-node devnet verification	pass	1m43s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482498	
+Multi-node incident drill	pass	1m16s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482464	
+Ops monitor tests and live smoke	pass	1m19s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482480	
+Reproducible laptop package	pass	1m26s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482511	
+SSH harness orchestration smoke (single host)	pass	1m29s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162482494	
+Secret and safety scan	pass	6s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162128460	
+Unit tests (Go and Rust)	pass	54s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162172905	
+Windows x64 build, tests and package	pass	2m24s	https://github.com/twiptalkapp-stack/svc-network/actions/runs/49139893804/job/151162172872	

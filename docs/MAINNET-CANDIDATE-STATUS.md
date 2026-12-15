@@ -92,6 +92,49 @@ The old line "No GitHub Actions ... was invoked" describes the historical
 snapshot below, not the current PRs. Current PRs use CI and their check results
 are linked from each PR.
 
+## 2026-12-13 update (policy and proposal only)
+
+- F1 decisions 1 and 2 are recorded as **policy only**:
+  `F1-D1-2026-12-13` approves four separate allocation addresses with
+  independent custody; `F1-D2-2026-12-13` approves four separate wallets and
+  custody authorities, including an intended 2-of-3 treasury arrangement.
+  Actual public keys/addresses, named custodians/providers, the 2-of-3
+  technical and security validation, the address-format protocol review, the
+  network ID and the genesis time/file/hash remain open. F1 is still
+  **BLOCKED**.
+- `docs/F2-STAKING-DECISION-PACKAGE.md` records a proposal-only numeric staking
+  package and a structural blocker: the manifest requires unique operator
+  addresses, while staking genesis requires every operator to have a liquid
+  allocation; only treasury is liquid. The founder recorded the structural
+  choice as A2 on 2026-12-13; F2 is still **BLOCKED** pending numeric approval,
+  validator identities and implementation authorization.
+- `docs/evidence/2026-12-13-f2-proposal-verification/` verifies every proposed
+  numeric value against the implementation and tests and confirms the
+  structural blocker. It recommends option A2 (treasury-funded, treasury-owned
+  self-bond) as the structural direction, but records no approval. F2 remains
+  **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md` records the founder's
+  2026-12-13 Decision 1 = A2 as policy only. It authorizes no implementation,
+  numeric value, validator identity, key, genesis, signature, deployment or
+  launch. F2 remains **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md` records two
+  internal fresh-context reviews. Both conclude A2 is **not safe to implement
+  now**; conditions include treasury key control, operator accountability,
+  owner-keyed unbond/refund/reward/unjail authority, schema/migration, signing
+  binding and the required tests. The reviews are internal, not an external
+  audit; E2 remains open. F2 remains **BLOCKED**.
+- `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md` presents the
+  next numeric decision: four or six initial validators at 25M SVC each
+  (100M or 150M budget). The arithmetic is verified against the implementation;
+  no value is approved.
+- The four PR workflows now also run for `pull_request` events targeting
+  `integration/**` and `readiness/**`, in addition to `main`. Required checks
+  and the disabled ruleset `29397647` were not changed. Stacked PRs whose base
+  is another feature branch still need `workflow_dispatch` or owner-approved
+  retargeting.
+- No mainnet genesis, production key/seed, signature, release artifact,
+  deployment, public endpoint or network activation was created.
+
 ## Verdict
 
 **NO-GO for mainnet.** SVC is not a minimum-safe-mainnet candidate yet. The
@@ -109,7 +152,13 @@ disposable test network, not a public testnet or mainnet.
 
 The devnet-only startup refusal was replaced by a gated mainnet candidate
 start path. A mainnet home still cannot start without both `--ack-mainnet` and
-a pinned manifest digest. The Mainnet chain ID `svc-mainnet-1` is approved as a
+a pinned manifest digest. `svc-node start --check-only` (and the same flag on
+`abci`) runs every one of those checks and prints the resolved identity without
+starting anything, so an operator can rehearse a mainnet start on the real home
+without a CometBFT binary or a running chain. The start gate also refuses an
+app state file whose chain ID, network ID or profile belongs to a different
+chain, because `InitChain` only runs on an empty state and a restored backup
+would otherwise be applied to foreign state. The Mainnet chain ID `svc-mainnet-1` is approved as a
 founder decision, but no mainnet genesis, network ID, seed, validator set or
 economic parameter was created or activated.
 
@@ -239,19 +288,31 @@ These are blockers, not passing tests:
    independent append-only record removes this risk.
 6. No validator key rotation transaction exists.
 
-## No-spend and no-CI confirmation
+## No-spend and CI status (2026-12-13)
 
-- No paid service, auditor, cloud VM, hosted build or CI workflow was used.
-- No GitHub Actions, workflow dispatch or remote build was invoked.
-- No source, key, secret, user data or audit material was transmitted.
-- No merge, deployment, release, network activation or real-value transaction
-  was performed.
-- No key was created outside throwaway local test homes, and those were deleted.
+The 2026-12-10 local assessment did not use a paid service, auditor, cloud VM,
+hosted build or CI. That historical statement is preserved here for the earlier
+snapshot. On 2026-12-13, repository CI was used on the readiness branch:
+
+- `devnet` push run `49092187224` — success, including secret/safety scan, unit
+  tests, devnet, key-custody, light-client and package jobs.
+- `ops-alerts` push run `49092187242` — success.
+- `simulation` workflow_dispatch run `49092189991` — success.
+- `launch-simulation` workflow_dispatch run `49092191956` — success.
+
+No paid service, external auditor or cloud VM was used. No key, secret, user
+data or audit material was transmitted. Documentation and evidence were
+committed to the repository; no production key, seed, address, genesis or
+signature was created. No merge, deployment, release, network activation or
+real-value transaction was performed. No key was created outside throwaway
+local test homes, and those were deleted.
 
 ## Next actions, in order
 
 1. Founder fills the decision register and the mainnet manifest template.
-2. Founder approves or rejects the structural self-bond funding decision.
+2. Founder records F2 Decision 2 (initial validator count and self-bond
+   budget) and approves the A2 preconditions; A2 is already recorded as policy
+   only.
 3. Run the physical validator rehearsal at the founder-approved size (six
    laptops recommended) and commit verified evidence.
 4. Engage an independent reviewer using the prepared package (separate budget

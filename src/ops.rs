@@ -247,6 +247,7 @@ pub fn cmd_show(layout: &Layout, config_path: &Path) -> CmdResult {
     println!("genesis_file   = {}", cfg.chain.genesis_file);
     println!("genesis_sha256 = {}", cfg.chain.genesis_sha256);
     println!("node.binary    = {}", cfg.node.binary);
+    println!("node.sha256    = {}", pin_label(&cfg.node.binary_sha256));
     println!("node.home_dir  = {}", cfg.node.home_dir);
     println!("node.moniker   = {}", cfg.node.moniker);
     println!("node.timeout   = {}s", cfg.node.startup_timeout_secs);
@@ -295,6 +296,15 @@ impl PidInfo {
             }
         }
         pid.map(|pid| PidInfo { pid, network, chain_id, started, log })
+    }
+}
+
+fn pin_label(pin: &str) -> &str {
+    let pin = pin.trim();
+    if pin.is_empty() {
+        "unpinned"
+    } else {
+        pin
     }
 }
 
@@ -370,6 +380,7 @@ pub fn cmd_start(
     if dry_run {
         println!("dry-run: would launch {} profile", layout.network.as_str());
         println!("  executable : {}", argv[0]);
+        println!("  binary pin : {}", pin_label(&cfg.node.binary_sha256));
         println!("  argv       : {:?}", argv);
         println!("  home       : {}", cfg.node.home_dir);
         println!("  chain_id   : {}", cfg.chain.chain_id);
@@ -676,6 +687,7 @@ pub fn cmd_doctor(layout: &Layout, config_path: &Path) -> CmdResult {
                         ),
                         Err(e) => println!("  node binary   : unreadable ({e})"),
                     }
+                    println!("  binary pin    : {}", pin_label(&cfg.node.binary_sha256));
                 }
             }
             Err(issues) => {

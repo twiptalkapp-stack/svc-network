@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,9 +14,18 @@ import (
 	"github.com/twiptalkapp-stack/svc-network/node/internal/mainnet"
 )
 
+var mainnetSubcommands = []string{
+	"template", "digest", "verify", "authorization-statement",
+	"verify-authorization", "build-genesis", "verify-genesis",
+}
+
+func mainnetUsage() error {
+	return fmt.Errorf("usage: svc-node mainnet %s", strings.Join(mainnetSubcommands, "|"))
+}
+
 func cmdMainnet(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
+		return mainnetUsage()
 	}
 	switch args[0] {
 	case "template":
@@ -34,8 +45,10 @@ func cmdMainnet(args []string) error {
 		return cmdMainnetVerifyGenesis(args[1:])
 	case "verify-authorization":
 		return cmdMainnetVerifyAuthorization(args[1:])
+	case "authorization-statement":
+		return cmdMainnetAuthorizationStatement(args[1:])
 	default:
-		return fmt.Errorf("usage: svc-node mainnet template|digest|verify|build-genesis|verify-genesis|verify-authorization")
+		return fmt.Errorf("unknown mainnet subcommand %q; usage: svc-node mainnet %s", args[0], strings.Join(mainnetSubcommands, "|"))
 	}
 }
 
@@ -69,6 +82,61 @@ func cmdMainnetDigest(args []string) error {
 		return err
 	}
 	return printJSON(map[string]any{"ok": true, "digest": digest, "chain_id": m.ChainID})
+}
+
+// cmdMainnetAuthorizationStatement prints the exact bytes a founder signs for
+// this manifest. It is read-only: it creates no signature and no authorization.
+func cmdMainnetAuthorizationStatement(args []string) error {
+	fs := newFlagSet("mainnet authorization-statement")
+	path := fs.String("manifest", "", "mainnet manifest file (required)")
+	out := fs.String("out", "", "write the exact statement bytes to this file (optional)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *path == "" {
+		return fmt.Errorf("--manifest is required")
+	}
+	m, err := loadManifest(*path)
+	if err != nil {
+		return err
+	}
+	digest, statement, err := mainnet.AuthorizationStatement(m)
+	if err != nil {
+		return err
+	}
+	sum := sha256.Sum256(statement)
+	result := map[string]any{
+		"ok":                true,
+		"chain_id":          m.ChainID,
+		"digest":            digest,
+		"statement":         string(statement),
+		"statement_sha256":  hex.EncodeToString(sum[:]),
+		"statement_bytes":   len(statement),
+		"note":              "sign these exact bytes; do not add a trailing newline, whitespace or re-encoding",
+		"signature_created": false,
+	}
+	if *out != "" {
+		f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			return fmt.Errorf("refusing to overwrite %s: %w", *out, err)
+		}
+		if _, err := f.Write(statement); err != nil {
+			f.Close()
+			os.Remove(*out)
+			return err
+		}
+		if err := f.Sync(); err != nil {
+			f.Close()
+			os.Remove(*out)
+			return err
+		}
+		if err := f.Close(); err != nil {
+			os.Remove(*out)
+			return err
+		}
+		result["written"] = *out
+	}
+	return printJSON(result)
 }
 
 func cmdMainnetVerify(args []string) error {
@@ -165,11 +233,21 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	fs := newFlagSet("mainnet verify-genesis")
 	manifestPath := fs.String("manifest", "", "mainnet manifest file (required)")
 	genesisPath := fs.String("genesis", "", "candidate genesis.json (required)")
+	expectSHA := fs.String("expect-sha256", "", "published genesis SHA-256; a mismatch fails closed (optional)")
+	expectDigest := fs.String("expect-digest", "", "published manifest digest; a mismatch fails closed (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *manifestPath == "" || *genesisPath == "" {
 		return fmt.Errorf("--manifest and --genesis are required")
+	}
+	expected, err := parsePinnedHash("--expect-sha256", *expectSHA)
+	if err != nil {
+		return err
+	}
+	expectedDigestValue, err := parsePinnedHash("--expect-digest", *expectDigest)
+	if err != nil {
+		return err
 	}
 	m, err := loadManifest(*manifestPath)
 	if err != nil {
@@ -190,10 +268,37 @@ func cmdMainnetVerifyGenesis(args []string) error {
 	if err != nil {
 		return err
 	}
-	return printJSON(map[string]any{
+	if expected != "" && expected != strings.ToLower(sha) {
+		return fmt.Errorf("genesis sha256 %s does not match the published %s", sha, expected)
+	}
+	if expectedDigestValue != "" && expectedDigestValue != strings.ToLower(digest) {
+		return fmt.Errorf("manifest digest %s does not match the published %s", digest, expectedDigestValue)
+	}
+	result := map[string]any{
 		"ok": true, "chain_id": m.ChainID, "manifest_digest": digest,
 		"genesis_sha256": sha, "validators": len(doc.Validators),
-	})
+	}
+	if expected != "" {
+		result["genesis_sha256_verified"] = true
+	}
+	if expectedDigestValue != "" {
+		result["manifest_digest_verified"] = true
+	}
+	return printJSON(result)
+}
+
+func parsePinnedHash(flag, value string) (string, error) {
+	trimmed := strings.ToLower(strings.TrimSpace(value))
+	if trimmed == "" {
+		return "", nil
+	}
+	if len(trimmed) != 64 {
+		return "", fmt.Errorf("%s must be 64 hex characters", flag)
+	}
+	if _, err := hex.DecodeString(trimmed); err != nil {
+		return "", fmt.Errorf("%s must be 64 hex characters: %w", flag, err)
+	}
+	return trimmed, nil
 }
 
 func cmdMainnetVerifyAuthorization(args []string) error {
@@ -214,12 +319,21 @@ func cmdMainnetVerifyAuthorization(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := mainnet.VerifyAuthorization(m, trust); err != nil {
+	report, verifyErr := mainnet.VerifyAuthorizationReport(m, trust)
+	if report == nil {
+		return verifyErr
+	}
+	if err := printJSON(map[string]any{
+		"ok":                        verifyErr == nil,
+		"digest":                    report.Digest,
+		"threshold":                 report.Threshold,
+		"decision_id":               report.DecisionID,
+		"valid_keys":                report.ValidKeys,
+		"verified_key_ids":          report.VerifiedKeyIDs,
+		"unknown_key_ids":           report.UnknownKeyIDs,
+		"invalid_signature_key_ids": report.InvalidSignatureIDs,
+	}); err != nil {
 		return err
 	}
-	digest, err := mainnet.Digest(m)
-	if err != nil {
-		return err
-	}
-	return printJSON(map[string]any{"ok": true, "digest": digest, "threshold": trust.Threshold, "decision_id": m.Activation.DecisionID})
+	return verifyErr
 }

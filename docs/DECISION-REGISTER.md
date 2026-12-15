@@ -4,6 +4,24 @@ Status: open items requiring founder approval. Nothing in this document is
 activated in code. The local devnet uses fixed local-only values and must not be
 read as a proposal for public parameters.
 
+## Delegated routine decision register (2026-12-13)
+
+A documentation-only register records the routine technical, design and
+operational choices made under a narrow delegation for F1, F2, F3, F5, F6, E2,
+O1 and D12/A2, with rationale:
+`docs/evidence/2026-12-13-delegated-founder-decision-register/DELEGATED-DECISION-REGISTER.md`.
+It also marks every numeric economic parameter as simulation-only and
+non-binding:
+`docs/evidence/2026-12-13-delegated-founder-decision-register/SIMULATION-ONLY-PARAMETERS.md`.
+
+That register approves nothing. It preserves the policies below (chain ID
+`svc-mainnet-1`, 10B cap with no inflation, rewards only from the 6.5B
+participation allocation, treasury-owned bond principal, four allocation roles
+with intended 2-of-3 treasury custody, governance disabled at launch, D12
+zero-release default, pause-only authority, legacy `RewardPool` never silently
+reclassified, and no unilateral admin minting). D12 Option A and A2 remain
+policy only. No gate is closed by documentation.
+
 Approved economics (founder direction, recorded here for traceability):
 
 | Bucket | Amount (SVC) | Share | Genesis treatment |
@@ -39,7 +57,7 @@ founder decision and required evidence exist.
 
 | ID | Approved working policy | Still not approved |
 |---|---|---|
-| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. | Network ID, genesis time, genesis file/hash, allocation addresses, custody holders/arrangements, full D7/D8 decision. |
+| F1 | Preserve `svc-mainnet-1` and the 500M/2.5B/500M/6.5B allocations; set genesis time only after final GO; separately and independently secured allocation custody with no single hot wallet controlling supply. F1 decision 1 (2026-12-13) approves four separate allocation addresses with independent custody as policy; F1 decision 2 (2026-12-13) approves four separate allocation wallets/custody authorities, with 2-of-3 treasury custody as intended policy; F1 decision 3 (2026-12-13) approves retaining the address format with off-chain safeguards; see below. | Actual public keys/addresses, named custodians/providers, 2-of-3 technical/security validation, independent human verification of the approved address safeguards (the wallet-side tooling exists), network ID, genesis time, genesis file/hash, full D7/D8 decision. |
 | F2 | At least four independent initial validators; target six for the operational drill; permissionless participation with no arbitrary permanent validator cap; validate numeric staking/commission/slashing/unbonding parameters before separate founder approval. | All numeric parameters, validator identities, operator separation, self-bond funding source. |
 | F3 | Governance disabled at launch; later activation requires separate explicit approval and a verifiable process; no unilateral Siviio admin control over treasury funds or minting. | Governance decision ID/authority/model, written launch decision, treasury/participation spending policy and authority. |
 | F5 | Signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing preferred. | Trust set, signer identities, threshold, exact activation statement, signatures and independent verification. |
@@ -48,7 +66,109 @@ founder decision and required evidence exist.
 | O1 | Real public testnet with independent operators, monitoring, validator-failure drills and documented results before Mainnet activation. | Testnet identity/genesis/seeds, public-operation authorization, infrastructure/endpoints, drills and evidence. |
 
 The policy approval does not change the fixed denominators or the status
-counts: the non-software register remains 0 CLOSED, 6 PREPARED and 7 BLOCKED.
+counts: the non-software register remains 0 CLOSED, 5 PREPARED and 7 BLOCKED
+pre-launch, plus 1 post-launch item (E1) under `F-POLICY-2026-12-15-LAUNCH`.
+
+## F1 decision 1 - allocation addresses and custody policy (2026-12-13)
+
+Decision ID `F1-D1-2026-12-13`. The founder approved F1 decision 1 as policy
+only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`.
+
+Approved custody policy:
+
+- Four separate allocation addresses, one for each allocation.
+- Treasury: multi-party custody.
+- Founder: separately controlled and protocol-vested.
+- Other founders: separately controlled, with documented distribution
+  authority.
+- Participation: controlled by protocol distribution rules.
+- No single hot wallet controls the supply.
+- Preserve the exact allocations: 500,000,000 treasury, 2,500,000,000 founder,
+  500,000,000 other founders and 6,500,000,000 participation SVC; total
+  10,000,000,000 SVC.
+
+This does not approve actual public keys or addresses, custody holders or
+providers, a production ceremony, the genesis time, or production use. F1
+remains **BLOCKED**.
+
+The current address format is retained unchanged: `svc` plus the lowercase hex
+of the first 20 bytes of `SHA-256(ed25519_public_key)`. It is
+network-independent, has no per-network prefix and has no checksum. Validation
+is shape-only, so a mistyped address can still be valid. The residual risk is
+retained and was accepted by founder decision `F1-D3-2026-12-13` (Option A)
+after the protocol review, with off-chain safeguards; see below. The risk is not
+unresolved any more at the decision level, but it is not eliminated by the
+encoding. No checksum, prefix or encoding change is approved.
+
+## F1 decision 2 - allocation wallets and custody authorities (2026-12-13)
+
+Decision ID `F1-D2-2026-12-13`. The founder approved F1 decision 2 as policy
+only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+
+Approved custody authorities:
+
+- Four separate allocation wallets and custody authorities, one per allocation.
+- Treasury 500,000,000 SVC: three independent custodians, with at least two
+  approvals required for transactions.
+- Founder 2,500,000,000 SVC: the founder retains control, subject to
+  protocol-enforced 48-month vesting.
+- Other founders 500,000,000 SVC: a separate allocation wallet with documented
+  distribution authorization.
+- Participation 6,500,000,000 SVC: protocol-controlled distribution, not
+  administrator-controlled.
+- No single hot wallet controls the supply.
+
+The 2-of-3 treasury custody and the role assignments are **intended policy
+pending technical and security validation**. This decision does not approve
+named custodians, a provider, a signer implementation, actual addresses, a
+production ceremony or production use. F1 remains **BLOCKED**.
+
+## F1 decision 3 - address format, Option A (2026-12-13)
+
+Decision ID `F1-D3-2026-12-13`. The founder approved Option A for the wallet
+address format as policy only. The exact record is
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
+Approved policy:
+
+- Retain the existing canonical address format unchanged: `svc` plus the
+  lowercase hex of the first 20 bytes of `SHA-256(ed25519_public_key)`.
+- Do not add a checksum, a per-network prefix, a mnemonic standard or any other
+  protocol or encoding change.
+- Mitigate the retained residual risk with off-chain safeguards, approved as
+  requirements before production use:
+  1. a checksum-like visual fingerprint that is display-only and never parsed as
+     part of the address;
+  2. full-address confirmation before signing or sending;
+  3. a clear active-network banner showing the active network and chain ID;
+  4. independently verified allocation addresses (two-person comparison and
+     genesis allowlist binding).
+
+Rationale: derivation is deterministic and consistent across implementations,
+the 160-bit truncated digest is collision resistant for this use, and the real
+risk is a wrong-but-shape-valid address from a typo, copy/paste error,
+compromised display or cross-network confusion. A checksum, prefix or encoding
+change would alter the consensus address format, break every existing address
+and genesis, and require a migration. The engineering analysis is
+`docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md`.
+
+The residual risk is accepted, not eliminated: validation stays shape-only and a
+mistyped address can still be shape-valid. This decision does not approve
+production keys, production addresses, custodians, the 2-of-3 technical and
+security validation, the network ID, the genesis time or hash, any production
+genesis, signature, release, deployment or activation, or Mainnet GO. F1
+remains **BLOCKED** for those items.
+
+Safeguard tooling status (2026-12-14, `REPO` only): `svc-wallet` prints the
+display-only fingerprint and the active-network banner, `validate-address` and
+`allocation-preflight` compare full addresses with `--expect-*`,
+`allocation-preflight --genesis FILE` binds the derived allocation set to the
+genesis allowlist, and `allocation_digest` gives two operators one value to
+compare. The independent human comparison, the send-path confirmation and every
+founder value remain open. See
+`docs/evidence/2026-12-14-allocation-genesis-binding/README.md`.
 
 ## Implementation status (2026-12-09)
 
@@ -117,12 +237,36 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** minimum self-bond, maximum active validators, delegation
   rules, commission bounds, and epoch length. **Blocking.**
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  records recommended values and the unique-operator/liquid-funder structural
+  blocker. No value is approved.
+- **Verification (2026-12-13):** every proposed numeric value was checked
+  against the implementation and tests; see
+  `docs/evidence/2026-12-13-f2-proposal-verification/`. The structural blocker
+  is confirmed. Verification approves no value.
+- **Founder decision 1 (2026-12-13):** A2 recorded as policy:
+  treasury-funded and treasury-owned initial validator self-bonds. Policy only;
+  no implementation, numeric value or validator identity is approved. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md`.
+- **Independent design review (2026-12-13):** two internal fresh-context,
+  read-only reviews of A2 are complete. Both conclude A2 is **not safe to
+  implement now** and is conditionally implementable only after treasury key
+  control, operator accountability, owner-keyed authority, schema/migration,
+  signing-domain binding and the required tests are approved and recorded. The
+  reviews are not an external audit; E2 remains open. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
+- **Next numeric decision (2026-12-13):** initial validator count and self-bond
+  budget. Verified options are four validators at 25M SVC each (100M budget) or
+  six at 25M SVC each (150M budget). Recommendation: six. Awaiting founder
+  decision `F2-D2-2026-12-13`; no value is approved. See
+  `docs/evidence/2026-12-13-f2-decision-1-a2/next-decision-2.md`.
 
 ## D3. Slashing, jailing and evidence
 
 - **Recommendation:** slash for double-signing (evidence-based, e.g. 5% of
-  bonded stake, tombstoned) and jail for downtime (e.g. 0.01% per missed block
-  window). Parameters are examples only and are **not** approved values.
+  bonded stake, tombstoned) and jail for downtime (e.g. 0.01% of bonded stake,
+  slashed once at jailing, not per missed block). Parameters are examples only
+  and are **not** approved values.
 - **Alternatives:** downtime slashing only, or no slashing (weakens safety).
 - **Trade-offs:** aggressive slashing punishes operational mistakes; weak
   slashing weakens accountability.
@@ -134,6 +278,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** slash fractions, jail duration, evidence window, and
   whether slashed funds are burned or sent to the treasury. **Blocking.**
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes numeric slashing, jailing and evidence-window values. No value is
+  approved.
 
 ## D4. Unbonding period and redelegation
 
@@ -150,6 +297,9 @@ current workstream matrix.
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
 - **Approval needed:** unbonding duration and redelegation policy. **Blocking**
   for staking launch.
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes a 21-day unbonding period and a 14-day evidence window. No value is
+  approved.
 
 ## D5. Rewards, inflation and fee policy
 
@@ -165,8 +315,21 @@ current workstream matrix.
   parameters must be validated before a separate founder approval. No numeric
   value or inflation policy is approved by the policy. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** confirm zero inflation, and approve the fee market design
-  (D6). **Blocking** before public launch.
+- **Founder monetary policy (2026-12-13):** fixed maximum supply of
+  10,000,000,000 SVC; no additional inflationary issuance or minting above the
+  cap; validator and participation rewards must be distributed from the existing
+  6,500,000,000 SVC participation allocation, moving reserved allocation into
+  circulation rather than increasing total supply; treasury-funded validator
+  bond principal remains treasury-owned and is not a reward. Policy only; no
+  reward rate, schedule, validator commission or issuance amount is approved.
+  See `docs/evidence/2026-12-13-founder-monetary-policy/DECISION.md`.
+- **Approval needed:** approve the numeric reward rate/schedule, participation
+  release authority and custody, validator commission bounds, and the fee
+  market design (D6). **Blocking** before public launch.
+- **Proposal package (2026-12-13):** `docs/F2-STAKING-DECISION-PACKAGE.md`
+  proposes zero inflation and an optional fixed treasury-funded reward pool. The
+  treasury-funded reward-pool proposal is superseded by the 2026-12-13 monetary
+  policy; no value is approved.
 
 ## D6. Transaction fees
 
@@ -222,8 +385,38 @@ current workstream matrix.
   independently secured, with no single hot wallet controlling supply.
   Addresses, custody holders and the custody arrangement remain open. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** allocation addresses, custody model, and the published
-  genesis SHA-256. **Blocking.**
+- **F1 decision 1 - approved custody policy (2026-12-13):** four separate
+  allocation addresses with independent custody. Treasury is multi-party
+  custody; founder is separately controlled and protocol-vested; other founders
+  are separately controlled with documented distribution authority;
+  participation is controlled by protocol distribution rules. No single hot
+  wallet controls supply. This is policy only: actual public keys, addresses,
+  holders, providers, backups, attestations and ceremony are not approved. See
+  `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`.
+- **F1 decision 2 - approved custody authorities (2026-12-13):** four separate
+  allocation wallets and custody authorities. Treasury 500M: three independent
+  custodians with at least two approvals for transactions. Founder 2.5B:
+  founder retains control subject to protocol-enforced 48-month vesting. Other
+  founders 500M: separate allocation wallet with documented distribution
+  authorization. Participation 6.5B: protocol-controlled distribution, not
+  administrator-controlled. The 2-of-3 treasury custody and role assignments
+  are intended policy pending technical and security validation. See
+  `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+- **Address-format risk (retained, 2026-12-13):** the consensus address format
+  remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
+  lowercase hex. It is network-independent, has no per-network prefix and has no
+  checksum, so validation is shape-only and a mistyped address can still be
+  valid. This residual risk is retained and was **accepted by founder decision
+  `F1-D3-2026-12-13` (Option A)** after the protocol review, with approved
+  off-chain safeguards: a display-only visual fingerprint, full-address
+  confirmation, an active-network banner and independently verified allocation
+  addresses. The risk is not eliminated by the encoding. No checksum, prefix or
+  encoding change is approved. See
+  `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+- **Approval needed:** actual allocation public keys and addresses, named
+  custodians/providers, technical and security validation of the 2-of-3
+  treasury arrangement, production implementation and verification of the
+  approved address safeguards, and the published genesis SHA-256. **Blocking.**
 - **Devnet implementation detail:** the approved 5% for other founders is
   currently one 24-month vesting pool, not per-person grants. Splitting it into
   separate grants needs approval; the total and schedule are unchanged.
@@ -317,10 +510,21 @@ current workstream matrix.
 
 ## D12. Treasury and participation disbursement authority
 
-- **Recommendation:** treasury spending and participation grants require a
-  governance proposal plus multisig execution with a timelock; no unilateral
-  Siviio admin key.
-- **Alternatives:** foundation multisig with published policy.
+- **Approved policy (2026-12-13):** **Option A — deterministic
+  protocol-enforced participation reward release schedule.** Releases, if later
+  authorized, are protocol epoch releases under a bounded schedule; there is no
+  discretionary administrator release key. Schedule changes require a protocol
+  upgrade with timelock and the exact approved schedule hash. A pause-only
+  authority may stop releases but cannot release, redirect, amend amounts or
+  unpause outside the approved process. Destination is fixed to the
+  participation reward pool; bounded epoch/cumulative limits and
+  replay/double-release protections are required. No numeric amounts, rates,
+  epoch limits, start time, duration, curve, pause/unpause authority identities,
+  custodians or activation date are approved. Zero release remains the default
+  until a separate explicit approval of the numeric schedule and activation.
+  See `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`.
+- **Alternatives:** foundation multisig with published policy; threshold
+  release instructions; future governance after separate activation.
 - **Trade-offs:** governance approval is slow; unilateral control contradicts
   the founder direction.
 - **Security:** any unilateral mint or transfer path is a centralisation and
@@ -333,8 +537,53 @@ current workstream matrix.
   and published spending policy remain open and require a separate founder
   approval. See
   `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md`.
-- **Approval needed:** signer set, threshold, timelock, and published spending
-  policy. **Blocking.**
+- **Proposal package (2026-12-13, historical):** options A/B/C for
+  validator/participation reward release authority. Option A is now the
+  approved policy model; the package remains the record of the alternatives and
+  technical prerequisites. See
+  `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md`.
+- **Upgrade-timelock review (2026-12-13, proposal only):** recommended a
+  narrow on-chain `ParticipationSchedulePlan` plus an off-chain signed binary
+  release to enforce the pending schedule hash, timelock, cancellation and
+  activation height without a general upgrade module or governance activation.
+  Schedule-upgrade authority, pause authority and treasury custody remain
+  separate. A pre-existing general `RewardPool` must be frozen/isolated as
+  legacy, never reclassified as participation rewards, and migration must fail
+  closed if the balance cannot be safely classified. No authority identities,
+  thresholds or numeric values are approved. See
+  `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`.
+- **Independent security review (2026-12-13, review only):** a fresh-context,
+  read-only review found U2 directionally sound but **NO-GO for design
+  readiness as written**. Blocking gaps include an underspecified canonical
+  schedule plan/hash, a not-protocol-enforced "threshold" authority, ambiguous
+  supply accounting, proposal/cancel/activation block-ordering and validation
+  gaps, an undesigned hard-fork/adoption path, and underspecified legacy
+  classification evidence and schema chaining. No implementation, authority
+  identity/threshold, custodian, classification policy, numeric value or
+  activation is approved. This is an independent internal review, not an
+  external audit. See
+  `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`.
+- **U2 v2 specification (2026-12-13, specification only):** the v2 design
+  specification addresses C1-C6/H1-H5 at the specification level. It retains
+  the narrow on-chain `ParticipationSchedulePlan`, stores the full canonical
+  plan on-chain, binds the exact approved hash to an immutable approval, defines
+  an on-chain threshold or an explicit single-key-plus-founder-veto model,
+  fixes the begin/end block-phase ordering, specifies one exact supply
+  equation, bounds catch-up, adds the event/audit schema and the hard-fork
+  adoption/rollback runbook. A separate legacy `RewardPool` migration plan
+  keeps the legacy general pool distinct from participation funds, requires
+  independently verifiable classification evidence, and defines an atomic
+  migration chain coordinated with dual-funding. A dependency/decision register
+  separates engineering choices from the founder decisions still required. No
+  implementation, authority identity/threshold, custodian, classification
+  policy, numeric value, migration order or activation is approved. Zero
+  release remains the default; F3 remains BLOCKED. This is documentation only,
+  not an external audit. See
+  `docs/evidence/2026-12-13-d12-u2-v2-specification/`.
+- **Approval needed:** numeric release amounts/rates/epoch limits/start
+  time/duration/curve, schedule-upgrade and pause/unpause authority identities
+  and thresholds, custodian separation, legacy `RewardPool` classification
+  policy, and activation date. Zero release remains the default. **Blocking.**
 
 ## D13. Light client (Android) scope
 

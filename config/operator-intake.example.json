@@ -1,0 +1,37 @@
+{
+  "schema_version": 2,
+  "example": true,
+  "operator_id": "operator-example-1",
+  "organisation_ref": "organisation-example-a",
+  "host": {
+    "os": "Ubuntu 24.04 LTS",
+    "arch": "x86_64",
+    "asset_tag": "SERIAL-EXAMPLE-0001",
+    "machine_id": "machine-id-example-0001",
+    "provider": "network-example-a",
+    "region": "region-example-1",
+    "power_control": true,
+    "cpu_cores": 4,
+    "disk_free_gb": 200,
+    "mem_gb": 16,
+    "p2p_advertise_kind": "public",
+    "firewall_changeable": true
+  },
+  "access": {
+    "ssh_account_owner": "operator-example-1"
+  },
+  "keys": {
+    "custody_model": "host-local-encrypted",
+    "watermark": true
+  },
+  "drills": {
+    "available_windows": ["window-a", "window-b"]
+  },
+  "attestation": {
+    "independent_of_coordinator": true,
+    "no_shared_admin": true,
+    "not_production_activation": true,
+    "no_reward_promised": true,
+    "no_funds_or_production_keys": true
+  }
+}

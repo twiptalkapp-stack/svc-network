@@ -156,6 +156,24 @@ height. Compare `/block?height=N` across nodes and confirm
   --amount 5208333333333333 --rpc tcp://127.0.0.1:27607
 ```
 
+Before signing, `tx` reads the endpoint's `node_info.network` and refuses when
+it differs from `--chain-id`, so a transaction cannot be signed against the
+wrong network. The confirmation is skipped only for a `--dry-run` with an
+explicit `--nonce`, which signs offline and prints `chain_id` in its output.
+
+`tx transfer` and `tx claim` also print the full recipient address, its
+display-only fingerprint and the chain ID to stderr before signing, and reject a
+recipient that is not a canonical `svc` address. Pass `--expect-to ADDR` with
+the address you verified out of band: a mismatch refuses to sign and shows both
+fingerprints.
+
+The staking commands use the same rule. `tx stake-create` prints the consensus
+address derived from `--validator-pubkey`, with the moniker, commission and self
+bond, and `tx delegate`, `tx undelegate` and `tx unjail` print the `--validator`
+address. A validator argument that is not 40 hex characters is refused before
+the key is loaded. Pass `--expect-validator ADDR` with the consensus address you
+verified out of band: a mismatch refuses to sign.
+
 Amounts are base units (`asvc`, 8 decimals). Transfers must be sequential per
 key because nonces are strict. A rejected transaction exits non-zero and prints
 an ABCI code: 1 invalid format, 2 bad signature, 3 bad nonce, 4 insufficient
@@ -170,6 +188,14 @@ python3 scripts/devnet/run_devnet.py --workdir /tmp/svc-devnet --keep \
 
 The harness builds both binaries, creates four validators and one full node,
 and checks:
+
+Ports come from a block starting at 27600 (node `i` uses `base + i*10 + 6..8`).
+The harness binds each port on the wildcard address before it starts anything,
+and moves to the next free block when the first one is taken, so two devnets can
+run on one host. `--base-port` pins the block and fails closed if it is in use.
+No block may cover 27656-27658, the `svc-node init` defaults, so a node that
+uses the defaults never talks to a devnet by accident. `--validators` below 4 is
+rejected: C2, C8, C9 and C14 need a majority that survives stopped validators.
 
 | Check | What it proves |
 |---|---|
@@ -239,8 +265,8 @@ svc-validator start --profile devnet
 ```
 
 The supervisor refuses a devnet profile whose chain or network ID mentions
-testnet or mainnet, whose RPC is not loopback, or whose seeds are not loopback or
-private.
+testnet or mainnet, whose genesis document names a different chain, whose RPC is
+not loopback, or whose seeds are not loopback or private.
 
 ## Security rules
 

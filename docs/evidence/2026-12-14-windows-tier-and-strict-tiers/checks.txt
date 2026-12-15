@@ -1,0 +1,129 @@
+Exact-head CI evidence for the Windows tier and the strict tiers
+=================================================================
+
+Queried with the GitHub REST API on 2026-12-14. Every line below is copied from
+an API response, not from a job summary.
+
+Head under test
+---------------
+PR #92 head            78cb81d918865ae43dc830cd25fc3ab3bf1df4d5
+PR #92 merge commit    944434a081fb911c0712b0692ac281435ba8ac9c  (squash into readiness/f1-f2-ci-2026-12-13)
+PR #95 head            7d6c34fa4b7b0894340178cc0b33db295ddae035
+PR #95 merge commit    906195a5fbaf3ed40250f3773b0d301faa204af7  (squash into readiness/f1-f2-ci-2026-12-13)
+Readiness base after   906195a5fbaf3ed40250f3773b0d301faa204af7
+
+check-runs on 78cb81d918865ae43dc830cd25fc3ab3bf1df4d5
+------------------------------------------------------
+success: 38   skipped: 3
+skipped: Combined readiness verdict (matrix + adversarial)   [workflow_dispatch only]
+skipped: Mainnet-like simulation matrix (slow tier, strict)  [workflow_dispatch only]
+skipped: Adversarial security exercise (slow tier, strict)   [workflow_dispatch only]
+
+check-runs on 7d6c34fa4b7b0894340178cc0b33db295ddae035
+------------------------------------------------------
+success: 17   failed: 0
+Windows x64 build, tests and package            success
+Unit tests (Go and Rust)                        success
+Secret and safety scan                          success
+Mainnet-like simulation matrix (fast tier)      success
+Local-first launch and founder-failover sim     success
+Light-client smoke (single host)                success
+Key custody and start-guard drill               success
+Multi-node devnet verification                  success
+Multi-node alert and recovery exercise          success
+Multi-node incident drill                       success
+SSH harness orchestration smoke (single host)   success
+Ops monitor tests and live smoke                success
+Dependency and vulnerability audit              success
+Reproducible laptop package                     success
+Linux and Windows laptop packages               success
+Linux x64 operator package                      success
+
+workflow_dispatch run 49315082763  (ref feat/adversarial-security-exercise-2026-12-14, head 78cb81d)
+---------------------------------------------------------------------------------------------------
+19 of 19 jobs success. Selected jobs:
+151742966622  Windows x64 build, tests and package            windows-latest  success
+151743855280  Mainnet-like simulation matrix (slow tier, strict) ubuntu-latest success
+151743855292  Adversarial security exercise (slow tier, strict)  ubuntu-latest success
+151745291583  Readiness verdict (fast tier, every push)          ubuntu-latest success
+151747609741  Combined readiness verdict (matrix + adversarial)  ubuntu-latest success
+
+Windows job 151742966622 steps (all success)
+--------------------------------------------
+ 7 Windows installer tests
+ 8 Windows consensus-node runtime smoke
+ 9 Run the Windows-tier simulation scenario
+10 Upload Windows matrix evidence
+11 Upload Windows runtime evidence
+
+pull_request run 49314432408  (head 78cb81d)
+---------------------------------------------
+151740597441  Windows x64 build, tests and package  windows-latest  success
+  7 Windows installer tests
+  8 Windows consensus-node runtime smoke
+  9 Run the Windows-tier simulation scenario
+151741154692  Linux and Windows laptop packages    ubuntu-latest   success
+  5 Verify Linux package and run binaries
+  6 Verify Windows package manifest
+
+Artifacts, run 49314432408
+--------------------------
+16764598402 svc-simulation-matrix-windows  2583 bytes  sha256:812a8e94cceab26cc5ac915a8d5b72a3c909e73ffa0af9ffeed76327f446f7b6
+16765572410 svc-windows-runtime-evidence    656 bytes   sha256:eb292018a02c5a0b5043379304dde45cedf9a3ac23cbabc033bd72ea2fea52b1
+16765732356 svc-devnet-windows-x64         35475898 bytes sha256:b86ba89fa4803f95389c371c28c20fec708241ca04e3048094e9adbd9e495a30
+
+Artifacts, run 49315082763
+--------------------------
+16766642152 svc-simulation-matrix-slow       10687 bytes sha256:00569d389a0d9c6287d6c138cb247da649fa1077f9cbd61a886ed0ca8b8138a2
+16767915880 svc-adversarial-security-slow   49192 bytes sha256:c01ec5363253180be8bc322da028501a93bc47ec77cdc0240704c78ac478787f
+16766967174 svc-readiness-verdict            9535 bytes sha256:7c42fb4579d5734ce1b503328543f3acf1c6fa1e0d32f887ace3cfad5c61fd56
+
+Artifact contents (downloaded and re-hashed on Linux)
+-----------------------------------------------------
+svc-simulation-matrix-windows  results.json            sha256 bca4f1ec33a7d7f0c00e7abedcd550f67c8fad6e52d1baf1dbc1568e5a79769a
+                               environment.txt         sha256 473b9de235f9aa5b1ea50a99814e9497b32862c76db917bcb7b28d790eb3ad23
+                               S14 status              passed
+svc-windows-runtime-evidence   windows-smoke.json      sha256 212144880a0d0b160e9bb175f5012a43134bb3580ef1de9df548a3c692f64ed9
+                               status ok, platform Microsoft Windows NT 10.0.26100.0
+svc-simulation-matrix-slow     results.json            S11, S12, S13 all passed
+svc-adversarial-security-slow  findings.json           failed 0, passed 15, launch_blockers 3 (ADV-003, ADV-004, ADV-005)
+svc-readiness-verdict          READINESS-VERDICT.json  mainnet_ready false, repo_failures 0, launch_blockers 3
+
+Portability defect found in the Windows manifest
+------------------------------------------------
+$ sha256sum -c SHA256SUMS        # inside svc-simulation-matrix-windows
+environment.txt: OK
+results.json: OK
+sha256sum: 'S14-package-lifecycle-windows\01-windows-installer-tests-fe5fa85c.log': No such file or directory
+
+The Windows writer used backslashes. Fixed in PR #97: the shared manifest writer
+now emits POSIX paths, and check-evidence.py rejects a backslash entry.
+
+Local re-run at 78cb81d (Linux, Go 1.26.12)
+-------------------------------------------
+$ python3 scripts/sim/matrix.py --tier all --strict --evidence-dir /tmp/ev2-matrix
+{"passed": 13, "skipped-platform": 1}
+evidence: /tmp/ev2-matrix
+
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 2 --evidence-dir /tmp/ev2-adv
+{"failed": 0, "passed": 15, "launch_blockers": 3}
+evidence: /tmp/ev2-adv
+
+First concurrent attempt at the same head, for the record
+---------------------------------------------------------
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 2 --evidence-dir /tmp/ev-adv
+{"failed": 1, "passed": 14, "launch_blockers": 4}
+  A03 fifty-one-percent-control-assumptions  failed
+    C12_reproducible_build: rebuild differs: da0f5ca7... != e6e94c31...
+
+Sixteen concurrent builds of the same tree were byte-identical (e6e94c31),
+and builds at 46d9c53, 23bec93 and 78cb81d were byte-identical, so the failure
+was not a source difference. The two reruns above passed. PR #99 makes the next
+mismatch attributable: it rebuilds a third time and records the hashes, the go
+version, the build environment and `go version -m` for both binaries.
+
+Boundaries
+----------
+REPO evidence only. One Linux host, one Windows runner, loopback devnets,
+ephemeral keys, synthetic balances, disposable svc-local-* chains. No
+independent operator, no audit, no custody evidence, no founder signature.

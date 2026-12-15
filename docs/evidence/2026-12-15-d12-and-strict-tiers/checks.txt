@@ -1,0 +1,181 @@
+# D12 participation reclassification refused, and the strict tiers at 73a9045
+
+Date: 2026-12-15. Evidence class: `REPO`.
+Simulation artifacts were produced at `73a904559317cf3a4bab7ad366549b2f1fcac133`;
+the D12 test runs in the tree that adds it.
+
+## 1. D12 test, with the reason asserted
+```
+$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification" -count=1 -v
+=== RUN   TestLoadStateRejectsParticipationReclassification
+=== RUN   TestLoadStateRejectsParticipationReclassification/becomes_a_vesting_allocation
+=== RUN   TestLoadStateRejectsParticipationReclassification/carries_tranches_while_locked
+=== RUN   TestLoadStateRejectsParticipationReclassification/swaps_its_total_with_the_treasury
+--- PASS: TestLoadStateRejectsParticipationReclassification (0.01s)
+    --- PASS: TestLoadStateRejectsParticipationReclassification/becomes_a_vesting_allocation (0.01s)
+    --- PASS: TestLoadStateRejectsParticipationReclassification/carries_tranches_while_locked (0.00s)
+    --- PASS: TestLoadStateRejectsParticipationReclassification/swaps_its_total_with_the_treasury (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.018s
+```
+
+## 2. The determinism this test needs
+
+The last case makes two allocations wrong at once, and `validateApprovedAllocations`
+used to range over a map, so the reported reason varied between loads. The first
+CI run of this PR failed on exactly that (`swaps_its_total_with_the_treasury`).
+The function now iterates the allocation ids in sorted order, and the test loads
+the tampered state 20 times and requires the same refusal each time. With the
+sorted iteration stashed, the test fails on run 1:
+
+```
+$ git stash push node/internal/ledger/state.go
+$ cd node && go test ./internal/ledger/ -run TestLoadStateRejectsParticipationReclassification -count=1
+--- FAIL: TestLoadStateRejectsParticipationReclassification (0.01s)
+    --- FAIL: TestLoadStateRejectsParticipationReclassification/swaps_its_total_with_the_treasury (0.00s)
+        state_design_test.go:157: run 12 refused with "state invariant check: allocation treasury total must be 50000000000000000, found 650000000000000000", want "allocation participation total must be 650000000000000000"
+FAIL
+```
+
+With the sorted iteration in place:
+
+```
+$ cd node && go test ./internal/ledger/ -count=1
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	19.786s
+```
+
+The same test name does not exist at `73a9045`, so the three cases are new
+coverage rather than a restatement of a test that already passed:
+
+```
+$ cd node && go test ./internal/ledger/ -run "TestLoadStateRejectsParticipationReclassification"   # at 73a9045
+ok   github.com/twiptalkapp-stack/svc-network/node/internal/ledger   [no tests to run]
+```
+## 4. Strict slow-tier simulation matrix
+
+```
+$ python3 scripts/sim/matrix.py --tier slow --strict --evidence-dir /tmp/ev-slow-matrix
+== S11-multinode-consensus-and-failure-injection (O1)
+   passed
+   - local devnet C1-C16: passed
+== S12-launch-and-founder-failover (O1)
+   passed
+   - launch simulation: passed
+== S13-package-lifecycle-linux (O1)
+   passed
+   - linux package lifecycle: passed
+{"passed": 3}
+evidence: /tmp/ev-slow-matrix
+```
+
+results.json (fields copied verbatim):
+```json
+{
+  "tier": "slow",
+  "git_sha": "73a904559317cf3a4bab7ad366549b2f1fcac133",
+  "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+  "date_utc": "2026-12-15T05:39:03Z",
+  "strict": true,
+  "scenario_count": 3,
+  "summary": {
+    "passed": 3
+  }
+}
+[
+  {
+    "id": "S11-multinode-consensus-and-failure-injection",
+    "status": "passed"
+  },
+  {
+    "id": "S12-launch-and-founder-failover",
+    "status": "passed"
+  },
+  {
+    "id": "S13-package-lifecycle-linux",
+    "status": "passed"
+  }
+]
+```
+
+## 5. Strict adversarial exercise, all tiers
+
+```
+$ python3 scripts/sim/adversarial.py --tier all --strict --jobs 1 --evidence-dir /tmp/ev-slow-adv
+== A01 consensus-manipulation-and-liveness (high)
+   passed
+== A02 sybil-equivocation-and-double-sign (high)
+   passed
+== A03 fifty-one-percent-control-assumptions (high)
+   passed
+== A04 partition-eclipse-and-cross-chain-replay (high)
+   passed
+== A05 transaction-and-mempool-abuse (medium)
+   passed
+== A06 malformed-input-and-parser-fuzzing (medium)
+   passed
+== A07 signing-threshold-bypass (high)
+   passed
+== A08 unauthorized-mint-treasury-and-vesting (high)
+   passed
+== A09 chain-id-and-genesis-confusion (high)
+   passed
+== A10 state-corruption-and-recovery (medium)
+   passed
+== A11 rpc-and-api-surface (medium)
+   passed
+== A12 supply-chain-and-package-tampering (high)
+   passed
+== A13 peer-discovery-abuse (medium)
+   passed
+== A14 upgrade-and-migration-abuse (medium)
+   passed
+== A15 resource-exhaustion (medium)
+   passed
+{"failed": 0, "passed": 15, "launch_blockers": 3}
+```
+
+findings.json (fields copied verbatim):
+```json
+{
+  "tier": "all",
+  "git_sha": "73a904559317cf3a4bab7ad366549b2f1fcac133",
+  "date_utc": "2026-12-15T05:42:56Z",
+  "mainnet_ready": false,
+  "summary": {
+    "failed": 0,
+    "passed": 15,
+    "launch_blockers": 3
+  },
+  "launch_blockers": [
+    {
+      "id": "ADV-003",
+      "severity": "low",
+      "status": "untested",
+      "title": "no per-peer request rate limiting in the application",
+      "reason": "REAL-WORLD: needs a load test against real infrastructure and an operator decision on whether mempool limits are the intended control."
+    },
+    {
+      "id": "ADV-004",
+      "severity": "medium",
+      "status": "untested",
+      "title": "Sybil resistance is stake-based only and is not simulated",
+      "reason": "REAL-WORLD: needs real validators and an independent review of the staking economics."
+    },
+    {
+      "id": "ADV-005",
+      "severity": "high",
+      "status": "external",
+      "title": "novel exploits and adversarial review by an independent party",
+      "reason": "REAL-WORLD: external audit and independent verifier, not a repository change."
+    }
+  ]
+}
+```
+
+## 6. Repository gates
+```
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+$ python3 scripts/check-evidence.py
+evidence checksums: 719 verified, 4 external, 1 failed
+```

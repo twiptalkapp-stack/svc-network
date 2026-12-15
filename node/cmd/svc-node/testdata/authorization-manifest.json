@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "profile": "mainnet",
+  "chain_id": "svc-mainnet-candidate-1",
+  "network_id": "svc-mainnet-candidate",
+  "genesis_time": "2030-01-01T00:00:00Z",
+  "denom": "asvc",
+  "decimals": 8,
+  "max_supply": "1000000000000000000",
+  "allocations": [
+    {
+      "id": "treasury",
+      "address": "svc0101010101010101010101010101010101010101",
+      "total": "50000000000000000",
+      "kind": "liquid"
+    },
+    {
+      "id": "founder",
+      "address": "svc0202020202020202020202020202020202020202",
+      "total": "250000000000000000",
+      "kind": "vesting",
+      "tranches": 48,
+      "interval_seconds": 2592000,
+      "start_time": 1893456000
+    },
+    {
+      "id": "founders",
+      "address": "svc0303030303030303030303030303030303030303",
+      "total": "50000000000000000",
+      "kind": "vesting",
+      "tranches": 24,
+      "interval_seconds": 2592000,
+      "start_time": 1893456000
+    },
+    {
+      "id": "participation",
+      "address": "svc0404040404040404040404040404040404040404",
+      "total": "650000000000000000",
+      "kind": "locked"
+    }
+  ],
+  "staking": {
+    "params": {
+      "enabled": true,
+      "min_self_bond": "100000000",
+      "min_delegation": "10000000",
+      "max_validators": 1,
+      "min_commission_bps": 100,
+      "max_commission_bps": 2000,
+      "epoch_blocks": 1,
+      "unbonding_seconds": 100,
+      "power_scale": "100000000",
+      "slash_double_sign_bps": 500,
+      "slash_downtime_bps": 1,
+      "jail_seconds": 50,
+      "downtime_window_blocks": 10,
+      "max_downtime_blocks": 2,
+      "slash_destination": "burn",
+      "evidence_max_age_seconds": 50
+    },
+    "validators": [
+      {
+        "operator": "svc0101010101010101010101010101010101010101",
+        "consensus_pubkey": "QEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=",
+        "moniker": "validator-1",
+        "commission_bps": 500,
+        "self_bond": "100000000"
+      }
+    ]
+  },
+  "fee_policy": {
+    "min_fee": "1000",
+    "destination": "treasury"
+  },
+  "validators": [
+    {
+      "name": "validator-1",
+      "operator": "svc0101010101010101010101010101010101010101",
+      "consensus_pubkey": "QEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEA=",
+      "signer": {
+        "mode": "remote",
+        "endpoint": "https://signer-1.example.com",
+        "external_watermark": true
+      }
+    }
+  ],
+  "seeds": [
+    "0123456789abcdef0123456789abcdef01234567@seed1.example.com:26656",
+    "89abcdef0123456789abcdef0123456789abcdef@seed2.example.com:26656"
+  ],
+  "persistent_peers": null,
+  "governance": {
+    "decision_id": "D-GOV-001",
+    "authority": "founder council",
+    "model": "approved multi-sig"
+  },
+  "activation": {
+    "decision_id": "D-ACT-001",
+    "approved_at": "2029-12-01T00:00:00Z",
+    "notes": "founder approval for candidate rehearsal"
+  }
+}

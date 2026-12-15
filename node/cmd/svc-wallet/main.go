@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/genesis"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/ledger"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
@@ -69,9 +70,11 @@ func printHelp() {
   status   --key FILE [--network testnet] [--chain-id ID]
   address  --key FILE [--network testnet] [--chain-id ID]
   derive   --public-key BASE64
-  validate-address --address ADDR
+  validate-address --address ADDR [--expect ADDR]
   allocation-preflight --treasury-public-key BASE64 --founder-public-key BASE64
                        --founders-public-key BASE64 --participation-public-key BASE64
+                       [--expect-treasury-address ADDR] [--expect-founder-address ADDR]
+                       [--expect-founders-address ADDR] [--expect-participation-address ADDR]
   import   --key LEGACY_FILE --out FILE --chain-id ID [--network testnet]
   backup   --key FILE --out FILE
   restore  --key FILE --out FILE
@@ -81,7 +84,9 @@ The canonical address is "svc" + lowercase hex of
 SHA-256(ed25519 public key)[:20]. Addresses are protocol-level and
 network-independent; the encrypted keystore is bound to a network and chain ID.
 derive and allocation-preflight accept only public keys; they never create a
-keystore, private key, genesis or network authorization. Mainnet is fail-closed
+keystore, private key, genesis or network authorization. Every address output
+carries a display-only fingerprint and a network banner; --expect and
+--expect-*-address compare the full address and fail closed on a mismatch. Mainnet is fail-closed
 and cannot be created by this build. The passphrase is read from
 SVC_WALLET_PASSPHRASE when set, otherwise prompted on a terminal. Never pass a
 passphrase on the command line.
@@ -195,6 +200,7 @@ func cmdAddress(args []string) error {
 	return printJSON(map[string]string{
 		"address": k.Address, "public_key": k.PublicKey,
 		"network": k.Network, "chain_id": k.ChainID,
+		"network_banner": networkBanner(k.Network, k.ChainID),
 	})
 }
 
@@ -211,10 +217,17 @@ func cmdDerive(args []string) error {
 	if err != nil {
 		return err
 	}
+	fingerprint, err := wallet.Fingerprint(address)
+	if err != nil {
+		return err
+	}
 	return printJSON(map[string]any{
 		"address":             address,
 		"public_key":          *publicKey,
+		"fingerprint":         fingerprint,
+		"fingerprint_note":    "display-only fingerprint; never part of the address and never validated",
 		"network_independent": true,
+		"network_banner":      networkBanner("", ""),
 		"note":                "address derivation only; no keystore, private key, chain ID binding or network authorization",
 	})
 }
@@ -222,6 +235,7 @@ func cmdDerive(args []string) error {
 func cmdValidateAddress(args []string) error {
 	fs := newFlagSet("validate-address")
 	address := fs.String("address", "", "SVC address (required)")
+	expect := fs.String("expect", "", "expected full address; a mismatch fails closed (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -231,20 +245,41 @@ func cmdValidateAddress(args []string) error {
 	if err := wallet.ValidateAddress(*address); err != nil {
 		return err
 	}
-	return printJSON(map[string]any{
-		"address": *address,
-		"valid":   true,
-		"note":    "shape-only validation; the address format has no checksum or network prefix",
-	})
+	fingerprint, err := wallet.Fingerprint(*address)
+	if err != nil {
+		return err
+	}
+	result := map[string]any{
+		"address":     *address,
+		"fingerprint": fingerprint,
+		"valid":       true,
+		"note":        "shape-only validation; the address format has no checksum or network prefix; compare the full address and fingerprint out of band",
+	}
+	if *expect != "" {
+		if err := wallet.ValidateAddress(*expect); err != nil {
+			return fmt.Errorf("--expect address is not canonical: %w", err)
+		}
+		if *expect != *address {
+			expectedFingerprint, err := wallet.Fingerprint(*expect)
+			if err != nil {
+				return err
+			}
+			return fmt.Errorf("address mismatch: got %s (fingerprint %s), expected %s (fingerprint %s)",
+				*address, fingerprint, *expect, expectedFingerprint)
+		}
+		result["matches_expected"] = true
+	}
+	return printJSON(result)
 }
 
 type allocationPreflightEntry struct {
-	ID        string `json:"id"`
-	Address   string `json:"address"`
-	PublicKey string `json:"public_key"`
-	Total     string `json:"total"`
-	Kind      string `json:"kind"`
-	Tranches  uint64 `json:"tranches"`
+	ID          string `json:"id"`
+	Address     string `json:"address"`
+	Fingerprint string `json:"fingerprint"`
+	PublicKey   string `json:"public_key"`
+	Total       string `json:"total"`
+	Kind        string `json:"kind"`
+	Tranches    uint64 `json:"tranches"`
 }
 
 func cmdAllocationPreflight(args []string) error {
@@ -253,8 +288,19 @@ func cmdAllocationPreflight(args []string) error {
 	founder := fs.String("founder-public-key", "", "base64 ed25519 public key for the founder allocation (required)")
 	founders := fs.String("founders-public-key", "", "base64 ed25519 public key for the other-founders allocation (required)")
 	participation := fs.String("participation-public-key", "", "base64 ed25519 public key for the participation allocation (required)")
+	expectTreasury := fs.String("expect-treasury-address", "", "expected full treasury address; a mismatch fails closed (optional)")
+	expectFounder := fs.String("expect-founder-address", "", "expected full founder address; a mismatch fails closed (optional)")
+	expectFounders := fs.String("expect-founders-address", "", "expected full other-founders address; a mismatch fails closed (optional)")
+	expectParticipation := fs.String("expect-participation-address", "", "expected full participation address; a mismatch fails closed (optional)")
+	genesisPath := fs.String("genesis", "", "genesis file whose allocation allowlist must match the derived addresses (optional)")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	expected := map[string]string{
+		"treasury":      *expectTreasury,
+		"founder":       *expectFounder,
+		"founders":      *expectFounders,
+		"participation": *expectParticipation,
 	}
 	inputs := map[string]string{
 		"treasury":      *treasury,
@@ -283,6 +329,23 @@ func cmdAllocationPreflight(args []string) error {
 		if err != nil {
 			return fmt.Errorf("%s public key: %w", id, err)
 		}
+		fingerprint, err := wallet.Fingerprint(address)
+		if err != nil {
+			return fmt.Errorf("%s address: %w", id, err)
+		}
+		if want := expected[id]; want != "" {
+			if err := wallet.ValidateAddress(want); err != nil {
+				return fmt.Errorf("expected %s address is not canonical: %w", id, err)
+			}
+			if want != address {
+				wantFingerprint, err := wallet.Fingerprint(want)
+				if err != nil {
+					return err
+				}
+				return fmt.Errorf("%s address mismatch: derived %s (fingerprint %s), expected %s (fingerprint %s)",
+					id, address, fingerprint, want, wantFingerprint)
+			}
+		}
 		spec := specs[id]
 		alloc := ledger.GenesisAllocation{
 			ID: id, Address: address, Total: spec.total, Kind: spec.kind, Tranches: spec.tranches,
@@ -295,21 +358,98 @@ func cmdAllocationPreflight(args []string) error {
 		}
 		allocs = append(allocs, alloc)
 		entries = append(entries, allocationPreflightEntry{
-			ID: id, Address: address, PublicKey: inputs[id],
+			ID: id, Address: address, Fingerprint: fingerprint, PublicKey: inputs[id],
 			Total: spec.total, Kind: spec.kind, Tranches: spec.tranches,
 		})
 	}
 	if err := ledger.ValidateAllocationSet(allocs, 1, ledger.MonthSeconds); err != nil {
 		return fmt.Errorf("allocation preflight failed: %w", err)
 	}
-	return printJSON(map[string]any{
+	out := map[string]any{
 		"status":              "ok",
 		"dry_run":             true,
 		"network_independent": true,
+		"network_banner":      networkBanner("", ""),
+		"fingerprint_note":    "display-only fingerprints; never part of an address and never validated; compare full addresses and fingerprints out of band",
 		"allocations":         entries,
 		"sum":                 ledger.MaxSupply,
+		"allocation_digest":   ledger.AllocationSetDigest(allocs),
+		"digest_note":         "compare this digest between two independent operators; it covers the derived addresses and shapes, not the correctness of the public keys",
 		"validation_note":     "ledger.ValidateAllocationSet passed with a synthetic genesis time; no genesis file, key, signature or network authorization was created",
-	})
+	}
+	if *genesisPath != "" {
+		binding, err := bindAllocationGenesis(*genesisPath, allocs)
+		if err != nil {
+			return err
+		}
+		out["genesis_binding"] = binding
+	}
+	return printJSON(out)
+}
+
+// bindAllocationGenesis compares the derived allocation set with the allowlist
+// the genesis document will actually fund. Two independent derivations that
+// agree with each other are not evidence the addresses are right; agreeing with
+// the genesis allowlist is what binds the manifest and the genesis.
+func bindAllocationGenesis(path string, allocs []ledger.GenesisAllocation) (map[string]any, error) {
+	doc, err := genesis.Load(path)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	if err := genesis.Validate(doc); err != nil {
+		return nil, fmt.Errorf("genesis binding: genesis %s is not valid: %w", path, err)
+	}
+	gs, err := genesis.AppState(doc)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	byID := make(map[string]ledger.GenesisAllocation, len(gs.Allocations))
+	for _, a := range gs.Allocations {
+		byID[a.ID] = a
+	}
+	for _, want := range allocs {
+		got, ok := byID[want.ID]
+		if !ok {
+			return nil, fmt.Errorf("genesis binding: %s allocation is missing from genesis %s", want.ID, path)
+		}
+		if got.Address != want.Address {
+			gotFingerprint, _ := wallet.Fingerprint(got.Address)
+			wantFingerprint, _ := wallet.Fingerprint(want.Address)
+			return nil, fmt.Errorf("genesis binding: %s address mismatch: genesis %s (fingerprint %s), derived %s (fingerprint %s)",
+				want.ID, got.Address, gotFingerprint, want.Address, wantFingerprint)
+		}
+		if got.Total != want.Total || got.Kind != want.Kind || got.Tranches != want.Tranches {
+			return nil, fmt.Errorf("genesis binding: %s allocation shape mismatch: genesis total=%s kind=%s tranches=%d, derived total=%s kind=%s tranches=%d",
+				want.ID, got.Total, got.Kind, got.Tranches, want.Total, want.Kind, want.Tranches)
+		}
+	}
+	if len(gs.Allocations) != len(allocs) {
+		derived := make(map[string]struct{}, len(allocs))
+		for _, want := range allocs {
+			derived[want.ID] = struct{}{}
+		}
+		var unexpected []string
+		for _, a := range gs.Allocations {
+			if _, ok := derived[a.ID]; !ok {
+				unexpected = append(unexpected, a.ID)
+			}
+		}
+		return nil, fmt.Errorf("genesis binding: genesis %s funds %d allocations, the preflight derives %d (unexpected: %v)",
+			path, len(gs.Allocations), len(allocs), unexpected)
+	}
+	sum, err := genesis.FileSHA256(path)
+	if err != nil {
+		return nil, fmt.Errorf("genesis binding: %w", err)
+	}
+	return map[string]any{
+		"file":                path,
+		"sha256":              sum,
+		"chain_id":            doc.ChainID,
+		"network_id":          gs.NetworkID,
+		"profile":             gs.Profile,
+		"matched_allocations": len(allocs),
+		"note":                "the genesis allowlist matches the derived addresses; this does not approve the genesis, its identity or any production use",
+	}, nil
 }
 
 func cmdImport(args []string) error {
@@ -410,7 +550,18 @@ func cmdVerify(args []string) error {
 	}
 	return printJSON(map[string]any{
 		"status": "ok", "public": k.PublicInfo(), "decrypted": decrypted,
+		"network_banner": networkBanner(k.Network, k.ChainID),
 	})
+}
+
+// networkBanner renders the active-network line that every address output
+// carries. The address format encodes no network, so the banner states the
+// network explicitly or states that none is bound.
+func networkBanner(network, chainID string) string {
+	if network == "" && chainID == "" {
+		return "no network bound: the address format is network-independent; confirm the active network and chain ID separately before sending"
+	}
+	return fmt.Sprintf("active network %s, chain ID %s: confirm this is the intended network before sending", network, chainID)
 }
 
 func readPassphrase(envName string, confirm bool) ([]byte, error) {

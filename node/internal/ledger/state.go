@@ -516,7 +516,15 @@ func (s *State) validateApprovedAllocations() error {
 	vestingSeen := 0
 	totalClaimed := "0"
 	seenAddr := map[string]bool{}
-	for id, a := range s.Allocations {
+	// Sorted, so a state with more than one bad allocation is always refused
+	// with the same message; a map range would vary the reported reason by run.
+	ids := make([]string, 0, len(s.Allocations))
+	for id := range s.Allocations {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		a := s.Allocations[id]
 		if a == nil {
 			return fmt.Errorf("allocation %q is nil", id)
 		}

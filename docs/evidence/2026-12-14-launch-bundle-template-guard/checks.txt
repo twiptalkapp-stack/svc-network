@@ -1,0 +1,53 @@
+# Transcript: shipped launch bundle template guard
+
+Date: 2026-12-14 (UTC). Go: go version go1.27.5 linux/amd64.
+
+## 1. Guard test on the shipped template
+```
+$ go test -count=1 -run TestShippedLaunchBundleTemplateStaysAPlaceholder -v ./internal/launch/
+=== RUN   TestShippedLaunchBundleTemplateStaysAPlaceholder
+--- PASS: TestShippedLaunchBundleTemplateStaysAPlaceholder (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.013s
+```
+
+## 2. Negative case: template chain_id filled with the approved Mainnet chain ID
+```
+$ sed -i "s/REQUIRED_MAINNET_CHAIN_ID/svc-mainnet-1/" ../../config/mainnet-launch-bundle.template.json
+$ go test -count=1 -run TestShippedLaunchBundleTemplateStaysAPlaceholder ./internal/launch/
+--- FAIL: TestShippedLaunchBundleTemplateStaysAPlaceholder (0.00s)
+    launch_test.go:635: shipped template chain_id must stay a REQUIRED placeholder, got "svc-mainnet-1"
+FAIL
+FAIL	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.016s
+FAIL
+```
+
+## 3. Repo safety check on the shipped template
+```
+$ bash scripts/check-repo-safety.sh
+== 7. launch bundle template must stay a placeholder ==
+ok: launch bundle template is a placeholder
+REPO SAFETY CHECK PASSED
+```
+
+## 4. Full Go suite
+```
+$ go vet ./... && go test -count=1 ./...
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.811s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-wallet	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	0.167s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/checkpoint	0.010s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/genesis	0.096s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/governance	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.080s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/keys	1.900s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/launch	0.133s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	20.369s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/lightclient	0.022s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/mainnet	0.047s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/pqc	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/securefile	0.006s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/signer	0.315s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/vesting	0.004s
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/wallet	1.778s
+```

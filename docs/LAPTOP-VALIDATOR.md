@@ -18,6 +18,7 @@ The laptop package contains real executables:
 | `bin/cometbft` | CometBFT consensus node |
 | `bin/svc-wallet` | Local SVC wallet address and encrypted keystore |
 | `bin/svc-launcher` | Verifies a launch bundle and prepares a local node home |
+| `sbom.json` | Dependency inventory read from `node/go.mod`, `node/go.sum` and `Cargo.lock`, plus the SHA-256 of each binary in `bin/`; `BUILD-INFO.txt` records its SHA-256 |
 
 It contains no keys and no network parameters. Installation creates no wallet
 and no validator key. Keys are generated only when the operator runs `init` or
@@ -41,6 +42,8 @@ Linux:
 # Verify the archive before extracting it.
 sha256sum -c SHA256SUMS
 scripts/verify-package.sh svc-laptop-0.1.0-linux-amd64.tar.gz  # from the repository checkout
+# verify-package.sh also rejects any archive member missing from MANIFEST.sha256,
+# so an added shim or stale binary cannot ride along.
 tar -xzf svc-laptop-0.1.0-linux-amd64.tar.gz
 cd svc-laptop-0.1.0-linux-amd64
 sha256sum -c MANIFEST.sha256
@@ -50,6 +53,50 @@ svc-node version
 svc-wallet version
 cometbft version
 ```
+
+`MANIFEST.sha256` is written by whoever packs the archive, so on its own it only
+shows the archive is internally consistent. The bundle therefore describes
+itself: `sbom.json` names the SHA-256 of every binary in `bin/`,
+`BUILD-INFO.txt` names the SHA-256 of `sbom.json` and of each binary, and both
+`verify-package.sh` and `install.sh` refuse a bundle where those disagree. A
+swapped binary with a freshly written manifest fails as
+`artifact digest mismatch: bin/<name>`.
+
+The laptop bundle ships a fixed set of four binaries, so the SBOM may not add or
+drop one even when the manifest and `BUILD-INFO.txt` were rewritten to match. A
+bundle that ships `bin/svc-wallet` or `bin/svc-launcher` is a laptop bundle, so
+relabelling the product inside `BUILD-INFO.txt` or renaming the archive does not
+opt out of the SBOM check. A repeated key, a line that is not a key/value pair,
+and `package` together with `product` are refused rather than resolved, so the
+verifier and the installer cannot read one file two ways. Archive members that
+are not regular files are refused, because every digest check follows links.
+
+A bundle also names exactly one release: `VERSION`, `version` in
+`BUILD-INFO.txt` and the version in the archive name must agree, and a laptop
+bundle must carry `VERSION`. A bundle that claims two releases is refused.
+
+If the release notes publish `sbom_sha256`, pass it to pin the release you
+expect. This is the only check that a repacked bundle cannot satisfy on its own:
+
+```bash
+scripts/verify-package.sh svc-laptop-0.1.0-linux-amd64.tar.gz \
+  --expect-sbom-sha256 <the digest from the release notes>
+```
+
+`sbom.json` is inventory, not attestation. It lists the Go modules, the Go
+checksums, the Rust crates and the shipped binaries the build claims, and it is
+byte-identical for one commit and one set of binaries on any host, so two
+builders can compare `sbom_sha256` from `BUILD-INFO.txt`. It does not prove the
+binaries were built from those dependencies: that needs a signed release, which
+is still blocked.
+
+The document also records the SHA-256 of the three lock files it read
+(`inputs`) and `working_tree`, which is `clean`, `dirty` or `unavailable`. The
+package build runs `sbom.py --require-clean`, so packaging fails when
+`node/go.mod`, `node/go.sum` or `Cargo.lock` differ from `HEAD`, instead of
+stamping an inventory onto a commit that does not contain those files. A
+`dirty` value in a hand-built SBOM means the file content is not in the named
+commit.
 
 Windows (CI runtime-tested; physical laptop rehearsal still pending):
 
@@ -65,7 +112,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 $env:Path = "$env:LOCALAPPDATA\SVC\bin;$env:Path"
 ```
 
-The installer verifies `MANIFEST.sha256` before copying. It never creates keys.
+The installer verifies `MANIFEST.sha256` before copying, and refuses a package
+that contains any file the manifest does not list. It never creates keys.
 
 ## 4. Create a node home
 

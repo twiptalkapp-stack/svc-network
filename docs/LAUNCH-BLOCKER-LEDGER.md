@@ -1,0 +1,103 @@
+# Launch blocker ledger
+
+Date: 2026-12-15
+Decision basis: `F-POLICY-2026-12-15-LAUNCH`
+(`docs/evidence/2026-12-15-founder-launch-policy-clarification/DECISION.md`)
+
+This ledger is the management view of every launch-critical blocker. The
+authoritative status and evidence detail stay in `docs/MAINNET-BLOCKER-REGISTER.md`
+and `docs/MAINNET-GO-GATE-CHECKLIST.md`; this file adds the fields a launch
+decision needs: severity, accountable role, deliverable, an objective closure
+test, dependency, evidence location, a target date and an escalation rule.
+
+Checked by `python3 scripts/mainnet/check_launch_ledger.py`, which fails on a
+missing field, an open-ended status, a date in the past without a closure, an
+`UNASSIGNED` owner without an assignment deadline, or a hard gate downgraded
+below `docs/launch-blockers-baseline.txt`.
+
+## Reading rules
+
+- `HARD_GATE` means Mainnet activation is not authorized until the closure test
+  passes with evidence in the repository or a signed artifact. `POST_LAUNCH` is
+  tracked and dated but does not block activation.
+- `UNASSIGNED` means no accountable person exists yet. The row then carries the
+  external action needed and an assignment deadline; an unassigned row is never
+  treated as in progress.
+- Target dates are **proposed** and become commitments only when the accountable
+  role accepts them. A row past its target with no closure is escalated the same
+  day, not at the next review.
+- Closure requires the stated test and a recorded result. Prepared artifacts,
+  runbooks, templates, adapters and review prompts are not closure.
+
+## Ledger
+
+| ID | Severity | Requirement (exact) | Owner (role) | Owner state | Assignment deadline | Deliverable | Closure test | Depends on | Evidence location | Target | Escalation | Repository work? | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F1 | HARD_GATE | Manifest carries the approved chain ID `svc-mainnet-1`, an approved network ID, a genesis time fixed after GO, four real allocation addresses with independent custody, and a published genesis SHA-256; the approved address-format safeguards are implemented and verified | Founder, with founder-designated custodians | ASSIGNED | — | `config/mainnet.toml` with no `REQUIRED_` placeholder, four allocation addresses, network ID and genesis time; `docs/evidence/<date>-f1-manifest-values/` with the command output | `svc-node mainnet verify --manifest config/mainnet.toml` exits 0 with no placeholder; the four addresses equal the founder-supplied list; the published genesis SHA-256 equals `sha256sum genesis.json` | F4, E2 | `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md`, `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`, `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`, `docs/MAINNET-ALLOCATION-CUSTODY.md` | 2026-12-18 | Overdue by 1 day: recorded as a launch blocker in the campaign register and the launch decision is marked blocked until it closes | Partial: safeguard implementation and verification are repository work; the addresses, custodians and network ID are founder values | BLOCKED |
+| F2 | HARD_GATE | Numeric staking, slashing, unbonding and reward parameters approved; validator identities and operator separation recorded; self-bond funding source approved; staking genesis validates with at least four validators | Founder | ASSIGNED | — | D2-D5 values in `docs/DECISION-REGISTER.md`; `config/mainnet.toml` staking section; `docs/evidence/<date>-f2-values/` | `svc-node mainnet verify --manifest config/mainnet.toml` exits 0; `go test ./node/internal/genesis/...` staking-genesis tests pass with the approved values; four distinct operators in the manifest | F1 | `docs/F2-STAKING-DECISION-PACKAGE.md`, `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md`, `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker; A2 implementation stays unauthorized until the structural design is approved | No for values; A2 implementation is repository work that is not authorized | BLOCKED |
+| F3 | HARD_GATE | Governance-disabled launch decision ID, authority and model recorded; treasury and participation spending policy stated; approval registry empty at launch | Founder | ASSIGNED | — | Non-placeholder governance fields in the manifest; `docs/evidence/<date>-f3-governance-decision/` | `svc-node mainnet verify --manifest config/mainnet.toml` exits 0; `governance.enabled=false` in the manifest; the approval registry file is empty; governance-disabled regression tests pass | F1, F2 | `docs/GOVERNANCE.md`, `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`, `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md` | 2026-12-18 | Overdue by 1 day: recorded as a launch blocker | No; documentation and tests are already prepared | BLOCKED |
+| F4 | HARD_GATE | Allocation schedule decision recorded (release schedule and vesting rule) | Founder | ASSIGNED | — | D6/D9 values in `docs/DECISION-REGISTER.md` and the manifest | Manifest allocation schedule equals the approved values and `go test ./node/internal/vesting/...` passes with the selected rule | — | `docs/MAINNET-GO-DECISION-PACKAGES.md`, `node/internal/vesting` | 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | No | PREPARED |
+| F5 | HARD_GATE | Signed activation authorization over the exact manifest digest, with the founder trust set and threshold approved | Founder | ASSIGNED | — | Signed authorization artifact plus trust set; `docs/evidence/<date>-f5-authorization/` | `svc-node mainnet verify-authorization --manifest <digest>` exits 0; `activation.approved_at` is not in the future; signer count meets the approved threshold | F1, F2, F3, F4, E2 | `node/internal/mainnet/auth.go`, `docs/KEY-MANAGEMENT.md` | 2026-12-20 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
+| F6 | HARD_GATE | Reproducible production genesis built from the approved manifest, SHA-256 sidecar published, release bundle signed, deployment explicitly authorized | Founder with release engineer | ASSIGNED | — | Genesis file, sidecar, signed bundle, deployment authorization naming hosts | `svc-node mainnet verify-genesis --expect-digest --expect-sha256` exits 0; a second build reproduces the same SHA-256; the signed bundle verifies against the approved trust set | F1, F2, F3, F4, F5, R1, P1, P2, E2, O1 | `node/cmd/svc-node/mainnet_cmd.go`, `docs/MAINNET-LAUNCH.md` | 2026-12-22 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
+| R1 | HARD_GATE | `main` protected: required status checks, no force-push, no deletion, review required, release enforcement | Repository administrator | UNASSIGNED | 2026-12-16 | Active branch protection or ruleset with the exact required contexts | `GET /repos/twiptalkapp-stack/svc-network/branches/main/protection` returns 200 with the required contexts; a direct push to `main` is refused | — | `docs/evidence/2026-12-12-branch-protection/`, `docs/GITHUB-BRANCH-PROTECTION.md` | 2026-12-16 | Overdue by 1 day: the repository administrator action is escalated to the founder, because no administrator is assigned | No; the session lacks admin permission | PREPARED |
+| P1 | HARD_GATE | Hardware-backed signer for the mainnet profile, exercised end to end | Founder with physical operator | UNASSIGNED | 2026-12-16 | Device purchase or designation, custody record, signer adapter run against the device | `svc-node signer` with the hardware device produces a signature that `verify-authorization` accepts; the custody record names the device holder and location | F5 | `docs/evidence/2026-12-13-p1-*`, `docs/KEY-MANAGEMENT.md` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker; no hardware can be substituted by software | No; physical device and human operator | PREPARED |
+| P2 | HARD_GATE | Six-host validator kit executed on distinct hosts with documented results | Founder with physical operators | UNASSIGNED | 2026-12-16 | Drill records per host using `docs/templates/DRILL-EVIDENCE-TEMPLATE.md` | Six distinct hosts reach consensus, a validator failure and rejoin are recorded, and the records name host, operator, commit and timestamps | O1, P1 | `docs/evidence/2026-12-13-p2-*`, `docs/templates/DRILL-EVIDENCE-TEMPLATE.md` | 2026-12-20 | Overdue by 1 day: recorded as a launch blocker | No; real hosts and operators | PREPARED |
+| E1 | POST_LAUNCH | Optional external audit or endorsement, published for public review | UNASSIGNED | UNASSIGNED | 2026-12-16 | Published audit report or a public review statement, plus the response to any finding | A published report exists and every Critical/High finding has a recorded resolution or an accepted, dated risk note | — | `docs/evidence/2026-12-12-independent-review/`, `docs/AUDIT-SCOPE.md` | 2027-01-31 | Overdue by 7 days: recorded in the campaign register as post-launch assurance lagging | No; external party | OPEN |
+| E2 | HARD_GATE | Reproducible release build, published SHA-256 and SBOM, and a signed release bundle under an approved trust set | Founder with release engineer | ASSIGNED | — | Release trust keys and threshold, signed bundle, published checksums and SBOM | Two independent builds from the same commit produce the same archive SHA-256; the published SHA-256 matches the built artifact; the signature verifies against the approved trust set | R1 | `docs/evidence/2026-12-15-validator-bundle-binding/README.md`, `docs/evidence/2026-12-15-release-version-identity/README.md`, `docs/OPERATIONS-READINESS.md` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | Partial: reproducibility and bundle checks are repository work; keys and signing are founder work | BLOCKED |
+| O1 | HARD_GATE | Public testnet with independent operators, monitoring on distinct hosts, and documented failure, partition and alert-storm drills | Operations owner with founder authorization | UNASSIGNED | 2026-12-16 | Approved testnet chain ID, network ID, genesis and seeds; drill records; monitoring for distinct hosts | A public testnet runs with at least four independent operators; the drill records show a validator failure, a partition and rejoin with timestamps and operators named; monitoring pages a distinct host | F1, R1, P2 | `config/testnet.toml`, `docs/INCIDENT-RUNBOOK.md`, `docs/NETWORKS.md` | 2026-12-20 | Overdue by 1 day: recorded as a launch blocker | Partial: configuration and runbooks exist; infrastructure and operators do not | BLOCKED |
+| O2 | HARD_GATE | Production operating capability: on-call rotation, alert routing, retention, incident response exercised | Operations owner | UNASSIGNED | 2026-12-16 | On-call roster, alert routes, retention settings, one exercised incident | An alert reaches the named on-call route within the documented threshold and the incident record shows detection, response and resolution times | O1 | `docs/OPERATIONS-READINESS.md`, `scripts/ops/` | 2026-12-21 | Overdue by 1 day: recorded as a launch blocker | Partial: tooling exists; roster and routing do not | PREPARED |
+| S-GOV | HARD_GATE | Governance activation decision values (D10/D12) recorded, or an explicit launch decision that governance stays disabled with the approval registry empty | Founder | ASSIGNED | — | Decision entry in `docs/DECISION-REGISTER.md` and a manifest governance decision ID | The manifest governance decision ID is not a placeholder and the approval registry is empty; `go test ./node/internal/ledger/...` governance tests pass | F3 | `node/internal/ledger/governance.go`, `docs/GOVERNANCE.md` | 2026-12-18 | Overdue by 1 day: recorded as a launch blocker | No for values; tests are already in place | BLOCKED |
+| S-WS | HARD_GATE | Weak-subjectivity and checkpoint policy values approved: trusting period, trust level, checkpoint max age, publisher threshold and custody | Founder | ASSIGNED | — | Approved values in the manifest and `docs/evidence/<date>-ws-policy/` | `svc-node light verify` uses the approved values; `go test ./node/internal/checkpoint/... ./node/internal/lightclient/...` passes; stale and wrong-publisher cases are refused | F4 | `node/internal/checkpoint/trust.go`, `docs/evidence/2026-12-11-light-client-trust-level/` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
+| S-VEST | HARD_GATE | Vesting-month rule selected (fixed 30-day or calendar-month UTC) and bound into the manifest and genesis | Founder | ASSIGNED | — | Decision entry plus the versioned field and binding if calendar-month is chosen | The manifest requires exactly the selected rule; `go test ./node/internal/vesting/...` passes for the selected rule; `svc-node mainnet verify-genesis` accepts the genesis built with it | F4 | `node/internal/vesting`, `docs/DECISION-REGISTER.md` | 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | Partly: the implementation exists for both rules; selection is founder work | BLOCKED |
+| S-PQ | HARD_GATE | Post-quantum posture decided: hybrid, PQ-only or an explicit deferral recorded | Founder | ASSIGNED | — | Decision entry in `docs/DECISION-REGISTER.md` and `docs/POST-QUANTUM-READINESS.md` | The decision is recorded and, if it changes consensus, the change is merged with tests before activation | — | `docs/POST-QUANTUM-READINESS.md`, `node/internal/pqc` | 2026-12-19 | Overdue by 1 day: recorded as a launch blocker | No | BLOCKED |
+
+## Counts
+
+| Severity | Rows | Closed |
+|---|---:|---:|
+| HARD_GATE | 16 | 0 |
+| POST_LAUNCH | 1 | 0 |
+| Total | 17 | 0 |
+
+These are ledger rows, not the register denominator. `docs/MAINNET-BLOCKER-REGISTER.md`
+holds 12 non-software gates and `docs/MAINNET-GO-GATE-CHECKLIST.md` holds 25
+software gates; this ledger lists the non-software packages plus the software
+gates that are not verified.
+
+## Milestones
+
+| Date | Milestone | Rows that must move |
+|---|---|---|
+| 2026-12-16 | Every `UNASSIGNED` row has a named accountable role, and R1 has an administrator | R1, P1, P2, O1, O2, E1 |
+| 2026-12-17 | Allocation and vesting decisions recorded | F4, S-VEST |
+| 2026-12-18 | Identity, governance and allocation values in the manifest | F1, F3, S-GOV |
+| 2026-12-19 | Staking and light-client values recorded; release bundle signed; hardware signer exercised | F2, S-WS, S-PQ, E2, P1 |
+| 2026-12-20 | Public testnet with independent operators; activation authorization signed | O1, P2, F5 |
+| 2026-12-21 | Production operating capability exercised | O2 |
+| 2026-12-22 | Genesis built, verified, reproducible and deployment authorized | F6 |
+
+No milestone is a review meeting. Each date is the day the row's closure test
+must pass, and a missed date is escalated the same day.
+
+## Fastest safe closure path
+
+The critical path is `R1 → E2 → F1 → F2 → F3 → F5 → F6`, with `O1 → O2` and
+`P1 → P2` running in parallel and `F4`/`S-VEST` unblocking F1 and F5 early.
+
+1. Assign the administrator and the operator roles (2026-12-16). Nothing on the
+   critical path can be enforced without `R1`.
+2. Record F4 and S-VEST, because both feed the manifest that F1 and F5 bind.
+3. Implement and verify the remaining repository-side work in parallel: bundle
+   identity and SBOM binding are already enforced (register 1.78-1.81); the
+   address safeguards are implemented and await founder values.
+4. Sign the release bundle (E2) before F5, because F5's authorization binds the
+   release hash.
+5. Run the public testnet and the six-host drill while F1-F3 values are recorded.
+6. Build the genesis only after F5 is signed, then verify and publish it.
+
+## What repository work cannot close
+
+`F1`-`F6` values and signatures, `R1` administration, `P1`/`P2` physical
+execution, `E1` external assurance, `O1`/`O2` public operations, and the numeric
+or policy values in `S-GOV`, `S-WS`, `S-VEST` and `S-PQ`. No repository change
+can substitute for any of them, and none is marked closed here.

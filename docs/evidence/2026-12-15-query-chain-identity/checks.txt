@@ -1,0 +1,85 @@
+# Query answers name the chain they came from
+
+Date: 2026-12-15 (UTC). Head under test: c98f56f2dbe6 plus the uncommitted change in this increment.
+
+## 1. Package tests
+```
+$ cd node && go test ./internal/app/ -run "TestEveryQueryAnswerNamesTheChain|TestQueryIdentityDisagreementIsRefused" -v
+=== RUN   TestEveryQueryAnswerNamesTheChain
+--- PASS: TestEveryQueryAnswerNamesTheChain (0.01s)
+=== RUN   TestQueryIdentityDisagreementIsRefused
+--- PASS: TestQueryIdentityDisagreementIsRefused (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/app	(cached)
+```
+
+## 2. Full Go suite
+```
+$ cd node && go test ./...
+packages ok: 18
+```
+
+## 3. Python harness tests
+```
+$ python3 -m unittest scripts.devnet.test_run_devnet_diagnostics scripts.ops.test_svc_monitor
+Ran 43 tests in 11.279s
+
+OK
+```
+
+## 4. A live node, queried with the CLI
+
+`scripts/laptop/test-local-bootstrap.sh` builds four node homes, one genesis, starts
+them, waits for height 3 and then queries. The excerpt below is from that run;
+only the query lines are shown, and the harness reports `status: ok` afterwards.
+
+```
+--- query network ---
+{
+  "app_hash": "b3d17ac8391aa351d355cec7b30d40fa23590c07ef0cfbd49350440f52056805",
+  "chain_id": "svc-local-bootstrap-test-1",
+  "height": 4,
+  "last_block_time": 1797308381,
+  "network_id": "svc-local-bootstrap-test-1",
+  "profile": "devnet",
+  "tx_count": 0
+}
+```
+
+```
+--- query supply ---
+{
+  "bonded": "0",
+  "burned": "0",
+  "chain_id": "svc-local-bootstrap-test-1",
+  "circulating": "50000000000000000",
+  "denom": "asvc",
+  "locked": "650000000000000000",
+  "max_supply": "1000000000000000000",
+  "network_id": "svc-local-bootstrap-test-1",
+  "reward_pool": "0",
+  "total_claimed": "0",
+  "total_supply": "1000000000000000000",
+  "unbonding": "0",
+  "vesting_unclaimed": "300000000000000000"
+}
+```
+
+```
+--- query balance (treasury) ---
+{
+  "address": "svc894dc4ca61e537202d853d4bad296afdaded137b",
+  "chain_id": "svc-local-bootstrap-test-1",
+  "denom": "asvc",
+  "liquid": "50000000000000000",
+  "network_id": "svc-local-bootstrap-test-1"
+}
+```
+
+## 5. Repository checks
+```
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+$ python3 scripts/check-evidence.py
+evidence checksums: 717 verified, 4 external, 1 failed
+```

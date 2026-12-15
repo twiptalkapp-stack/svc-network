@@ -2,19 +2,23 @@
 # Verify a downloaded SVC laptop/devnet package without rebuilding it.
 #
 # Checks the archive SHA-256 against SHA256SUMS, every file against
-# MANIFEST.sha256, rejects secret/network files, and runs the packaged
-# binaries when the host can execute them.
+# MANIFEST.sha256, that MANIFEST.sha256 lists every file in the archive,
+# rejects secret/network files, and runs the packaged binaries when the host
+# can execute them.
 set -euo pipefail
 
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARCHIVE=""
 SUMS=""
+EXPECT_SBOM=""
 JSON=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --sums) SUMS="$2"; shift 2 ;;
+    --expect-sbom-sha256) EXPECT_SBOM="$2"; shift 2 ;;
     --json) JSON=1; shift ;;
     -h|--help)
-      echo "usage: $0 ARCHIVE [--sums SHA256SUMS] [--json]"
+      echo "usage: $0 ARCHIVE [--sums SHA256SUMS] [--expect-sbom-sha256 HEX64] [--json]"
       exit 0 ;;
     -*) echo "unknown argument: $1" >&2; exit 2 ;;
     *) ARCHIVE="$1"; shift ;;
@@ -82,7 +86,18 @@ esac
 manifest="$(find "$TMP" -name MANIFEST.sha256 -type f -print -quit)"
 [ -n "$manifest" ] || fail "MANIFEST.sha256 missing"
 root="$(dirname "$manifest")"
+# A tar member can be a symlink, and every digest check follows links, so a
+# bundle could ship bin/svc-node -> /etc/passwd and still hash consistently.
+bad_entry="$(find "$TMP" ! -type f ! -type d -print -quit)"
+[ -z "$bad_entry" ] || fail "package contains a non-regular entry: ${bad_entry#"$TMP"/}"
 ( cd "$root" && tr -d '\r' < MANIFEST.sha256 | sha256sum -c - >/dev/null ) || fail "manifest mismatch"
+
+# Everything the bundle says about itself is checked in one place, so the
+# Windows verifier and this one cannot drift apart: manifest coverage, the
+# version identity, and the binding of each binary to the SBOM.
+sbom_state="$(python3 "$HERE/check_bundle.py" "$root" "$name" --top "$TMP" ${EXPECT_SBOM:+--expect-sbom-sha256 "$EXPECT_SBOM"})" \
+  || fail "the bundle does not describe itself consistently"
+sbom_state="${sbom_state#sbom=}"
 
 bad="$(find "$root" -type f \( -name 'priv_validator_key.json' -o -name 'node_key.json' \
   -o -name 'priv_validator_state.json' -o -name 'genesis.json' -o -name '*.wallet.json' \
@@ -109,8 +124,8 @@ if [ "$(uname -s)" = "Linux" ] && [ -x "$root/bin/svc-node" ]; then
 fi
 
 if [ "$JSON" = 1 ]; then
-  printf '{"ok":true,"archive":"%s","sha256":"%s","manifest":"ok","pe_x64_checked":%d,"binaries_run":"%s"}\n' \
-    "$name" "$actual" "$pe_checked" "$ran"
+  printf '{"ok":true,"archive":"%s","sha256":"%s","manifest":"ok","sbom":"%s","pe_x64_checked":%d,"binaries_run":"%s"}\n' \
+    "$name" "$actual" "$sbom_state" "$pe_checked" "$ran"
 else
-  echo "ok: $name sha256=$actual manifest=ok pe_x64_checked=$pe_checked binaries_run=${ran:-none}"
+  echo "ok: $name sha256=$actual manifest=ok sbom=$sbom_state pe_x64_checked=$pe_checked binaries_run=${ran:-none}"
 fi

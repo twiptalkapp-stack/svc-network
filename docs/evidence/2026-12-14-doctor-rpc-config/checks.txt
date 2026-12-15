@@ -1,0 +1,57 @@
+# Transcript: doctor RPC config checks
+
+Go 1.26.12, Linux amd64. Node home generated with 'svc-node init --chain-id svc-local-doctor-test-1'.
+
+## New tests
+```
+$ go test ./cmd/svc-node/ -count=1 -v -run "TestToml|TestStrip|TestCors|TestRpc"
+=== RUN   TestTomlLookupScopesBySectionAndKey
+--- PASS: TestTomlLookupScopesBySectionAndKey (0.00s)
+=== RUN   TestStripTomlCommentKeepsHashInsideString
+--- PASS: TestStripTomlCommentKeepsHashInsideString (0.00s)
+=== RUN   TestCorsAllowsAnyOrigin
+--- PASS: TestCorsAllowsAnyOrigin (0.00s)
+=== RUN   TestRpcLaddrIsLoopback
+--- PASS: TestRpcLaddrIsLoopback (0.00s)
+=== RUN   TestRpcConfigChecksAcceptGeneratedDefaults
+--- PASS: TestRpcConfigChecksAcceptGeneratedDefaults (0.00s)
+=== RUN   TestRpcConfigChecksRejectFormattingVariants
+--- PASS: TestRpcConfigChecksRejectFormattingVariants (0.00s)
+=== RUN   TestRpcConfigChecksIgnoreOtherSections
+--- PASS: TestRpcConfigChecksIgnoreOtherSections (0.00s)
+=== RUN   TestRpcConfigChecksFlagDevnetPeerSettings
+--- PASS: TestRpcConfigChecksFlagDevnetPeerSettings (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.014s
+```
+
+## Mutation: restore the previous substring matching
+```
+# rpcConfigChecks reverted to strings.Contains on the whole file
+--- FAIL: TestRpcConfigChecksRejectFormattingVariants (0.00s)
+    rpc_config_test.go:155: unsafe without spaces: status ok want error
+--- FAIL: TestRpcConfigChecksIgnoreOtherSections (0.00s)
+FAIL
+FAIL	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.012s
+FAIL
+```
+
+## Generated config is loopback and CORS-empty
+```
+$ svc-node init --home /tmp/dh --chain-id svc-local-doctor-test-1
+$ grep -n "^laddr\|^cors_allowed_origins\|^unsafe" /tmp/dh/config/config.toml
+95:laddr = "tcp://127.0.0.1:27657"
+100:cors_allowed_origins = []
+122:unsafe = false
+211:laddr = "tcp://127.0.0.1:27656"
+
+$ svc-node doctor --home /tmp/dh   (rpc rows)
+ "name": "rpc_unsafe",	 "status": "ok",	 "detail": "RPC unsafe mode is off"
+ "name": "rpc_cors",	 "status": "ok",	 "detail": "RPC CORS is empty"
+ "name": "rpc_bind",	 "status": "ok",	 "detail": "RPC is bound to loopback"
+```
+
+## Full package tests after restore
+```
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.566s
+```

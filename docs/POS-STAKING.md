@@ -9,6 +9,14 @@ The module lives in `node/internal/ledger/staking.go`, with transaction
 validation/execution in `node/internal/ledger/tx.go` and ABCI integration in
 `node/internal/app/app.go`.
 
+F2 Decision 1 = A2 (treasury-funded, treasury-owned initial self-bonds) was
+recorded as founder policy on 2026-12-13. It is **not implemented**: the current
+code still requires the operator to hold the liquid self-bond and routes the
+self-bond reward/refund and unbond/unjail authority to the operator. Two internal
+fresh-context reviews conclude A2 is not safe to implement without owner-keyed
+authority, treasury key control, operator accountability, schema/migration and
+tests. See `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md`.
+
 ## Safety model
 
 - `staking.params.enabled` defaults to `false`.
@@ -223,6 +231,13 @@ preserved.
 `--consensus-key` accepts the node's CometBFT `priv_validator_key.json`
 (mode 0600). It is read only to sign the registration proof and is never
 printed or copied into the transaction.
+
+The client prints the consensus address it is about to act on and refuses a
+`--validator` that is not 40 hex characters, before the signing key is loaded.
+Pass `--expect-validator <CONSENSUS_ADDRESS>` with the address you verified out
+of band; `stake-create` compares it with the address derived from
+`--validator-pubkey`, and the other staking commands compare it with
+`--validator`. A mismatch refuses to sign.
 
 ## Tests
 

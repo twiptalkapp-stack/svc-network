@@ -83,16 +83,19 @@ build_one() {
     cp "$ROOT/scripts/laptop/bootstrap.ps1" "$stage/scripts/bootstrap.ps1"
     cp "$ROOT/scripts/laptop/launch.ps1" "$stage/scripts/launch.ps1"
     cp "$ROOT/scripts/laptop/README-WINDOWS.txt" "$stage/README-LAPTOP.txt"
+    cp "$ROOT/scripts/check_bundle.py" "$stage/scripts/check_bundle.py"
   else
     cp "$ROOT/scripts/laptop/install.sh" "$stage/scripts/install.sh"
     cp "$ROOT/scripts/laptop/uninstall.sh" "$stage/scripts/uninstall.sh"
     cp "$ROOT/scripts/laptop/bootstrap.sh" "$stage/scripts/bootstrap.sh"
     cp "$ROOT/scripts/laptop/launch.sh" "$stage/scripts/launch.sh"
     cp "$ROOT/scripts/laptop/README-LINUX.txt" "$stage/README-LAPTOP.txt"
+    cp "$ROOT/scripts/check_bundle.py" "$stage/scripts/check_bundle.py"
     chmod +x "$stage/scripts/install.sh" "$stage/scripts/uninstall.sh" "$stage/scripts/bootstrap.sh" "$stage/scripts/launch.sh"
   fi
 
   printf '%s\n' "$VERSION" > "$stage/VERSION"
+  python3 "$ROOT/scripts/sbom.py" --root "$ROOT" --out "$stage/sbom.json" --require-clean --artifacts "$stage/bin"
   {
     echo "package: svc-laptop"
     echo "version: $VERSION"
@@ -105,6 +108,7 @@ build_one() {
     echo "svc_wallet_sha256: $(sha256sum "$stage/bin/svc-wallet$ext" | awk '{print $1}')"
     echo "svc_launcher_sha256: $(sha256sum "$stage/bin/svc-launcher$ext" | awk '{print $1}')"
     echo "cometbft_sha256: $(sha256sum "$stage/bin/cometbft$ext" | awk '{print $1}')"
+    echo "sbom_sha256: $(sha256sum "$stage/sbom.json" | awk '{print $1}')"
     echo "contains_keys: false"
     echo "contains_network_parameters: false"
   } > "$stage/BUILD-INFO.txt"

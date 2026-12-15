@@ -1,0 +1,37 @@
+Orchestration smoke port collision: transcript
+=============================================
+
+Failing CI run: workflow run 49284961216, job 151637983583
+(SSH harness orchestration smoke (single host)), head c5dd481616d0ae27123b318f7d923f53b73f4feb.
+Host: Linux x86_64 GitHub ubuntu-latest runner.
+
+Observed in the job log:
+  [multihost] FAIL H8_start: Node process launched on every host (orch-node1: process exited after launch
+  ERROR: failed to start node: listen tcp 0.0.0.0:48820: bind: address already in use
+  [multihost] FAIL H9_health: ... "orch-node1": {"catching_up": true, "height": 0, ...}
+  nodes 2-4 reached height 209 on ports 48830/48840/48850
+
+$ python3 - <<PY   # probe on loopback reports free, wildcard bind fails
+existing socket local address: ('10.8.53.7', 42252)
+loopback probe: free
+wildcard bind: FAILED -> [Errno 98] Address already in use
+
+$ python3 scripts/multihost/test_free_ports.py
+----------------------------------------------------------------------
+Ran 7 tests in 0.040s
+
+OK
+
+$ python3 scripts/multihost/test_probe_ports.py
+----------------------------------------------------------------------
+Ran 3 tests in 0.270s
+
+OK
+
+$ python3 scripts/multihost/test_inventory.py
+Ran 13 tests in 0.732s
+
+OK
+
+$ python3 scripts/multihost/free_ports.py --hosts 4 --step 10 --extra 3
+29740

@@ -24,6 +24,11 @@ independent human control; only signed attestations and review can do that.
 | Operators | 6 | Each controls one distinct physical host and one node home; runs the local commands; signs an attestation |
 | Reviewer | 1 or more | Independent of the coordinator and operators; checks hashes, attestations, genesis and evidence consistency |
 
+Recruiting and screening those operators is covered by
+`docs/VALIDATOR-RECRUITMENT.md`, which holds the eligibility rules, the
+independence screening, the intake record and the onboarding sequence. This kit
+starts where that package ends: everyone is accepted and has a verified host.
+
 The coordinator must not also be one of the six operators for a "six
 independent operators" claim. A reviewer may not be the coordinator or an
 operator. If the same person must fill two roles, record that and do not claim
@@ -41,7 +46,11 @@ Each host must have:
 - an operator who can confirm the host is theirs and who signs the attestation.
 
 The verifier rejects duplicate SSH targets, duplicate machine IDs and loopback
-P2P addresses. It cannot detect a hypervisor, a shared physical machine with
+P2P addresses. It also requires the evidence to name the network it was
+produced for (`network.chain_id`, `network.network_id`, `network.genesis_sha256`)
+and requires every host's recorded public identity to carry that same chain and
+network ID, so evidence from a different chain cannot be cited for this
+drill. It cannot detect a hypervisor, a shared physical machine with
 six VMs, or one person operating six hosts. Those are human checks.
 
 ## 3. Artifact distribution

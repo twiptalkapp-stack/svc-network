@@ -7,6 +7,7 @@
 //! network parameters.
 
 mod config;
+mod genesis;
 mod ops;
 mod pe;
 mod sha256;

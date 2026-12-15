@@ -42,6 +42,14 @@ CHAIN_ID = "svc-local-devnet-1"
 NETWORK_ID = "svc-local-devnet-1"
 GENESIS_OFFSET_SECONDS = 31 * 24 * 60 * 60  # one monthly tranche has elapsed
 BASE_PORT = 27600
+# Two devnets on one host collide because every node offset is fixed. A run
+# picks the first block that binds on the wildcard address, so suites can run
+# side by side; --base-port pins one when a caller needs a known value.
+BASE_PORT_CANDIDATES = [27600 + 50 * i for i in range(60)]
+NODE_PORT_OFFSETS = (6, 7, 8)
+# `svc-node init` defaults. A devnet block must never cover them, or a node that
+# uses the defaults (doctor, a laptop runbook step, a test) talks to the devnet.
+DEFAULT_NODE_PORTS = (27656, 27657, 27658)
 ASVC = 100_000_000  # 1 SVC in base units
 
 
@@ -66,6 +74,27 @@ def run(cmd, cwd=None, env=None, timeout=600, check=True):
     return proc
 
 
+def run_retry(cmd, attempts=4, delay=2.0, cwd=None, env=None, timeout=600):
+    """Run a command that fetches from the network, retrying transient failures.
+
+    `go install ...@version` resolves the module through proxy.golang.org. The
+    proxy returns sporadic stream errors under load, and a single one aborts a
+    whole devnet run, so retry the fetch before failing the check.
+    """
+    proc = None
+    for attempt in range(1, attempts + 1):
+        proc = run(cmd, cwd=cwd, env=env, timeout=timeout, check=False)
+        if proc.returncode == 0:
+            return proc
+        if attempt < attempts:
+            log(f"retrying after failure ({attempt}/{attempts}): {' '.join(cmd)}")
+            time.sleep(delay * 2 ** (attempt - 1))
+    raise CheckFailed(
+        f"command failed after {attempts} attempts ({proc.returncode}): {' '.join(cmd)}\n"
+        f"stdout:\n{proc.stdout[-4000:]}\nstderr:\n{proc.stderr[-4000:]}"
+    )
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -85,7 +114,8 @@ def wait_port(port: int, timeout: float = 30.0, host: str = "127.0.0.1") -> None
     raise CheckFailed(f"port {port} did not open within {timeout}s")
 
 
-def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: float = 0.25) -> None:
+def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: float = 0.25,
+               diagnostics: Callable[[], str] | None = None) -> None:
     deadline = time.time() + timeout
     last_error = ""
     while time.time() < deadline:
@@ -95,9 +125,16 @@ def wait_until(fn: Callable[[], bool], timeout: float, desc: str, interval: floa
         except Exception as exc:  # noqa: BLE001 - retry until timeout
             last_error = str(exc)
         time.sleep(interval)
+    detail = ""
+    if diagnostics is not None:
+        try:
+            detail = diagnostics()
+        except Exception as exc:  # noqa: BLE001 - diagnostics must not mask the timeout
+            detail = f"diagnostics failed: {exc}"
     raise CheckFailed(
         f"timeout after {timeout}s waiting for {desc}"
         + (f" (last error: {last_error})" if last_error else "")
+        + (f" ({detail})" if detail else "")
     )
 
 
@@ -117,8 +154,8 @@ class RPC:
             raise CheckFailed(f"rpc {method}: {err.get('message')} ({err.get('code')})")
         return payload["result"]
 
-    def status(self):
-        return self.call("status")
+    def status(self, timeout: float = 15.0):
+        return self.call("status", timeout=timeout)
 
     def net_info(self):
         return self.call("net_info")
@@ -179,8 +216,8 @@ class Node:
     def p2p_endpoint(self) -> str:
         return f"{self.node_id}@{self.p2p_host}:{self.p2p_port}"
 
-    def height(self) -> int:
-        return int(self.rpc.status()["sync_info"]["latest_block_height"])
+    def height(self, timeout: float = 15.0) -> int:
+        return int(self.rpc.status(timeout=timeout)["sync_info"]["latest_block_height"])
 
     def start(self, binary: Path, cometbft: Path) -> None:
         cmd = [str(binary), "start", "--home", str(self.home), "--cometbft", str(cometbft)]
@@ -195,24 +232,40 @@ class Node:
         logf.close()
 
     def committed_height(self) -> int:
-        state = json.loads((self.home / "data" / "svc-app-state.json").read_text())
-        return int(state["height"])
+        path = self.home / "data" / "svc-app-state.json"
+        try:
+            state = json.loads(path.read_text())
+        except FileNotFoundError:
+            raise CheckFailed(f"{self.name}: committed state is missing at {path}") from None
+        except json.JSONDecodeError as exc:
+            raise CheckFailed(f"{self.name}: committed state at {path} is not JSON: {exc}") from None
+        try:
+            return int(state["height"])
+        except (KeyError, TypeError, ValueError):
+            raise CheckFailed(f"{self.name}: committed state at {path} has no integer height") from None
+
+    def running_pid(self) -> int:
+        """The process id, or a CheckFailed that names the node and why it is gone."""
+        if self.proc is None:
+            raise CheckFailed(f"{self.name}: node is not running (never started or already stopped)")
+        code = self.proc.poll()
+        if code is not None:
+            raise CheckFailed(f"{self.name}: node exited with status {code}; see {self.log_path}")
+        return self.proc.pid
 
     def isolate(self, mode: str) -> None:
         if mode == "netns":
             run(["sudo", "-n", IP, "netns", "exec", self.netns,
                  "ip", "link", "set", self.ns_if, "down"])
             return
-        pid = cometbft_child_pid(self.proc.pid)
-        os.kill(pid, signal.SIGSTOP)
+        os.kill(cometbft_child_pid(self.running_pid()), signal.SIGSTOP)
 
     def restore(self, mode: str) -> None:
         if mode == "netns":
             run(["sudo", "-n", IP, "netns", "exec", self.netns,
                  "ip", "link", "set", self.ns_if, "up"])
             return
-        pid = cometbft_child_pid(self.proc.pid)
-        os.kill(pid, signal.SIGCONT)
+        os.kill(cometbft_child_pid(self.running_pid()), signal.SIGCONT)
 
     def impair(self, delay_ms: int, loss_percent: float) -> None:
         if not self.netns:
@@ -350,16 +403,119 @@ def build_binaries(build_dir: Path) -> tuple[Path, Path]:
     log(f"installing cometbft {COMETBFT_VERSION}")
     env = os.environ.copy()
     env["GOBIN"] = str(build_dir)
-    run(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
-        cwd=build_dir, env=env)
+    run_retry(["go", "install", f"github.com/cometbft/cometbft/cmd/cometbft@{COMETBFT_VERSION}"],
+              cwd=build_dir, env=env)
     return svc, comet
 
 
-def init_nodes(workdir: Path, svc: Path, validators: int, full_nodes: int, mode: str) -> list[Node]:
+try:
+    import fcntl
+except ImportError:  # Windows: the bind probe is the only guard
+    fcntl = None
+
+_PORT_LOCKS: dict = {}
+
+
+def _lock_dir() -> Path:
+    lock_dir = Path(tempfile.gettempdir()) / "svc-devnet-port-locks"
+    lock_dir.mkdir(exist_ok=True)
+    return lock_dir
+
+
+def _lock_block(base: int):
+    """Take a per-block advisory lock so two runs cannot pick the same block.
+
+    The bind probe alone races: both runs can probe a free block at once. The
+    lock is held for the life of the process and released by the kernel on exit.
+    Returns the file descriptor, None when locking is unavailable, or False when
+    another process holds the block.
+    """
+    if fcntl is None:
+        return None
+    fd = os.open(_lock_dir() / f"{base}.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return False
+    _PORT_LOCKS[base] = fd
+    return fd
+
+
+def _release_block(base: int) -> None:
+    """Drop one block lock.
+
+    A block that fails the bind probe must give its lock back: keeping it would
+    reserve a block this process never uses and starve every other run until the
+    process exits.
+    """
+    fd = _PORT_LOCKS.pop(base, None)
+    if fd is None:
+        return
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+
+
+def block_free(base: int, total: int) -> bool:
+    """Report whether every port the nodes need binds on the wildcard address."""
+    for i in range(total):
+        for off in NODE_PORT_OFFSETS:
+            port = base + i * 10 + off
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            # A port left in TIME_WAIT by a finished run is still usable by a
+            # server that sets SO_REUSEADDR, so the probe must set it too.
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("0.0.0.0", port))
+            except OSError:
+                return False
+            finally:
+                s.close()
+    return True
+
+
+def release_blocks() -> None:
+    """Drop every block this process holds. A run holds one until it exits."""
+    for base in list(_PORT_LOCKS):
+        _release_block(base)
+
+
+def choose_base_port(total: int, preferred: int = 0, hold: bool = True) -> int:
+    """Return a base port whose whole block is free.
+
+    preferred pins the base; an occupied pinned block is an error rather than a
+    silent move, so a caller that needs a known value hears about the conflict.
+    """
+    if preferred:
+        if not 1024 <= preferred <= 65000 - total * 10:
+            raise CheckFailed(f"--base-port {preferred} is outside the usable range for {total} nodes")
+        if hold and _lock_block(preferred) is False:
+            raise CheckFailed(f"--base-port {preferred}: port block is already in use")
+        if not block_free(preferred, total):
+            _release_block(preferred)
+            raise CheckFailed(f"--base-port {preferred}: port block is already in use")
+        return preferred
+    for base in BASE_PORT_CANDIDATES:
+        span = range(base, base + max(total - 1, 0) * 10 + 9)
+        if any(port in span for port in DEFAULT_NODE_PORTS):
+            continue
+        if hold and _lock_block(base) is False:
+            continue
+        if block_free(base, total):
+            return base
+        _release_block(base)
+    raise CheckFailed(f"no free devnet port block for {total} nodes")
+
+
+def init_nodes(workdir: Path, svc: Path, validators: int, full_nodes: int, mode: str,
+               base_port: int = 0) -> list[Node]:
     nodes = []
     total = validators + full_nodes
+    base_port = choose_base_port(total, base_port)
     for i in range(total):
-        port = BASE_PORT + i * 10
+        port = base_port + i * 10
         is_val = i < validators
         if mode == "netns":
             p2p_host = f"10.10.0.{10 + i}"
@@ -452,6 +608,27 @@ def node_heights(nodes: list[Node]) -> dict[str, int]:
     return {n.name: n.height() for n in nodes}
 
 
+def safe_node_heights(nodes: list[Node], timeout: float = 5.0) -> tuple[dict[str, Any], dict[str, str]]:
+    """Snapshot per-node heights, recording an unreachable node instead of raising."""
+    heights: dict[str, Any] = {}
+    errors: dict[str, str] = {}
+    for n in nodes:
+        try:
+            heights[n.name] = n.height(timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - one failed node must not hide the others
+            heights[n.name] = None
+            errors[n.name] = str(exc)
+    return heights, errors
+
+
+def height_progress_diagnostics(nodes: list[Node], baseline: dict[str, int]) -> str:
+    latest, errors = safe_node_heights(nodes)
+    text = f"baseline heights {baseline}; latest heights {latest}"
+    if errors:
+        text += f"; height query errors {errors}"
+    return text
+
+
 def validator_powers(genesis: dict) -> dict[str, int]:
     return {v["address"].upper(): int(v["power"]) for v in genesis["validators"]}
 
@@ -461,9 +638,7 @@ def key_address(svc: Path, path: Path) -> str:
 
 
 def comet_pid(n: Node) -> int:
-    if n.proc is None:
-        raise CheckFailed(f"{n.name} is not running")
-    return cometbft_child_pid(n.proc.pid)
+    return cometbft_child_pid(n.running_pid())
 
 
 def c1_identity(ctx) -> dict:
@@ -498,7 +673,7 @@ def c1_identity(ctx) -> dict:
         raise CheckFailed("validators share an address")
     if len({str(n.home) for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a home directory")
-    if len({n.proc.pid for n in nodes}) != len(nodes):
+    if len({n.running_pid() for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a process")
     if len({comet_pid(n) for n in nodes}) != len(nodes):
         raise CheckFailed("nodes share a consensus process")
@@ -539,7 +714,7 @@ def c1_identity(ctx) -> dict:
             "network_id": NETWORK_ID, "validators": len(doc["validators"]),
             "node_ids": sorted(n.node_id for n in nodes),
             "validator_addresses": sorted(n.validator_address for n in vals),
-            "processes": {n.name: n.proc.pid for n in nodes},
+            "processes": {n.name: n.running_pid() for n in nodes},
             "consensus_processes": {n.name: comet_pid(n) for n in nodes},
             "distinct_node_keys": len(set(node_keys.values())),
             "distinct_validator_keys": len(set(validator_keys.values()))}
@@ -572,7 +747,9 @@ def c2_discovery(ctx) -> dict:
 def c3_sync(ctx) -> dict:
     nodes = ctx["nodes"]
     target = 8
-    wait_until(lambda: all(n.height() >= target for n in nodes), 120,
+    # A shared CI runner can be several times slower than a local host, so allow
+    # generous headroom before treating slow block production as a liveness fault.
+    wait_until(lambda: all(n.height() >= target for n in nodes), 180,
                f"all nodes to reach height {target}")
     heights = node_heights(nodes)
     if max(heights.values()) - min(heights.values()) > 2:
@@ -593,10 +770,13 @@ def c3_sync(ctx) -> dict:
     if cur["block"]["header"]["last_block_id"]["hash"] != prev["block_id"]["hash"]:
         raise CheckFailed("block header does not link to the previous block hash")
     before = node_heights(nodes)
-    time.sleep(2.0)
+    # Poll for progress rather than sampling one fixed window: under CPU
+    # contention a block can take longer than a couple of seconds to arrive,
+    # which is slow progress, not a stall. A genuine halt still fails on timeout.
+    wait_until(lambda: all(n.height() > before[n.name] for n in nodes), 60,
+               f"all nodes to advance beyond {before}",
+               diagnostics=lambda: height_progress_diagnostics(nodes, before))
     after = node_heights(nodes)
-    if not all(after[n] > before[n] for n in before):
-        raise CheckFailed(f"heights did not advance: {before} -> {after}")
     return {"height": h, "block_hash": hashes[nodes[0].name],
             "app_hash": app_hashes[nodes[0].name], "heights": after}
 
@@ -680,11 +860,42 @@ def c6_rejections(ctx) -> dict:
             raise CheckFailed(f"{label}: code {code}, want {want_code} ({body})")
         cases[label] = {"code": code, "log": body.get("log", "")}
 
-    expect_fail("wrong_chain_id", ["--amount", "1", "--chain-id", "svc-local-other-1"], 6)
+    # The tx client refuses to sign for a chain id the endpoint does not report,
+    # so this case signs offline for a foreign chain id and broadcasts the bytes
+    # directly to prove the node still rejects them on its own.
+    treasury_addr = key_address(svc, treasury)
+    acct = validators[0].rpc.query_json("/account", treasury_addr.encode())
+    foreign = json.loads(run([
+        str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", "svc-local-other-1",
+        "--to", ctx["alice"], "--amount", "1", "--nonce", str(int(acct["nonce"])), "--dry-run",
+        "--rpc", rpc0,
+    ]).stdout)
+    res = validators[0].rpc.broadcast(json.dumps(foreign["tx"]).encode())
+    if res["check_tx"]["code"] != 6:
+        raise CheckFailed(f"wrong_chain_id: code {res['check_tx']['code']}, want 6")
+    cases["wrong_chain_id"] = {"code": res["check_tx"]["code"], "log": res["check_tx"].get("log", "")}
+
+    proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", "svc-local-other-1",
+                "--to", ctx["alice"], "--amount", "1", "--rpc", rpc0], check=False)
+    if proc.returncode == 0 or "does not match endpoint chain" not in proc.stderr:
+        raise CheckFailed(f"wrong_chain_id: client did not refuse to sign ({proc.returncode}) {proc.stderr}")
+    cases["wrong_chain_id_client_refusal"] = {"stderr": proc.stderr.strip()}
     expect_fail("overspend", ["--amount", str(500_000_000 * ASVC)], 4)
     expect_fail("zero_amount", ["--amount", "0"], 1)
     expect_fail("non_zero_fee", ["--amount", "1", "--fee", "1"], 9)
-    expect_fail("bad_recipient", ["--amount", "1", "--to", "svcdeadbeef"], 1)
+    # The tx client now refuses a non-canonical recipient before signing, so the
+    # node never sees this transaction. Prove the refusal names the reason and
+    # that the treasury balance did not move; the node-side format check is
+    # covered by internal/ledger TestTransferRejectsMalformedRecipient.
+    before = validators[0].rpc.query_json("/balance", ctx["treasury"].encode())["liquid"]
+    proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", CHAIN_ID,
+                "--to", "svcdeadbeef", "--amount", "1", "--rpc", rpc0], check=False)
+    if proc.returncode == 0 or "is not a canonical SVC address" not in proc.stderr:
+        raise CheckFailed(f"bad_recipient: client did not refuse to sign ({proc.returncode}) {proc.stderr}")
+    after = validators[0].rpc.query_json("/balance", ctx["treasury"].encode())["liquid"]
+    if after != before:
+        raise CheckFailed(f"bad_recipient: treasury balance moved {before} -> {after}")
+    cases["bad_recipient_client_refusal"] = {"stderr": proc.stderr.strip(), "balance": after}
 
     proc = run([str(svc), "tx", "transfer", "--key", str(treasury), "--chain-id", CHAIN_ID,
                 "--to", ctx["alice"], "--amount", "1", "--nonce", "0", "--rpc", rpc0], check=False)
@@ -914,13 +1125,56 @@ def c11_repo_scan(ctx) -> dict:
             "tracked_key_files": 0}
 
 
+BUILD_ENV_KEYS = ("GOFLAGS", "GOOS", "GOARCH", "CGO_ENABLED", "GOAMD64", "GOEXPERIMENT", "GOFIPS140", "GODEBUG")
+
+
+def build_info(path: Path) -> str:
+    """Return `go version -m` output, which records the settings that produced the binary."""
+    try:
+        return run(["go", "version", "-m", str(path)], cwd=NODE_DIR).stdout.strip()
+    except (CheckFailed, OSError) as exc:
+        return f"unavailable: {exc}"
+
+
+def _go_version() -> str:
+    try:
+        return run(["go", "version"], cwd=NODE_DIR).stdout.strip()
+    except (CheckFailed, OSError) as exc:
+        return f"unavailable: {exc}"
+
+
+def reproducibility_diagnostics(first: Path, rebuild: Path, second: Path, first_sha: str,
+                                rebuild_sha: str, second_sha: str) -> dict:
+    """Everything needed to attribute a rebuild mismatch without a rerun."""
+    return {
+        "first_sha256": first_sha,
+        "rebuild_sha256": rebuild_sha,
+        "second_rebuild_sha256": second_sha,
+        "first_matches_second": first_sha == second_sha,
+        "rebuild_matches_second": rebuild_sha == second_sha,
+        "go_version": _go_version(),
+        "env": {k: os.environ.get(k, "") for k in BUILD_ENV_KEYS},
+        "first_build_info": build_info(first),
+        "rebuild_build_info": build_info(rebuild),
+    }
+
+
 def c12_reproducible(ctx) -> dict:
     again = ctx["workdir"] / "build" / "svc-node-rebuild"
     run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(again), "./cmd/svc-node"], cwd=NODE_DIR)
     a = sha256_file(ctx["svc"])
     b = sha256_file(again)
     if a != b:
-        raise CheckFailed(f"rebuild differs: {a} != {b}")
+        third = ctx["workdir"] / "build" / "svc-node-rebuild-2"
+        run(["go", "build", "-trimpath", "-buildvcs=false", "-o", str(third), "./cmd/svc-node"], cwd=NODE_DIR)
+        c = sha256_file(third)
+        report = ctx["workdir"] / "build" / "c12-reproducibility.json"
+        report.write_text(json.dumps(
+            reproducibility_diagnostics(ctx["svc"], again, third, a, b, c), indent=2) + "\n")
+        raise CheckFailed(
+            f"rebuild differs: first={a[:12]} rebuild={b[:12]} second_rebuild={c[:12]} "
+            f"(second rebuild {'matches the first' if c == a else 'matches the rebuild' if c == b else 'matches neither'}); "
+            f"diagnostics: {report}")
     return {"sha256": a, "reproducible_with_trimpath": True}
 
 
@@ -1057,8 +1311,13 @@ def main() -> int:
     parser.add_argument("--skip-partition", action="store_true")
     parser.add_argument("--network-mode", choices=["auto", "netns", "loopback"], default="auto")
     parser.add_argument("--latency-ms", type=int, default=0, help="netns-only one-way delay for C16")
+    parser.add_argument("--base-port", type=int, default=0,
+                        help="pin the node port block base; 0 picks a free block")
     parser.add_argument("--loss-percent", type=float, default=0.0, help="netns-only packet loss for C16")
     args = parser.parse_args()
+    if args.validators < 4:
+        parser.error("--validators must be at least 4: C2, C8, C9 and C14 need a"
+                     " majority that outlives one or two stopped validators")
 
     workdir = Path(args.workdir) if args.workdir else Path(tempfile.mkdtemp(prefix="svc-devnet-"))
     workdir = workdir.resolve()
@@ -1086,7 +1345,7 @@ def main() -> int:
         report.metrics["go_version"] = run(["go", "version"]).stdout.strip()
         report.metrics["cometbft_module"] = COMETBFT_VERSION
 
-        nodes = init_nodes(workdir, svc, args.validators, args.full_nodes, mode)
+        nodes = init_nodes(workdir, svc, args.validators, args.full_nodes, mode, args.base_port)
         setup_topology(nodes, mode)
         keys = make_keys(workdir, svc)
         genesis_path, genesis_info = build_genesis(workdir, svc, nodes, keys)

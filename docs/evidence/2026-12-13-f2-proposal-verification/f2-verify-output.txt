@@ -1,0 +1,27 @@
+=== RUN   TestF2ProposalParamsValidate
+    f2_verify_test.go:67: proposed params accepted: min_self_bond=1000000000000000 min_delegation=100000000000 max_validators=100 commission=500-2000 epoch=86400 unbonding=1814400 evidence=1209600 jail=86400 window=10000 max_missed=2000 double_sign_bps=500 downtime_bps=1 power_scale=100000000 slash_destination=burn
+    f2_verify_test.go:88: 25M SVC self-bond -> 25000000 consensus power; 6 validators -> 150000000, CometBFT limit 1152921504606846975
+--- PASS: TestF2ProposalParamsValidate (0.00s)
+=== RUN   TestF2UniqueOperatorsNeedLiquidAllocation
+    f2_verify_test.go:103: expected rejection: staking validator 0 operator svc7599776c3085e3f9da0d13071eb0b4ab50fd2bf6 has no liquid genesis allocation to fund its self bond
+--- PASS: TestF2UniqueOperatorsNeedLiquidAllocation (0.00s)
+=== RUN   TestF2TreasuryOperatorPassesLedgerButViolatesManifestSeparation
+    f2_verify_test.go:120: ledger ValidateStakingGenesis accepts four validators sharing treasury operator; manifest validateValidators rejects duplicate operators (see TestValidateRejectsDuplicateKeysAndOperators)
+--- PASS: TestF2TreasuryOperatorPassesLedgerButViolatesManifestSeparation (0.00s)
+=== RUN   TestF2TreasuryDelegationDoesNotReplaceSelfBondLiquidity
+    f2_verify_test.go:138: expected rejection: staking validator 0 operator svc7599776c3085e3f9da0d13071eb0b4ab50fd2bf6 has no liquid genesis allocation to fund its self bond
+--- PASS: TestF2TreasuryDelegationDoesNotReplaceSelfBondLiquidity (0.00s)
+=== RUN   TestF2TreasuryFundedSelfBondSupplyConservation
+    f2_verify_test.go:178: treasury-funded 4x25M self-bond: bonded=10000000000000000 circulating=40000000000000000 total_supply=1000000000000000000
+--- PASS: TestF2TreasuryFundedSelfBondSupplyConservation (0.00s)
+=== RUN   TestF2BudgetAndFaultToleranceArithmetic
+    f2_verify_test.go:191: 4 validators: self-bond budget=100000000 SVC (20% treasury, 1.0% supply), treasury residual before reward pool=400000000 SVC
+    f2_verify_test.go:196: 4 validators: one fault=75.00% (>66.67%), two faults=50.00% (not >66.67%)
+    f2_verify_test.go:191: 6 validators: self-bond budget=150000000 SVC (30% treasury, 1.5% supply), treasury residual before reward pool=350000000 SVC
+    f2_verify_test.go:196: 6 validators: one fault=83.33% (>66.67%), two faults=66.67% (not >66.67%)
+    f2_verify_test.go:210: 50M pool over 24 months: 2083333.33 SVC/month total; 520833.33 SVC/month per validator at 4 validators; 25.00% annual on 25M self-bond (before fees/other stake)
+    f2_verify_test.go:210: 50M pool over 24 months: 2083333.33 SVC/month total; 347222.22 SVC/month per validator at 6 validators; 16.67% annual on 25M self-bond (before fees/other stake)
+    f2_verify_test.go:213: treasury residual after self-bond plus 50M reward pool: 4 validators=350000000 SVC, 6 validators=300000000 SVC
+--- PASS: TestF2BudgetAndFaultToleranceArithmetic (0.00s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/ledger	0.006s

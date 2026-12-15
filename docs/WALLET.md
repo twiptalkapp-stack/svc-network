@@ -51,6 +51,17 @@ protocol decision (see D7/D8/D9) and must not be invented by a wallet
 implementation. The wallet therefore binds the *keystore* to a network and
 chain ID, while leaving the address format canonical.
 
+**Unresolved risk (2026-12-13):** the network-independent, no-checksum format is
+retained. Founder decision `F1-D3-2026-12-13` (Option A) accepted the retained
+residual risk after the protocol review and approved off-chain safeguards:
+a display-only visual fingerprint, full-address confirmation, an active-network
+banner and independently verified allocation addresses. The risk is not
+eliminated by the encoding, and the safeguards must be implemented and verified
+before production use. F1 decision 1 does not approve a format change, and no
+checksum, per-network prefix or encoding change may be added by wallet or
+application code. See
+`docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md`.
+
 ## Public-key-only derivation and allocation preflight
 
 The following commands accept only public keys or public addresses. They never
@@ -87,6 +98,37 @@ does not build or approve a genesis. The four allocations are:
 The four addresses must be distinct and must not equal the governance escrow
 address. The current ledger does not reject the governance burn address as an
 allocation address; do not use it.
+
+## Address safeguards (F1 decision 3)
+
+`F1-D3-2026-12-13` retains the address format and requires four off-chain
+safeguards. The wallet implements the tooling parts. None of them changes the
+address format, validation, consensus or genesis.
+
+| Safeguard | Tooling |
+|---|---|
+| Display-only fingerprint | `derive`, `validate-address` and `allocation-preflight` print `fingerprint`: the first 4 bytes of `SHA-256("svc-address-fingerprint-v1|" + address)` as `xxxx-xxxx`. It is a second, domain-separated hash. It is never part of the address, never parsed by validation and never signed. |
+| Full-address confirmation | `validate-address --expect ADDR`, `allocation-preflight --expect-<id>-address ADDR` and `svc-node tx transfer/claim --expect-to ADDR` compare the full 43-character address. A mismatch fails closed with both addresses and both fingerprints in the error. `svc-node tx stake-create/delegate/undelegate/unjail --expect-validator ADDR` applies the same rule to the 40-hex consensus address. |
+| Active-network banner | `derive`, `validate-address`, `allocation-preflight`, `address` and `verify` print `network_banner`. For a keystore-bound command it names the keystore network and chain ID; for a public-key-only command it states that no network is bound. |
+| Independently verified allocation addresses | `allocation-preflight` prints the full address and fingerprint for each of the four allocations, plus `allocation_digest` (sha256 over the ID, address, total, kind and tranche count in sorted ID order) so two independent operators can compare one value. `--genesis FILE` additionally requires the derived set to match the genesis allocation allowlist byte-for-byte and to fund no other allocation, and reports the genesis chain ID, network ID, profile and file SHA-256. A mismatch fails closed with both addresses and both fingerprints. |
+
+The fingerprint is a display aid, not a checksum. A wrong address has a
+different fingerprint with high probability, but the fingerprint never makes a
+wrong address invalid. Never truncate the address to the fingerprint, and never
+parse or store the fingerprint as address material.
+
+Example:
+
+```bash
+svc-wallet validate-address \
+  --address "$ADDRESS" \
+  --expect "$RECORDED_ALLOCATION_ADDRESS"
+
+svc-wallet allocation-preflight \
+  --treasury-public-key "<base64>" --founder-public-key "<base64>" \
+  --founders-public-key "<base64>" --participation-public-key "<base64>" \
+  --expect-treasury-address "$TREASURY_ADDRESS"
+```
 
 ## Mainnet compatibility and remaining gap
 

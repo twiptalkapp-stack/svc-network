@@ -1,0 +1,22 @@
+$ go test ./internal/home -count=1 -v
+ (cwd node)
+exit=0 elapsed=0.7s
+
+=== RUN   TestInitRejectsNonLocalNetworkID
+--- PASS: TestInitRejectsNonLocalNetworkID (0.00s)
+=== RUN   TestInitMainnetRequiresRemoteSigner
+--- PASS: TestInitMainnetRequiresRemoteSigner (0.00s)
+=== RUN   TestInitMainnetRequiresPublicP2PHost
+--- PASS: TestInitMainnetRequiresPublicP2PHost (0.00s)
+=== RUN   TestInitMainnetRejectsMalformedRemoteSigner
+--- PASS: TestInitMainnetRejectsMalformedRemoteSigner (0.00s)
+=== RUN   TestInitMainnetWritesStrictConfigAndNoFileKey
+--- PASS: TestInitMainnetWritesStrictConfigAndNoFileKey (0.00s)
+=== RUN   TestLoadMetaDefaultsLegacyDevnetProfile
+--- PASS: TestLoadMetaDefaultsLegacyDevnetProfile (0.00s)
+=== RUN   TestLoadMetaRejectsUnprofiledRemoteSigner
+--- PASS: TestLoadMetaRejectsUnprofiledRemoteSigner (0.00s)
+=== RUN   TestInitCreatesSecureHome
+--- PASS: TestInitCreatesSecureHome (0.01s)
+PASS
+ok  	github.com/twiptalkapp-stack/svc-network/node/internal/home	0.024s

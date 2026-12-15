@@ -106,23 +106,11 @@ func cmdDoctor(args []string) error {
 		add("home_permissions", "ok", "home is private")
 	}
 	if b, err := os.ReadFile(paths.ConfigFile()); err == nil {
-		cfg := string(b)
-		if strings.Contains(cfg, "unsafe = true") {
-			add("rpc_unsafe", "error", "RPC unsafe mode is enabled")
-		} else {
-			add("rpc_unsafe", "ok", "RPC unsafe mode is off")
-		}
-		if strings.Contains(cfg, `cors_allowed_origins = [""]`) || strings.Contains(cfg, "cors_allowed_origins = [\"*\"]") {
-			add("rpc_cors", "error", "RPC CORS allows any origin")
-		} else {
-			add("rpc_cors", "ok", "RPC CORS is empty")
-		}
-		if strings.Contains(cfg, "addr_book_strict = false") && strings.Contains(cfg, "allow_duplicate_ip = true") {
-			add("devnet_p2p", "warn", "addr_book_strict=false and allow_duplicate_ip=true are devnet-only; do not use on a public network")
-		}
+		checks = append(checks, rpcConfigChecks(string(b))...)
 	} else {
 		add("config", "error", err.Error())
 	}
+	checks = append(checks, mempoolLimitCheck(meta.Profile, paths))
 
 	// Optional live checks. A stopped node is not a doctor failure, but it is
 	// reported clearly so an operator does not mistake it for a healthy chain.
@@ -195,6 +183,20 @@ func cmdDoctor(args []string) error {
 		return fmt.Errorf("doctor found %d error(s)", errors)
 	}
 	return nil
+}
+
+// mempoolLimitCheck reports the verdict mainnet start enforces. A devnet home is
+// not gated on it, so a bad value there is a warning rather than an error.
+func mempoolLimitCheck(profile string, p home.Paths) doctorCheck {
+	err := home.CheckMainnetMempoolLimits(p)
+	if err == nil {
+		return doctorCheck{Name: "mempool_limits", Status: "ok", Detail: "within the containment ceilings"}
+	}
+	status := "warn"
+	if profile == ledger.ProfileMainnet {
+		status = "error"
+	}
+	return doctorCheck{Name: "mempool_limits", Status: status, Detail: err.Error()}
 }
 
 func checkKeyMode(add func(string, string, string), name, path, badStatus string) {

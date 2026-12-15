@@ -1,0 +1,33 @@
+# Transcript: evidence checksum coverage
+
+Date: 2026-12-14 (UTC).
+
+## 1. Checker before the change (coverage holes)
+```
+dirs without manifest: 13
+dirs with unlisted files: 18 (51 files)
+```
+
+## 2. Backfill
+```
+created manifests: 13 appended entries: 51
+```
+
+## 3. Checker after the change
+```
+external docs/evidence/2026-12-09-packages/SHA256SUMS: /tmp/pkgtest3/svc-laptop-0.1.0-windows-amd64.zip
+evidence checksums: 550 verified, 4 external, 4 failed
+```
+
+## 4. Tests
+```
+$ python3 scripts/test_check_evidence.py
+
+OK
+```
+
+## 5. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```

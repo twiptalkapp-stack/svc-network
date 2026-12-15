@@ -1,0 +1,63 @@
+# Independent D12 U2 review — safe check outputs
+# Note: this snapshot was captured before this review bundle's SHA256SUMS was
+# added. The final post-bundle check-evidence result is reported in the review
+# response; this file records the checks run at review time.
+
+# Generated: 2026-12-13T18:45:36Z
+# Repository: https://github.com/twiptalkapp-stack/svc-network.git
+# Local reviewed HEAD: 236cb8886b29c21395cc600b60b0384bad802b5d
+
+## git diff --check
+exit=0
+
+## python3 scripts/check-evidence.py
+external docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: /tmp/deploy-50c1f80/svc-laptop-0.1.0-linux-amd64.tar.gz
+external docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: /tmp/deploy-50c1f80/svc-laptop-0.1.0-windows-amd64.zip
+skip docs/evidence/2026-12-09-deploy-50c1f80/SHA256SUMS: external artifacts only
+external docs/evidence/2026-12-09-packages/SHA256SUMS: /tmp/pkgtest3/svc-laptop-0.1.0-linux-amd64.tar.gz
+external docs/evidence/2026-12-09-packages/SHA256SUMS: /tmp/pkgtest3/svc-laptop-0.1.0-windows-amd64.zip
+skip docs/evidence/2026-12-09-packages/SHA256SUMS: external artifacts only
+evidence checksums: 485 verified, 4 external, 0 failed
+EVIDENCE CHECKSUM CHECK PASSED
+exit=0
+
+## bash scripts/check-repo-safety.sh
+== 1. secret-bearing file names must not be tracked ==
+ok: no secret-bearing file names tracked
+== 2. secret-like content must not be present ==
+ok: no secret-like content found
+== 3. build outputs must not be tracked ==
+ok: no build outputs tracked
+== 4. mainnet must remain fail-closed by default ==
+ok: mainnet fail-closed defaults present
+== 5. network templates must keep REQUIRED placeholders ==
+ok: REQUIRED placeholders present
+== 6. devnet profile must stay local-only ==
+ok: devnet profile is local-only
+REPO SAFETY CHECK PASSED
+exit=0
+
+## python3 scripts/mainnet/check_blocker_register.py
+blocker register check PASSED
+  software: 25/25 VERIFIED
+  non-software: 13 rows, 0 CLOSED, 6 PREPARED, 7 BLOCKED
+  optional: 10 rows, excluded from launch readiness
+  action packages: 7 blocked + 6 prepared, IDs match the register
+exit=0
+
+## sha256sum -c docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/SHA256SUMS
+D12-UPGRADE-TIMELOCK-REVIEW.md: OK
+LEGACY-REWARDPOOL-MIGRATION.md: OK
+README.md: OK
+TEST-MATRIX.md: OK
+exit=0
+
+## sha256sum -c docs/evidence/2026-12-13-founder-d12-option-a-policy/SHA256SUMS
+DECISION.md: OK
+README.md: OK
+TECHNICAL-REVIEW.md: OK
+exit=0
+
+## Go toolchain
+go: NOT AVAILABLE in this environment; Go tests not run locally
+

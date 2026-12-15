@@ -35,7 +35,10 @@ machines through a complete validator lifecycle:
    `--height-tolerance` blocks of the others. An unhealthy node's log tail is
    recorded in the evidence.
 10. **Restart/rejoin (H10, optional).** With four hosts, stop one, confirm the
-    other three keep finalising, restart it and confirm it catches up.
+    other three keep finalising, restart it and confirm it catches up. On
+    timeout the check records `frozen`, `last_height`, `polls` and the last RPC
+    error, plus the restarted node's log tail, so "still syncing" and "RPC
+    never came back" are distinguishable without rerunning.
 11. **Key isolation (H11).** No private key transferred; remote home `0700`
     and key files `0600`. Permissions are re-probed after `init` creates the
     keys (the preflight probe runs before the home exists), and a missing
@@ -212,6 +215,16 @@ Read `/tmp/svc-rehearsal/evidence/multihost.json`. All must hold:
   `private_keys_downloaded == 0`
 - every host `facts.machine_id` differs from the others
 - `network.genesis_sha256` is identical on every host (H6 enforces it)
+- `network.chain_id` and `network.network_id` are present and every host's
+  `identity` carries the same values
+- every host has an upload record with a SHA-256 for `svc-node`, `svc-wallet`
+  and `cometbft`, and each binary digest is the same on every host (one build)
+
+`scripts/multihost/verify_evidence.py` enforces these as hard requirements, so
+evidence from another chain cannot be cited for this drill. The binary rule
+exists because `H2_binaries` passing only says the upload worked: without the
+digests, a run where one host used a locally built binary would still look
+complete.
 
 If `scope.multi_host` is false, the run collapsed onto one machine. Record it
 as orchestration-only and investigate before claiming multi-host. For any run
@@ -243,3 +256,4 @@ created.
 - It does not test disk loss, kernel panic, clock skew or Byzantine validators.
 - Restart/rejoin is a clean process restart, not a host power loss.
 - No public testnet or mainnet activation is performed or authorized.
+

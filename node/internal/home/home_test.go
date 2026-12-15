@@ -170,3 +170,205 @@ func TestInitCreatesSecureHome(t *testing.T) {
 		}
 	}
 }
+
+func writeMainnetConfig(t *testing.T, dir, commitTimeout string) Paths {
+	t.Helper()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[p2p]\nseeds = \"\"\n\n[consensus]\ntimeout_propose = \"1s\"\ntimeout_commit = \"" + commitTimeout + "\"\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestCheckMainnetConsensusConfigRejectsShortCommitTimeout(t *testing.T) {
+	p := writeMainnetConfig(t, t.TempDir(), "500ms")
+	if err := CheckMainnetConsensusConfig(p); err == nil || !strings.Contains(err.Error(), "below the 1s floor") {
+		t.Fatalf("short commit timeout was accepted: %v", err)
+	}
+}
+
+func TestCheckMainnetConsensusConfigAcceptsFloor(t *testing.T) {
+	for _, v := range []string{"1s", "2s", "1500ms"} {
+		p := writeMainnetConfig(t, t.TempDir(), v)
+		if err := CheckMainnetConsensusConfig(p); err != nil {
+			t.Fatalf("commit timeout %s was rejected: %v", v, err)
+		}
+	}
+}
+
+func TestCheckMainnetConsensusConfigIgnoresOtherSections(t *testing.T) {
+	dir := t.TempDir()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[rpc]\ntimeout_commit = \"100ms\"\n\n[consensus]\ntimeout_commit = \"1s\"\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetConsensusConfig(p); err != nil {
+		t.Fatalf("a timeout_commit outside [consensus] changed the result: %v", err)
+	}
+}
+
+func TestCheckMainnetConsensusConfigFailsClosedOnMissingEntry(t *testing.T) {
+	dir := t.TempDir()
+	p := New(dir)
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p.ConfigFile(), []byte("[consensus]\ntimeout_propose = \"1s\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetConsensusConfig(p); err == nil || !strings.Contains(err.Error(), "exactly one consensus.timeout_commit") {
+		t.Fatalf("missing timeout_commit was accepted: %v", err)
+	}
+	if err := CheckMainnetConsensusConfig(New(t.TempDir())); err == nil {
+		t.Fatal("missing config.toml was accepted")
+	}
+}
+
+func writeMempoolConfig(t *testing.T, mempool string) Paths {
+	t.Helper()
+	p := New(t.TempDir())
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[consensus]\ntimeout_commit = \"1s\"\n\n[mempool]\n" + mempool
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsInitValues(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n")
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("the values Init writes were rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsLowerValues(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 200\nmax_txs_bytes = 1048576\nmax_tx_bytes = 32768\n")
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a lowered containment limit was rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsRejectsRaisedValues(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"size above the ceiling":          "size = 5000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"max_txs_bytes above the ceiling": "size = 1000\nmax_txs_bytes = 1073741824\nmax_tx_bytes = 65536\n",
+		"max_tx_bytes above the ledger":   "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 131072\n",
+		"max_tx_bytes above the pool":     "size = 1000\nmax_txs_bytes = 32768\nmax_tx_bytes = 65536\n",
+		"zero size":                       "size = 0\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool)); err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+		})
+	}
+}
+
+func TestCheckMainnetMempoolLimitsFailsClosedOnMissingKey(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"no mempool section":    "",
+		"size missing":          "max_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"max_txs_bytes missing": "size = 1000\nmax_tx_bytes = 65536\n",
+		"max_tx_bytes missing":  "size = 1000\nmax_txs_bytes = 8388608\n",
+		"commented out":         "# size = 1000\n# max_txs_bytes = 8388608\n# max_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool))
+			if err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+			if !strings.Contains(err.Error(), "missing") {
+				t.Fatalf("%s gave an unexpected error: %v", name, err)
+			}
+		})
+	}
+	if err := CheckMainnetMempoolLimits(New(t.TempDir())); err == nil {
+		t.Fatal("missing config.toml was accepted")
+	}
+}
+
+func TestCheckMainnetMempoolLimitsIgnoresOtherSections(t *testing.T) {
+	p := writeMempoolConfig(t, "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n")
+	b, err := os.ReadFile(p.ConfigFile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(b) + "\n[consensus]\nsize = 5000\nmax_txs_bytes = 1073741824\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a key outside [mempool] changed the result: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsValidTomlForms(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"inline comments":    "size = 1000 # ceiling\nmax_txs_bytes = 8388608 # 8 MiB\nmax_tx_bytes = 65536\n",
+		"digit separators":   "size = 1_000\nmax_txs_bytes = 8_388_608\nmax_tx_bytes = 65_536\n",
+		"no spaces around =": "size=1000\nmax_txs_bytes=8388608\nmax_tx_bytes=65536\n",
+		"padded keys":        "  size   =   1000\n  max_txs_bytes = 8388608\n  max_tx_bytes = 65536\n",
+		"crlf line endings":  "size = 1000\r\nmax_txs_bytes = 8388608\r\nmax_tx_bytes = 65536\r\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool)); err != nil {
+				t.Fatalf("%s was rejected: %v", name, err)
+			}
+		})
+	}
+}
+
+func TestCheckMainnetMempoolLimitsAcceptsPaddedTableHeader(t *testing.T) {
+	p := New(t.TempDir())
+	if err := os.MkdirAll(p.ConfigDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	body := "[consensus]\ntimeout_commit = \"1s\"\n\n[ mempool ] # containment\nsize = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n"
+	if err := os.WriteFile(p.ConfigFile(), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckMainnetMempoolLimits(p); err != nil {
+		t.Fatalf("a padded table header was rejected: %v", err)
+	}
+}
+
+func TestCheckMainnetMempoolLimitsRefusesAmbiguousValues(t *testing.T) {
+	for name, mempool := range map[string]string{
+		"duplicate key":    "size = 1000\nsize = 5000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"duplicate table":  "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n\n[mempool]\nsize = 5000\n",
+		"quoted value":     "size = \"1000\"\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"array of tables":  "size = 1000\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n\n[[mempool]]\nsize = 5000\n",
+		"hex value":        "size = 0x3e8\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+		"fractional value": "size = 1000.0\nmax_txs_bytes = 8388608\nmax_tx_bytes = 65536\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := CheckMainnetMempoolLimits(writeMempoolConfig(t, mempool))
+			if err == nil {
+				t.Fatalf("%s was accepted", name)
+			}
+		})
+	}
+}
+
+func TestMempoolTableReportsWhyAValueIsAmbiguous(t *testing.T) {
+	if _, err := mempoolTable("[mempool]\nsize = 1000\nsize = 2000\n"); err == nil || !strings.Contains(err.Error(), "appears more than once") {
+		t.Fatalf("duplicate key error = %v", err)
+	}
+	if _, err := mempoolTable("[mempool]\nsize = 1000\n[mempool]\nsize = 1000\n"); err == nil || !strings.Contains(err.Error(), "defines [mempool] more than once") {
+		t.Fatalf("duplicate table error = %v", err)
+	}
+	if _, err := mempoolTable("[mempool]\nsize = \"1000\"\n"); err != nil {
+		t.Fatalf("mempoolTable rejected a value it should hand to the integer check: %v", err)
+	}
+}

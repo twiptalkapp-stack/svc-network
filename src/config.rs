@@ -333,6 +333,7 @@ pub struct ChainCfg {
 #[derive(Debug, Clone)]
 pub struct NodeCfg {
     pub binary: String,
+    pub binary_sha256: String,
     pub home_dir: String,
     pub command: Vec<String>,
     pub moniker: String,
@@ -343,6 +344,7 @@ impl Default for NodeCfg {
     fn default() -> Self {
         Self {
             binary: String::new(),
+            binary_sha256: String::new(),
             home_dir: String::new(),
             command: Vec::new(),
             moniker: "svc-validator".into(),
@@ -443,6 +445,7 @@ impl ProfileConfig {
             },
             node: NodeCfg {
                 binary: get_str(doc, "node.binary", "", &mut issues),
+                binary_sha256: get_str(doc, "node.binary_sha256", "", &mut issues),
                 home_dir: get_str(doc, "node.home_dir", "", &mut issues),
                 command: get_arr(doc, "node.command", &mut issues),
                 moniker: get_str(doc, "node.moniker", "svc-validator", &mut issues),
@@ -721,6 +724,27 @@ impl ProfileConfig {
             }
         }
 
+        // Genesis identity binding: the document itself must belong to this
+        // chain, so a genesis from another network fails here and not only at
+        // node start.
+        if !is_placeholder(&self.chain.genesis_file) && Path::new(&self.chain.genesis_file).is_file()
+        {
+            match crate::genesis::chain_id(Path::new(&self.chain.genesis_file)) {
+                Ok(id) if id == self.chain.chain_id => {}
+                Ok(id) => issues.push(Issue::error(
+                    "genesis.chain_id_mismatch",
+                    format!(
+                        "genesis chain_id `{id}` does not match chain.chain_id `{}`; refusing cross-network use",
+                        self.chain.chain_id
+                    ),
+                )),
+                Err(e) => issues.push(Issue::error(
+                    "genesis.chain_id_unreadable",
+                    format!("cannot read the genesis chain_id: {e}"),
+                )),
+            }
+        }
+
         // Node binary.
         if is_placeholder(&self.node.binary) {
             issues.push(Issue::error(
@@ -758,6 +782,35 @@ impl ProfileConfig {
                     )),
                 }
             }
+        }
+
+        // Optional pin. A configured pin must match before any command treats
+        // the config as usable, so a swapped binary fails like a swapped genesis.
+        let pin = self.node.binary_sha256.trim().to_ascii_lowercase();
+        if !pin.is_empty() {
+            if is_placeholder(&pin) || !is_sha256_hex(&pin) {
+                issues.push(Issue::error(
+                    "node.binary.sha256",
+                    "node.binary_sha256 must be a 64-character hexadecimal SHA-256",
+                ));
+            } else if Path::new(&self.node.binary).is_file() {
+                match sha256::hash_file(Path::new(&self.node.binary)) {
+                    Ok(actual) if actual != pin => issues.push(Issue::error(
+                        "node.binary.hash_mismatch",
+                        format!("node binary SHA-256 mismatch: config pins {pin}, file is {actual}"),
+                    )),
+                    Ok(_) => {}
+                    Err(e) => issues.push(Issue::error(
+                        "node.binary.hash_read",
+                        format!("cannot hash node binary: {e}"),
+                    )),
+                }
+            }
+        } else if Path::new(&self.node.binary).is_file() {
+            issues.push(Issue::warning(
+                "node.binary.unpinned",
+                "node.binary_sha256 is not set; the supervisor will start whatever file sits at node.binary",
+            ));
         }
 
         // Node home must stay inside the per-network root.
@@ -1068,6 +1121,29 @@ mainnet_acknowledged = false
         sha256::hash_file(Path::new(&fixture_genesis())).unwrap()
     }
 
+    fn fixture_devnet_genesis() -> String {
+        static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        PATH.get_or_init(|| {
+            let dir = std::env::temp_dir().join("svc-validator-fixtures");
+            std::fs::create_dir_all(&dir).unwrap();
+            let p = dir.join("genesis-devnet.json");
+            std::fs::write(&p, br#"{"chain_id":"svc-local-devnet-1"}"#).unwrap();
+            p
+        })
+        .display()
+        .to_string()
+    }
+
+    fn write_genesis(name: &str, body: &[u8]) -> String {
+        let path = tmpdir(name).join("genesis.json");
+        std::fs::write(&path, body).unwrap();
+        path.display().to_string()
+    }
+
+    fn hash_of(path: &str) -> String {
+        sha256::hash_file(Path::new(path)).unwrap()
+    }
+
     fn fixture_binary() -> String {
         static PATH: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
         PATH.get_or_init(|| {
@@ -1102,6 +1178,50 @@ mainnet_acknowledged = false
         let cfg = ProfileConfig::from_doc(&doc).unwrap();
         let issues = cfg.validate(Network::Testnet, &std::env::temp_dir().join("svc-validator-fixtures"));
         assert!(issues.iter().all(|i| !i.is_error()), "unexpected errors: {issues:?}");
+    }
+
+    /// The templates the binary ships are the ones an operator copies. They
+    /// must parse and must fail validation, so a placeholder that is dropped
+    /// from `config/mainnet.toml` or `config/testnet.toml` is caught here
+    /// instead of by a real operator on a real host.
+    fn shipped(name: &str) -> ProfileConfig {
+        let text = match name {
+            "mainnet" => include_str!("../config/mainnet.toml"),
+            "testnet" => include_str!("../config/testnet.toml"),
+            "devnet" => include_str!("../config/devnet.toml"),
+            other => panic!("unknown shipped profile {other}"),
+        };
+        let dir = tmpdir(&format!("shipped-{name}"));
+        let path = dir.join(format!("{name}.toml"));
+        std::fs::write(&path, text).unwrap();
+        ProfileConfig::load(&path)
+            .unwrap_or_else(|issues| panic!("shipped {name} template must parse: {issues:?}"))
+    }
+
+    #[test]
+    fn every_shipped_template_is_refused_until_an_operator_fills_it() {
+        for (name, network) in [
+            ("mainnet", Network::Mainnet),
+            ("testnet", Network::Testnet),
+            ("devnet", Network::Devnet),
+        ] {
+            let cfg = shipped(name);
+            let issues = cfg.validate(network, &std::env::temp_dir().join("svc-validator-fixtures"));
+            assert!(
+                issues.iter().any(|i| i.is_error()),
+                "the shipped {name} template validated as usable: {issues:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn shipped_mainnet_template_still_names_its_placeholders() {
+        let cfg = shipped("mainnet");
+        let issues = cfg.validate(Network::Mainnet, &std::env::temp_dir().join("svc-validator-fixtures"));
+        assert!(
+            issues.iter().any(|i| i.message.to_ascii_uppercase().contains("REQUIRED")),
+            "the shipped mainnet template should still carry REQUIRED placeholders: {issues:?}"
+        );
     }
 
     #[test]
@@ -1175,7 +1295,111 @@ mainnet_acknowledged = false
     }
 
 
+    #[test]
+    fn rejects_genesis_from_another_network() {
+        let genesis = write_genesis("genesis-mainnet", br#"{"chain_id":"svc-mainnet-1"}"#);
+        let text = valid_testnet_doc()
+            .replace(&toml_escape(&fixture_genesis()), &toml_escape(&genesis))
+            .replace(&fixture_hash(), &hash_of(&genesis));
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(
+            issues.iter().any(|i| i.code == "genesis.chain_id_mismatch"),
+            "{issues:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_unreadable_genesis_identity() {
+        let genesis = write_genesis("genesis-unreadable", b"{}");
+        let text = valid_testnet_doc()
+            .replace(&toml_escape(&fixture_genesis()), &toml_escape(&genesis))
+            .replace(&fixture_hash(), &hash_of(&genesis));
+        let cfg = ProfileConfig::from_doc(&parse(&text).unwrap()).unwrap();
+        let issues = cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        );
+        assert!(
+            issues.iter().any(|i| i.code == "genesis.chain_id_unreadable"),
+            "{issues:?}"
+        );
+    }
+
+    fn with_binary_pin(text: &str, pin: &str) -> String {
+        let line = format!("binary = \"{}\"\n", toml_escape(&fixture_binary()));
+        text.replace(&line, &format!("{line}binary_sha256 = \"{pin}\"\n"))
+    }
+
+    fn testnet_issues(text: &str) -> Vec<Issue> {
+        let cfg = ProfileConfig::from_doc(&parse(text).unwrap()).unwrap();
+        cfg.validate(
+            Network::Testnet,
+            &std::env::temp_dir().join("svc-validator-fixtures"),
+        )
+    }
+
+    #[test]
+    fn accepts_matching_binary_pin() {
+        let pin = hash_of(&fixture_binary());
+        let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), &pin));
+        assert!(
+            issues.iter().all(|i| !i.is_error()),
+            "unexpected errors: {issues:?}"
+        );
+        assert!(
+            !issues.iter().any(|i| i.code == "node.binary.unpinned"),
+            "{issues:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_binary_pin_mismatch() {
+        let pin = "a".repeat(64);
+        let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), &pin));
+        let issue = issues
+            .iter()
+            .find(|i| i.code == "node.binary.hash_mismatch")
+            .unwrap_or_else(|| panic!("no mismatch issue: {issues:?}"));
+        assert!(issue.is_error());
+        assert!(
+            issue.message.contains(&pin) && issue.message.contains(&hash_of(&fixture_binary())),
+            "the failure must print both hashes: {}",
+            issue.message
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_binary_pin() {
+        for pin in ["abc", &"z".repeat(64), "REQUIRED_BINARY_SHA256"] {
+            let issues = testnet_issues(&with_binary_pin(&valid_testnet_doc(), pin));
+            assert!(
+                issues.iter().any(|i| i.code == "node.binary.sha256"),
+                "pin {pin}: {issues:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn warns_when_the_binary_is_unpinned() {
+        let issues = testnet_issues(&valid_testnet_doc());
+        assert!(
+            issues.iter().all(|i| !i.is_error()),
+            "unexpected errors: {issues:?}"
+        );
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "node.binary.unpinned" && !i.is_error()),
+            "{issues:?}"
+        );
+    }
+
     fn valid_devnet_doc() -> String {
+        let genesis = fixture_devnet_genesis();
         format!(
             r#"
 schema_version = 1
@@ -1204,8 +1428,8 @@ seeds = "abc123@127.0.0.1:27656"
 allow_mainnet = false
 mainnet_acknowledged = false
 "#,
-            genesis = toml_escape(&fixture_genesis()),
-            hash = fixture_hash(),
+            genesis = toml_escape(&genesis),
+            hash = hash_of(&genesis),
             binary = toml_escape(&fixture_binary()),
             home = toml_escape(&fixture_home().display().to_string()),
         )

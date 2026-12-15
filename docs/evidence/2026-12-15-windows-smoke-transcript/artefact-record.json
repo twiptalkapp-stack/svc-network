@@ -1,0 +1,29 @@
+{
+  "name": "windows smoke (shape probe)",
+  "status": "passed",
+  "log": "01-windows-smoke-shape-probe-4be21366.log",
+  "sha256": "f84ddeba04b93c8bd709493c658b845709f370206dd9c9157ace56b9db2cd5b5",
+  "elapsed_s": 0.0,
+  "assertions": [
+    {
+      "assert": "exit==0",
+      "ok": true,
+      "observed": 0
+    },
+    {
+      "assert": "stdout matches '$^'",
+      "ok": true
+    },
+    {
+      "assert": "file present '$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json'",
+      "ok": true
+    }
+  ],
+  "artefacts": [
+    {
+      "path": "$SVC_STEP_EVIDENCE/win-smoke/windows-smoke.json",
+      "sha256": "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "bytes": 15
+    }
+  ]
+}

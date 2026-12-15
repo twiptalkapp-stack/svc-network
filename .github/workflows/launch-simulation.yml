@@ -3,7 +3,10 @@ name: launch-simulation
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - integration/**
+      - readiness/**
   push:
     branches: [main]
 
@@ -38,9 +41,10 @@ jobs:
         run: python3 scripts/launch/simulate_launch.py > "$RUNNER_TEMP/launch-simulation.json"
 
       - name: Upload launch simulation evidence
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: launch-simulation-evidence
           path: ${{ runner.temp }}/launch-simulation.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14

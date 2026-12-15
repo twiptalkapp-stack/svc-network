@@ -1,0 +1,26 @@
+# Mainnet CLI help and dispatch - reproducible check
+# date: 2026-12-13
+# go: go version go1.27.5 linux/amd64
+
+## focused tests
+TestMainnetHelpListsEverySubcommand
+TestMainnetUsageErrorListsEverySubcommand
+TestMainnetDispatchRejectsUnknownSubcommand
+--- PASS: TestMainnetHelpListsEverySubcommand (0.00s)
+--- PASS: TestMainnetUsageErrorListsEverySubcommand (0.00s)
+--- PASS: TestMainnetDispatchRejectsUnknownSubcommand (0.00s)
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.015s
+
+## svc-node help, mainnet entry
+  mainnet         template, digest, verify, authorization-statement,
+                  verify-authorization, build-genesis or verify-genesis.
+
+## no subcommand
+error: usage: svc-node mainnet template|digest|verify|authorization-statement|verify-authorization|build-genesis|verify-genesis
+exit status 1
+exit: 1
+
+## unknown subcommand names the input
+error: unknown mainnet subcommand "bogus"; usage: svc-node mainnet template|digest|verify|authorization-statement|verify-authorization|build-genesis|verify-genesis
+exit status 1
+exit: 1

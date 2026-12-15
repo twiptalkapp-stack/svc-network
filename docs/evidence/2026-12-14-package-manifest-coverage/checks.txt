@@ -1,0 +1,25 @@
+# Transcript: package manifest coverage
+
+Date: 2026-12-14 (UTC).
+
+## 1. Verifier tests with the fix
+```
+$ bash scripts/test-verify-package.sh
+ok: package verifier accepts a good package and rejects bad checksums, forbidden files and manifest coverage gaps
+exit=0
+```
+
+## 2. Negative case: coverage call removed
+```
+$ bash scripts/test-verify-package.sh   # coverage check removed
+exit=1
+FAIL: tar package with an unlisted member accepted
+$ # restored
+ok: package verifier accepts a good package and rejects bad checksums, forbidden files and manifest coverage gaps
+```
+
+## 3. Repository checks
+```
+REPO SAFETY CHECK PASSED
+blocker register check PASSED
+```

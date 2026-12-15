@@ -23,7 +23,7 @@ fail-closed). Post-quantum evaluation: `docs/POST-QUANTUM-READINESS.md`
 |---|---|---|
 | 1. Repository and PR audit | done | Current verified code baseline is `302a1d0` (PR #54 merge). PRs #44-#54 are merged; `docs/DELIVERABLES-REGISTER.md` records the SHAs. PR #1 (Windows supervisor) and PR #2 (whitepaper) are closed. PR #38 (multi-host hardening and 120-minute soak), PR #39 (Windows package ABI and CRLF verification) and PR #43 (Windows dashboard/service preview) remain open drafts; they are not counted as merged evidence. PR #43 passes vet, amd64/arm64 cross-builds and race tests but has no physical Windows GUI/service run and still lets any interactive local user control the node through its named pipe. |
 | 2. Multi-host private devnet exercise | partial | Existing harness passes C1-C15 with 4 validators + 1 full node. `docs/evidence/devnet-evidence-20261209.json` used network namespaces; `...pos-m1.json` used loopback. A four-VM QEMU run on one host passed freeze/resume and checkpoint checks (`docs/evidence/2026-12-09-vm-testnet/`). A new SSH orchestration harness (`scripts/multihost/svc_multihost.py`) passes H1-H12 over real SSH on one host, including restart/rejoin and key isolation; that run is orchestration-only (`docs/evidence/2026-12-09-multihost-orchestration/`). `--preflight-only` runs H1 and exits without creating a key or home (`docs/evidence/2026-12-09-multihost-preflight/`). `--require-distinct-machines` now fails preflight unless at least two machine IDs differ and P2P is not loopback; the one-host rehearsal asserts that gate. The 2026-12-11 GO pass ran 8 validators + 1 full node under netns with 80 ms latency and 10% loss (16/16 criteria) and a 5-minute 6-validator soak with 6 restarts and 4 partitions (all 7 nodes converged on one app hash). Both are single-host runs. A true physical multi-host run is still pending founder-operated rehearsal (`docs/MULTI-HOST-HARNESS.md`). |
-| 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. `max_validators` is an explicit caller-supplied active-set cap with no hardcoded upper bound; it is not an admission allowlist. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. |
+| 3. Production-grade PoS protocol | implemented, disabled by default | `node/internal/ledger/staking.go`, `tx.go`, `app.go`; explicit genesis configuration only; 28 new Go tests. `max_validators` is an explicit caller-supplied active-set cap with no hardcoded upper bound; it is not an admission allowlist. See `docs/POS-STAKING.md`. Activation blocked on D2-D5. On 2026-12-13 the founder recorded F2 Decision 1 = A2 (treasury-funded, treasury-owned self-bonds) as policy only; two internal fresh-context reviews conclude A2 is not safe to implement now, and the next decision is the initial validator count/self-bond budget. It does not authorize implementation, numeric values or validator identities. |
 | 4. Decentralized governance | ledger integration implemented behind approval gate; activation blocked | `node/internal/governance` validates params, tallies votes and enforces a proposal lifecycle. `node/internal/ledger` implements proposal, vote, deposit escrow, bonded-stake snapshot, tally, timelock and text-proposal execution state, and rejects `governance.enabled=true` unless the immutable build approval registry binds the decision ID to a canonical hash of the exact governance parameters and treasury address. That registry is empty. `svc-node governance status` reports `ledger_gate:"approval-required-reject"`, `ledger_integrated:true` and `activation:"blocked"`. Execution cannot change parameters or spend treasury funds. D10/D12 values are unresolved. |
 | 5. Production key security | partial | Keys are 0600/0700 and never overwritten. `svc-node validator-key status` reports public identity, custody controls, `signer_mode`, `remote_signer_configured`, `key_at_rest` and `hsm`. CometBFT v0.38.27 signer options are evaluated in `docs/VALIDATOR-KEY-CUSTODY.md`. Wallet keys use encrypted scrypt/AES-GCM keystores. An opt-in scrypt/AES-256-GCM vault encrypts the validator key while the node is stopped and `start` refuses a vault without plaintext. Restore rejects unsafe archive members and forces directories to 0700 and key/state files to 0600. The guard verifies returned and stored signatures, rejects symlinked key paths, and zeroes the file signer on close. CometBFT still reads a plaintext key while running. HTTPS remote and command-backed HSM/TPM/KMS signer adapters now enforce an external watermark, but no physical device was tested; rotation is pending (D9). |
 | 6. Light-client support | implemented for private local chains | `svc-node checkpoint create/verify/inspect/hash` produces and verifies a trusted checkpoint against a live chain and genesis. `svc-node light verify` verifies adjacent, non-adjacent and full header chains from a pinned checkpoint with a required, caller-supplied trusting period, trust level and checkpoint maximum age; the trust level must be at least 1/3. Optional publisher enforcement requires an explicit threshold and trusted Ed25519 publisher keys. It refuses mainnet and public-testnet chain IDs. The live smoke has 13 checks, including stale-checkpoint, weak-trust, max-header and target-height guards (`docs/evidence/2026-12-12-light-client/`). Weak-subjectivity values, publisher keys and distribution remain unresolved founder decisions. |
@@ -204,15 +204,39 @@ are intentionally absent from the code and are required before activation:
    downtime window/threshold, evidence window and burn-versus-treasury
    destination.
 3. **D4** unbonding period and redelegation policy.
-4. **D5** validator reward source. The implemented module only distributes an
-   explicitly funded reward pool and never mints; it does not choose a reward
-   rate or inflation.
+4. **D5** validator reward source. The 2026-12-13 founder monetary policy fixes
+   the 10,000,000,000 SVC cap and requires validator and participation rewards to
+   come from the existing 6,500,000,000 SVC participation allocation, with no
+   inflation or minting above the cap. The numeric reward rate, schedule,
+   participation release authority and validator commission remain open. The
+   implemented module only distributes an explicitly funded reward pool and never
+   mints; it does not yet implement the participation-funded path. See
+   `docs/evidence/2026-12-13-founder-monetary-policy/DECISION.md`.
 5. **D7** network ID, genesis file and published SHA-256. The Mainnet chain ID
    `svc-mainnet-1` is approved (2026-12-13); the testnet chain ID remains open.
 6. **D8** allocation addresses and custody model.
 7. **D9** key encryption format, unlock flow, signer model (local/HSM/remote).
 8. **D10/D12** governance deposit, quorum, approval threshold, voting period,
-   timelock, veto authority and treasury execution authority.
+   timelock, veto authority and treasury execution authority (D10); D12
+   participation release authority is approved as **Option A — deterministic
+   protocol-enforced schedule** (policy only, 2026-12-13). Numeric release
+   amounts/rates/epoch limits/start time/duration/curve, schedule-upgrade and
+   pause/unpause authority identities, custodian separation, legacy `RewardPool`
+   classification and activation date remain open. A 2026-12-13 review recommends
+   a narrow on-chain schedule plan plus an off-chain signed binary release, with
+   fail-closed legacy pool isolation. Zero release remains the default. A
+   2026-12-13 fresh-context independent security review found the U2 direction
+   sound but **NO-GO for design readiness as written** (canonical plan/hash,
+   authority enforcement, accounting, state-machine ordering, hard-fork
+   adoption and migration evidence); it is an internal review, not an external
+   audit. A 2026-12-13 U2 v2 specification addresses those findings at the
+   specification level and records the remaining founder decisions in a
+   separate register; it is documentation only and does not authorize
+   implementation. See
+   `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md`,
+   `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md`,
+   `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md`
+   and `docs/evidence/2026-12-13-d12-u2-v2-specification/`.
 9. **D11** public seed operators, DNS names and node IDs.
 10. **D13** light-client bootstrap trust model and weak-subjectivity period.
 

@@ -24,6 +24,7 @@ prerequisite, step and acceptance-evidence packages are in
 | Branch protection | Exact ruleset, required checks, review and no-force-push policy documented | Not active; automation token lacks administration permission | An administrator applies the ruleset and verifies it with a test PR |
 | Capacity and performance | Local soak and simulation | 60-minute soak; 150-block simulation; no load generator | Multi-host throughput/latency, disk and memory headroom, DDoS behaviour |
 | On-call | Runbook only | None | Named rotation, contact tree, service-level targets approved by the founder |
+| Operator recruitment | `docs/VALIDATOR-RECRUITMENT.md` with eligibility, independence screening, intake record and `scripts/ops/check_operator_intake.py` | Intake checker tests only | Founder-authorized outreach, real applicants, screening decisions recorded by a reviewer |
 
 ## 2. Required operational evidence before GO
 

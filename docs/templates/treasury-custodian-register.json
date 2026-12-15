@@ -1,0 +1,37 @@
+{
+  "schema": "svc-treasury-custodian-register/v1",
+  "status": "TEMPLATE - NOT A DECISION - NO APPROVED VALUES",
+  "instructions": [
+    "The treasury arrangement is 2-of-3 as approved in policy. Record the three custodians, not the shares.",
+    "Never record a share, a private key, a seed phrase or a recovery phrase.",
+    "Record where each share is held and who can use it, not the material itself.",
+    "The arrangement counts as established only when a named validator confirms the addresses are controlled as declared."
+  ],
+  "policy_decision": {
+    "decision_id": "",
+    "decision_path": "",
+    "approved_at": ""
+  },
+  "treasury_address": "",
+  "threshold": {
+    "required": 2,
+    "total": 3
+  },
+  "custodians": [
+    {
+      "slot": "custodian-1",
+      "custodian_id": "",
+      "role": "",
+      "share_location_type": "",
+      "share_holder_organisation": "",
+      "recovery_procedure_document": "",
+      "attestation_reference": ""
+    }
+  ],
+  "validation": {
+    "validated_by": "",
+    "validated_at": "",
+    "method": "",
+    "evidence_path": ""
+  }
+}

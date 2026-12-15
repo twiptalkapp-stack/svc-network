@@ -1,0 +1,42 @@
+# Genesis hash pinning - reproducible check
+# date: 2026-12-13
+# go: go version go1.27.5 linux/amd64
+
+## focused tests
+TestMainnetVerifyGenesisPinsPublishedHash
+TestMainnetVerifyGenesisRejectsWrongHash
+TestMainnetVerifyGenesisRejectsMalformedHash
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.013s
+ok  	github.com/twiptalkapp-stack/svc-network/node/cmd/svc-node	0.021s
+
+## build a candidate genesis from the checked-in test fixture
+manifest digest: 29edf17893d22c9e2c5a7078a361a8adeba3772b792f14abbdea95bd94b02cd0
+  "file": "/tmp/tmp.RNReKpuiAq/genesis.json",
+  "genesis_sha256": "ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90",
+independent sha256sum: ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90
+sidecar: ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90
+
+## verify with the published hash
+{
+  "chain_id": "svc-mainnet-candidate-1",
+  "genesis_sha256": "ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90",
+  "genesis_sha256_verified": true,
+  "manifest_digest": "29edf17893d22c9e2c5a7078a361a8adeba3772b792f14abbdea95bd94b02cd0",
+  "ok": true,
+  "validators": 1
+}
+
+## verify with a wrong published hash
+error: genesis sha256 ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90 does not match the published 0000000000000000000000000000000000000000000000000000000000000000
+exit status 1
+exit: 1
+
+## a byte appended to the file is rejected against the published hash
+error: genesis sha256 773c95bb01c9c1deabf0b5527330de69dbf4888a3708a9e41dcac67e65be74c7 does not match the published ab748a07bbe23f9a2fcd8ff3df0beb45941983bca269d625c63f76b852363d90
+exit status 1
+exit: 1
+
+## malformed published hash fails closed
+error: --expect-sha256 must be 64 hex characters
+exit status 1
+exit: 1

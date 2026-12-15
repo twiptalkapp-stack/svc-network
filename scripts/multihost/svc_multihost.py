@@ -60,6 +60,29 @@ SECRET_CONTENT_PATTERNS = [
 ]
 
 
+def poll_for_height(probe, target: int, deadline: float, interval: float,
+                    sleep=time.sleep, clock=time.time):
+    """Poll a node until it reports a height >= target, or the deadline passes.
+
+    Returns (recovered, last_height, polls, last_error) so a timeout can be
+    reported with the evidence needed to tell "still syncing" from "RPC down".
+    """
+    last_height = None
+    last_error = ""
+    polls = 0
+    while clock() < deadline:
+        polls += 1
+        rc, height, err = probe()
+        if rc == 0 and height is not None:
+            last_height = height
+            if height >= target:
+                return True, last_height, polls, last_error
+        else:
+            last_error = (err or "").strip()[-200:]
+        sleep(interval)
+    return False, last_height, polls, last_error
+
+
 class HarnessError(RuntimeError):
     pass
 
@@ -316,15 +339,24 @@ if [ -f "$H/svc-node.pid" ]; then
 else
   emit pid_running 0
 fi
+# A listening socket is not the only thing that blocks a wildcard bind: any
+# socket bound to the port on any local address does, including an outbound
+# connection whose local address is this host's private IP. The node binds
+# 0.0.0.0, so a listener-only check reports such a port free and the start then
+# fails with "address already in use".
 port_in_use() {{
   p="$1"
-  if command -v ss >/dev/null 2>&1; then
-    ss -H -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
-  elif command -v netstat >/dev/null 2>&1; then
-    netstat -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
-  else
+  if [ -r /proc/net/tcp ]; then
     hex=$(printf '%04X' "$p")
     grep -qiE ":$hex " /proc/net/tcp /proc/net/tcp6 2>/dev/null && return 0
+    return 1
+  fi
+  if command -v ss >/dev/null 2>&1; then
+    ss -H -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+    ss -H -tan 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -ltn 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
+    netstat -ant 2>/dev/null | awk '{{print $4}}' | grep -qE "[:.]$p$" && return 0
   fi
   return 1
 }}
@@ -844,6 +876,7 @@ class Orchestrator:
                                "needs at least 4 hosts", skipped=True)
             return
         victim = self.hosts[-1]
+        recorded = False
         try:
             before = {}
             for host in self.hosts[:-1]:
@@ -865,24 +898,41 @@ class Orchestrator:
                 during[host.name] = int(res.json()["sync_info"]["latest_block_height"])
             advanced = all(during[n] > before[n] for n in before)
             self.start_one(victim)
-            deadline = time.time() + self.args.health_timeout
-            recovered = False
             frozen = max(during.values())
-            while time.time() < deadline:
+
+            def probe():
                 res = victim.svc(["status", "--rpc", f"tcp://127.0.0.1:{victim.rpc_port}"])
-                if res.rc == 0:
-                    h = int(res.json()["sync_info"]["latest_block_height"])
-                    if h >= frozen:
-                        recovered = True
-                        break
-                time.sleep(self.args.poll_interval)
+                if res.rc != 0:
+                    return res.rc, None, res.err
+                try:
+                    return 0, int(res.json()["sync_info"]["latest_block_height"]), ""
+                except (KeyError, TypeError, ValueError) as exc:
+                    return 1, None, f"unexpected status payload: {exc}"
+
+            recovered, last_height, polls, last_error = poll_for_height(
+                probe, frozen, time.time() + self.args.health_timeout, self.args.poll_interval)
             ok = advanced and recovered
-            self.add_criterion("H10_restart", "Stopping one of four keeps finality; restart catches up", ok,
-                               f"before={before} during={during} recovered={recovered}")
+            detail = (f"before={before} during={during} recovered={recovered} "
+                      f"frozen={frozen} last_height={last_height} polls={polls}")
+            if last_error:
+                detail += f" last_error={last_error}"
+            extra = {}
             if not ok:
-                raise HarnessError("restart/rejoin check failed")
+                tail = self._log_tail(victim)
+                detail += f" log: {tail}"
+                extra["log_tail"] = tail
+            self.add_criterion("H10_restart", "Stopping one of four keeps finality; restart catches up",
+                               ok, detail, **extra)
+            recorded = True
+            if not ok:
+                raise HarnessError(f"restart/rejoin check failed: {detail}"[:600])
+        except HarnessError as exc:
+            if not recorded:
+                self.add_criterion("H10_restart", "Stop/restart/rejoin with 3-of-4 liveness", False,
+                                   str(exc)[:300])
+            raise
         except Exception as exc:  # noqa: BLE001
-            self.add_criterion("H10_restart", "Stopping one of four keeps finality; restart catches up", False, str(exc))
+            self.add_criterion("H10_restart", "Stop/restart/rejoin with 3-of-4 liveness", False, str(exc)[:300])
             raise
 
     def start_one(self, host: Host) -> None:
