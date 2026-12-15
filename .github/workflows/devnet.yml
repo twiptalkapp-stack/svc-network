@@ -336,6 +336,7 @@ jobs:
             --matrix "$RUNNER_TEMP/sim-fast/results.json" \
             --windows-matrix "$RUNNER_TEMP/sim-windows/results.json" \
             --require-windows \
+            --expect-commit "${{ github.sha }}" \
             --adversarial "$RUNNER_TEMP/adv-fast/findings.json" \
             --out "$RUNNER_TEMP/readiness" \
             --allow-blockers
@@ -377,10 +378,12 @@ jobs:
             --matrix "$RUNNER_TEMP/sim-slow/results.json" \
             --windows-matrix "$RUNNER_TEMP/sim-windows/results.json" \
             --require-windows \
+            --expect-commit "${{ github.sha }}" \
             --adversarial "$RUNNER_TEMP/adv-slow/findings.json" \
             --out "$RUNNER_TEMP/readiness" \
             --allow-blockers
           cat "$RUNNER_TEMP/readiness/READINESS-VERDICT.md"
+          cat "$RUNNER_TEMP/readiness/READINESS-VERDICT.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the verdict
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

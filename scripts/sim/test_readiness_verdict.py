@@ -221,6 +221,75 @@ class WindowsMergeTests(unittest.TestCase):
             self.assertEqual(res.returncode, 2, res.stderr)
             self.assertIn("no scenarios", res.stderr)
 
+    def test_cli_records_the_commit_it_was_built_from(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S11-a": "passed"})
+            base["git_sha"] = "a" * 40
+            win = matrix_run({"S14-package-lifecycle-windows": "passed"}, windows="passed")
+            win["git_sha"] = "a" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "w.json").write_text(json.dumps(win))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--windows-matrix", str(tmp / "w.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--expect-commit", "a" * 40,
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            data = json.loads((tmp / "o" / "READINESS-VERDICT.json").read_text())
+            self.assertEqual(data["provenance"]["matrix_git_sha"], "a" * 40)
+            self.assertEqual(data["provenance"]["windows_git_sha"], "a" * 40)
+            self.assertEqual(data["provenance"]["expected_git_sha"], "a" * 40)
+            self.assertIn("Commit: `" + "a" * 40 + "`", (tmp / "o" / "READINESS-VERDICT.md").read_text())
+
+    def test_cli_refuses_a_matrix_from_another_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S11-a": "passed"})
+            base["git_sha"] = "b" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--expect-commit", "c" * 40,
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("not " + "c" * 40, res.stderr)
+
+    def test_cli_refuses_mixed_heads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S11-a": "passed"})
+            base["git_sha"] = "a" * 40
+            win = matrix_run({"S14-package-lifecycle-windows": "passed"}, windows="passed")
+            win["git_sha"] = "b" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "w.json").write_text(json.dumps(win))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--windows-matrix", str(tmp / "w.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("must not mix heads", res.stderr)
+
+    def test_cli_refuses_a_matrix_without_a_commit_when_one_is_expected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m.json").write_text(json.dumps(matrix_run({"S11-a": "passed"})))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--expect-commit", "d" * 40,
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("records no git_sha", res.stderr)
+
     def test_cli_rejects_an_unusable_windows_matrix(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

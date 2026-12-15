@@ -1,0 +1,33 @@
+# verdict provenance checks
+
+## 1. matrix.build_report records provenance
+{
+  "tier": "fast",
+  "strict": true,
+  "git_sha": "c61d74784b92935c566cea21dae78e9ff90b2a50",
+  "platform": "Linux-6.8.0-1055-gke-x86_64-with-glibc2.41",
+  "date_utc": "2026-12-15T02:58:17Z"
+}
+
+## 2. matching commit is accepted and recorded
+$ readiness_verdict.py --windows-matrix /tmp/tmp.7G8NN9dEjH/w.json --require-windows --expect-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  exit=0 
+{
+  "matrix_git_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "windows_git_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "expected_git_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "generated_utc": "2026-12-15T02:58:17Z"
+}
+Commit: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` (windows `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`), generated 2026-12-15T02:58:17Z
+
+## 3. an artifact from another head is refused
+$ readiness_verdict.py --windows-matrix /tmp/tmp.7G8NN9dEjH/w.json --require-windows --expect-commit cccccccccccccccccccccccccccccccccccccccc
+  exit=2 windows matrix unusable: the windows matrix came from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb, not cccccccccccccccccccccccccccccccccccccccc
+
+## 4. mixed Linux and Windows heads are refused
+$ readiness_verdict.py --windows-matrix /tmp/tmp.7G8NN9dEjH/w.json --require-windows
+  exit=2 verdict input unusable: the matrix came from aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa and the windows matrix from bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; a verdict must not mix heads
+
+## 5. an artifact with no commit cannot satisfy an expected one
+$ readiness_verdict.py --windows-matrix /tmp/tmp.7G8NN9dEjH/w.json --require-windows --expect-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  exit=2 verdict input unusable: the matrix records no git_sha; cannot prove it came from aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

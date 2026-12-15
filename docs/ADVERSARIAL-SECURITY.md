@@ -76,6 +76,18 @@ external audit would otherwise keep every pull-request run red forever; the
 findings are still launch blockers, and both `SECURITY-VERDICT.md` and
 `findings.json` carry them as `launch_blockers` with `mainnet_ready: false`.
 
+### Combined verdict provenance
+
+`scripts/sim/matrix.py` records `git_sha`, `platform` and `date_utc` in
+`results.json`, and `readiness_verdict.py` copies them into
+`READINESS-VERDICT.json` under `provenance` and prints the commit at the top of
+`READINESS-VERDICT.md`. Both workflow verdict jobs pass
+`--expect-commit "${{ github.sha }}"`, so a verdict built from an artifact of
+another head fails with exit code 2 instead of being published. The same exit
+code covers a Linux and Windows artifact from different commits: one verdict
+never mixes heads, and an artifact that records no commit cannot satisfy an
+expected one.
+
 ## 4. Findings
 
 | Status | Meaning |
