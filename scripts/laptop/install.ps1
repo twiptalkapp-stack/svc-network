@@ -44,34 +44,64 @@ function Verify-BuildInfo {
     $info = Join-Path $Src "BUILD-INFO.txt"
     if (-not (Test-Path -LiteralPath $info)) { throw "BUILD-INFO.txt missing" }
     $fields = @{}
+    $seen = @{}
     foreach ($line in (Get-Content -LiteralPath $info)) {
         $line = $line.Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
-        $idx = $line.IndexOf(':')
-        if ($idx -lt 1) { $idx = $line.IndexOf('=') }
-        if ($idx -lt 1) { continue }
-        $fields[$line.Substring(0, $idx).Trim()] = $line.Substring($idx + 1).Trim()
+        # The earliest separator wins: a row like
+        # build_epoch_utc=2026-12-15T00:00:00Z must not split at the ':'.
+        $cut = -1
+        foreach ($sep in @(':', '=')) {
+            $at = $line.IndexOf($sep)
+            if ($at -ge 0 -and ($cut -lt 0 -or $at -lt $cut)) { $cut = $at }
+        }
+        if ($cut -lt 1) { throw "BUILD-INFO.txt line is not a key/value pair: $line" }
+        $key = $line.Substring(0, $cut).Trim()
+        $value = $line.Substring($cut + 1).Trim()
+        if (-not $key -or -not $value) { throw "BUILD-INFO.txt line has an empty key or value: $line" }
+        if ($seen.ContainsKey($key)) { throw "BUILD-INFO.txt repeats the key $key" }
+        $seen[$key] = $true
+        $fields[$key] = $value
     }
+    if ($fields.ContainsKey("package") -and $fields.ContainsKey("product")) {
+        throw "BUILD-INFO.txt declares both package and product"
+    }
+    $product = ""
+    if ($fields.ContainsKey("package")) { $product = $fields["package"] }
+    elseif ($fields.ContainsKey("product")) { $product = $fields["product"] }
+    if (-not $product) { throw "BUILD-INFO.txt does not name a package or product" }
+    # The extracted directory is named after the archive, and the wallet and
+    # launcher are what only a laptop bundle ships. Either one requires an SBOM,
+    # so relabelling the product cannot opt out.
+    $laptopShape = (Test-Path -LiteralPath (Join-Path $Src "bin\svc-wallet")) -or
+        (Test-Path -LiteralPath (Join-Path $Src "bin\svc-wallet.exe")) -or
+        (Test-Path -LiteralPath (Join-Path $Src "bin\svc-launcher")) -or
+        (Test-Path -LiteralPath (Join-Path $Src "bin\svc-launcher.exe"))
+    $required = ($product -eq "svc-laptop") -or ((Split-Path -Leaf $Src) -like "*svc-laptop*") -or $laptopShape
     $declared = ""
     if ($fields.ContainsKey("sbom_sha256")) { $declared = $fields["sbom_sha256"].ToLower() }
     if (-not $declared) {
-        if ($fields.ContainsKey("package") -and $fields["package"] -eq "svc-laptop") {
-            throw "laptop package does not declare sbom_sha256"
-        }
+        if ($required) { throw "laptop package does not declare sbom_sha256" }
         Write-Host "note: package declares no SBOM"
         return
     }
+    if ($declared -notmatch '^[0-9a-f]{64}$') { throw "BUILD-INFO.txt sbom_sha256 is not a SHA-256: $declared" }
     $sbom = Join-Path $Src "sbom.json"
     if (-not (Test-Path -LiteralPath $sbom)) { throw "BUILD-INFO.txt names an SBOM but sbom.json is missing" }
+    $item = Get-Item -LiteralPath $sbom -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "sbom.json is a link" }
     $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $sbom).Hash.ToLower()
     if ($actual -ne $declared) { throw "sbom.json sha256 $actual != BUILD-INFO sbom_sha256 $declared" }
     $doc = Get-Content -LiteralPath $sbom -Raw | ConvertFrom-Json
+    if ($doc.schema -ne "svc-sbom-v1") { throw "sbom.json schema is '$($doc.schema)', expected 'svc-sbom-v1'" }
     $names = @($doc.artifacts.PSObject.Properties.Name)
     if ($names.Count -eq 0) { throw "laptop SBOM names no artifacts" }
     foreach ($name in $names) {
-        if ($name -match '[/\\]' -or $name -eq '..') { throw "SBOM names an unsafe artifact path: $name" }
+        if ($name -match '[/\\]' -or $name -eq '..' -or $name.StartsWith('.')) { throw "SBOM names an unsafe artifact path: $name" }
         $path = Join-Path $Src "bin\$name"
         if (-not (Test-Path -LiteralPath $path)) { throw "SBOM names an artifact that is not shipped: bin/$name" }
+        $file = Get-Item -LiteralPath $path -Force
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "SBOM names a linked artifact: bin/$name" }
         $want = ([string]$doc.artifacts.$name).ToLower()
         $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
         if ($got -ne $want) { throw "artifact digest mismatch: bin/$name" }
@@ -79,6 +109,12 @@ function Verify-BuildInfo {
     $shipped = @(Get-ChildItem -LiteralPath (Join-Path $Src "bin") -File | ForEach-Object { $_.Name })
     $unlisted = @($shipped | Where-Object { $names -notcontains $_ })
     if ($unlisted.Count -gt 0) { throw ("binaries not named in the SBOM: " + ($unlisted -join ", ")) }
+    $expected = @("cometbft", "svc-launcher", "svc-node", "svc-wallet")
+    $named = @($names | ForEach-Object { $_ -replace '\.exe$', '' })
+    $unexpected = @($named | Where-Object { $expected -notcontains $_ })
+    if ($unexpected.Count -gt 0) { throw ("SBOM names binaries a laptop bundle does not ship: " + ($unexpected -join ", ")) }
+    $absent = @($expected | Where-Object { $named -notcontains $_ })
+    if ($absent.Count -gt 0) { throw ("SBOM omits binaries a laptop bundle ships: " + ($absent -join ", ")) }
 }
 
 Verify-BuildInfo

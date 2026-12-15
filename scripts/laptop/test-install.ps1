@@ -137,6 +137,28 @@ if ($result.Output -notmatch "does not declare sbom_sha256") {
     throw "FAIL: no-SBOM package failed without the expected message`n$($result.Output)"
 }
 
+# A repeated key is ambiguous, so the installer must not pick one.
+$dupKey = New-Package (Join-Path $Work "dup-key")
+Add-Content -Path (Join-Path $dupKey "BUILD-INFO.txt") -Value ("sbom_sha256: " + ("0" * 64))
+Update-Manifest $dupKey
+$result = Invoke-Install $dupKey (Join-Path $Work "prefix-dup-key")
+Assert-Refused "package with a repeated BUILD-INFO key" $result
+if ($result.Output -notmatch "repeats the key sbom_sha256") {
+    throw "FAIL: repeated key failed without the expected message`n$($result.Output)"
+}
+
+# An extra binary that every file agrees on is still refused: the laptop set is
+# fixed, so a consistent rewrite cannot smuggle a helper into bin/.
+$extra = New-Package (Join-Path $Work "extra-binary")
+Copy-Item -Force $FakeExe (Join-Path $extra "bin\svc-helper.exe")
+Write-BuildInfo $extra
+Update-Manifest $extra
+$result = Invoke-Install $extra (Join-Path $Work "prefix-extra")
+Assert-Refused "package with an extra binary" $result
+if ($result.Output -notmatch "does not ship: svc-helper") {
+    throw "FAIL: extra binary failed without the expected message`n$($result.Output)"
+}
+
 Assert-Refused "existing binary without -Force" (Invoke-Install $good $prefixGood)
 Assert-Ok "-Force upgrade" (Invoke-Install $good $prefixGood -Force)
 if (-not (Test-Path (Join-Path $prefixGood "bin\svc-node.exe"))) {
@@ -163,4 +185,4 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Remove-Item -Recurse -Force $Work
-Write-Host "ok: Windows installer verifies manifest coverage, checksums, SBOM binding and overwrite rules; uninstall removes binaries and is idempotent"
+Write-Host "ok: Windows installer verifies manifest coverage, checksums, SBOM binding, ambiguous keys and overwrite rules; uninstall removes binaries and is idempotent"

@@ -190,13 +190,101 @@ fi
 grep -q "binaries not named in the SBOM: cometbft" "$WORK/out.txt" || {
   echo "FAIL: missing unlisted-binary message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 
-# A product that declares no SBOM still installs, and says so.
-make_pkg "$WORK/devnet"
-sed -i 's/^package: svc-laptop$/product=svc-devnet/; /^sbom_sha256:/d' "$WORK/devnet/pkg/BUILD-INFO.txt"
-remanifest "$WORK/devnet/pkg"
-run_install "$WORK/devnet/pkg" "$WORK/prefix-devnet"
-grep -q "package declares no SBOM" "$WORK/out.txt" || {
-  echo "FAIL: missing no-SBOM note for a non-laptop package" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+# A relabelled product in a bundle that still ships the wallet and launcher is
+# refused: the installer's own subject is a laptop bundle, so its shape decides.
+make_pkg "$WORK/relabel-plain"
+sed -i 's/^package: svc-laptop$/product=svc-devnet/; /^sbom_sha256:/d' "$WORK/relabel-plain/pkg/BUILD-INFO.txt"
+remanifest "$WORK/relabel-plain/pkg"
+if run_install "$WORK/relabel-plain/pkg" "$WORK/prefix-relabel-plain"; then
+  echo "FAIL: a relabelled bundle shipped the wallet and launcher without an SBOM" >&2
+  exit 1
+fi
+grep -q "does not declare sbom_sha256" "$WORK/out.txt" || {
+  echo "FAIL: missing shape-based message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+# A repeated BUILD-INFO key is ambiguous: the installer and the package verifier
+# could read different values, so it is refused rather than merged.
+make_pkg "$WORK/dup-key"
+printf 'sbom_sha256: %s\n' "$(printf '0%.0s' $(seq 64))" >> "$WORK/dup-key/pkg/BUILD-INFO.txt"
+remanifest "$WORK/dup-key/pkg"
+if run_install "$WORK/dup-key/pkg" "$WORK/prefix-dup-key"; then
+  echo "FAIL: install accepted a repeated BUILD-INFO key" >&2
+  exit 1
+fi
+grep -q "repeats the key sbom_sha256" "$WORK/out.txt" || {
+  echo "FAIL: missing repeated-key message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+# package and product both present is a contradiction, not a preference.
+make_pkg "$WORK/two-products"
+printf 'product: svc-devnet\n' >> "$WORK/two-products/pkg/BUILD-INFO.txt"
+remanifest "$WORK/two-products/pkg"
+if run_install "$WORK/two-products/pkg" "$WORK/prefix-two-products"; then
+  echo "FAIL: install accepted both package and product" >&2
+  exit 1
+fi
+grep -q "declares both package and product" "$WORK/out.txt" || {
+  echo "FAIL: missing contradiction message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+# Relabelling the product cannot opt out of the SBOM when the extracted
+# directory is named after a laptop archive.
+make_pkg "$WORK/relabel"
+sed -i 's/^package: svc-laptop$/product=svc-devnet/; /^sbom_sha256:/d' \
+  "$WORK/relabel/pkg/BUILD-INFO.txt"
+remanifest "$WORK/relabel/pkg"
+mv "$WORK/relabel/pkg" "$WORK/relabel/svc-laptop-0.1.0-linux-amd64"
+if run_install "$WORK/relabel/svc-laptop-0.1.0-linux-amd64" "$WORK/prefix-relabel"; then
+  echo "FAIL: a relabelled laptop bundle opted out of the SBOM" >&2
+  exit 1
+fi
+grep -q "does not declare sbom_sha256" "$WORK/out.txt" || {
+  echo "FAIL: missing relabel message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+# An artifact path that leaves bin/ is refused.
+make_pkg "$WORK/traversal"
+printf 'stray\n' > "$WORK/traversal/pkg/notes.txt"
+python3 - "$WORK/traversal/pkg" <<'PY'
+import hashlib, json, pathlib, sys
+pkg = pathlib.Path(sys.argv[1])
+doc = json.loads((pkg / "sbom.json").read_text())
+doc["artifacts"]["../notes.txt"] = hashlib.sha256((pkg / "notes.txt").read_bytes()).hexdigest()
+(pkg / "sbom.json").write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n")
+digest = hashlib.sha256((pkg / "sbom.json").read_bytes()).hexdigest()
+lines = ["sbom_sha256: " + digest if l.startswith("sbom_sha256:") else l
+         for l in (pkg / "BUILD-INFO.txt").read_text().splitlines()]
+(pkg / "BUILD-INFO.txt").write_text("\n".join(lines) + "\n")
+PY
+remanifest "$WORK/traversal/pkg"
+if run_install "$WORK/traversal/pkg" "$WORK/prefix-traversal"; then
+  echo "FAIL: install accepted an artifact path outside bin/" >&2
+  exit 1
+fi
+grep -q "unsafe artifact path" "$WORK/out.txt" || {
+  echo "FAIL: missing unsafe-path message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
+
+# An extra binary that the SBOM, BUILD-INFO and manifest all agree on is still
+# refused: a laptop bundle ships a fixed set.
+make_pkg "$WORK/extra-binary"
+printf '#!/bin/sh\necho smuggled\n' > "$WORK/extra-binary/pkg/bin/svc-helper"
+chmod +x "$WORK/extra-binary/pkg/bin/svc-helper"
+python3 - "$WORK/extra-binary/pkg" <<'PY'
+import hashlib, json, pathlib, sys
+pkg = pathlib.Path(sys.argv[1])
+doc = json.loads((pkg / "sbom.json").read_text())
+for path in sorted((pkg / "bin").iterdir()):
+    doc["artifacts"][path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+(pkg / "sbom.json").write_text(json.dumps(doc, sort_keys=True, indent=2) + "\n")
+digest = hashlib.sha256((pkg / "sbom.json").read_bytes()).hexdigest()
+lines = ["sbom_sha256: " + digest if l.startswith("sbom_sha256:") else l
+         for l in (pkg / "BUILD-INFO.txt").read_text().splitlines()]
+(pkg / "BUILD-INFO.txt").write_text("\n".join(lines) + "\n")
+PY
+remanifest "$WORK/extra-binary/pkg"
+if run_install "$WORK/extra-binary/pkg" "$WORK/prefix-extra-binary"; then
+  echo "FAIL: install accepted an extra binary" >&2
+  exit 1
+fi
+grep -q "does not ship: svc-helper" "$WORK/out.txt" || {
+  echo "FAIL: missing unexpected-binary message" >&2; cat "$WORK/out.txt" >&2; exit 1; }
 
 # The installed copy keeps the SBOM beside BUILD-INFO.txt for later inspection.
 [ -f "$WORK/prefix-good/share/svc/sbom.json" ] || { echo "FAIL: sbom not copied" >&2; exit 1; }
@@ -209,4 +297,4 @@ fi
 run_install "$WORK/good/pkg" "$WORK/prefix-good" --force
 [ -x "$WORK/prefix-good/bin/svc-node" ] || { echo "FAIL: --force upgrade failed" >&2; exit 1; }
 
-echo "ok: installer verifies manifest coverage, checksums, SBOM binding and overwrite rules"
+echo "ok: installer verifies manifest coverage, checksums, SBOM binding, ambiguous keys and overwrite rules"

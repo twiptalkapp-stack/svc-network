@@ -41,6 +41,47 @@ There is no `sbm_sha256` spelling anywhere in the repository; the key is
   verifiers print `sbom=not-declared` rather than implying a check they did not
   run.
 
+## Independent fail-closed review
+
+The first version of this change was reviewed adversarially against the built
+archive. Three defects were found and fixed on the same branch.
+
+1. **A relabelled product opted out of the SBOM.** The requirement was read from
+   `BUILD-INFO.txt`, which the same attacker can rewrite, so
+   `product=svc-devnet` plus a dropped `sbom_sha256` verified as `not-declared`.
+   The requirement is now also decided by the archive name and by the bundle's
+   shape: a bundle that ships `bin/svc-wallet` or `bin/svc-launcher` is a laptop
+   bundle, and relabelling the product or renaming the archive cannot remove
+   that without also removing a binary the operator expects.
+2. **A `key=value` row with a colon in the value was split at the colon.** The
+   real devnet `BUILD-INFO.txt` contains
+   `build_epoch_utc=2026-12-15T00:00:00Z`; the parser read the key as
+   `build_epoch_utc=2026-12-15T00`. All three parsers now take the earliest
+   separator, and a devnet-format fixture pins it.
+3. **A tar member could be a symlink.** Every digest check follows links, so
+   `bin/svc-node -> /etc/passwd` hashed consistently against a manifest and an
+   SBOM written for it. `verify-package.sh` now refuses any non-regular entry in
+   the extracted tree, as `install.sh` already did.
+
+The review also removed two silent ambiguities: a repeated `BUILD-INFO.txt` key
+is refused instead of letting one reader take the first value and another the
+last, and `package` together with `product` is refused as a contradiction. A
+line that is not a key/value pair, an empty key or value, a `sbom_sha256` that is
+not 64 hex characters, an unknown `schema`, an artifact path outside `bin/`, and
+an extra binary that the SBOM, manifest and `BUILD-INFO.txt` all agree on are
+each refused.
+
+| Case, run against the built archive | Result |
+|---|---|
+| unmodified `svc-laptop-0.1.0-linux-amd64.tar.gz` | `manifest=ok sbom=ok` |
+| `bin/svc-wallet` replaced, manifest regenerated | `artifact digest mismatch: bin/svc-wallet` |
+| product relabelled, `sbom_sha256` dropped, archive renamed to `bundle.tar.gz` | `laptop package does not declare sbom_sha256` |
+| second `sbom_sha256` appended | `BUILD-INFO.txt repeats the key sbom_sha256` |
+| `product: svc-devnet` added alongside `package:` | `BUILD-INFO.txt declares both package and product` |
+| `bin/svc-helper` added and named in the SBOM | `SBOM names binaries a laptop bundle does not ship: svc-helper` |
+| `bin/svc-wallet` replaced by a symlink, SBOM and manifest rewritten | `package contains a non-regular entry: bin/svc-wallet` |
+| unmodified archive, `scripts/install.sh` | exit 0, `share/svc/sbom.json` installed |
+
 ## Reproduction
 
 Built from this branch with `./scripts/package-laptop.sh --out /tmp/dist-laptop
@@ -48,8 +89,14 @@ Built from this branch with `./scripts/package-laptop.sh --out /tmp/dist-laptop
 
 ```
 $ scripts/verify-package.sh /tmp/dist-laptop/svc-laptop-0.1.0-linux-amd64.tar.gz
-ok: svc-laptop-0.1.0-linux-amd64.tar.gz sha256=379600fb... manifest=ok sbom=ok pe_x64_checked=0 binaries_run=svc-node,svc-launcher,cometbft
+ok: svc-laptop-0.1.0-linux-amd64.tar.gz sha256=9b24c58a... manifest=ok sbom=ok pe_x64_checked=0 binaries_run=svc-node,svc-launcher,cometbft
 ```
+
+The archive digest is `9b24c58a4f786a95bba93b2a6340cdee3f6b3a8241f4d77cab1b249135b638b9`
+after the review fixes (the earlier `379600fb...` archive predates the hardened
+`scripts/install.sh` that ships inside it). The binaries themselves did not
+change: `svc-node` is `f28e05a7...` in both builds, and a rebuild of the final
+tree reproduced `9b24c58a...` byte for byte.
 
 `sbom.json` named `cometbft`, `svc-launcher`, `svc-node` and `svc-wallet` with
 the same digests as `BUILD-INFO.txt`. A second build of the same tree produced

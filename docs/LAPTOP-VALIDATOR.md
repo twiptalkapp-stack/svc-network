@@ -62,6 +62,15 @@ itself: `sbom.json` names the SHA-256 of every binary in `bin/`,
 swapped binary with a freshly written manifest fails as
 `artifact digest mismatch: bin/<name>`.
 
+The laptop bundle ships a fixed set of four binaries, so the SBOM may not add or
+drop one even when the manifest and `BUILD-INFO.txt` were rewritten to match. A
+bundle that ships `bin/svc-wallet` or `bin/svc-launcher` is a laptop bundle, so
+relabelling the product inside `BUILD-INFO.txt` or renaming the archive does not
+opt out of the SBOM check. A repeated key, a line that is not a key/value pair,
+and `package` together with `product` are refused rather than resolved, so the
+verifier and the installer cannot read one file two ways. Archive members that
+are not regular files are refused, because every digest check follows links.
+
 If the release notes publish `sbom_sha256`, pass it to pin the release you
 expect. This is the only check that a repacked bundle cannot satisfy on its own:
 
