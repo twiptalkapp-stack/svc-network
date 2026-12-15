@@ -125,6 +125,58 @@ class StepShellTests(unittest.TestCase):
             log = (log_dir / result["log"]).read_text()
         self.assertIn(f"E={log_dir.resolve()}", log)
 
+    def test_a_declared_artefact_must_exist(self):
+        """A step that prints success but leaves no transcript must fail."""
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            step = matrix.Step(name="claims a transcript", cmd=["true"],
+                               expect_files=("$SVC_STEP_EVIDENCE/missing.json",))
+            result = matrix.run_step(step, log_dir, 1)
+        self.assertEqual(result["status"], "failed", result)
+        self.assertEqual(result["artefacts"], [])
+
+    def test_a_declared_artefact_is_recorded_with_its_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            step = matrix.Step(
+                name="writes a transcript",
+                cmd=["bash", "-c", 'mkdir -p "$SVC_STEP_EVIDENCE/run" && printf %s ok > "$SVC_STEP_EVIDENCE/run/summary.json"'],
+                expect_files=("$SVC_STEP_EVIDENCE/run/summary.json",))
+            result = matrix.run_step(step, log_dir, 1)
+            written = log_dir / "run" / "summary.json"
+            body = written.read_bytes()
+            digest = matrix.sha256(written)
+        self.assertEqual(result["status"], "passed", result)
+        self.assertEqual(len(result["artefacts"]), 1)
+        self.assertEqual(result["artefacts"][0]["sha256"], digest)
+        self.assertEqual(result["artefacts"][0]["bytes"], len(body))
+
+    def test_a_step_without_declared_artefacts_records_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = matrix.run_step(matrix.Step(name="plain", cmd=["true"]), Path(tmp), 1)
+        self.assertNotIn("artefacts", result)
+
+    def test_the_windows_smoke_transcript_resolves_inside_the_evidence_dir(self):
+        """The declared path must resolve under the run, not under a runner temp dir."""
+        step = [s for sc in matrix.SCENARIOS if sc.tier == matrix.WINDOWS
+                for s in sc.steps if "windows-smoke" in " ".join(s.cmd)][0]
+        with tempfile.TemporaryDirectory() as tmp:
+            log_dir = Path(tmp)
+            self.assertEqual(matrix.expect_paths(step.expect_files[0], step, log_dir), [])
+            target = log_dir / "win-smoke" / "windows-smoke.json"
+            target.parent.mkdir()
+            target.write_text('{"status": "ok"}\n')
+            self.assertEqual(matrix.expect_paths(step.expect_files[0], step, log_dir), [target])
+
+    def test_the_windows_smoke_requires_its_runtime_transcript(self):
+        windows = [sc for sc in matrix.SCENARIOS if sc.tier == matrix.WINDOWS]
+        smoke = [step for sc in windows for step in sc.steps
+                 if "windows-smoke" in " ".join(step.cmd)]
+        self.assertTrue(smoke, "no windows smoke step found")
+        for step in smoke:
+            self.assertTrue(step.expect_files, f"{step.name} does not require a transcript")
+            self.assertIn("WINDOWS SMOKE PASSED", " ".join(step.require))
+
     def test_every_pwsh_step_declares_the_pwsh_prerequisite(self):
         for sc in matrix.SCENARIOS:
             for step in sc.steps:

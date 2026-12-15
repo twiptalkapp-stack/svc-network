@@ -207,6 +207,14 @@ $summary = [ordered]@{
     }
     scope = "single-host Windows runner, disposable svc-local-* chain"
 }
-$summary | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $WorkDir "windows-smoke.json")
+$summaryPath = Join-Path $WorkDir "windows-smoke.json"
+$summary | ConvertTo-Json -Depth 5 | Set-Content $summaryPath
+# The work directory holds built binaries and a throwaway chain, so only the
+# summary is copied into the evidence bundle the matrix uploads.
+if ($env:SVC_STEP_EVIDENCE) {
+    $collect = Join-Path $env:SVC_STEP_EVIDENCE "win-smoke"
+    New-Item -ItemType Directory -Force -Path $collect | Out-Null
+    Copy-Item -Force $summaryPath (Join-Path $collect "windows-smoke.json")
+}
 Write-Host ($summary | ConvertTo-Json -Depth 5)
 Write-Host "WINDOWS SMOKE PASSED: height $height, recovery to $recoveredHeight after hard kill, encrypted vault guard verified"
