@@ -184,6 +184,16 @@ The `Linux/Windows package reproducibility` row above stays `DONE` for the
 laptop package and for the Linux devnet package; the Windows devnet package is
 tracked by PR #116 until a green double-build exists.
 
+## Recheck (2026-12-15, readiness head `10df334`)
+
+The head is `10df3346803d081c873ea1881fe5529336c987f2`, after #135
+(`d8cb4e43`, the D12 tamper test) and #136 (`10df3346`, the PR-time verdict tier
+requirement). Every job of dispatch run `49477796912` passed, including the strict
+slow matrix, the strict adversarial exercise and the combined verdict, which still
+reports `mainnet_ready: false` with the same three `REAL-WORLD` blockers
+(`docs/evidence/2026-12-15-strict-ci-at-10df334/`). The 25-gate software
+denominator is unchanged.
+
 ## Recheck (2026-12-15, readiness head `73a9045`)
 
 Nothing in the 25-gate software denominator changed state. The recheck records
