@@ -92,6 +92,22 @@ try {
         }
     }
 
+    Check 'bundle describes itself consistently' {
+        # The manifest above is written by the same script that writes the zip,
+        # so on its own it only proves the archive agrees with itself. The
+        # shared checker compares the SBOM, BUILD-INFO.txt, the manifest and the
+        # bytes, and refuses a member the manifest does not list.
+        $py = Get-Command python -ErrorAction SilentlyContinue
+        if (-not $py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+        if (-not $py) { throw 'python is required to check the bundle' }
+        $checker = Join-Path $PSScriptRoot 'check_bundle.py'
+        if (-not (Test-Path -LiteralPath $checker)) { throw "missing $checker" }
+        $leaf = Split-Path -Leaf $packageDir
+        $out = & $py.Source $checker $packageDir $leaf 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ($out -join "`n") }
+        Write-Host ($out -join "`n")
+    }
+
     Check 'binary reports version' {
         $v = (& $exe version) -join "`n"
         if ($v -notmatch 'svc-validator\s+[0-9]+\.[0-9]+\.[0-9]+') { throw "unexpected version output: $v" }

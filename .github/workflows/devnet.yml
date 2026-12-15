@@ -63,6 +63,8 @@ jobs:
         run: cargo test --locked --all-targets
       - name: Package verifier tests
         run: bash scripts/test-verify-package.sh
+      - name: Bundle self-description tests
+        run: python3 scripts/test_check_bundle.py
       - name: Installer tests
         run: bash scripts/laptop/test-install.sh
       - name: Backup secret-exclusion tests

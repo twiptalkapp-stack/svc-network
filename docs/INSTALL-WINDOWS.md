@@ -54,10 +54,17 @@ Get-FileHash .\svc-validator-0.1.0-windows-x64.zip -Algorithm SHA256
 # 2. Extract
 Expand-Archive .\svc-validator-0.1.0-windows-x64.zip -DestinationPath .
 
-# 3. Verify the package contents (manifest, PE x64, CLI behaviour)
+# 3. Verify the package contents (SBOM binding, manifest, PE x64, CLI behaviour)
 pwsh .\svc-validator-0.1.0-windows-x64\scripts\verify-artifact.ps1 `
   -Path .\svc-validator-0.1.0-windows-x64
+```
 
+Step 3 needs `python` on `PATH`. It compares `sbom.json` with the binary and
+with `BUILD-INFO.txt`, and refuses a package whose files are not all listed in
+`MANIFEST.sha256`. A package that only agrees with itself is not enough: the
+manifest is written by the same script as the archive.
+
+```powershell
 # 4. Install (elevated PowerShell recommended)
 pwsh .\svc-validator-0.1.0-windows-x64\scripts\install-windows.ps1 -Profile testnet
 ```
