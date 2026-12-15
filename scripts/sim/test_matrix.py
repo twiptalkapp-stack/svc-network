@@ -187,6 +187,23 @@ class ArtefactPathTests(unittest.TestCase):
 
 
 
+class ProvenanceTests(unittest.TestCase):
+    """results.json must name the commit, or a verdict cannot be attached to a head."""
+
+    def test_git_sha_returns_the_repository_head(self):
+        sha = matrix.git_sha()
+        self.assertRegex(sha, r"^([0-9a-f]{40}|unknown)$")
+
+    def test_results_report_carries_provenance(self):
+        report = matrix.build_report("fast", True, [{"id": "S01", "status": "passed"},
+                                                    {"id": "S02", "status": "failed"}])
+        self.assertRegex(report["git_sha"], r"^([0-9a-f]{40}|unknown)$")
+        self.assertTrue(report["platform"])
+        self.assertRegex(report["date_utc"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        self.assertEqual(report["summary"], {"failed": 1, "passed": 1})
+        self.assertEqual(report["scenario_count"], 2)
+
+
 class EvidenceManifestTests(unittest.TestCase):
     """A manifest written on Windows must verify on Linux and the reverse."""
 

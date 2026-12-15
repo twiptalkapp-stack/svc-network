@@ -344,6 +344,27 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def build_report(tier: str, strict: bool, results: list[dict]) -> dict:
+    """The results document, including the provenance a verdict needs."""
+    return {"tier": tier, "strict": strict,
+            "git_sha": git_sha(),
+            "platform": platform.platform(),
+            "date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "scenario_count": len(results), "results": results,
+            "summary": {s: sum(1 for r in results if r["status"] == s)
+                        for s in sorted({r["status"] for r in results})}}
+
+
+def git_sha() -> str:
+    """The commit the run was produced from, recorded in results.json too.
+
+    A verdict that cannot name its commit cannot be attached to a head.
+    """
+    out = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],
+                         capture_output=True, text=True)
+    return out.stdout.strip() or "unknown"
+
+
 def write_manifest(evidence: Path) -> None:
     """Write SHA256SUMS with POSIX separators so any host can verify it."""
     entries = [f"{sha256(p)}  {p.relative_to(evidence).as_posix()}"
@@ -478,7 +499,7 @@ def main() -> int:
     evidence = Path(args.evidence_dir) if args.evidence_dir else REPO / "artifacts" / f"sim-{args.tier or FAST}"
     evidence.mkdir(parents=True, exist_ok=True)
     (evidence / "environment.txt").write_text(
-        f"git_sha={subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()}\n"
+        f"git_sha={git_sha()}\n"
         f"platform={platform.platform()}\n"
         f"python={platform.python_version()}\n"
         f"go={subprocess.run(['go', 'version'], capture_output=True, text=True).stdout.strip() if have('go') else 'absent'}\n"
@@ -498,10 +519,7 @@ def main() -> int:
                 if not a["ok"]:
                     print(f"     FAILED {a['assert']} observed={a.get('observed')}", flush=True)
 
-    report = {"tier": args.tier or FAST, "strict": args.strict,
-              "scenario_count": len(results), "results": results,
-              "summary": {s: sum(1 for r in results if r["status"] == s)
-                          for s in sorted({r["status"] for r in results})}}
+    report = build_report(args.tier or FAST, args.strict, results)
     (evidence / "results.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     write_manifest(evidence)
 
