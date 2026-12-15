@@ -1094,8 +1094,26 @@ close any gate.
 - Entry 1.76 closes the gap where a Windows transcript only had to exist. The
   runner's `windows-smoke.json` now has to name the commit it came from, and the
   Windows job passed with that assertion active.
+- PR #141 (`62a764ee`, `pull_request` run `49506493499` 16 executed jobs success
+  and 3 dispatch-only strict jobs skipped) merged as `d54dc67`, which is the
+  campaign head at the end of this session.
 - Nothing was merged to `main`; no key, genesis, signature, deployment, network
   activation or policy change happened.
+
+#### Next actionable increment
+
+E2, `REPO` class: the release bundle does not bind its artefacts to its SBOM.
+`scripts/sbom.py` records the commit and the digests of `node/go.mod`,
+`node/go.sum` and `Cargo.lock`, but not the digests of the binaries it describes,
+and `scripts/laptop/install.sh` verifies `MANIFEST.sha256` without comparing
+`BUILD-INFO.txt`'s `sbom_sha256` to the `sbom.json` it ships. The smallest safe
+change is to make the SBOM name each packaged artefact with its digest, and to
+have the installer refuse a bundle whose `sbom.json` digest or artefact digests
+disagree. That is repository evidence only: the signed release, the independent
+verifier and the E2 signer threshold stay `FOUNDER-AUTH` and `REAL-WORLD`.
+
+Do not start from the mempool or Windows work: both are merged. Re-read sections
+1 and 2, then check live GitHub state for each head before acting.
 
 ### Resume instructions
 
