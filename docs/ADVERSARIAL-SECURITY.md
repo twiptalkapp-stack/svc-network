@@ -78,15 +78,15 @@ findings are still launch blockers, and both `SECURITY-VERDICT.md` and
 
 ### Combined verdict provenance
 
-`scripts/sim/matrix.py` records `git_sha`, `platform` and `date_utc` in
-`results.json`, and `readiness_verdict.py` copies them into
-`READINESS-VERDICT.json` under `provenance` and prints the commit at the top of
-`READINESS-VERDICT.md`. Both workflow verdict jobs pass
+`scripts/sim/matrix.py` and `scripts/sim/adversarial.py` both record `git_sha`,
+`platform` and `date_utc`, in `results.json` and `findings.json`. A verdict
+copies them into `READINESS-VERDICT.json` under `provenance` and prints the
+commits at the top of `READINESS-VERDICT.md`. Both workflow verdict jobs pass
 `--expect-commit "${{ github.sha }}"`, so a verdict built from an artifact of
 another head fails with exit code 2 instead of being published. The same exit
-code covers a Linux and Windows artifact from different commits: one verdict
-never mixes heads, and an artifact that records no commit cannot satisfy an
-expected one.
+code covers a Linux matrix, a Windows matrix and an adversarial run from
+different commits: one verdict never mixes heads, and an artifact that records no
+commit cannot satisfy an expected one.
 
 ### Combined verdict tier coverage
 

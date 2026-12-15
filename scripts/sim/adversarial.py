@@ -518,6 +518,22 @@ def write_verdict(path: Path, results: list[dict], findings: list[dict], matrix:
     path.write_text("\n".join(lines))
 
 
+def build_report(tier: str, git_sha: str, results: list[dict], findings: list[dict],
+                 blockers: list[dict]) -> dict:
+    """Build findings.json. The commit is recorded so a verdict can refuse another head."""
+    return {"tier": tier, "git_sha": git_sha, "platform": platform.platform(),
+            "date_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "attacks": results, "findings": findings,
+            "launch_blockers": [{"id": b["id"], "severity": b["severity"], "status": b["status"],
+                                 "title": b["title"],
+                                 "reason": b.get("blocking_reason") or b.get("residual") or b.get("detail", "")}
+                                for b in blockers],
+            "mainnet_ready": not blockers,
+            "summary": {"failed": sum(1 for r in results if r["status"] == "failed"),
+                        "passed": sum(1 for r in results if r["status"] == "passed"),
+                        "launch_blockers": len(blockers)}}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run the authorized adversarial security exercise")
     ap.add_argument("--only", default="", help="comma-separated attack ids")
@@ -573,14 +589,7 @@ def main() -> int:
 
     write_verdict(evidence / "SECURITY-VERDICT.md", results, findings, matrix)
     blockers = launch_blockers(findings)
-    report = {"tier": args.tier, "attacks": results, "findings": findings,
-              "launch_blockers": [{"id": b["id"], "severity": b["severity"], "status": b["status"],
-                                   "title": b["title"],
-                                   "reason": b.get("blocking_reason") or b.get("residual") or b.get("detail", "")}
-                                  for b in blockers],
-              "mainnet_ready": not blockers,
-              "summary": {"failed": failures, "passed": sum(1 for r in results if r["status"] == "passed"),
-                          "launch_blockers": len(blockers)}}
+    report = build_report(args.tier, sha, results, findings, blockers)
     (evidence / "findings.json").write_text(json.dumps(report, indent=2) + "\n")
 
     sums = evidence / "SHA256SUMS"

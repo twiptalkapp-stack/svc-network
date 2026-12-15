@@ -1,0 +1,50 @@
+# Adversarial artifact provenance
+
+Date: 2026-12-15 (UTC). Head under test: 3516524fef943e49f4aa49e2bfaf20797c14bb23.
+
+## 1. Unit tests
+```
+$ python3 scripts/sim/test_adversarial.py
+Ran 24 tests in 0.003s
+OK
+$ python3 scripts/sim/test_readiness_verdict.py
+Ran 34 tests in 0.468s
+OK
+$ python3 scripts/sim/test_matrix.py
+Ran 34 tests in 0.893s
+OK
+```
+
+## 2. findings.json now records the commit
+```
+$ python3 scripts/sim/adversarial.py --tier fast --strict --evidence-dir /tmp/adv3
+{"failed": 0, "passed": 11, "launch_blockers": 3}
+EXIT=0
+$ python3 -c "import json;d=json.load(open(\"/tmp/adv3/findings.json\"));print({k:d[k] for k in (\"tier\",\"git_sha\",\"mainnet_ready\")})"
+{'tier': 'fast', 'git_sha': '3516524fef943e49f4aa49e2bfaf20797c14bb23', 'mainnet_ready': False}
+```
+
+## 3. A verdict accepts artifacts from one head
+```
+$ python3 scripts/sim/readiness_verdict.py --matrix /tmp/mtx2/results.json --adversarial /tmp/adv3/findings.json --expect-commit 3516524fef943e49f4aa49e2bfaf20797c14bb23 --out /tmp/verdict-prov --allow-blockers
+{"mainnet_ready": false, "repo_failures": 0, "launch_blockers": 3, "tiers_ran": ["fast"], "tiers_missing": ["slow", "windows"], "matrix": {"passed": 10}, "adversarial": {"passed": 11, "failed": 0, "not_a_pass": 4}}
+EXIT=0
+$ grep "Commit:" /tmp/verdict-prov/READINESS-VERDICT.md
+Commit: `3516524fef943e49f4aa49e2bfaf20797c14bb23` (adversarial `3516524fef943e49f4aa49e2bfaf20797c14bb23`), generated 2026-12-15T03:58:35Z
+```
+
+## 4. The same verdict refuses adversarial findings from another head
+```
+# findings.json copied with git_sha set to ffffffffffffffffffffffffffffffffffffffff
+$ python3 scripts/sim/readiness_verdict.py --matrix /tmp/mtx2/results.json --adversarial /tmp/adv-other.json --expect-commit 3516524fef943e49f4aa49e2bfaf20797c14bb23 --out /tmp/verdict-bad --allow-blockers
+verdict input unusable: the adversarial findings came from ffffffffffffffffffffffffffffffffffffffff, not 3516524fef943e49f4aa49e2bfaf20797c14bb23
+EXIT=2
+```
+
+## 5. Repository checks
+```
+$ python3 scripts/check-evidence.py
+EVIDENCE CHECKSUM CHECK PASSED
+$ bash scripts/check-repo-safety.sh
+REPO SAFETY CHECK PASSED
+```

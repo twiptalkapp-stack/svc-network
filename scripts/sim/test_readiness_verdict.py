@@ -30,12 +30,15 @@ def matrix_run(statuses: dict[str, str], windows: str = "skipped-platform") -> d
     return {"results": results, "summary": {"passed": 1}}
 
 
-def adv_doc(attacks: list[dict], blockers: list[dict]) -> dict:
+def adv_doc(attacks: list[dict], blockers: list[dict], git_sha: str = "") -> dict:
     findings = [{"id": b["id"], "severity": b["severity"], "status": b["status"],
                  "title": b["title"], "attack": "all", "blocking_reason": b["reason"]}
                 for b in blockers]
-    return {"attacks": attacks, "findings": findings,
-            "launch_blockers": blockers, "mainnet_ready": not blockers}
+    doc = {"attacks": attacks, "findings": findings, "tier": "fast",
+           "launch_blockers": blockers, "mainnet_ready": not blockers}
+    if git_sha:
+        doc["git_sha"] = git_sha
+    return doc
 
 
 PASSED_ATTACK = {"id": "A01", "name": "replay", "severity": "high", "status": "passed"}
@@ -230,7 +233,7 @@ class WindowsMergeTests(unittest.TestCase):
             win["git_sha"] = "a" * 40
             (tmp / "m.json").write_text(json.dumps(base))
             (tmp / "w.json").write_text(json.dumps(win))
-            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [], git_sha="a" * 40)))
             res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
                                   "--windows-matrix", str(tmp / "w.json"),
                                   "--adversarial", str(tmp / "a.json"),
@@ -241,6 +244,7 @@ class WindowsMergeTests(unittest.TestCase):
             data = json.loads((tmp / "o" / "READINESS-VERDICT.json").read_text())
             self.assertEqual(data["provenance"]["matrix_git_sha"], "a" * 40)
             self.assertEqual(data["provenance"]["windows_git_sha"], "a" * 40)
+            self.assertEqual(data["provenance"]["adversarial_git_sha"], "a" * 40)
             self.assertEqual(data["provenance"]["expected_git_sha"], "a" * 40)
             self.assertIn("Commit: `" + "a" * 40 + "`", (tmp / "o" / "READINESS-VERDICT.md").read_text())
 
@@ -349,6 +353,51 @@ class WindowsMergeTests(unittest.TestCase):
             data = json.loads((tmp / "o" / "READINESS-VERDICT.json").read_text())
             self.assertEqual(data["coverage"]["tiers_ran"], ["slow"])
             self.assertIn("tiers_ran", json.loads(res.stdout))
+
+    def test_cli_refuses_adversarial_findings_from_another_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S01-a": "passed"})
+            base["git_sha"] = "a" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [], git_sha="b" * 40)))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--expect-commit", "a" * 40,
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("the adversarial findings came from " + "b" * 40, res.stderr)
+
+    def test_cli_refuses_adversarial_findings_without_a_commit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S01-a": "passed"})
+            base["git_sha"] = "a" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [])))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--expect-commit", "a" * 40,
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("adversarial findings records no git_sha", res.stderr)
+
+    def test_cli_refuses_a_mixed_adversarial_head_without_an_expectation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            base = matrix_run({"S01-a": "passed"})
+            base["git_sha"] = "a" * 40
+            (tmp / "m.json").write_text(json.dumps(base))
+            (tmp / "a.json").write_text(json.dumps(adv_doc([PASSED_ATTACK], [], git_sha="b" * 40)))
+            res = subprocess.run([sys.executable, str(SCRIPT), "--matrix", str(tmp / "m.json"),
+                                  "--adversarial", str(tmp / "a.json"),
+                                  "--out", str(tmp / "o")],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(res.returncode, 2, res.stderr)
+            self.assertIn("must not mix heads", res.stderr)
+
 
     def test_cli_rejects_an_unusable_windows_matrix(self):
         with tempfile.TemporaryDirectory() as tmp:

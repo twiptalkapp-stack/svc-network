@@ -182,6 +182,8 @@ def write_markdown(path: Path, v: dict) -> None:
     if prov:
         lines += [f"Commit: `{prov['matrix_git_sha']}`"
                   + (f" (windows `{prov['windows_git_sha']}`)" if prov.get("windows_git_sha") else "")
+                  + (f" (adversarial `{prov['adversarial_git_sha']}`)"
+                     if prov.get("adversarial_git_sha") not in (None, "", "unknown") else "")
                   + f", generated {prov['generated_utc']}", ""]
     cov = v.get("coverage")
     if cov:
@@ -288,12 +290,19 @@ def main() -> int:
         if windows_sha and matrix_sha != windows_sha:
             raise ValueError(f"the matrix came from {matrix_sha} and the windows matrix from "
                              f"{windows_sha}; a verdict must not mix heads")
-        v = verdict(matrix, load(args.adversarial))
+        adv = load(args.adversarial)
+        adv_sha = provenance("the adversarial findings", adv, args.expect_commit)
+        for name, sha in (("the windows matrix", windows_sha), ("the adversarial findings", adv_sha)):
+            if sha not in ("", "unknown") and sha != matrix_sha:
+                raise ValueError(f"the matrix came from {matrix_sha} and {name} from {sha}; "
+                                 "a verdict must not mix heads")
+        v = verdict(matrix, adv)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"verdict input unusable: {exc}", file=sys.stderr)
         return 2
     v["provenance"] = {"matrix_git_sha": matrix_sha,
                        "windows_git_sha": windows_sha,
+                       "adversarial_git_sha": adv_sha,
                        "expected_git_sha": args.expect_commit,
                        "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if windows_meta:
