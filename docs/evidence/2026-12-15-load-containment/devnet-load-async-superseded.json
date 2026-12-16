@@ -1,0 +1,129 @@
+{
+  "all_criteria": [
+    {
+      "id": "C1_shared_genesis_identity",
+      "passed": true
+    },
+    {
+      "id": "C2_peer_discovery",
+      "passed": true
+    },
+    {
+      "id": "C3_block_sync_and_state_consistency",
+      "passed": true
+    },
+    {
+      "id": "C4_bft_commit_finality",
+      "passed": true
+    },
+    {
+      "id": "C5_transaction_validation_and_commit",
+      "passed": true
+    },
+    {
+      "id": "C6_invalid_transaction_rejection",
+      "passed": true
+    },
+    {
+      "id": "C7_monthly_vesting_claim",
+      "passed": true
+    },
+    {
+      "id": "C8_restart_and_recovery",
+      "passed": true
+    },
+    {
+      "id": "C9_partition_and_rejoin",
+      "passed": true
+    },
+    {
+      "id": "C16_latency_and_loss",
+      "passed": true
+    },
+    {
+      "id": "C17_load_containment",
+      "passed": true
+    },
+    {
+      "id": "C10_key_safety",
+      "passed": true
+    },
+    {
+      "id": "C11_repository_secret_scan",
+      "passed": true
+    },
+    {
+      "id": "C12_reproducible_build",
+      "passed": true
+    },
+    {
+      "id": "C13_liveness_threshold",
+      "passed": true
+    },
+    {
+      "id": "C14_cross_node_replay_and_execution",
+      "passed": true
+    },
+    {
+      "id": "C15_genesis_tamper_rejection",
+      "passed": true
+    }
+  ],
+  "check": {
+    "description": "Under a signed-transaction burst and a sustained replay flood the chain keeps finalising, an over-size transaction is refused, memory stays bounded and the mempool drains",
+    "details": {
+      "blocks_advanced_burst": 14,
+      "blocks_advanced_sustained": 12,
+      "burst_accepted": 1100,
+      "burst_rejected": 0,
+      "final_mempool": 0,
+      "max_mempool_observed": 1,
+      "mempool_cap": 1000,
+      "mempool_cap_exercised": false,
+      "oversize_tx_bytes": 102400,
+      "oversize_tx_refused": true,
+      "oversize_tx_response": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32603,\"message\":\"Internal error\",\"data\":\"Tx too large. Max size is 65536, but got 102400\"}}",
+      "oversize_tx_status": 200,
+      "oversized_http_statuses": [
+        400
+      ],
+      "reject_reasons": {},
+      "rss_growth_kib": {
+        "v0": {
+          "cometbft_kib": 39112,
+          "svc_node_kib": 720
+        },
+        "v1": {
+          "cometbft_kib": 2044,
+          "svc_node_kib": 1932
+        },
+        "v2": {
+          "cometbft_kib": 756,
+          "svc_node_kib": 960
+        },
+        "v3": {
+          "cometbft_kib": 1772,
+          "svc_node_kib": 2372
+        }
+      },
+      "samples": 43,
+      "sustained_requests": 1800,
+      "transactions_signed": 1100
+    },
+    "id": "C17_load_containment",
+    "passed": true,
+    "seconds": 29.31
+  },
+  "cometbft_module": "v0.38.27",
+  "generated_at": "2026-12-15T21:46:10Z",
+  "git_dirty": true,
+  "go_version": "go version go1.27.5 linux/amd64",
+  "harness": "svc-local-devnet",
+  "network_mode": "loopback",
+  "repo_commit": "4d04b68b642709df83837435bf02a5de07c4bef0",
+  "superseded": {
+    "keep": "raw historical measurement, not corrected in place",
+    "reason": "measured broadcast_tx_async acceptance, which returns before CheckTx runs; 1,100 'accepted' while 13 committed",
+    "superseded_by": "devnet-load.json (broadcast_tx_sync, 1 admitted, 1,099 refused with code 3)"
+  }
+}

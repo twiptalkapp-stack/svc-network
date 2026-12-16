@@ -71,6 +71,14 @@ jobs:
         run: python3 scripts/test_check_bundle.py
       - name: Launch ledger checker tests
         run: python3 scripts/test_check_launch_ledger.py
+      - name: Blocker register denominator tests
+        run: python3 scripts/test_check_blocker_register.py
+      - name: Quorum cost calculation tests
+        run: python3 scripts/test_quorum_cost.py
+      - name: F4 cadence consistency tests
+        run: python3 scripts/test_f4_consistency.py
+      - name: F1, F2 and treasury policy consistency tests
+        run: python3 scripts/test_f1_f2_policy.py
       - name: Installer tests
         run: bash scripts/laptop/test-install.sh
       - name: Bootstrap stop tests

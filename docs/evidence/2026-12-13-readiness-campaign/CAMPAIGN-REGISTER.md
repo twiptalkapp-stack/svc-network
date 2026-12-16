@@ -1346,6 +1346,107 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.94 Consolidated F2 policy: nine more approvals and one authoritative document
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the policies; `REPO` for the consolidation |
+| New policies | validators set their own commission, disclosed before delegation, no hidden deductions, advance notice under a common rule; no permanent maximum validator count, no hard-coded cap and no discretionary admission |
+| Authoritative document | `docs/F2-VALIDATOR-STAKING-POLICY.md`: Part A lists 13 settled principles with their decision records; Part B names every open parameter by the exact field the code reads, with current value, why it is needed, the analysis required, its dependency and whether a founder decision is required |
+| Audit result | 16 staking parameters are unset or placeholder (`MinSelfBond`, `MinDelegation`, `MaxValidators`, `MinCommissionBps`, `MaxCommissionBps`, `EpochBlocks`, `UnbondingSeconds`, `PowerScale`, `SlashDoubleSignBps`, `SlashDowntimeBps`, `JailSeconds`, `DowntimeWindowBlocks`, `MaxDowntimeBlocks`, `SlashDestination`, `EvidenceMaxAgeSeconds`, `FeePolicy.MinFee`); seven consensus parameters carry technical defaults needing production sign-off; reward rate and schedule have no staking field and remain a D5/D12 design question |
+| D12 preserved | bounded deterministic epoch schedule, timelock and pause-only authority unchanged; numeric schedule and release conditions still unresolved, and no participation unlock without the separate approvals |
+| Guard | `scripts/test_f1_f2_policy.py` now covers 10 policy labels across five documents, the two new decision records, the consolidated document naming all 16 parameters, and the D12 text |
+| Gate status | F2 remains open. No value was invented. |
+| Non-claims | No code change, no genesis, no keys, no signing, no deployment, no launch, no merge. |
+
+### 1.93 Seven validator, staking and delegation policies recorded
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the policies; `REPO` for recording them |
+| Policies | permissionless validator admission with no allowlist or founder veto; uniform published bond with no special discount and an amount set by the staking economics review; rewards only from the 6,500,000,000 SVC participation allocation with no additional minting; transparent, deterministic, proportionate and equal penalties with no discretionary exemption; one published unbonding period for every validator; permissionless delegation with retained token ownership; delegators may switch validators or undelegate at any time subject only to the published unbonding period |
+| Evidence | seven `DECISION.md` files under `docs/evidence/2026-12-16-founder-f2-*`, each with `SHA256SUMS` |
+| Documents updated | register, matrix, ledger, `docs/DECISION-REGISTER.md`, `docs/F2-STAKING-DECISION-PACKAGE.md`, and the F2 action pack |
+| Guard | `scripts/test_f1_f2_policy.py` extended to 8 policy labels across all five documents, forbidden admission-by-approval and extra-minting phrases, and the existence of every decision record |
+| No numbers | No bond amount, reward rate, slash fraction, evidence window, unbonding duration or commission cap was set. Every one of them stays open for economic and security review. |
+| Gate status | F2 remains open: numeric parameters, four real independent operators, identities, infrastructure separation and evidence are all outstanding. |
+| Non-claims | No recruitment, funding, minting, keys, genesis, signing, deployment or launch. |
+
+### 1.92 Five founder policy decisions recorded for F1, F2 and treasury
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the decisions; `REPO` for recording them |
+| Decisions | (1) genesis timestamp is UTC and set once at freeze, never guessed, backdated or shifted for deployment delays; (2) four separately verified allocation destinations: treasury, founder vesting, other founders' vesting, participation; (3) treasury custody is a mandatory 2-of-3 multisig with three distinct custodians, no person holding two shares, documented and tested recovery, no administrator bypass; (4) the initial four validators are four independent operators, not four nodes under one organisation; (5) **no geographic quota** - geography is not a gate and the proposed geographic rule is superseded |
+| Evidence | `docs/evidence/2026-12-16-founder-f1-genesis-time/`, `...-f1-four-destinations/`, `...-treasury-2of3/`, `...-f2-four-independent-operators/`, `...-f2-no-geographic-quota/`, each with `DECISION.md` and `SHA256SUMS` |
+| Documents updated | register (new section 2a), matrix (3a), ledger (policy approvals), action packs (F1 and F2 rows), `docs/DECISION-REGISTER.md` (five new bullets; the 2-of-3 sentence moves from "intended policy" to approved mandatory policy) |
+| Guard | `scripts/test_f1_f2_policy.py`, 4 tests: all five documents carry all five decisions, no document imposes a geographic quota, the five decision files exist, and neither F1 nor F2 is marked CLOSED by a policy approval. Wired into `devnet.yml`. |
+| Gate status | F1 and F2 remain open. Approvals change what the gates require; they supply no addresses, custodians, operators, signatures or evidence. |
+| Non-claims | No keys, wallets, genesis, signing, deployment, recruitment, publication or launch. |
+
+### 1.91 Founder approves the F4 cadence: calendar-month UTC
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the decision, `REPO` for recording it |
+| Decision | Vesting timestamp cadence is calendar-month UTC, approved 2026-12-16: same day and time each month, clamped to month end |
+| Recorded | `docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`, with `SHA256SUMS`. No signature artifact exists; the record names the founder instruction as its source and says so. |
+| Amounts preserved | 2,500,000,000 founder SVC over 48 monthly tranches, no cliff; 500,000,000 other-founder SVC over 24 months; treasury and participation unchanged |
+| Documents updated | register, matrix, ledger, decision package, action pack, and `docs/DECISION-REGISTER.md`; fixed 30-day is no longer presented as an option anywhere, only as this build's current behaviour until the binding lands |
+| Guard | `scripts/test_f4_consistency.py` rewritten: 7 tests assert the approved cadence and decision date in all six documents, forbid the stale "cadence is open" phrasings, and still forbid a different tranche count. `test_check_launch_ledger.py` fixture updated for the new F4 row tail. |
+| Gate status | **F4 stays PREPARED.** The decision half is closed. The gate's own definition also requires the cadence in the manifest and genesis with a versioned binding and boundary tests, and `manifest.go` still pins fixed 30-day. Not closed on a decision alone. |
+| Non-claims | No code behaviour changed; no genesis built; no tokenomics change; no merge. |
+
+### 1.90 Final corrections: one C17 number everywhere, F4 stated the same way everywhere
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Correction 1 | The register's O1 evidence cell and the matrix's ADV-003 row still said "1,100 accepted transfers", which came from the superseded async measurement. Both now state the authoritative result: 1 admitted, 1,099 refused with CheckTx code 3, one mempool slot per account, 21,400 sustained requests, 12 blocks. Global cap saturation is still unexercised and needs many funded identities. |
+| Historical evidence | The superseded async run is kept unedited as `docs/evidence/2026-12-15-load-containment/devnet-load-async-superseded.json` with a `superseded` block naming the reason and the replacement. It is not corrected in place. |
+| Correction 2 | F4 now reads the same in the register, matrix, ledger, decision package and action pack: 2,500,000,000 founder SVC over 48 monthly tranches with no cliff, and 500,000,000 other-founder SVC over 24 months are approved; the only open choice is the timestamp cadence, fixed 30-day UTC or calendar-month UTC. |
+| Guard | `scripts/test_f4_consistency.py` (5 tests) fails if any of the five documents stops stating the approved allocation and both cadences, if the action pack stops saying the tranche count is not open, or if a conflicting tranche count appears. Wired into `devnet.yml`. |
+| Non-claims | No status changed; no policy changed; no gate closed. |
+
+### 1.89 Load containment re-measured with honest admission counting
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Finding | The first C17 used `broadcast_tx_async`, which returns before `CheckTx` runs, so it reported 1,100 "accepted" while only 13 committed. The check now uses `broadcast_tx_sync` and asserts every admitted transfer commits. |
+| Second finding | With truthful counting the burst admitted **1** of 1,100 and refused 1,099 with CheckTx code 3. `CheckTx` requires the exact next nonce, so one account holds one mempool slot. The 1,000-slot cap cannot be filled by one sender at any request rate; it needs 1,000 funded identities. C17 now fails if one account ever holds more than two slots. |
+| Result | 17/17 devnet criteria pass. Sustained phase 21,400 requests, 12 blocks. Over-size 100 KiB refused; 64/64 1 MiB bodies HTTP 400. svc-node growth <= 2.6 MiB, cometbft <= 4.4 MiB. Mempool drained to 0. |
+| Evidence | `docs/evidence/2026-12-15-load-containment/` refreshed with the run JSON (commit and dirty flag recorded). |
+| Also added | `scripts/mainnet/quorum_cost.py` plus `scripts/test_quorum_cost.py` (8 tests) and `docs/F2-QUORUM-COST-WORKSHEET.md`: ADV-004 arithmetic from approved values only, with no proposed numbers. |
+| Non-claims | Still not real infrastructure. O1 and ADV-003 remain open. |
+
+### 1.88 The register's own denominator contradiction, fixed
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Finding | `docs/MAINNET-BLOCKER-REGISTER.md` section 0 said "the non-software hard-blocker denominator is fixed at **13** items", while its own section 1 counted 12 pre-launch plus E1. The register is the highest-precedence document, so every downstream document (ledger, matrix, action packs) was inheriting a contradiction from it. |
+| Fix | Section 0 now states 12 pre-launch items count and the tracked total is 13 rows = 12 + E1. The header date is 2026-12-15 with the 2026-12-13 recheck kept as history, and the "rechecked on" line now says both dates and that the 2026-12-15 pass added evidence without changing any status. |
+| Guard | `check_blocker_register.py` gained `check_denominator_wording`, which fails if the 12 statement is missing, if the 13-row statement is missing, or if the document again calls 13 the denominator. `scripts/test_check_blocker_register.py` covers all three and runs in `devnet.yml`. |
+| Also fixed | The R1 pack listed 19 candidate contexts and left the selection to the admin. The repository already fixes the set: `docs/GITHUB-BRANCH-PROTECTION.md` lists 16 and `scripts/ci/check-required-contexts.py` passes with "16 documented contexts, 4 workflows". The pack now cites that list and records that the live ruleset has **no** `required_status_checks` rule at all, so the admin must add it, not just enable the ruleset. |
+| Also fixed | The F4 pack now separates the approved allocation (48 monthly tranches, no cliff) from the open cadence choice (fixed 30-day vs calendar-month UTC). The F2 pack now matches `A2-DESIGN-REVIEW.md`: A2 is **not safe to implement now** and is not required for F2 to close. |
+| Non-claims | No status changed. Still 0 of 12 pre-launch gates closed. |
+
+### 1.87 ADV-003 and ADV-004 resolved, load containment measured
+
+| Field | Value |
+|---|---|
+| Gates | O1 (ADV-003), F2+P2 (ADV-004) |
+| Class | `REPO` for the harness, the measurement and the mapping; `REAL-WORLD` for both closures |
+| Classification | Both are hard blockers under `F-POLICY-2026-12-15-LAUNCH` as unverified essential controls. Neither is a new gate: ADV-003 is O1's load half, ADV-004 is F2+P2's economic half. Denominator unchanged: 25 software, 12 pre-launch, 1 post-launch. |
+| Toolchain | Go 1.27.5 installed from go.dev; cometbft `v0.38.27` built by the harness |
+| New check | `C17_load_containment` in `scripts/devnet/run_devnet.py`; A15 now requires `C16` and `C17` |
+| Measurement | 1,100 signed transfers accepted, 0 refused; 1,800 replays over 10 s; 12 blocks committed during the sustained phase; 100 KiB tx refused with `Tx too large. Max size is 65536`; 64/64 1 MiB bodies HTTP 400; svc-node growth <= 2.4 MiB, cometbft <= 39 MiB; mempool 0 of 1,000 after drain; 17/17 devnet criteria passed |
+| Defects found | `cometbft_child_pid` matched the `svc-node` parent (its `--cometbft` flag matches the pattern), so C9/C16 stopped the parent and every cometbft memory reading was the parent's; fixed to search descendants, C9/C16/C17 pass. First C17 asserted liveness over a sub-two-second burst; split into burst and sustained phases. |
+| Honest residual | `mempool_cap_exercised: false`: the devnet commits faster than 1,100 transactions fill 1,000 slots, so cap saturation is unproven, and all real-infrastructure behaviour belongs to O1 |
+| Docs | `docs/ADV-003-ADV-004-CLOSURE.md` (threat models, acceptance criteria, six Sybil scenarios mapped to tests), `docs/GATE-ACTION-PACKS.md` (one pack per gate, exact action, evidence file and acceptance check) |
+| Non-claims | No gate closed, no severity downgraded, no value invented, no production artifact produced |
+
 ### 2026-12-15 session (eleventh continuation)
 
 - Live state at session start: campaign branch `readiness/f1-f2-ci-2026-12-13`

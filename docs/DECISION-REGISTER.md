@@ -399,9 +399,88 @@ current workstream matrix.
   founder retains control subject to protocol-enforced 48-month vesting. Other
   founders 500M: separate allocation wallet with documented distribution
   authorization. Participation 6.5B: protocol-controlled distribution, not
-  administrator-controlled. The 2-of-3 treasury custody and role assignments
-  are intended policy pending technical and security validation. See
+  administrator-controlled. The 2-of-3 treasury custody is now **approved mandatory policy**
+  (2026-12-16): three distinct custodians, no person controlling two signing
+  shares, any two authorizing treasury transactions, documented and tested
+  recovery and signer replacement before Mainnet, and no administrator bypass.
+  The technical and security validation, the named custodians and the custody
+  evidence are still outstanding. See
   `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+- **Genesis-time rule - APPROVED 2026-12-16:** the permanent production genesis
+  timestamp is UTC and is set once, when the final production genesis is frozen
+  and approved. It must not be guessed, backdated or shifted to accommodate
+  deployment delays; a later change needs explicit founder approval and
+  regenerated genesis evidence. See
+  `docs/evidence/2026-12-16-founder-f1-genesis-time/DECISION.md`.
+- **Four verified destinations - APPROVED 2026-12-16:** treasury, founder
+  vesting, other founders' vesting and participation allocation are four
+  separately verified destinations, each checked against its intended
+  allocation before production genesis approval. See
+  `docs/evidence/2026-12-16-founder-f1-four-destinations/DECISION.md`.
+- **Treasury custody - APPROVED 2026-12-16:** mandatory 2-of-3 multisig with
+  three distinct custodians, no person controlling two shares, any two
+  authorizing, recovery and signer replacement documented and tested before
+  Mainnet, no administrator bypass. See
+  `docs/evidence/2026-12-16-founder-treasury-2of3/DECISION.md`.
+- **Four independent operators - APPROVED 2026-12-16:** the initial four
+  validators must be run by four independent operators with separate ownership
+  and operational control; four nodes under one organisation do not satisfy the
+  requirement. See
+  `docs/evidence/2026-12-16-founder-f2-four-independent-operators/DECISION.md`.
+- **No geographic quota - APPROVED 2026-12-16:** geography is not a gate;
+  validators may come from anywhere, with no minimum number of countries or
+  regions and no per-location cap. This supersedes a proposed geographic rule
+  that was not approved. See
+  `docs/evidence/2026-12-16-founder-f2-no-geographic-quota/DECISION.md`.
+- **PERMISSIONLESS ADMISSION (2026-12-16):** anyone meeting the published,
+  objective technical and economic requirements may operate a validator without
+  personal approval from the founder or a central administrator. No
+  discretionary allowlist and no founder-veto admission mechanism may be
+  introduced; objective protocol safety requirements and consensus rules still
+  apply. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-permissionless-admission/DECISION.md`.
+- **UNIFORM BOND (2026-12-16):** every validator faces the same published bond
+  requirement, with no founder, insider or other special discount. The amount
+  comes from the staking economics review and is not guessed or invented. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-bond/DECISION.md`.
+- **REWARDS FROM PARTICIPATION (2026-12-16):** validator rewards come
+  exclusively from the existing 6,500,000,000 SVC participation allocation, with
+  no additional minting and no supply expansion, and the same published rules
+  apply to all eligible validators. Reward rates, schedules and release of
+  locked participation funds are not authorised. See
+  `docs/evidence/2026-12-16-founder-f2-rewards-from-participation/DECISION.md`.
+- **DETERMINISTIC PENALTIES (2026-12-16):** penalties and slashing are
+  transparent, deterministic, protocol-defined, proportionate, publicly
+  documented and applied equally; double-signing and prolonged downtime may
+  incur defined penalties under specified rules; there is no discretionary
+  founder intervention and no selective exemption. Amounts, evidence windows and
+  unbonding durations are not decided. See
+  `docs/evidence/2026-12-16-founder-f2-deterministic-penalties/DECISION.md`.
+- **UNIFORM UNBONDING (2026-12-16):** all validators follow the same published,
+  protocol-defined unbonding period; the duration is selected after evaluating
+  security, slashing exposure and liquidity, and no number is invented here. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-unbonding/DECISION.md`.
+- **PERMISSIONLESS DELEGATION (2026-12-16):** SVC holders may delegate stake to
+  validators without running a node, retain ownership of delegated tokens, and
+  face rewards and slashing under transparent, deterministic, published rules.
+  Commission caps, reward rates, slashing shares and unbonding duration are not
+  decided. See
+  `docs/evidence/2026-12-16-founder-f2-permissionless-delegation/DECISION.md`.
+- **DELEGATOR EXIT RIGHTS (2026-12-16):** delegators may switch validators or
+  undelegate at any time, subject only to the same published, protocol-defined
+  unbonding period and objective protocol security rules. No discretionary
+  permission, founder approval or administrator approval is required. The
+  unbonding duration and other numeric parameters remain open. See
+  `docs/evidence/2026-12-16-founder-f2-delegator-exit-rights/DECISION.md`.
+- **COMMISSION DISCLOSURE (2026-12-16):** validators set their own commission;
+  it is publicly visible to delegators before delegation, there are no hidden
+  deductions, and changes are announced in advance under a common published rule
+  applied to every validator. Caps, notice periods and numeric limits are not
+  decided. See `docs/evidence/2026-12-16-founder-f2-commission-disclosure/DECISION.md`.
+- **NO PERMANENT VALIDATOR MAXIMUM (2026-12-16):** there is no permanent maximum
+  validator count; the set is open-ended on objective requirements, and no
+  hard-coded permanent cap or discretionary founder admission may be introduced.
+  See `docs/evidence/2026-12-16-founder-f2-no-validator-cap/DECISION.md`.
 - **Address-format risk (retained, 2026-12-13):** the consensus address format
   remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
   lowercase hex. It is network-independent, has no per-network prefix and has no
@@ -426,13 +505,19 @@ current workstream matrix.
   generate keys, create Mainnet keystores, build genesis or approve addresses.
   The custody and address-generation procedure template is
   `docs/MAINNET-ALLOCATION-CUSTODY.md`. D8 remains open.
-- **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
-  The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
-  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
-  now computes both rules deterministically, including leap-year and month-end
-  clamping, but does not select a rule or change consensus. Options and the
-  proposed v1 choice are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2.
-  **Blocking.**
+- **Vesting-month rule - APPROVED 2026-12-16: calendar-month UTC.** The founder
+  selected calendar-month UTC: the same day and time each month, clamped to the
+  end of the month where the day does not exist. The amounts and durations are
+  unchanged: 2,500,000,000 founder SVC over 48 monthly tranches with no cliff,
+  500,000,000 other-founder SVC over 24 months. Fixed 30-day intervals remain
+  only the behaviour of this build and of the devnet until the binding lands.
+  `node/internal/vesting` computes both cadences deterministically, including
+  leap-year and month-end clamping. What remains is implementation and
+  verification, not a decision: a versioned cadence field in the manifest,
+  rejection of mixed cadences, the cadence bound into the genesis hash,
+  boundary tests, and a rebuilt genesis. Recorded in
+  `docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`.
+  **Implementation blocking; decision closed.**
 
 ## D9. Cryptographic formats and key management
 

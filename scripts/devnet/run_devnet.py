@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import http.client
 import json
 import os
 import shutil
@@ -28,7 +29,10 @@ import subprocess
 import sys
 import tempfile
 import time
+import threading
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -345,7 +349,9 @@ def _children(pid: int) -> list[int]:
 
 
 def cometbft_child_pid(pid: int) -> int:
-    stack = [pid]
+    # Start at the children: the svc-node command line carries "--cometbft <path>",
+    # so the parent matches the pattern too.
+    stack = list(_children(pid))
     seen = set()
     while stack:
         p = stack.pop()
@@ -1258,6 +1264,301 @@ def c14_cross_node_replay(ctx) -> dict:
             "bob": balances[ctx["nodes"][0].name]}
 
 
+def rss_kib(pid: int) -> int:
+    try:
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1])
+    except (OSError, ValueError):
+        return -1
+    return -1
+
+
+def mempool_cap(node: Node) -> int:
+    text = (node.home / "config" / "config.toml").read_text()
+    section = False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line == "[mempool]"
+            continue
+        if section and line.startswith("size"):
+            return int(line.split("=", 1)[1].strip())
+    raise CheckFailed(f"{node.name}: no mempool.size in config.toml")
+
+
+def unconfirmed(rpc: RPC) -> int:
+    return int(rpc.call("num_unconfirmed_txs", timeout=10.0)["n_txs"])
+
+
+def post_raw(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, resp.read(4096)
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read(4096)
+    except Exception as exc:  # noqa: BLE001 - a refused connection is a measured outcome
+        return 0, str(exc).encode()
+
+
+class _Conn:
+    """One keep-alive HTTP connection, so a burst measures the node and not the
+    cost of opening a socket per request."""
+
+    def __init__(self, url: str):
+        rest = url.split("//", 1)[1]
+        host, port = rest.split(":")
+        self.host = host
+        self.port = int(port)
+        self.conn: http.client.HTTPConnection | None = None
+
+    def post(self, body: bytes, timeout: float = 15.0) -> tuple[int, bytes]:
+        try:
+            if self.conn is None:
+                self.conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout)
+            self.conn.request("POST", "/", body, {"Content-Type": "application/json"})
+            resp = self.conn.getresponse()
+            data = resp.read(8192)
+            return resp.status, data
+        except Exception as exc:  # noqa: BLE001 - a refused connection is a measured outcome
+            self.close()
+            return 0, str(exc).encode()
+
+    def close(self) -> None:
+        if self.conn is not None:
+            try:
+                self.conn.close()
+            finally:
+                self.conn = None
+
+
+def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
+    """Flood every RPC with valid signed transactions and oversized bodies.
+
+    Two phases. First a burst of signed transactions, fast enough to fill the
+    mempool, which is where a missing or raised cap would show. Then a sustained
+    flood of replays for `seconds`, which is where liveness under load shows.
+
+    Acceptance criteria, all measured:
+      1. the mempool never holds more than its configured size
+      2. the chain advances by >= 3 blocks during the sustained phase
+      3. no oversized body is accepted
+      4. no node process exits and resident memory growth stays bounded
+      5. after the flood the mempool drains to <= 5% of its cap and the chain
+         still advances
+    """
+    validators = ctx["validators"]
+    svc = ctx["svc"]
+    rpc0 = validators[0].rpc
+    cap = mempool_cap(validators[0])
+    acct = rpc0.query_json("/account", ctx["treasury"].encode())
+    base_nonce = int(acct["nonce"])
+
+    signed: list[bytes] = []
+    for i in range(txs):
+        proc = run([
+            str(svc), "tx", "transfer", "--key", str(ctx["keys"]["treasury"]),
+            "--chain-id", CHAIN_ID, "--to", ctx["alice"], "--amount", "1",
+            "--nonce", str(base_nonce + i), "--dry-run", "--rpc", rpc0.url,
+        ], check=False)
+        if proc.returncode != 0:
+            raise CheckFailed(f"load: could not sign tx {i}: {proc.stderr.strip()[:200]}")
+        signed.append(json.dumps(json.loads(proc.stdout)["tx"]).encode())
+
+    before = {n.name: {"height": n.height(), "rss": rss_kib(n.proc.pid)} for n in validators}
+    before["comet"] = {n.name: rss_kib(cometbft_child_pid(n.proc.pid)) for n in validators}
+    start_height = max(v["height"] for v in before.values() if isinstance(v, dict) and "height" in v)
+
+    samples: list[dict] = []
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.is_set():
+            row = {"t": round(time.time(), 3)}
+            for n in validators:
+                try:
+                    row[n.name] = {"height": n.height(timeout=5.0),
+                                   "mempool": unconfirmed(n.rpc)}
+                except Exception as exc:  # noqa: BLE001 - a dead node is a measured outcome
+                    row[n.name] = {"error": str(exc)[:120]}
+            samples.append(row)
+            time.sleep(0.05)
+
+    def flood_chunk(chunk: list[bytes], index: int) -> tuple[int, int, dict[str, int]]:
+        """Synchronous broadcast over one keep-alive connection.
+
+        Sync, not async: `broadcast_tx_async` returns before CheckTx runs, so its
+        "accepted" count says nothing about admission. Sync returns the CheckTx
+        code, which is the only honest admission signal.
+        """
+        conn = _Conn(validators[index % len(validators)].rpc.url)
+        ok = bad = 0
+        reasons: dict[str, int] = {}
+        try:
+            for raw in chunk:
+                body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "broadcast_tx_sync",
+                                   "params": {"tx": base64.b64encode(raw).decode()}}).encode()
+                status, payload = conn.post(body)
+                if status != 200:
+                    bad += 1
+                    reasons[f"http {status}"] = reasons.get(f"http {status}", 0) + 1
+                    continue
+                try:
+                    parsed = json.loads(payload)
+                except json.JSONDecodeError:
+                    bad += 1
+                    reasons["not json"] = reasons.get("not json", 0) + 1
+                    continue
+                if parsed.get("error"):
+                    bad += 1
+                    msg = str(parsed["error"].get("message", "rpc error"))[:80]
+                    reasons[msg] = reasons.get(msg, 0) + 1
+                    continue
+                code = int(parsed.get("result", {}).get("code", 0))
+                if code == 0:
+                    ok += 1
+                else:
+                    bad += 1
+                    key = f"code {code}"
+                    reasons[key] = reasons.get(key, 0) + 1
+        finally:
+            conn.close()
+        return ok, bad, reasons
+
+    sampler = threading.Thread(target=sample, daemon=True)
+    sampler.start()
+    accepted = rejected = 0
+    reject_reasons: dict[str, int] = {}
+    try:
+        workers = 16
+        chunks = [signed[i::workers] for i in range(workers)]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda pair: flood_chunk(*pair),
+                                    ((chunk, i) for i, chunk in enumerate(chunks))))
+        for ok, bad, reasons in results:
+            accepted += ok
+            rejected += bad
+            for reason, count in reasons.items():
+                reject_reasons[reason] = reject_reasons.get(reason, 0) + count
+
+        big_tx = os.urandom(100 * 1024)
+        big_status, big_payload = post_raw(
+            validators[0].rpc.url,
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "broadcast_tx_sync",
+                        "params": {"tx": base64.b64encode(big_tx).decode()}}).encode(),
+            20.0)
+        big_text = big_payload.decode("utf-8", "replace")
+        big_refused = big_status != 200 or '"error"' in big_text
+        oversized = [b"{" + b"x" * (1 << 20) + b"}" for _ in range(64)]
+        oversized_status: list[int] = []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for status, _ in pool.map(
+                    lambda body: post_raw(validators[0].rpc.url, body, 20.0), oversized):
+                oversized_status.append(status)
+
+        # Sustained phase: replay the same signed transactions at a fixed rate.
+        # Replays are rejected as stale nonces, so the load is pure request
+        # pressure, which is what liveness has to survive.
+        sustained_start = max(n.height() for n in validators)
+        deadline = time.time() + seconds
+        sent = 0
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            while time.time() < deadline:
+                batch = [signed[(sent + i) % len(signed)] for i in range(40)]
+                list(pool.map(lambda pair: flood_chunk(*pair),
+                              ((batch[i::4], i) for i in range(4))))
+                sent += len(batch)
+    finally:
+        stop.set()
+        sampler.join(timeout=10)
+
+    max_mempool = 0
+    for row in samples:
+        for name, value in row.items():
+            if isinstance(value, dict) and "mempool" in value:
+                max_mempool = max(max_mempool, value["mempool"])
+    heights = [row[n.name]["height"] for row in samples for n in validators
+               if isinstance(row.get(n.name), dict) and "height" in row[n.name]]
+    advanced_during = (max(heights) - start_height) if heights else 0
+    sustained_end = max(n.height() for n in validators)
+    advanced_sustained = sustained_end - sustained_start
+
+    drain_deadline = time.time() + 60
+    drained = False
+    while time.time() < drain_deadline:
+        if unconfirmed(rpc0) <= max(5, cap // 20):
+            drained = True
+            break
+        time.sleep(1.0)
+    after_height = max(n.height() for n in validators)
+    time.sleep(2.0)
+    still_advancing = max(n.height() for n in validators) > after_height
+    final_mempool = unconfirmed(rpc0)
+    final_nonce = int(rpc0.query_json("/account", ctx["treasury"].encode())["nonce"])
+    committed = final_nonce - base_nonce
+
+    growth = {}
+    for n in validators:
+        growth[n.name] = {
+            "svc_node_kib": rss_kib(n.proc.pid) - before[n.name]["rss"],
+            "cometbft_kib": rss_kib(cometbft_child_pid(n.proc.pid)) - before["comet"][n.name],
+        }
+    alive = [n.name for n in validators if n.proc.poll() is None]
+
+    accepted_oversized = [s for s in oversized_status if s == 200]
+
+    metrics = {
+        "mempool_cap": cap,
+        "transactions_signed": len(signed),
+        "burst_admitted": accepted,
+        "burst_rejected": rejected,
+        "reject_reasons": reject_reasons,
+        "max_mempool_observed": max_mempool,
+        "sustained_requests": sent,
+        "blocks_advanced_burst": advanced_during,
+        "blocks_advanced_sustained": advanced_sustained,
+        "oversized_http_statuses": sorted(set(oversized_status)),
+        "oversize_tx_bytes": len(big_tx),
+        "oversize_tx_status": big_status,
+        "oversize_tx_refused": big_refused,
+        "oversize_tx_response": big_text[:160],
+        "mempool_cap_exercised": max_mempool >= (cap * 9) // 10,
+        "single_account_mempool_slots": max_mempool,
+        "final_mempool": final_mempool,
+        "committed_transfers": committed,
+        "rss_growth_kib": growth,
+        "samples": len(samples),
+    }
+    # CheckTx admits only the exact next nonce, so one account can hold at most
+    # one mempool slot. A flood from a single account therefore cannot fill the
+    # cap; if that rule regresses, this bound fails.
+    if max_mempool > 2:
+        raise CheckFailed(f"one account held {max_mempool} mempool slots: {metrics}")
+    if max_mempool > cap:
+        raise CheckFailed(f"mempool held {max_mempool} transactions, cap is {cap}: {metrics}")
+    if advanced_sustained < 3:
+        raise CheckFailed(f"chain advanced {advanced_sustained} blocks during the sustained phase: {metrics}")
+    if not big_refused:
+        raise CheckFailed(f"a {len(big_tx)} byte transaction was accepted: {big_text[:200]}")
+    if accepted_oversized:
+        raise CheckFailed(f"oversized body accepted with HTTP 200: {accepted_oversized[:3]}")
+    if len(alive) != len(validators):
+        raise CheckFailed(f"node exited during the flood: alive {alive}")
+    if any(g["svc_node_kib"] > 256 * 1024 for g in growth.values()):
+        raise CheckFailed(f"svc-node memory grew more than 256 MiB: {growth}")
+    if any(g["cometbft_kib"] > 512 * 1024 for g in growth.values()):
+        raise CheckFailed(f"cometbft memory grew more than 512 MiB: {growth}")
+    if not drained:
+        raise CheckFailed(f"mempool did not drain within 60s: {final_mempool} of {cap}")
+    if not still_advancing:
+        raise CheckFailed("chain stopped advancing after the flood")
+    if committed < accepted:
+        raise CheckFailed(f"only {committed} of {accepted} admitted transfers committed: {metrics}")
+
+    return metrics
+
+
 def c15_genesis_tamper(ctx) -> dict:
     svc = ctx["svc"]
     src = ctx["genesis_path"]
@@ -1314,6 +1615,11 @@ def main() -> int:
     parser.add_argument("--base-port", type=int, default=0,
                         help="pin the node port block base; 0 picks a free block")
     parser.add_argument("--loss-percent", type=float, default=0.0, help="netns-only packet loss for C16")
+    parser.add_argument("--skip-load", action="store_true", help="skip C17 load containment")
+    parser.add_argument("--load-txs", type=int, default=1100,
+                        help="signed transactions to flood in C17 (default 1100, above the 1000 mempool cap)")
+    parser.add_argument("--load-seconds", type=float, default=10.0,
+                        help="sustained replay flood duration in C17 (default 10)")
     args = parser.parse_args()
     if args.validators < 4:
         parser.error("--validators must be at least 4: C2, C8, C9 and C14 need a"
@@ -1407,6 +1713,14 @@ def main() -> int:
         report.run("C16_latency_and_loss",
                    "A delayed/lossy validator keeps up, the majority finalises, and the node recovers to the same state",
                    lambda: c16_latency_and_loss(ctx, args.latency_ms, args.loss_percent))
+        if args.skip_load:
+            log("C17_load_containment skipped by --skip-load")
+        else:
+            report.run("C17_load_containment",
+                       "Under a signed-transaction burst and a sustained replay flood the chain keeps "
+                       "finalising, an over-size transaction is refused, memory stays bounded and the "
+                       "mempool drains",
+                       lambda: c17_load_containment(ctx, args.load_txs, args.load_seconds))
         report.run("C10_key_safety",
                    "Key files are 0600, homes 0700, genesis holds no keys and logs leak no key material",
                    lambda: c10_key_safety(ctx))

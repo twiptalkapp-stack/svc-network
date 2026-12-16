@@ -59,8 +59,8 @@ class LedgerCheck(unittest.TestCase):
         self.assertIn("hard gates", result.stdout)
 
     def test_missing_field_fails(self) -> None:
-        self.edit("| 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | No | PREPARED |",
-                  "|  | Overdue by 1 day: recorded as a launch blocker | No | PREPARED |")
+        self.edit("| 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | Partial: the decision is recorded; the binding is repository work | PREPARED |",
+                  "|  | Overdue by 1 day: recorded as a launch blocker | Partial: the decision is recorded; the binding is repository work | PREPARED |")
         result = self.run_checker()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Target is empty", result.stderr)
@@ -120,7 +120,7 @@ class LedgerCheck(unittest.TestCase):
     def test_strict_mode_fails_on_overdue(self) -> None:
         # The ledger date is fixed; a target in the past with a non-CLOSED status
         # is overdue under --strict.
-        self.edit("| 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | No | PREPARED |",
+        self.edit("| 2026-12-17 | Overdue by 1 day: recorded as a launch blocker | Partial: the decision is recorded; the binding is repository work | PREPARED |",
                   "| 2026-12-14 | Overdue by 1 day: recorded as a launch blocker | No | PREPARED |")
         ok = self.run_checker()
         self.assertEqual(ok.returncode, 0, ok.stderr)

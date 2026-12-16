@@ -1,6 +1,7 @@
 # SVC Mainnet blocker register
 
-Date: 2026-12-13
+Date: 2026-12-15
+Prior recheck: 2026-12-13
 Verdict: **NO-GO**
 Baseline: `main` at `302a1d0e741277706c35633ef7961db37c446154`
 Open stack: PR #60 branch docs/mainnet-blocker-register-2026-12-13 (code head
@@ -30,7 +31,11 @@ software gate, the checklist wins and this file must be corrected.
   never added together.
 - The software denominator is fixed at **25** gates. It is not renumbered,
   expanded or reduced by this register.
-- The non-software hard-blocker denominator is fixed at **13** items.
+- The non-software hard-blocker denominator is fixed at **12** pre-launch
+  items. `E1` (external audit) is tracked with the same fields as post-launch
+  under `F-POLICY-2026-12-15-LAUNCH`, so the tracked non-software total is
+  **13** = 12 pre-launch + 1 post-launch. The 12 is the denominator that
+  counts; the 13 is the row count.
 - The optional post-launch denominator is fixed at **10** items and is excluded
   from launch readiness.
 - No composite launch-readiness percentage is claimed. The only current
@@ -41,7 +46,9 @@ software gate, the checklist wins and this file must be corrected.
   acceptance criteria were met.
 - A prior task's claim is not evidence. Every status below was rechecked
   against the current source, the GitHub API, or committed evidence on
-  2026-12-13.
+  2026-12-13, and rechecked again on 2026-12-15 against the readiness branches.
+  The 2026-12-15 pass added repository evidence to F2, O1 and P2 without
+  changing any status: none of them meets its acceptance criteria yet.
 - No physical host, third-party audit, signed release, public testnet
   operation or production key custody is claimed.
 
@@ -54,7 +61,7 @@ software gate, the checklist wins and this file must be corrected.
 | Post-launch assurance E1 (optional, tracked) | 1 | 0 | 1 | 0 | excluded from launch readiness |
 | Optional post-launch items B01-B10 | 10 | n/a | n/a | n/a | excluded from launch readiness |
 | Total hard blockers (software + pre-launch non-software) | 37 | 25 | 5 | 7 | **No composite percentage is claimed** |
-| Total tracked non-software items | 13 | 0 | 6 | 7 | 12 pre-launch + 1 post-launch |
+| Total tracked non-software items | 13 | 0 | 6 | 7 | 12 pre-launch + 1 post-launch = 13 rows |
 
 The software fraction `25 / 25 = 100.0%` is carried forward unchanged from the
 prior canonical software register. It was not recalculated against a different
@@ -89,6 +96,93 @@ does not contact GitHub. Drill records use
 repository, software or documentation work alone. It does not mean the item is
 authorized to be executed.
 
+## 2a. Founder policy decisions recorded 2026-12-16
+
+The consolidated F2 validator and staking policy, with settled principles in
+Part A and every open numeric parameter named in Part B, is
+`docs/F2-VALIDATOR-STAKING-POLICY.md`.
+
+These are approvals, not closures. Every gate they touch stays open until the
+addresses, custodians, operators and evidence exist.
+
+- **GENESIS-TIME RULE (2026-12-16):** the permanent production genesis
+  timestamp is UTC and is **set once**, when the final production genesis is
+  frozen and approved. It must not be guessed, backdated, or shifted to
+  accommodate deployment delays. Any later change requires explicit founder
+  approval and regenerated genesis evidence. Recorded in
+  `docs/evidence/2026-12-16-founder-f1-genesis-time/DECISION.md`.
+- **FOUR VERIFIED DESTINATIONS (2026-12-16):** the production genesis plan must
+  carry four separately verified allocation destinations: (1) treasury,
+  (2) founder vesting, (3) other founders' vesting, (4) participation
+  allocation. Each is independently checked against its intended allocation
+  before production genesis approval. Recorded in
+  `docs/evidence/2026-12-16-founder-f1-four-destinations/DECISION.md`.
+- **TREASURY CUSTODY (2026-12-16):** mandatory 2-of-3 multisig with three
+  distinct custodians; no one person may control two signing shares; any two of
+  the three may authorize treasury transactions; recovery and signer-replacement
+  procedures must be documented and tested before Mainnet; no individual
+  administrator may bypass the threshold. Recorded in
+  `docs/evidence/2026-12-16-founder-treasury-2of3/DECISION.md`.
+- **FOUR INDEPENDENT OPERATORS (2026-12-16):** the initial four validators must
+  be controlled by four independent operators with separate ownership and
+  operational control; four nodes operated by one organisation do not satisfy
+  the requirement. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-four-independent-operators/DECISION.md`.
+- **NO GEOGRAPHIC QUOTA (2026-12-16):** geography is not a gate. Validators may
+  come from anywhere; there is no minimum number of countries or regions and no
+  per-location cap. This supersedes a proposed geographic rule that was **not
+  approved**; the four-independent-operator requirement stands. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-no-geographic-quota/DECISION.md`.
+- **PERMISSIONLESS ADMISSION (2026-12-16):** anyone meeting the published,
+  objective technical and economic requirements may operate a validator without
+  personal approval from the founder or a central administrator. No
+  discretionary allowlist and no founder-veto admission mechanism may be
+  introduced; objective protocol safety requirements and consensus rules still
+  apply. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-permissionless-admission/DECISION.md`.
+- **UNIFORM BOND (2026-12-16):** every validator faces the same published bond
+  requirement, with no founder, insider or other special discount. The amount
+  comes from the staking economics review and is not guessed or invented. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-bond/DECISION.md`.
+- **REWARDS FROM PARTICIPATION (2026-12-16):** validator rewards come
+  exclusively from the existing 6,500,000,000 SVC participation allocation, with
+  no additional minting and no supply expansion, and the same published rules
+  apply to all eligible validators. Reward rates, schedules and release of
+  locked participation funds are not authorised. See
+  `docs/evidence/2026-12-16-founder-f2-rewards-from-participation/DECISION.md`.
+- **DETERMINISTIC PENALTIES (2026-12-16):** penalties and slashing are
+  transparent, deterministic, protocol-defined, proportionate, publicly
+  documented and applied equally; double-signing and prolonged downtime may
+  incur defined penalties under specified rules; there is no discretionary
+  founder intervention and no selective exemption. Amounts, evidence windows and
+  unbonding durations are not decided. See
+  `docs/evidence/2026-12-16-founder-f2-deterministic-penalties/DECISION.md`.
+- **UNIFORM UNBONDING (2026-12-16):** all validators follow the same published,
+  protocol-defined unbonding period; the duration is selected after evaluating
+  security, slashing exposure and liquidity, and no number is invented here. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-unbonding/DECISION.md`.
+- **PERMISSIONLESS DELEGATION (2026-12-16):** SVC holders may delegate stake to
+  validators without running a node, retain ownership of delegated tokens, and
+  face rewards and slashing under transparent, deterministic, published rules.
+  Commission caps, reward rates, slashing shares and unbonding duration are not
+  decided. See
+  `docs/evidence/2026-12-16-founder-f2-permissionless-delegation/DECISION.md`.
+- **DELEGATOR EXIT RIGHTS (2026-12-16):** delegators may switch validators or
+  undelegate at any time, subject only to the same published, protocol-defined
+  unbonding period and objective protocol security rules. No discretionary
+  permission, founder approval or administrator approval is required. The
+  unbonding duration and other numeric parameters remain open. See
+  `docs/evidence/2026-12-16-founder-f2-delegator-exit-rights/DECISION.md`.
+- **COMMISSION DISCLOSURE (2026-12-16):** validators set their own commission;
+  it is publicly visible to delegators before delegation, there are no hidden
+  deductions, and changes are announced in advance under a common published rule
+  applied to every validator. Caps, notice periods and numeric limits are not
+  decided. See `docs/evidence/2026-12-16-founder-f2-commission-disclosure/DECISION.md`.
+- **NO PERMANENT VALIDATOR MAXIMUM (2026-12-16):** there is no permanent maximum
+  validator count; the set is open-ended on objective requirements, and no
+  hard-coded permanent cap or discretionary founder admission may be introduced.
+  See `docs/evidence/2026-12-16-founder-f2-no-validator-cap/DECISION.md`.
+
 ## 3. Non-software hard launch blockers
 
 ### 3.1 Summary and acceptance criteria
@@ -96,17 +190,17 @@ authorized to be executed.
 | ID | Class | Blocker | Acceptance criteria | Evidence (current) | Dependency | Owner | Remotely executable | Status |
 |---|---|---|---|---|---|---|---|---|
 | F1 | Founder decision | Chain identity, genesis time, genesis hash, allocation addresses and custody (A4, D7, D8). Mainnet chain ID `svc-mainnet-1`, the working policy, F1 decision 1 and F1 decision 2 are approved 2026-12-13 as policy; actual addresses/custodians, 2-of-3 validation, production implementation of the approved address safeguards, network ID, genesis time and hash remain open; the address-format risk decision is recorded as F1 decision 3. | Manifest records the approved chain ID `svc-mainnet-1`, an approved network ID, genesis time and four actual allocation addresses with no placeholder; the exact genesis SHA-256 is published; the custody policy and named custodians are approved; the address-format protocol review is recorded; `svc-node mainnet verify` reports no identity or allocation blocker. | `docs/evidence/2026-12-13-founder-chain-id-decision/DECISION.md` records the chain ID; `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the working policy; `docs/evidence/2026-12-13-founder-f1-decision-1-policy/DECISION.md` records four separate allocation addresses with independent custody; `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md` records four separate wallets/custody authorities and the intended 2-of-3 treasury arrangement; `config/mainnet.toml` and `config/testnet.toml` still contain `REQUIRED_` placeholders; `docs/DECISION-REGISTER.md` D7/D8 partially open; `node/internal/mainnet/manifest.go` rejects placeholders; `svc-wallet derive` and `allocation-preflight` provide public-key-only preflight, but no allocation address is approved; procedure template `docs/MAINNET-ALLOCATION-CUSTODY.md`; `docs/evidence/2026-12-13-address-format-protocol-review/REVIEW.md` records the engineering protocol review, threat model and recommended off-chain controls; `docs/evidence/2026-12-13-founder-f1-address-format-option-a/DECISION.md` records F1 decision 3 (`F1-D3-2026-12-13`, Option A) accepting the retained residual risk with approved off-chain safeguards (implementation and verification still open); `docs/evidence/2026-12-14-allocation-genesis-binding/README.md` records the wallet-side implementation of the display fingerprint, the full-address comparison, the active-network banner and the genesis allowlist binding with a cross-check digest (REPO evidence; the independent human comparison and the founder values remain open). | None for the chain ID and F1 policy decisions; founder, protocol and security input for the remaining values. | Founder | No | BLOCKED (chain ID and F1 policy decisions 1-3 approved; actual addresses/custodians, 2-of-3 validation, address-safeguard implementation, network ID/genesis open) |
-| F2 | Founder decision | Staking parameters, validator identities, operator separation and self-bond funding (A5, D2-D5). Working policy approved 2026-12-13: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap, and numeric parameters validated before separate approval. A proposal-only decision package records recommended values and the unique-operator/liquid-funder structural blocker. On 2026-12-13 the founder recorded Decision 1 = A2 (treasury-funded, treasury-owned initial validator self-bonds) as policy only; implementation, numeric values and validator identities remain open. | D2-D5 values approved; the structural self-bond funding choice recorded; validator identities and operator separation recorded; the source of validator self-bond funding explicitly approved; staking genesis validates with at least four validators. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `docs/F2-STAKING-DECISION-PACKAGE.md` records the proposal and structural blocker; `docs/evidence/2026-12-13-f2-proposal-verification/README.md` records the numeric and structural verification (no approval); `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md` records the A2 policy decision (no implementation); `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md` records two internal fresh-context reviews (not an external audit) and the implementation preconditions; `docs/DECISION-REGISTER.md` D2-D5 numeric values open; `docs/MAINNET-MANIFEST.md`; only the treasury bucket is liquid at genesis; `node/internal/ledger/state.go` requires a liquid allocation for every staking operator; `node/internal/mainnet/manifest.go` rejects duplicate operators and requires staking enabled. | F1 for allocation/custody context. | Founder | No | BLOCKED (A2 structural policy recorded; internal design review complete — not safe to implement now; numeric parameters, validator identities, treasury/operator decisions and implementation authorization open) |
+| F2 | Founder decision | Staking parameters, validator identities, operator separation and self-bond funding (A5, D2-D5). Working policy approved 2026-12-13: at least four independent initial validators, target six for the operational drill, permissionless participation with no arbitrary permanent validator cap, and numeric parameters validated before separate approval. A proposal-only decision package records recommended values and the unique-operator/liquid-funder structural blocker. On 2026-12-13 the founder recorded Decision 1 = A2 (treasury-funded, treasury-owned initial validator self-bonds) as policy only; implementation, numeric values and validator identities remain open. | D2-D5 values approved; the structural self-bond funding choice recorded; validator identities and operator separation recorded; the source of validator self-bond funding explicitly approved; staking genesis validates with at least four validators. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `docs/F2-STAKING-DECISION-PACKAGE.md` records the proposal and structural blocker; `docs/evidence/2026-12-13-f2-proposal-verification/README.md` records the numeric and structural verification (no approval); `docs/evidence/2026-12-13-f2-decision-1-a2/DECISION.md` records the A2 policy decision (no implementation); `docs/evidence/2026-12-13-f2-decision-1-a2/A2-DESIGN-REVIEW.md` records two internal fresh-context reviews (not an external audit) and the implementation preconditions; `docs/DECISION-REGISTER.md` D2-D5 numeric values open; `docs/MAINNET-MANIFEST.md`; only the treasury bucket is liquid at genesis; `node/internal/ledger/state.go` requires a liquid allocation for every staking operator; `node/internal/mainnet/manifest.go` rejects duplicate operators and requires staking enabled; `docs/ADV-003-ADV-004-CLOSURE.md` records six Sybil scenarios and the tests that cover each (REPO; ADV-004 numbers, identities and independent owners open). | F1 for allocation/custody context. | Founder | No | BLOCKED (A2 structural policy recorded; internal design review complete — not safe to implement now; numeric parameters, validator identities, treasury/operator decisions and implementation authorization open) |
 | F3 | Founder decision | Governance-disabled launch decision and treasury/participation authority (A14, D10, D12). Working policy approved 2026-12-13: governance disabled at launch, later activation requires separate explicit approval and a verifiable process, and no unilateral Siviio admin control over treasury funds or minting. | Manifest records a non-placeholder governance decision ID, authority and model; `governance.enabled=false`; the immutable approval registry is empty; a written launch decision confirms governance stays disabled and states the treasury/participation spending policy. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `node/internal/mainnet/manifest.go` requires non-placeholder governance fields; `node/internal/ledger/governance.go`; `docs/GOVERNANCE.md`; `docs/evidence/2026-12-13-founder-d12-participation-authority/D12-DECISION-PACKAGE.md` (historical options); `docs/evidence/2026-12-13-founder-d12-option-a-policy/DECISION.md` (Option A policy only; zero release default); `docs/evidence/2026-12-13-founder-d12-upgrade-timelock-review/D12-UPGRADE-TIMELOCK-REVIEW.md` (schedule-plan/timelock and legacy pool review; no authority/threshold approved); `docs/evidence/2026-12-13-independent-d12-u2-security-review/REPORT-236cb88.md` (fresh-context independent security review; NO-GO for design readiness as written; not an external audit); `docs/evidence/2026-12-13-d12-u2-v2-specification/` (U2 v2 specification and separate legacy RewardPool migration plan; addresses C1-C6/H1-H5 at specification level; founder decisions remain pending; documentation only); approval registry empty; governance decision ID, authority, model, D12 numeric schedule/schedule-upgrade and pause authority/custodians/legacy pool classification/activation and treasury/participation spending policy remain open. | F1/F2 for the manifest package. | Founder | Partially (prep only) | BLOCKED (policy approved; governance decision/treasury policy open) |
-| F4 | Founder decision | Exact vesting-month rule (A15, D8) | Founder selects fixed 30-day UTC or calendar-month UTC; the rule is recorded in the manifest and genesis; if calendar-month is selected, a versioned rule binding, migration and boundary tests are added. | `node/internal/vesting/schedule.go` computes both rules; `manifest.go` pins this build to fixed 30-day; `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2. | F1 for the allocation schedule. | Founder | No | PREPARED (code); decision open |
+| F4 | Founder decision | Timestamp cadence for the approved vesting schedule (A15, D8) | Approved and not open: 2,500,000,000 founder SVC (25%) over **48 monthly tranches, no cliff**, 500,000,000 other-founder SVC over 24 months, and the cadence **APPROVED 2026-12-16: calendar-month UTC** (same day and time each month, clamped to month end). Still required by the gate: a versioned cadence binding in the manifest and genesis, boundary tests, and a rebuilt genesis. | `node/internal/vesting/schedule.go` computes both cadences; `manifest.go` still pins this build to fixed 30-day and does not bind calendar-month; `docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`. | F1 for the allocation schedule. | Founder | No | PREPARED (decision recorded 2026-12-16; manifest/genesis binding open) |
 | F5 | Founder decision | Explicit founder mainnet activation authorization (A16). Working policy approved 2026-12-13: the signed authorization binds chain ID, genesis hash, release hash and activation time; multi-party signing is preferred. | A signed authorization over the exact manifest digest is attached; the founder trust set and threshold are approved; `svc-node mainnet verify-authorization` succeeds; `activation.approved_at` is not in the future. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `manifest.go` reports no signed authorization and requires `verify-authorization`; `node/internal/mainnet/auth.go`; `docs/KEY-MANAGEMENT.md`; trust set, signer identities, threshold and activation time remain open. | F1-F4 and E2. | Founder | No | BLOCKED (policy approved; trust set/threshold/signed authorization open) |
 | F6 | Founder decision | Mainnet genesis generation, signing and deployment (A17). Working policy approved 2026-12-13: production genesis and deployment only after all mandatory gates pass and an explicit Mainnet GO authorization. | Genesis is built reproducibly from the approved manifest; a SHA-256 sidecar is published; the release bundle is signed; deployment is explicitly authorized; no production key is generated outside the approved ceremony. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `node/cmd/svc-node/mainnet_cmd.go` implements `build-genesis` and `verify-genesis`; no production genesis, signature or deployment exists; `docs/MAINNET-LAUNCH.md`; GO authorization, frozen manifest digest and deployment authorization remain open. | F1-F5, P1, P2, E2. | Founder plus release engineer | No | BLOCKED (policy approved; GO authorization/genesis/release/deployment open) |
 | R1 | Repository-admin | `main` branch protection, required checks, linear history and bypass policy (A10) | `GET /branches/main/protection` returns 200 with the 16 required contexts, `strict=true`, force pushes and deletions disabled, linear history and at least one approving review, or an equivalent active ruleset; a test PR with a failing required check cannot merge; a direct push is rejected. | 2026-12-13 recheck: ruleset `SVC Main Branch Protection` (id `29397647`) exists but is `enforcement: disabled` by founder preference; it must not be re-enabled, modified, deleted, bypassed or weakened by this work. When configured it covers `~DEFAULT_BRANCH` and `~ALL`: deletion, non-fast-forward, update, linear history, PR with 3 approvals/last-push approval/thread resolution, code quality and required signatures. No required-status-checks rule. `current_user_can_bypass: never`. `GET /branches/main/protection` returns HTTP 403 and the token has `admin=false`. `docs/GITHUB-BRANCH-PROTECTION.md`; `docs/evidence/2026-12-13-blocker-register-recheck/`. | Repository owner must decide when to re-enable the ruleset, scope linear history/signatures to `main` or exclude feature branches, add the 16 required contexts, and provide a signing path or narrowly scoped bypass. | Repository administrator | No | PREPARED (ruleset disabled by founder preference; required checks missing; R1 open) |
 | P1 | Physical/validator | Production signer hardware with external anti-rollback (A6, D9) | A physical HSM, TPM, KMS or remote signer is configured; device attestation is recorded; a watermark rollback attempt is refused; backup, restore and failover are rehearsed without double-signing; an independent reviewer checks the result. | `docs/PRODUCTION-SIGNER.md` states no physical device was validated; `manifest.go` rejects the file signer and flags signer modes as declarations only; signer adapters are software-only S20. | F1/F5 for chain identity and authorization. | Founder plus physical security engineer | No | PREPARED (adapters); no hardware |
-| P2 | Physical/validator | Independent physical validators and operators for the founder-approved active set, with drills (A7) | At least four independent validators, the one-fault-tolerance floor under the more-than-two-thirds quorum rule, or the larger founder-approved active set. `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` is the six-host drill target: when six are approved it must show `status: ok`, `scope.multi_host: true`, `scope.orchestration_only: false`, `distinct_machines == 6`, H1-H12 passed, serial/asset tags and signed attestations for every operator, one genesis hash, zero key transfer, no signer watermark regression, partition/rejoin timestamps, verifier exit 0; power-loss, disk-full and clock-skew drills recorded. | Kit and verifier prepared, not executed; `docs/physical/README.md`; `scripts/multihost/verify_evidence.py`; no physical-operator evidence directory. | F1/F2 for genesis and validator identities; P1 for signer custody. | Founder-approved operators, coordinator and independent reviewer | No | PREPARED (kit); not executed |
+| P2 | Physical/validator | Independent physical validators and operators for the founder-approved active set, with drills (A7) | At least four independent validators, the one-fault-tolerance floor under the more-than-two-thirds quorum rule, or the larger founder-approved active set. `docs/physical/SIX-INDEPENDENT-OPERATOR-KIT.md` is the six-host drill target: when six are approved it must show `status: ok`, `scope.multi_host: true`, `scope.orchestration_only: false`, `distinct_machines == 6`, H1-H12 passed, serial/asset tags and signed attestations for every operator, one genesis hash, zero key transfer, no signer watermark regression, partition/rejoin timestamps, verifier exit 0; power-loss, disk-full and clock-skew drills recorded. | Kit and verifier prepared, not executed; `docs/physical/README.md`; `scripts/multihost/verify_evidence.py`; no physical-operator evidence directory; operator independence is also the second half of ADV-004 (`docs/ADV-003-ADV-004-CLOSURE.md`). | F1/F2 for genesis and validator identities; P1 for signer custody. | Founder-approved operators, coordinator and independent reviewer | No | PREPARED (kit); not executed |
 | E1 | External third-party assurance | Independent third-party audit with no open Critical/High finding (A9) | An independent auditor is engaged; the scope in `docs/AUDIT-PACKAGE.md` is reviewed; a signed report is delivered; every Critical/High finding is fixed or explicitly accepted by the founder; auditor identity and date are recorded. | `docs/AUDIT-PACKAGE.md` says no auditor is engaged and nothing was transmitted; fresh-context reviews are internal simulation reviews, not a third-party audit; `manifest.go` lists external review as a blocker. | F1-F3 and a funded engagement. | Founder plus external auditor | No | POST-LAUNCH (optional); no auditor |
 | E2 | External third-party assurance | Signed release bundle, release trust keys and independent artifact verification (A11). Working policy approved 2026-12-13: signed reproducible release, independent verification and a separate security review; implementer tests are not independent verification. | Release trust keys and threshold are approved; the bundle is signed; the build is reproducible; a second person verifies the published hash and the signed bundle; SBOM and checksums are published. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `docs/OPERATIONS-READINESS.md` release gap; no production release key, signed bundle or independent verification exists; `docs/MAINNET-LAUNCH.md`; release trust keys, threshold, signing ceremony and independent verifier remain open. | F1, F5, F6. | Founder plus independent verifier | Partially (prep only) | BLOCKED (policy approved; keys/signing/independent verification open) |
-| O1 | Operations | Public testnet operations and real-network drills (A8). Working policy approved 2026-12-13: a real public testnet with independent operators, monitoring, validator-failure drills and documented results is required before Mainnet activation. | Approved testnet chain ID, network ID, genesis and seeds exist; a public testnet runs with firewall/NAT; cross-site latency, DDoS/alert-storm and public incident exercises are recorded; monitoring covers distinct hosts; the founder authorizes public testnet operations. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `config/testnet.toml` is a template with `REQUIRED_` placeholders; `docs/NETWORKS.md` states no authoritative testnet parameters exist; `docs/evidence/2026-12-13-blocker-register-recheck/testnet-config-check.txt`; no public testnet evidence; testnet identity, infrastructure, operators and drill results remain open. | F1 for identity values; founder authorization; paid or authorized infrastructure. | Operations owner plus founder | Partially (prep only) | BLOCKED (policy approved; testnet identity/infrastructure/drills open) |
+| O1 | Operations | Public testnet operations and real-network drills (A8). Working policy approved 2026-12-13: a real public testnet with independent operators, monitoring, validator-failure drills and documented results is required before Mainnet activation. | Approved testnet chain ID, network ID, genesis and seeds exist; a public testnet runs with firewall/NAT; cross-site latency, DDoS/alert-storm and public incident exercises are recorded; monitoring covers distinct hosts; the founder authorizes public testnet operations. | `docs/evidence/2026-12-13-founder-seven-blocker-policy/DECISION.md` records the policy approval; `config/testnet.toml` is a template with `REQUIRED_` placeholders; `docs/NETWORKS.md` states no authoritative testnet parameters exist; `docs/evidence/2026-12-13-blocker-register-recheck/testnet-config-check.txt`; no public testnet evidence; `docs/evidence/2026-12-15-load-containment/` measures local load containment (1,100-transfer burst from one account: 1 admitted, 1,099 refused with CheckTx code 3 because the ledger requires the exact next nonce, so one account holds one mempool slot; 12 blocks during a 10 s replay flood of 21,400 requests; over-size transaction refused at the 64 KiB cap; memory bounded; mempool drained; ADV-003 repository half; global cap saturation needs many funded identities and real infrastructure, both open); testnet identity, infrastructure, operators and drill results remain open. | F1 for identity values; founder authorization; paid or authorized infrastructure. | Operations owner plus founder | Partially (prep only) | BLOCKED (policy approved; testnet identity/infrastructure/drills open) |
 | O2 | Operations | Production monitoring, alerting, on-call and incident response (A12) | Monitoring is deployed with real retention and multi-host targets; paging and escalation are configured; a named on-call rotation and service-level targets are approved; a real incident exercise with an independent reviewer and decision log is recorded. | `docs/OPERATIONS-READINESS.md` lists these as gaps; only loopback/single-host exercises exist; monitor software is S18. | O1 for public testnet operations. | Operations owner | Partially (software and runbooks only) | PREPARED (software); no production deployment |
 
 **Founder working policy approval (2026-12-13).** The founder approved the

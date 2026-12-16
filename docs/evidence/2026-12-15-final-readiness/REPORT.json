@@ -1,0 +1,37 @@
+{
+  "adv": {
+    "ADV-003": "O1 load half; measured locally, real infra untested",
+    "ADV-004": "F2+P2 economic half; arithmetic tool, values unapproved"
+  },
+  "branch": "readiness/adv-closure-and-gate-packs",
+  "date": "2026-12-15",
+  "gates": {
+    "E1": "POST-LAUNCH",
+    "E2": "BLOCKED",
+    "F1": "BLOCKED",
+    "F2": "BLOCKED",
+    "F3": "BLOCKED",
+    "F4": "PREPARED",
+    "F5": "BLOCKED",
+    "F6": "BLOCKED",
+    "O1": "BLOCKED",
+    "O2": "BLOCKED",
+    "P1": "PREPARED",
+    "P2": "PREPARED",
+    "R1": "PREPARED"
+  },
+  "non_software_pre_launch": {
+    "blocked": 7,
+    "closed": 0,
+    "denominator": 12,
+    "prepared": 5
+  },
+  "post_launch": {
+    "e1": "tracked, not counted"
+  },
+  "software_gates": {
+    "closed": 25,
+    "denominator": 25
+  },
+  "verdict": "NO-GO"
+}
