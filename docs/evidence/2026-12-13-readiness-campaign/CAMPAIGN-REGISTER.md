@@ -1346,6 +1346,19 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.91 Founder approves the F4 cadence: calendar-month UTC
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the decision, `REPO` for recording it |
+| Decision | Vesting timestamp cadence is calendar-month UTC, approved 2026-12-16: same day and time each month, clamped to month end |
+| Recorded | `docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`, with `SHA256SUMS`. No signature artifact exists; the record names the founder instruction as its source and says so. |
+| Amounts preserved | 2,500,000,000 founder SVC over 48 monthly tranches, no cliff; 500,000,000 other-founder SVC over 24 months; treasury and participation unchanged |
+| Documents updated | register, matrix, ledger, decision package, action pack, and `docs/DECISION-REGISTER.md`; fixed 30-day is no longer presented as an option anywhere, only as this build's current behaviour until the binding lands |
+| Guard | `scripts/test_f4_consistency.py` rewritten: 7 tests assert the approved cadence and decision date in all six documents, forbid the stale "cadence is open" phrasings, and still forbid a different tranche count. `test_check_launch_ledger.py` fixture updated for the new F4 row tail. |
+| Gate status | **F4 stays PREPARED.** The decision half is closed. The gate's own definition also requires the cadence in the manifest and genesis with a versioned binding and boundary tests, and `manifest.go` still pins fixed 30-day. Not closed on a decision alone. |
+| Non-claims | No code behaviour changed; no genesis built; no tokenomics change; no merge. |
+
 ### 1.90 Final corrections: one C17 number everywhere, F4 stated the same way everywhere
 
 | Field | Value |

@@ -64,16 +64,19 @@ choose the exact month rule.
 | Fixed 28-day intervals | Simple and conservative | 48 tranches = 1,344 days, visibly shorter than four years; not recommended |
 
 **Approved and not open:** 2,500,000,000 founder SVC over 48 monthly tranches
-with no cliff, and 500,000,000 other-founder SVC over 24 months. The choice below
-is the cadence only; it does not change the tranche count or any duration.
+with no cliff, and 500,000,000 other-founder SVC over 24 months. The cadence is
+also decided: **APPROVED 2026-12-16, calendar-month UTC** (same day and time each
+month, clamped to month end), recorded in
+`docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`.
 
-**Example proposal only; not approved:** fixed 30-day UTC intervals for v1,
-with the schedule published as exact Unix timestamps at genesis. Choose
-calendar-month UTC only if legal, investor or founder expectations require
-calendar alignment.
+Fixed 30-day UTC is no longer an open option. It remains the behaviour of this
+build and of the devnet until the manifest binds calendar-month UTC, so it is
+documented above as the current implementation, not as a candidate.
 
-**Decision required:** choose one rule and confirm that the first tranche vests
-at the end of month 1, with no cliff. Until then the gate is BLOCKED.
+**Remaining work, not a decision:** add a versioned cadence field to the
+manifest, reject mixed cadences, bind the choice into the genesis hash, and
+extend the boundary tests to the calendar-month cases (leap year, month end,
+year boundary). Until that lands, F4 stays PREPARED.
 
 **Implementation after approval:** `node/internal/vesting` now computes both
 rules deterministically and has boundary tests for leap years, month ends and

@@ -47,17 +47,19 @@ person spends minutes, not hours.
 | Repo state | ready: `manifest.go` refuses placeholder governance fields |
 | Blocking class | founder value |
 
-## F4 vesting rule
+## F4 vesting cadence
 
 | | |
 |---|---|
 | Already approved | 2,500,000,000 founder SVC (25%) over **48 monthly tranches, no cliff**; 500,000,000 other-founder SVC over 24 months; participation 65% locked (`docs/DECISION-REGISTER.md`, `docs/MAINNET-GO-DECISION-PACKAGES.md`) |
-| Still unapproved | only the **cadence** that turns "monthly" into block timestamps: fixed 30-day intervals from genesis, or calendar-month UTC with month-end clamping. The tranche count is not open. |
-| Exact action | Record the cadence choice, one phrase. Do not re-open the 48-tranche allocation. |
-| Evidence file | `docs/evidence/<date>-f4-cadence/DECISION.md` |
-| Acceptance | the selected cadence is in the manifest and genesis; if calendar-month, the versioned binding and boundary tests exist; the tranche count is still 48 and the allocation total unchanged |
-| Repo state | ready: both cadences implemented and tested; the build pins fixed 30-day until the choice is recorded |
-| Blocking class | founder value, cadence only |
+| Cadence | **APPROVED 2026-12-16: calendar-month UTC**, same day and time each month, clamped to month end (`docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`). Fixed 30-day UTC is no longer an option; it is only this build's current behaviour until the binding lands |
+| Tranche count | 48 monthly tranches, no cliff. The tranche count is not open. |
+| Still open | implementation and verification, not a decision: a versioned cadence field in the manifest, rejection of mixed cadences, the cadence bound into the genesis hash, boundary tests for leap year, month end and year boundary, and a rebuilt genesis |
+| Exact action | Implement the binding and its boundary tests, then rebuild the genesis and confirm the cadence appears in the manifest digest |
+| Evidence file | `docs/evidence/<date>-f4-calendar-month-binding/` with the test output and the manifest field |
+| Acceptance | the manifest and genesis carry calendar-month UTC; `go test ./node/internal/vesting/...` passes with leap-year and month-end cases; the tranche count is still 48 and the allocation total unchanged |
+| Repo state | decision recorded; `node/internal/vesting` computes both cadences; `manifest.go` still pins fixed 30-day |
+| Blocking class | repository implementation, then founder genesis rebuild |
 
 ## F5 activation authorization
 

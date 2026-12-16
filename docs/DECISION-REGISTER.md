@@ -426,13 +426,19 @@ current workstream matrix.
   generate keys, create Mainnet keystores, build genesis or approve addresses.
   The custody and address-generation procedure template is
   `docs/MAINNET-ALLOCATION-CUSTODY.md`. D8 remains open.
-- **Vesting-month rule:** fixed 30-day intervals versus calendar-month UTC.
-  The devnet uses fixed 30 days; the mainnet manifest rejects intervals outside
-  28-31 days and flags the exact rule as unresolved. `node/internal/vesting`
-  now computes both rules deterministically, including leap-year and month-end
-  clamping, but does not select a rule or change consensus. Options and the
-  proposed v1 choice are in `docs/MAINNET-GO-DECISION-PACKAGES.md` section 2.
-  **Blocking.**
+- **Vesting-month rule - APPROVED 2026-12-16: calendar-month UTC.** The founder
+  selected calendar-month UTC: the same day and time each month, clamped to the
+  end of the month where the day does not exist. The amounts and durations are
+  unchanged: 2,500,000,000 founder SVC over 48 monthly tranches with no cliff,
+  500,000,000 other-founder SVC over 24 months. Fixed 30-day intervals remain
+  only the behaviour of this build and of the devnet until the binding lands.
+  `node/internal/vesting` computes both cadences deterministically, including
+  leap-year and month-end clamping. What remains is implementation and
+  verification, not a decision: a versioned cadence field in the manifest,
+  rejection of mixed cadences, the cadence bound into the genesis hash,
+  boundary tests, and a rebuilt genesis. Recorded in
+  `docs/evidence/2026-12-16-founder-f4-cadence/DECISION.md`.
+  **Implementation blocking; decision closed.**
 
 ## D9. Cryptographic formats and key management
 
