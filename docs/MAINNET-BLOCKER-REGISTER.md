@@ -1,6 +1,7 @@
 # SVC Mainnet blocker register
 
-Date: 2026-12-13
+Date: 2026-12-15
+Prior recheck: 2026-12-13
 Verdict: **NO-GO**
 Baseline: `main` at `302a1d0e741277706c35633ef7961db37c446154`
 Open stack: PR #60 branch docs/mainnet-blocker-register-2026-12-13 (code head
@@ -30,7 +31,11 @@ software gate, the checklist wins and this file must be corrected.
   never added together.
 - The software denominator is fixed at **25** gates. It is not renumbered,
   expanded or reduced by this register.
-- The non-software hard-blocker denominator is fixed at **13** items.
+- The non-software hard-blocker denominator is fixed at **12** pre-launch
+  items. `E1` (external audit) is tracked with the same fields as post-launch
+  under `F-POLICY-2026-12-15-LAUNCH`, so the tracked non-software total is
+  **13** = 12 pre-launch + 1 post-launch. The 12 is the denominator that
+  counts; the 13 is the row count.
 - The optional post-launch denominator is fixed at **10** items and is excluded
   from launch readiness.
 - No composite launch-readiness percentage is claimed. The only current
@@ -41,7 +46,9 @@ software gate, the checklist wins and this file must be corrected.
   acceptance criteria were met.
 - A prior task's claim is not evidence. Every status below was rechecked
   against the current source, the GitHub API, or committed evidence on
-  2026-12-13.
+  2026-12-13, and rechecked again on 2026-12-15 against the readiness branches.
+  The 2026-12-15 pass added repository evidence to F2, O1 and P2 without
+  changing any status: none of them meets its acceptance criteria yet.
 - No physical host, third-party audit, signed release, public testnet
   operation or production key custody is claimed.
 
@@ -54,7 +61,7 @@ software gate, the checklist wins and this file must be corrected.
 | Post-launch assurance E1 (optional, tracked) | 1 | 0 | 1 | 0 | excluded from launch readiness |
 | Optional post-launch items B01-B10 | 10 | n/a | n/a | n/a | excluded from launch readiness |
 | Total hard blockers (software + pre-launch non-software) | 37 | 25 | 5 | 7 | **No composite percentage is claimed** |
-| Total tracked non-software items | 13 | 0 | 6 | 7 | 12 pre-launch + 1 post-launch |
+| Total tracked non-software items | 13 | 0 | 6 | 7 | 12 pre-launch + 1 post-launch = 13 rows |
 
 The software fraction `25 / 25 = 100.0%` is carried forward unchanged from the
 prior canonical software register. It was not recalculated against a different

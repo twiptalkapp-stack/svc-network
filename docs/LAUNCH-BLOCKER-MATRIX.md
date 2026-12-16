@@ -23,6 +23,7 @@ enforces the register's own arithmetic.
 | Claim | Where | Verdict |
 |---|---|---|
 | 16 `HARD_GATE` rows, 0 closed | `docs/LAUNCH-BLOCKER-LEDGER.md` before this audit | Wrong denominator. 12 are the register's pre-launch items; the other 4 were invented IDs. |
+| "non-software hard-blocker denominator is fixed at **13** items" | `docs/MAINNET-BLOCKER-REGISTER.md` section 0 before 2026-12-15 | Wording error in the highest-precedence document. The register's own section 1 counts 12 pre-launch; 13 is the row count once the post-launch `E1` is included. Section 0 now states 12 counts and 13 rows, and `check_blocker_register.py` fails if the two are confused again. |
 | 11 `BLOCKED` + 5 `PREPARED` | ledger row statuses | Wrong by 4 `BLOCKED`: the four invented rows were all `BLOCKED`. The register says 7 `BLOCKED` + 5 `PREPARED`. |
 | 25/25 software gates closed | `docs/MAINNET-GO-GATE-CHECKLIST.md` | Correct and unchanged. None of the 12 ledger items is a software gate. |
 | 12 pre-launch non-software items, 0 closed | `docs/MAINNET-BLOCKER-REGISTER.md` | Correct and unchanged; this is the denominator. |

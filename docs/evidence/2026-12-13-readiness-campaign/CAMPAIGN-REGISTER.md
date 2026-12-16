@@ -1346,6 +1346,18 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.88 The register's own denominator contradiction, fixed
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Finding | `docs/MAINNET-BLOCKER-REGISTER.md` section 0 said "the non-software hard-blocker denominator is fixed at **13** items", while its own section 1 counted 12 pre-launch plus E1. The register is the highest-precedence document, so every downstream document (ledger, matrix, action packs) was inheriting a contradiction from it. |
+| Fix | Section 0 now states 12 pre-launch items count and the tracked total is 13 rows = 12 + E1. The header date is 2026-12-15 with the 2026-12-13 recheck kept as history, and the "rechecked on" line now says both dates and that the 2026-12-15 pass added evidence without changing any status. |
+| Guard | `check_blocker_register.py` gained `check_denominator_wording`, which fails if the 12 statement is missing, if the 13-row statement is missing, or if the document again calls 13 the denominator. `scripts/test_check_blocker_register.py` covers all three and runs in `devnet.yml`. |
+| Also fixed | The R1 pack listed 19 candidate contexts and left the selection to the admin. The repository already fixes the set: `docs/GITHUB-BRANCH-PROTECTION.md` lists 16 and `scripts/ci/check-required-contexts.py` passes with "16 documented contexts, 4 workflows". The pack now cites that list and records that the live ruleset has **no** `required_status_checks` rule at all, so the admin must add it, not just enable the ruleset. |
+| Also fixed | The F4 pack now separates the approved allocation (48 monthly tranches, no cliff) from the open cadence choice (fixed 30-day vs calendar-month UTC). The F2 pack now matches `A2-DESIGN-REVIEW.md`: A2 is **not safe to implement now** and is not required for F2 to close. |
+| Non-claims | No status changed. Still 0 of 12 pre-launch gates closed. |
+
 ### 1.87 ADV-003 and ADV-004 resolved, load containment measured
 
 | Field | Value |

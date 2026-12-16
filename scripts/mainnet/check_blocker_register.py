@@ -109,6 +109,25 @@ def check_arithmetic(text: str) -> None:
             fail(f"missing arithmetic statement: {phrase}")
 
 
+def check_denominator_wording(text: str) -> None:
+    """The 12 and the 13 must never be confused again.
+
+    Twelve pre-launch items are the hard-blocker denominator; thirteen is the
+    row count once the post-launch E1 is included. A previous revision said the
+    denominator was fixed at 13, which contradicted section 1, the ledger, the
+    matrix and the action packs.
+    """
+    required = [
+        "The non-software hard-blocker denominator is fixed at **12** pre-launch",
+        "the tracked non-software total is\n  **13** = 12 pre-launch + 1 post-launch",
+    ]
+    for phrase in required:
+        if phrase not in text:
+            fail(f"missing denominator statement: {phrase!r}")
+    if "non-software hard-blocker denominator is fixed at **13**" in text:
+        fail("the register calls 13 the hard-blocker denominator; 12 is the denominator, 13 is the row count")
+
+
 def check_non_software(rows: list[list[str]]) -> None:
     if len(rows) != NON_SOFTWARE_IDS:
         fail(f"expected {NON_SOFTWARE_IDS} non-software rows, found {len(rows)}")
@@ -499,6 +518,7 @@ def main() -> int:
     text = REGISTER.read_text()
 
     check_arithmetic(text)
+    check_denominator_wording(text)
     blocker_section = section(
         text,
         "## 3. Non-software hard launch blockers",

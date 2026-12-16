@@ -1,8 +1,10 @@
 # Gate action packs: the shortest exact path for each open gate
 
 Date: 2026-12-15
-Denominator: 12 pre-launch hard gates plus `E1` post-launch
-(`docs/LAUNCH-BLOCKER-MATRIX.md`). Nothing here reopens an approved decision.
+Denominator: 12 pre-launch hard gates. `E1` is tracked as post-launch, so the
+register holds 13 non-software rows: 12 that count, 1 that does not
+(`docs/MAINNET-BLOCKER-REGISTER.md` sections 0 and 1, which win on any
+disagreement). Nothing here reopens an approved decision.
 
 Each pack names the single next action, the evidence file that proves it, and
 the check that must pass. Where the repository can finish the work, it is
@@ -27,9 +29,9 @@ person spends minutes, not hours.
 |---|---|
 | Already recorded | at least four independent validators; permissionless participation; Decision 1 = A2 as policy; internal design review of A2 |
 | Still unapproved | `MinSelfBond`, `MinDelegation`, `MaxValidators`, slash fractions, unbonding period, evidence max age, validator identities, implementation authorization for A2 |
-| Exact action | Record the numbers and the identities; authorize A2 only with the structural design in `A2-DESIGN-REVIEW.md`; then `svc-node mainnet build-genesis` with the approved manifest |
+| Exact action | Record the numbers and the identities; then `svc-node mainnet build-genesis` with the approved manifest. A2 stays unimplemented: `A2-DESIGN-REVIEW.md` says **not safe to implement now** until its preconditions (treasury is a single ed25519 account today) are met and separately approved. |
 | Evidence file | `docs/evidence/<date>-f2-values/DECISION.md`; genesis `verify-genesis` output |
-| Acceptance | genesis validates with at least four validators, no duplicate operators, and `MinSelfBond` non-zero; ADV-004 scenarios 1, 4 and 5 have a stated cost |
+| Acceptance | genesis validates with at least four validators, no duplicate operators, and `MinSelfBond` non-zero; ADV-004 scenarios 1, 4 and 5 have a stated cost. A2-funded self-bonds are not required for F2 to close; if they are used, the A2 preconditions apply first. |
 | Repo state | ready: no default values exist; every parameter must be supplied and is validated |
 | Blocking class | founder value plus A2 implementation authorization |
 
@@ -49,11 +51,13 @@ person spends minutes, not hours.
 
 | | |
 |---|---|
-| Exact action | Select fixed 30-day UTC or calendar-month UTC, one word |
-| Evidence file | `docs/evidence/<date>-f4-rule/DECISION.md` |
-| Acceptance | the selected rule is in the manifest and genesis; if calendar-month, the versioned binding and boundary tests exist |
-| Repo state | ready: both rules implemented and tested; build pins fixed 30-day until changed |
-| Blocking class | founder value |
+| Already approved | 2,500,000,000 founder SVC (25%) over **48 monthly tranches, no cliff**; 500,000,000 other-founder SVC over 24 months; participation 65% locked (`docs/DECISION-REGISTER.md`, `docs/MAINNET-GO-DECISION-PACKAGES.md`) |
+| Still unapproved | only the **cadence** that turns "monthly" into block timestamps: fixed 30-day intervals from genesis, or calendar-month UTC with month-end clamping. The tranche count is not open. |
+| Exact action | Record the cadence choice, one phrase. Do not re-open the 48-tranche allocation. |
+| Evidence file | `docs/evidence/<date>-f4-cadence/DECISION.md` |
+| Acceptance | the selected cadence is in the manifest and genesis; if calendar-month, the versioned binding and boundary tests exist; the tranche count is still 48 and the allocation total unchanged |
+| Repo state | ready: both cadences implemented and tested; the build pins fixed 30-day until the choice is recorded |
+| Blocking class | founder value, cadence only |
 
 ## F5 activation authorization
 
@@ -94,19 +98,22 @@ Exact required settings, none of which this work changes:
 | Ruleset | `SVC Main Branch Protection` (id `29397647`), currently `enforcement: disabled` by founder preference |
 | Targets | `~DEFAULT_BRANCH` and `~ALL` |
 | Rules | deletion blocked, non-fast-forward blocked, update blocked, linear history, PR required with 3 approvals, last-push approval, thread resolution, code quality, required signatures |
-| Required status checks | the 16 checks that pass on every pull request: Adversarial security exercise (fast tier); Dependency and vulnerability audit; Deterministic simulation and fuzz smoke; Key custody and start-guard drill; Light-client smoke (single host); Linux and Windows laptop packages; Linux x64 operator package; Local-first launch and founder-failover simulation; Mainnet-like simulation matrix (fast tier); Multi-node alert and recovery exercise; Multi-node devnet verification; Multi-node incident drill; Ops monitor tests and live smoke; Readiness verdict (fast tier, every push); Reproducible laptop package; SSH harness orchestration smoke (single host); Secret and safety scan; Unit tests (Go and Rust); Windows x64 build, tests and package |
+| Missing rule | `required_status_checks` is **absent** from the live ruleset (checked 2026-12-15): the administrator must add that rule, not just enable the ruleset |
+| Required status checks | the 16 contexts in `docs/GITHUB-BRANCH-PROTECTION.md` "Required status checks", which `scripts/ci/check-required-contexts.py` verifies against the four PR workflows: Secret and safety scan; Unit tests (Go and Rust); Dependency and vulnerability audit; Multi-node devnet verification; Ops monitor tests and live smoke; SSH harness orchestration smoke (single host); Key custody and start-guard drill; Multi-node incident drill; Light-client smoke (single host); Linux and Windows laptop packages; Reproducible laptop package; Linux x64 operator package; Windows x64 build, tests and package; Multi-node alert and recovery exercise; Deterministic simulation and fuzz smoke; Local-first launch and founder-failover simulation |
 | Bypass | `current_user_can_bypass: never` |
 
-Note: the list above is 19 names; the register's requirement is "the 16 required
-contexts". The three that also appear as skipped on pull requests — Adversarial
-security exercise (slow tier, strict), Mainnet-like simulation matrix (slow
-tier, strict), Combined readiness verdict — are excluded, leaving 19 candidates.
-The administrator selects the 16 and records the chosen set; this document does
-not decide it.
+The 16 are already decided: they are the pull-request jobs the workflows emit,
+and the checker refuses any list that does not match both the workflows and the
+ruleset payload. `Adversarial security exercise (fast tier)`, `Mainnet-like
+simulation matrix (fast tier)` and `Readiness verdict (fast tier, every push)`
+run on pull requests but are **not** required contexts; the slow tiers and the
+combined verdict do not report on pull requests at all. The administrator
+therefore has no selection to make, only the enablement and the payload to
+apply.
 
 | | |
 |---|---|
-| Exact action | Administrator enables the ruleset, adds the 16 contexts, decides the signing path |
+| Exact action | Administrator adds the `required_status_checks` rule with the 16 contexts above, sets `enforcement: active`, and decides the required-signatures path (`required_signatures` is already in the ruleset but inactive while enforcement is off) |
 | Evidence file | `GET /branches/main/protection` 200 response, or the ruleset JSON with `enforcement: active` |
 | Acceptance | a PR with a failing required check cannot merge; a direct push to `main` is rejected |
 | Blocking class | repository administrator |
