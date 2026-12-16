@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="svc-emblem-dark-title">
+  <title id="svc-emblem-dark-title">SVC emblem for deep navy</title>
+  <defs>
+    <linearGradient id="svc-emblem-dark-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#12DCEB"/>
+      <stop offset=".52" stop-color="#087BFF"/>
+      <stop offset="1" stop-color="#1E5BFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M256 54 L404 140 L404 222 L256 136 L151 197 L151 315 L256 376 L361 315 L361 274 L256 335 L194 299 L194 213 L256 177 L404 263 L404 349 L256 435 L108 349 L108 140 Z" fill="none" stroke="url(#svc-emblem-dark-gradient)" stroke-width="25" stroke-linejoin="bevel"/>
+</svg>

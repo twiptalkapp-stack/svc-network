@@ -6,6 +6,7 @@
 //! validator node executable; it contains no consensus logic and ships no
 //! network parameters.
 
+mod brand;
 mod config;
 mod ops;
 mod pe;
@@ -190,6 +191,7 @@ fn run() -> CmdResult {
     let args = parse_args()?;
     match args.command.as_str() {
         "help" => {
+            println!("{}", brand::banner());
             print!("{USAGE}");
             Ok(())
         }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="svc-lockup-dark-title svc-lockup-dark-desc">
+  <title id="svc-lockup-dark-title">SVC — INDEPENDENT. PERMISSIONLESS. VERIFIABLE.</title>
+  <desc id="svc-lockup-dark-desc">SVC wordmark with the geometric emblem and the SVC tagline for deep navy backgrounds.</desc>
+  <defs>
+    <linearGradient id="svc-lockup-dark-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#12DCEB"/>
+      <stop offset=".52" stop-color="#087BFF"/>
+      <stop offset="1" stop-color="#1E5BFF"/>
+    </linearGradient>
+  </defs>
+  <svg x="16" y="40" width="190" height="240" viewBox="95.5 41.5 321 406">
+    <path d="M256 54 L404 140 L404 222 L256 136 L151 197 L151 315 L256 376 L361 315 L361 274 L256 335 L194 299 L194 213 L256 177 L404 263 L404 349 L256 435 L108 349 L108 140 Z" fill="none" stroke="url(#svc-lockup-dark-gradient)" stroke-width="25" stroke-linejoin="bevel"/>
+  </svg>
+  <text x="276" y="215" font-family="Arial, Helvetica, sans-serif" font-size="190" font-weight="800" letter-spacing="-12" fill="#F4F8FF">SVC</text>
+  <path d="M278 236 H1140" stroke="#12DCEB" stroke-width="4"/>
+  <text x="278" y="278" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="600" letter-spacing="4.4" fill="#A9C2E8">INDEPENDENT. PERMISSIONLESS. VERIFIABLE.</text>
+</svg>

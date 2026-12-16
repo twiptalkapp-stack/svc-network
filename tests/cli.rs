@@ -77,6 +77,13 @@ fn help_lists_workflow_commands() {
 }
 
 #[test]
+fn help_shows_brand_tagline() {
+    let out = run(&["help"]);
+    assert!(out.status.success());
+    assert!(stdout(&out).contains("INDEPENDENT. PERMISSIONLESS. VERIFIABLE."));
+}
+
+#[test]
 fn missing_profile_is_usage_error() {
     let out = run(&["status"]);
     assert_eq!(out.status.code(), Some(2));
