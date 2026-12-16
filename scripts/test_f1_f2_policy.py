@@ -37,9 +37,18 @@ REQUIRED = {
     "no administrator bypass": ["bypass"],
     "four independent operators": ["four independent operators"],
     "no geographic quota": ["no geographic quota"],
+    "permissionless admission": ["permissionless admission"],
+    "uniform bond": ["uniform bond"],
+    "rewards from participation only": ["no additional minting"],
+    "deterministic penalties": ["proportionate"],
+    "uniform unbonding": ["uniform unbonding"],
+    "permissionless delegation": ["permissionless delegation"],
+    "delegator exit rights": ["undelegate at any time"],
 }
 
 FORBIDDEN = [
+    "admission by founder approval",
+    "additional minting is permitted",
     "geographic distribution is required",
     "minimum number of countries is",
     "at least two countries",
@@ -63,6 +72,13 @@ class PolicyConsistency(unittest.TestCase):
 
     def test_the_five_decision_records_exist(self) -> None:
         names = [
+            "2026-12-16-founder-f2-permissionless-admission",
+            "2026-12-16-founder-f2-uniform-bond",
+            "2026-12-16-founder-f2-rewards-from-participation",
+            "2026-12-16-founder-f2-deterministic-penalties",
+            "2026-12-16-founder-f2-uniform-unbonding",
+            "2026-12-16-founder-f2-permissionless-delegation",
+            "2026-12-16-founder-f2-delegator-exit-rights",
             "2026-12-16-founder-f1-genesis-time",
             "2026-12-16-founder-f1-four-destinations",
             "2026-12-16-founder-treasury-2of3",

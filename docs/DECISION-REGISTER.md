@@ -432,6 +432,46 @@ current workstream matrix.
   regions and no per-location cap. This supersedes a proposed geographic rule
   that was not approved. See
   `docs/evidence/2026-12-16-founder-f2-no-geographic-quota/DECISION.md`.
+- **PERMISSIONLESS ADMISSION (2026-12-16):** anyone meeting the published,
+  objective technical and economic requirements may operate a validator without
+  personal approval from the founder or a central administrator. No
+  discretionary allowlist and no founder-veto admission mechanism may be
+  introduced; objective protocol safety requirements and consensus rules still
+  apply. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-permissionless-admission/DECISION.md`.
+- **UNIFORM BOND (2026-12-16):** every validator faces the same published bond
+  requirement, with no founder, insider or other special discount. The amount
+  comes from the staking economics review and is not guessed or invented. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-bond/DECISION.md`.
+- **REWARDS FROM PARTICIPATION (2026-12-16):** validator rewards come
+  exclusively from the existing 6,500,000,000 SVC participation allocation, with
+  no additional minting and no supply expansion, and the same published rules
+  apply to all eligible validators. Reward rates, schedules and release of
+  locked participation funds are not authorised. See
+  `docs/evidence/2026-12-16-founder-f2-rewards-from-participation/DECISION.md`.
+- **DETERMINISTIC PENALTIES (2026-12-16):** penalties and slashing are
+  transparent, deterministic, protocol-defined, proportionate, publicly
+  documented and applied equally; double-signing and prolonged downtime may
+  incur defined penalties under specified rules; there is no discretionary
+  founder intervention and no selective exemption. Amounts, evidence windows and
+  unbonding durations are not decided. See
+  `docs/evidence/2026-12-16-founder-f2-deterministic-penalties/DECISION.md`.
+- **UNIFORM UNBONDING (2026-12-16):** all validators follow the same published,
+  protocol-defined unbonding period; the duration is selected after evaluating
+  security, slashing exposure and liquidity, and no number is invented here. See
+  `docs/evidence/2026-12-16-founder-f2-uniform-unbonding/DECISION.md`.
+- **PERMISSIONLESS DELEGATION (2026-12-16):** SVC holders may delegate stake to
+  validators without running a node, retain ownership of delegated tokens, and
+  face rewards and slashing under transparent, deterministic, published rules.
+  Commission caps, reward rates, slashing shares and unbonding duration are not
+  decided. See
+  `docs/evidence/2026-12-16-founder-f2-permissionless-delegation/DECISION.md`.
+- **DELEGATOR EXIT RIGHTS (2026-12-16):** delegators may switch validators or
+  undelegate at any time, subject only to the same published, protocol-defined
+  unbonding period and objective protocol security rules. No discretionary
+  permission, founder approval or administrator approval is required. The
+  unbonding duration and other numeric parameters remain open. See
+  `docs/evidence/2026-12-16-founder-f2-delegator-exit-rights/DECISION.md`.
 - **Address-format risk (retained, 2026-12-13):** the consensus address format
   remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
   lowercase hex. It is network-independent, has no per-network prefix and has no

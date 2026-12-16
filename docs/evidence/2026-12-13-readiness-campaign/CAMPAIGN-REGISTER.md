@@ -1346,6 +1346,19 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.93 Seven validator, staking and delegation policies recorded
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the policies; `REPO` for recording them |
+| Policies | permissionless validator admission with no allowlist or founder veto; uniform published bond with no special discount and an amount set by the staking economics review; rewards only from the 6,500,000,000 SVC participation allocation with no additional minting; transparent, deterministic, proportionate and equal penalties with no discretionary exemption; one published unbonding period for every validator; permissionless delegation with retained token ownership; delegators may switch validators or undelegate at any time subject only to the published unbonding period |
+| Evidence | seven `DECISION.md` files under `docs/evidence/2026-12-16-founder-f2-*`, each with `SHA256SUMS` |
+| Documents updated | register, matrix, ledger, `docs/DECISION-REGISTER.md`, `docs/F2-STAKING-DECISION-PACKAGE.md`, and the F2 action pack |
+| Guard | `scripts/test_f1_f2_policy.py` extended to 8 policy labels across all five documents, forbidden admission-by-approval and extra-minting phrases, and the existence of every decision record |
+| No numbers | No bond amount, reward rate, slash fraction, evidence window, unbonding duration or commission cap was set. Every one of them stays open for economic and security review. |
+| Gate status | F2 remains open: numeric parameters, four real independent operators, identities, infrastructure separation and evidence are all outstanding. |
+| Non-claims | No recruitment, funding, minting, keys, genesis, signing, deployment or launch. |
+
 ### 1.92 Five founder policy decisions recorded for F1, F2 and treasury
 
 | Field | Value |
