@@ -1346,6 +1346,19 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.94 Consolidated F2 policy: nine more approvals and one authoritative document
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the policies; `REPO` for the consolidation |
+| New policies | validators set their own commission, disclosed before delegation, no hidden deductions, advance notice under a common rule; no permanent maximum validator count, no hard-coded cap and no discretionary admission |
+| Authoritative document | `docs/F2-VALIDATOR-STAKING-POLICY.md`: Part A lists 13 settled principles with their decision records; Part B names every open parameter by the exact field the code reads, with current value, why it is needed, the analysis required, its dependency and whether a founder decision is required |
+| Audit result | 16 staking parameters are unset or placeholder (`MinSelfBond`, `MinDelegation`, `MaxValidators`, `MinCommissionBps`, `MaxCommissionBps`, `EpochBlocks`, `UnbondingSeconds`, `PowerScale`, `SlashDoubleSignBps`, `SlashDowntimeBps`, `JailSeconds`, `DowntimeWindowBlocks`, `MaxDowntimeBlocks`, `SlashDestination`, `EvidenceMaxAgeSeconds`, `FeePolicy.MinFee`); seven consensus parameters carry technical defaults needing production sign-off; reward rate and schedule have no staking field and remain a D5/D12 design question |
+| D12 preserved | bounded deterministic epoch schedule, timelock and pause-only authority unchanged; numeric schedule and release conditions still unresolved, and no participation unlock without the separate approvals |
+| Guard | `scripts/test_f1_f2_policy.py` now covers 10 policy labels across five documents, the two new decision records, the consolidated document naming all 16 parameters, and the D12 text |
+| Gate status | F2 remains open. No value was invented. |
+| Non-claims | No code change, no genesis, no keys, no signing, no deployment, no launch, no merge. |
+
 ### 1.93 Seven validator, staking and delegation policies recorded
 
 | Field | Value |

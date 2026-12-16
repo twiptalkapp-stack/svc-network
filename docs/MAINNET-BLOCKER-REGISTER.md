@@ -98,6 +98,10 @@ authorized to be executed.
 
 ## 2a. Founder policy decisions recorded 2026-12-16
 
+The consolidated F2 validator and staking policy, with settled principles in
+Part A and every open numeric parameter named in Part B, is
+`docs/F2-VALIDATOR-STAKING-POLICY.md`.
+
 These are approvals, not closures. Every gate they touch stays open until the
 addresses, custodians, operators and evidence exist.
 
@@ -169,6 +173,15 @@ addresses, custodians, operators and evidence exist.
   permission, founder approval or administrator approval is required. The
   unbonding duration and other numeric parameters remain open. See
   `docs/evidence/2026-12-16-founder-f2-delegator-exit-rights/DECISION.md`.
+- **COMMISSION DISCLOSURE (2026-12-16):** validators set their own commission;
+  it is publicly visible to delegators before delegation, there are no hidden
+  deductions, and changes are announced in advance under a common published rule
+  applied to every validator. Caps, notice periods and numeric limits are not
+  decided. See `docs/evidence/2026-12-16-founder-f2-commission-disclosure/DECISION.md`.
+- **NO PERMANENT VALIDATOR MAXIMUM (2026-12-16):** there is no permanent maximum
+  validator count; the set is open-ended on objective requirements, and no
+  hard-coded permanent cap or discretionary founder admission may be introduced.
+  See `docs/evidence/2026-12-16-founder-f2-no-validator-cap/DECISION.md`.
 
 ## 3. Non-software hard launch blockers
 

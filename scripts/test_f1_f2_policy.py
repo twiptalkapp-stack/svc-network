@@ -44,6 +44,8 @@ REQUIRED = {
     "uniform unbonding": ["uniform unbonding"],
     "permissionless delegation": ["permissionless delegation"],
     "delegator exit rights": ["undelegate at any time"],
+    "commission disclosure": ["commission", "before delegation"],
+    "no validator cap": ["no permanent maximum"],
 }
 
 FORBIDDEN = [
@@ -79,6 +81,8 @@ class PolicyConsistency(unittest.TestCase):
             "2026-12-16-founder-f2-uniform-unbonding",
             "2026-12-16-founder-f2-permissionless-delegation",
             "2026-12-16-founder-f2-delegator-exit-rights",
+            "2026-12-16-founder-f2-commission-disclosure",
+            "2026-12-16-founder-f2-no-validator-cap",
             "2026-12-16-founder-f1-genesis-time",
             "2026-12-16-founder-f1-four-destinations",
             "2026-12-16-founder-treasury-2of3",
@@ -95,6 +99,24 @@ class PolicyConsistency(unittest.TestCase):
         for gate in ("F1", "F2"):
             row = next(line for line in register.splitlines() if line.startswith(f"| {gate} | Founder"))
             self.assertNotIn("| CLOSED |", row, f"{gate} is marked CLOSED by a policy approval")
+
+
+    def test_the_consolidated_f2_policy_names_every_open_parameter(self) -> None:
+        text = (ROOT / "docs/F2-VALIDATOR-STAKING-POLICY.md").read_text()
+        self.assertIn("No numeric value in this document is approved", text)
+        for name in (
+            "MinSelfBond", "MinDelegation", "MaxValidators", "MinCommissionBps",
+            "MaxCommissionBps", "EpochBlocks", "UnbondingSeconds", "PowerScale",
+            "SlashDoubleSignBps", "SlashDowntimeBps", "JailSeconds",
+            "DowntimeWindowBlocks", "MaxDowntimeBlocks", "SlashDestination",
+            "EvidenceMaxAgeSeconds", "FeePolicy.MinFee",
+        ):
+            self.assertIn(name, text, f"the consolidated policy does not name {name}")
+
+    def test_the_consolidated_policy_keeps_d12_authority_intact(self) -> None:
+        text = (ROOT / "docs/F2-VALIDATOR-STAKING-POLICY.md").read_text()
+        self.assertIn("pause-only authority", text)
+        self.assertIn("timelock", text)
 
 
 if __name__ == "__main__":

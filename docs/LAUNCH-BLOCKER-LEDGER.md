@@ -49,6 +49,9 @@ below `docs/launch-blockers-baseline.txt`.
 
 ## Policy approvals recorded 2026-12-16
 
+The consolidated F2 policy, with Part A principles and Part B open parameters, is
+`docs/F2-VALIDATOR-STAKING-POLICY.md`.
+
 Approvals constrain the closure test; they do not close a row.
 
 - **GENESIS-TIME RULE (2026-12-16):** the permanent production genesis
@@ -119,6 +122,15 @@ Approvals constrain the closure test; they do not close a row.
   permission, founder approval or administrator approval is required. The
   unbonding duration and other numeric parameters remain open. See
   `docs/evidence/2026-12-16-founder-f2-delegator-exit-rights/DECISION.md`.
+- **COMMISSION DISCLOSURE (2026-12-16):** validators set their own commission;
+  it is publicly visible to delegators before delegation, there are no hidden
+  deductions, and changes are announced in advance under a common published rule
+  applied to every validator. Caps, notice periods and numeric limits are not
+  decided. See `docs/evidence/2026-12-16-founder-f2-commission-disclosure/DECISION.md`.
+- **NO PERMANENT VALIDATOR MAXIMUM (2026-12-16):** there is no permanent maximum
+  validator count; the set is open-ended on objective requirements, and no
+  hard-coded permanent cap or discretionary founder admission may be introduced.
+  See `docs/evidence/2026-12-16-founder-f2-no-validator-cap/DECISION.md`.
 
 ## Counts
 
