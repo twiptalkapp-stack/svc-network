@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"time"
+
+	"github.com/twiptalkapp-stack/svc-network/node/internal/branding"
 )
 
 const version = "0.1.0"
@@ -54,6 +56,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
+		branding.Banner(os.Stdout)
 		fmt.Print(usageText)
 		return nil
 	}
@@ -62,6 +65,7 @@ func run(args []string) error {
 		fmt.Printf("svc-node %s (local devnet prototype)\n", version)
 		return nil
 	case "help", "-h", "--help":
+		branding.Banner(os.Stdout)
 		fmt.Print(usageText)
 		return nil
 	case "init":

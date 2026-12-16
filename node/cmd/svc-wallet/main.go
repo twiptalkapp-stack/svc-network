@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/twiptalkapp-stack/svc-network/node/internal/branding"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/keys"
 	"github.com/twiptalkapp-stack/svc-network/node/internal/wallet"
 )
@@ -55,6 +56,7 @@ func run(args []string) error {
 }
 
 func printHelp() {
+	branding.Banner(os.Stdout)
 	fmt.Print(`svc-wallet - local SVC wallet address and encrypted keystore
 
   create   --out FILE --chain-id ID [--network testnet]

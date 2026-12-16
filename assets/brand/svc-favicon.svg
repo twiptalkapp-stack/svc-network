@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="svc-favicon-title">
+  <title id="svc-favicon-title">SVC favicon</title>
+  <rect width="512" height="512" fill="#07152F"/>
+  <path d="M256 44 L420 138 L420 374 L256 468 L92 374 L92 138 Z" fill="#12DCEB"/>
+  <path d="M336 166 H214 L188 192 V230 L214 256 H298 L324 282 V320 L298 346 H176" fill="none" stroke="#07152F" stroke-width="72" stroke-linecap="square" stroke-linejoin="bevel"/>
+</svg>

@@ -1,8 +1,16 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/svc-lockup-on-dark.svg">
+    <img src="assets/brand/svc-lockup-on-light.svg" alt="SVC — INDEPENDENT. PERMISSIONLESS. VERIFIABLE." width="600">
+  </picture>
+</p>
+
 SVC Network
 
 Current workstream status, test evidence and the founder decision register are
 tracked in [`docs/STATUS.md`](docs/STATUS.md). The PoS module is implemented but
-disabled by default; see [`docs/POS-STAKING.md`](docs/POS-STAKING.md).
+disabled by default; see [`docs/POS-STAKING.md`](docs/POS-STAKING.md). Brand
+assets and usage are in [`docs/BRAND-IDENTITY.md`](docs/BRAND-IDENTITY.md).
 
 Powering a More Open, Decentralized Financial Future.
 
