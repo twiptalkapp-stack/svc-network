@@ -72,10 +72,11 @@
   "check": {
     "description": "Under a signed-transaction burst and a sustained replay flood the chain keeps finalising, an over-size transaction is refused, memory stays bounded and the mempool drains",
     "details": {
-      "blocks_advanced_burst": 14,
+      "blocks_advanced_burst": 13,
       "blocks_advanced_sustained": 12,
-      "burst_accepted": 1100,
-      "burst_rejected": 0,
+      "burst_admitted": 1,
+      "burst_rejected": 1099,
+      "committed_transfers": 12,
       "final_mempool": 0,
       "max_mempool_observed": 1,
       "mempool_cap": 1000,
@@ -87,38 +88,40 @@
       "oversized_http_statuses": [
         400
       ],
-      "reject_reasons": {},
+      "reject_reasons": {
+        "code 3": 1099
+      },
       "rss_growth_kib": {
         "v0": {
-          "cometbft_kib": 39112,
-          "svc_node_kib": 720
+          "cometbft_kib": -80,
+          "svc_node_kib": 1960
         },
         "v1": {
-          "cometbft_kib": 2044,
-          "svc_node_kib": 1932
+          "cometbft_kib": 2188,
+          "svc_node_kib": 2372
         },
         "v2": {
-          "cometbft_kib": 756,
-          "svc_node_kib": 960
+          "cometbft_kib": 2356,
+          "svc_node_kib": 2504
         },
         "v3": {
-          "cometbft_kib": 1772,
-          "svc_node_kib": 2372
+          "cometbft_kib": 4360,
+          "svc_node_kib": 2616
         }
       },
-      "samples": 43,
-      "sustained_requests": 1800,
+      "samples": 162,
+      "sustained_requests": 21400,
       "transactions_signed": 1100
     },
     "id": "C17_load_containment",
     "passed": true,
-    "seconds": 29.31
+    "seconds": 28.95
   },
   "cometbft_module": "v0.38.27",
-  "generated_at": "2026-12-15T21:46:10Z",
+  "generated_at": "2026-12-16T06:40:44Z",
   "git_dirty": true,
   "go_version": "go version go1.27.5 linux/amd64",
   "harness": "svc-local-devnet",
   "network_mode": "loopback",
-  "repo_commit": "4d04b68b642709df83837435bf02a5de07c4bef0"
+  "repo_commit": "255368cb4c54217c0c88cceee3776544ff548fb7"
 }

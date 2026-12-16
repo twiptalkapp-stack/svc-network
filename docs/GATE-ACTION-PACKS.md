@@ -141,7 +141,7 @@ apply.
 
 | | |
 |---|---|
-| Already done | load containment measured on a local four-validator devnet: 1,100 accepted transfers, 1,800 replays, 12 blocks committed during the sustained phase, over-size transaction refused with the configured cap, memory bounded, mempool drained (`docs/evidence/2026-12-15-load-containment/`) |
+| Already done | load containment measured on a local four-validator devnet: 1,100-transfer burst, 21,400 sustained requests, 12 blocks committed during the sustained phase, over-size transaction refused with the configured cap, memory bounded, mempool drained. The burst also proved the nonce rule: 1,099 of 1,100 single-account transfers were refused with code 3, so one account holds one mempool slot and cannot fill the cap alone (`docs/evidence/2026-12-15-load-containment/`) |
 | Exact action | Approve testnet chain ID and network ID, stand up the public testnet, repeat the load and partition drills on real hosts, record alert-storm results |
 | Evidence file | `docs/evidence/<date>-o1-testnet/` with drill transcripts and monitor exports |
 | Acceptance | the C17 criteria pass on real infrastructure; failure, partition and alert-storm drills are recorded with timestamps |

@@ -45,23 +45,31 @@ and one transaction of 100 KiB.
 
 | Criterion | Threshold | Measured (2026-12-15) | Result |
 |---|---|---|---|
-| Mempool never exceeds its cap | `n_txs <= mempool.size` at every 250 ms sample | cap 1000, max observed 1 | pass, but see residual |
+| Mempool never exceeds its cap | `n_txs <= mempool.size` at every 50 ms sample | cap 1000, max observed 1 | pass |
+| One account holds at most one slot | <= 2 slots from a single sender | 1 | pass; 1,099 of 1,100 transfers refused with CheckTx code 3 |
 | Liveness under sustained load | >= 3 blocks during the 10 s replay phase | 12 blocks | pass |
-| Liveness during the burst | >= 1 block | 14 blocks | pass |
+| Liveness during the burst | >= 1 block | 13 blocks | pass |
 | Over-size transaction refused | JSON-RPC error naming the cap | `Tx too large. Max size is 65536, but got 102400` | pass |
 | Oversize bodies refused | no HTTP 200 | 64/64 HTTP 400 | pass |
-| Memory bounded | svc-node < 256 MiB, cometbft < 512 MiB growth | svc-node <= 2.4 MiB, cometbft <= 39 MiB | pass |
+| Memory bounded | svc-node < 256 MiB, cometbft < 512 MiB growth | svc-node <= 2.6 MiB, cometbft <= 4.4 MiB | pass |
 | Drain and recovery | mempool <= 5% of cap within 60 s, chain still advancing | 0 of 1000, advancing | pass |
+| Admitted transfers commit | every admitted tx appears in state | 1 admitted, 12 committed across the run | pass |
 | No node exits | all four alive | all four alive | pass |
 
 Full result: `docs/evidence/2026-12-15-load-containment/devnet-load.json`.
 
-**Residual, stated plainly.** `mempool_cap_exercised: false`. The devnet commits
-faster than 1,100 transactions can fill a 1,000-entry mempool, so the run proves
-containment of request pressure, of over-size input and of memory, but it does
-not prove behaviour at a saturated mempool. Closing that needs either a slowed
-block interval or a much larger burst, and closing ADV-003 at all needs O1's
-real infrastructure.
+**Why the cap cannot be filled from one account, and why that is the finding.**
+`CheckTx` admits only the exact next nonce (`node/internal/ledger/tx.go`:
+`tx.Nonce != want` is rejected). A single sender therefore holds at most one
+mempool slot no matter how fast it sends: 1,099 of 1,100 transfers were refused
+with code 3 while the chain kept committing. Saturating 1,000 slots needs 1,000
+distinct funded accounts with a current nonce, which is an identity and funding
+cost rather than a bandwidth cost. `mempool_cap_exercised` stays false, and C17
+fails if one account ever holds more than two slots, so a regression in the
+nonce rule is caught.
+
+The residual is real but narrow: behaviour at a mempool saturated by many
+funded identities, and all real-infrastructure behaviour, which belongs to O1.
 
 ## 4. ADV-004 threat model and exploit scenarios
 
@@ -88,6 +96,8 @@ ADV-004 is closed when all of the following hold, and not before:
 3. The quorum cost is computed from the approved genesis, not from a template:
    for the approved distribution, the stake needed to reach 1/3 and 2/3 is
    stated, and the A2 self-bond funding path is shown not to concentrate it.
+   `scripts/mainnet/quorum_cost.py` does this arithmetic and
+   `docs/F2-QUORUM-COST-WORKSHEET.md` is the one page that records it.
 4. Someone other than the implementer reviews 1-3 and records the result.
 
 Steps 1 and 2 are founder and operator actions. Step 3 is arithmetic on

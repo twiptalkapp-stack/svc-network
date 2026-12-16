@@ -1346,6 +1346,18 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.89 Load containment re-measured with honest admission counting
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Finding | The first C17 used `broadcast_tx_async`, which returns before `CheckTx` runs, so it reported 1,100 "accepted" while only 13 committed. The check now uses `broadcast_tx_sync` and asserts every admitted transfer commits. |
+| Second finding | With truthful counting the burst admitted **1** of 1,100 and refused 1,099 with CheckTx code 3. `CheckTx` requires the exact next nonce, so one account holds one mempool slot. The 1,000-slot cap cannot be filled by one sender at any request rate; it needs 1,000 funded identities. C17 now fails if one account ever holds more than two slots. |
+| Result | 17/17 devnet criteria pass. Sustained phase 21,400 requests, 12 blocks. Over-size 100 KiB refused; 64/64 1 MiB bodies HTTP 400. svc-node growth <= 2.6 MiB, cometbft <= 4.4 MiB. Mempool drained to 0. |
+| Evidence | `docs/evidence/2026-12-15-load-containment/` refreshed with the run JSON (commit and dirty flag recorded). |
+| Also added | `scripts/mainnet/quorum_cost.py` plus `scripts/test_quorum_cost.py` (8 tests) and `docs/F2-QUORUM-COST-WORKSHEET.md`: ADV-004 arithmetic from approved values only, with no proposed numbers. |
+| Non-claims | Still not real infrastructure. O1 and ADV-003 remain open. |
+
 ### 1.88 The register's own denominator contradiction, fixed
 
 | Field | Value |

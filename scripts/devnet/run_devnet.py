@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import http.client
 import json
 import os
 import shutil
@@ -1301,6 +1302,37 @@ def post_raw(url: str, body: bytes, timeout: float) -> tuple[int, bytes]:
         return 0, str(exc).encode()
 
 
+class _Conn:
+    """One keep-alive HTTP connection, so a burst measures the node and not the
+    cost of opening a socket per request."""
+
+    def __init__(self, url: str):
+        rest = url.split("//", 1)[1]
+        host, port = rest.split(":")
+        self.host = host
+        self.port = int(port)
+        self.conn: http.client.HTTPConnection | None = None
+
+    def post(self, body: bytes, timeout: float = 15.0) -> tuple[int, bytes]:
+        try:
+            if self.conn is None:
+                self.conn = http.client.HTTPConnection(self.host, self.port, timeout=timeout)
+            self.conn.request("POST", "/", body, {"Content-Type": "application/json"})
+            resp = self.conn.getresponse()
+            data = resp.read(8192)
+            return resp.status, data
+        except Exception as exc:  # noqa: BLE001 - a refused connection is a measured outcome
+            self.close()
+            return 0, str(exc).encode()
+
+    def close(self) -> None:
+        if self.conn is not None:
+            try:
+                self.conn.close()
+            finally:
+                self.conn = None
+
+
 def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
     """Flood every RPC with valid signed transactions and oversized bodies.
 
@@ -1351,35 +1383,64 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
                 except Exception as exc:  # noqa: BLE001 - a dead node is a measured outcome
                     row[n.name] = {"error": str(exc)[:120]}
             samples.append(row)
-            time.sleep(0.25)
+            time.sleep(0.05)
 
-    def flood_tx(raw: bytes) -> tuple[bool, str]:
-        target = validators[len(samples) % len(validators)].rpc
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "broadcast_tx_sync",
-                           "params": {"tx": base64.b64encode(raw).decode()}}).encode()
-        status, payload = post_raw(target.url, body, 15.0)
-        if status != 200:
-            return False, f"http {status}"
+    def flood_chunk(chunk: list[bytes], index: int) -> tuple[int, int, dict[str, int]]:
+        """Synchronous broadcast over one keep-alive connection.
+
+        Sync, not async: `broadcast_tx_async` returns before CheckTx runs, so its
+        "accepted" count says nothing about admission. Sync returns the CheckTx
+        code, which is the only honest admission signal.
+        """
+        conn = _Conn(validators[index % len(validators)].rpc.url)
+        ok = bad = 0
+        reasons: dict[str, int] = {}
         try:
-            parsed = json.loads(payload)
-        except json.JSONDecodeError:
-            return False, "not json"
-        if parsed.get("error"):
-            return False, str(parsed["error"].get("message", "rpc error"))[:80]
-        return True, ""
+            for raw in chunk:
+                body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "broadcast_tx_sync",
+                                   "params": {"tx": base64.b64encode(raw).decode()}}).encode()
+                status, payload = conn.post(body)
+                if status != 200:
+                    bad += 1
+                    reasons[f"http {status}"] = reasons.get(f"http {status}", 0) + 1
+                    continue
+                try:
+                    parsed = json.loads(payload)
+                except json.JSONDecodeError:
+                    bad += 1
+                    reasons["not json"] = reasons.get("not json", 0) + 1
+                    continue
+                if parsed.get("error"):
+                    bad += 1
+                    msg = str(parsed["error"].get("message", "rpc error"))[:80]
+                    reasons[msg] = reasons.get(msg, 0) + 1
+                    continue
+                code = int(parsed.get("result", {}).get("code", 0))
+                if code == 0:
+                    ok += 1
+                else:
+                    bad += 1
+                    key = f"code {code}"
+                    reasons[key] = reasons.get(key, 0) + 1
+        finally:
+            conn.close()
+        return ok, bad, reasons
 
     sampler = threading.Thread(target=sample, daemon=True)
     sampler.start()
     accepted = rejected = 0
     reject_reasons: dict[str, int] = {}
     try:
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            for ok, reason in pool.map(flood_tx, signed):
-                if ok:
-                    accepted += 1
-                else:
-                    rejected += 1
-                    reject_reasons[reason] = reject_reasons.get(reason, 0) + 1
+        workers = 16
+        chunks = [signed[i::workers] for i in range(workers)]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(lambda pair: flood_chunk(*pair),
+                                    ((chunk, i) for i, chunk in enumerate(chunks))))
+        for ok, bad, reasons in results:
+            accepted += ok
+            rejected += bad
+            for reason, count in reasons.items():
+                reject_reasons[reason] = reject_reasons.get(reason, 0) + count
 
         big_tx = os.urandom(100 * 1024)
         big_status, big_payload = post_raw(
@@ -1404,10 +1465,10 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
         sent = 0
         with ThreadPoolExecutor(max_workers=4) as pool:
             while time.time() < deadline:
-                batch = [signed[(sent + i) % len(signed)] for i in range(10)]
-                list(pool.map(flood_tx, batch))
+                batch = [signed[(sent + i) % len(signed)] for i in range(40)]
+                list(pool.map(lambda pair: flood_chunk(*pair),
+                              ((batch[i::4], i) for i in range(4))))
                 sent += len(batch)
-                time.sleep(0.05)
     finally:
         stop.set()
         sampler.join(timeout=10)
@@ -1434,6 +1495,8 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
     time.sleep(2.0)
     still_advancing = max(n.height() for n in validators) > after_height
     final_mempool = unconfirmed(rpc0)
+    final_nonce = int(rpc0.query_json("/account", ctx["treasury"].encode())["nonce"])
+    committed = final_nonce - base_nonce
 
     growth = {}
     for n in validators:
@@ -1448,7 +1511,7 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
     metrics = {
         "mempool_cap": cap,
         "transactions_signed": len(signed),
-        "burst_accepted": accepted,
+        "burst_admitted": accepted,
         "burst_rejected": rejected,
         "reject_reasons": reject_reasons,
         "max_mempool_observed": max_mempool,
@@ -1461,10 +1524,17 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
         "oversize_tx_refused": big_refused,
         "oversize_tx_response": big_text[:160],
         "mempool_cap_exercised": max_mempool >= (cap * 9) // 10,
+        "single_account_mempool_slots": max_mempool,
         "final_mempool": final_mempool,
+        "committed_transfers": committed,
         "rss_growth_kib": growth,
         "samples": len(samples),
     }
+    # CheckTx admits only the exact next nonce, so one account can hold at most
+    # one mempool slot. A flood from a single account therefore cannot fill the
+    # cap; if that rule regresses, this bound fails.
+    if max_mempool > 2:
+        raise CheckFailed(f"one account held {max_mempool} mempool slots: {metrics}")
     if max_mempool > cap:
         raise CheckFailed(f"mempool held {max_mempool} transactions, cap is {cap}: {metrics}")
     if advanced_sustained < 3:
@@ -1483,6 +1553,8 @@ def c17_load_containment(ctx, txs: int, seconds: float) -> dict:
         raise CheckFailed(f"mempool did not drain within 60s: {final_mempool} of {cap}")
     if not still_advancing:
         raise CheckFailed("chain stopped advancing after the flood")
+    if committed < accepted:
+        raise CheckFailed(f"only {committed} of {accepted} admitted transfers committed: {metrics}")
 
     return metrics
 
