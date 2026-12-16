@@ -21,6 +21,7 @@ person spends minutes, not hours.
 | Evidence file | `docs/evidence/<date>-f1-values/DECISION.md` plus the verify output |
 | Acceptance | `svc-node mainnet verify` reports no identity blocker; `svc-wallet allocation-preflight` reports four distinct addresses with matching public keys; no `REQUIRED_` token remains in `config/mainnet.toml` |
 | Repo state | ready: manifest validation rejects placeholders, preflight is public-key only, the active-network banner and genesis allowlist are implemented |
+| Recorded policy 2026-12-16 | genesis time is UTC and **set once** at freeze, never guessed, backdated or shifted for deployment delays; four separately verified destinations (treasury, founder vesting, other founders' vesting, participation), each checked against its intended allocation before approval; treasury is a mandatory 2-of-3 multisig with three distinct custodians, no person holding two shares, documented and tested recovery, no administrator bypass (`docs/evidence/2026-12-16-founder-f1-genesis-time/`, `...-f1-four-destinations/`, `...-treasury-2of3/`) |
 | Blocking class | founder value; one human comparison of the four addresses |
 
 ## F2 staking values, validator identities, self-bond funding
@@ -33,6 +34,7 @@ person spends minutes, not hours.
 | Evidence file | `docs/evidence/<date>-f2-values/DECISION.md`; genesis `verify-genesis` output |
 | Acceptance | genesis validates with at least four validators, no duplicate operators, and `MinSelfBond` non-zero; ADV-004 scenarios 1, 4 and 5 have a stated cost. A2-funded self-bonds are not required for F2 to close; if they are used, the A2 preconditions apply first. |
 | Repo state | ready: no default values exist; every parameter must be supplied and is validated |
+| Recorded policy 2026-12-16 | four independent operators with separate ownership and operational control; four nodes under one organisation do not satisfy; **no geographic quota** (geography is not a gate, no minimum countries, no per-location cap) (`docs/evidence/2026-12-16-founder-f2-four-independent-operators/`, `...-f2-no-geographic-quota/`) |
 | Blocking class | founder value plus A2 implementation authorization |
 
 ## F3 governance decision and treasury policy

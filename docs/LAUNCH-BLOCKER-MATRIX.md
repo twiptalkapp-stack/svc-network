@@ -70,6 +70,39 @@ gate, so the denominator does not move.
 | ADV-003 resource exhaustion | O1 | measured on a local four-validator devnet: 1,100-transfer burst from one account admitted 1 and refused 1,099 with CheckTx code 3 (exact-next-nonce rule, one mempool slot per account); 12 blocks during a 10 s replay flood of 21,400 requests; over-size transaction refused at the 64 KiB cap; memory bounded; mempool drained (`docs/evidence/2026-12-15-load-containment/`). Global cap saturation needs many funded identities and is not exercised; real-host drills open | load, partition and alert-storm drills on real hosts |
 | ADV-004 Sybil economics | F2 and P2 | six exploit scenarios mapped to the tests that cover them (`docs/ADV-003-ADV-004-CLOSURE.md`) | approved numbers, independent owners, quorum-cost computation and a non-implementer review |
 
+## 3a. Founder policy decisions recorded 2026-12-16
+
+They change what the gates require, not whether they are met.
+
+- **GENESIS-TIME RULE (2026-12-16):** the permanent production genesis
+  timestamp is UTC and is **set once**, when the final production genesis is
+  frozen and approved. It must not be guessed, backdated, or shifted to
+  accommodate deployment delays. Any later change requires explicit founder
+  approval and regenerated genesis evidence. Recorded in
+  `docs/evidence/2026-12-16-founder-f1-genesis-time/DECISION.md`.
+- **FOUR VERIFIED DESTINATIONS (2026-12-16):** the production genesis plan must
+  carry four separately verified allocation destinations: (1) treasury,
+  (2) founder vesting, (3) other founders' vesting, (4) participation
+  allocation. Each is independently checked against its intended allocation
+  before production genesis approval. Recorded in
+  `docs/evidence/2026-12-16-founder-f1-four-destinations/DECISION.md`.
+- **TREASURY CUSTODY (2026-12-16):** mandatory 2-of-3 multisig with three
+  distinct custodians; no one person may control two signing shares; any two of
+  the three may authorize treasury transactions; recovery and signer-replacement
+  procedures must be documented and tested before Mainnet; no individual
+  administrator may bypass the threshold. Recorded in
+  `docs/evidence/2026-12-16-founder-treasury-2of3/DECISION.md`.
+- **FOUR INDEPENDENT OPERATORS (2026-12-16):** the initial four validators must
+  be controlled by four independent operators with separate ownership and
+  operational control; four nodes operated by one organisation do not satisfy
+  the requirement. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-four-independent-operators/DECISION.md`.
+- **NO GEOGRAPHIC QUOTA (2026-12-16):** geography is not a gate. Validators may
+  come from anywhere; there is no minimum number of countries or regions and no
+  per-location cap. This supersedes a proposed geographic rule that was **not
+  approved**; the four-independent-operator requirement stands. Recorded in
+  `docs/evidence/2026-12-16-founder-f2-no-geographic-quota/DECISION.md`.
+
 ## 4. Folded sub-requirements
 
 | Folded ID | Folded into | Why it is not independent | Evidence |

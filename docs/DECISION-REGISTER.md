@@ -399,9 +399,39 @@ current workstream matrix.
   founder retains control subject to protocol-enforced 48-month vesting. Other
   founders 500M: separate allocation wallet with documented distribution
   authorization. Participation 6.5B: protocol-controlled distribution, not
-  administrator-controlled. The 2-of-3 treasury custody and role assignments
-  are intended policy pending technical and security validation. See
+  administrator-controlled. The 2-of-3 treasury custody is now **approved mandatory policy**
+  (2026-12-16): three distinct custodians, no person controlling two signing
+  shares, any two authorizing treasury transactions, documented and tested
+  recovery and signer replacement before Mainnet, and no administrator bypass.
+  The technical and security validation, the named custodians and the custody
+  evidence are still outstanding. See
   `docs/evidence/2026-12-13-founder-f1-decision-2-policy/DECISION.md`.
+- **Genesis-time rule - APPROVED 2026-12-16:** the permanent production genesis
+  timestamp is UTC and is set once, when the final production genesis is frozen
+  and approved. It must not be guessed, backdated or shifted to accommodate
+  deployment delays; a later change needs explicit founder approval and
+  regenerated genesis evidence. See
+  `docs/evidence/2026-12-16-founder-f1-genesis-time/DECISION.md`.
+- **Four verified destinations - APPROVED 2026-12-16:** treasury, founder
+  vesting, other founders' vesting and participation allocation are four
+  separately verified destinations, each checked against its intended
+  allocation before production genesis approval. See
+  `docs/evidence/2026-12-16-founder-f1-four-destinations/DECISION.md`.
+- **Treasury custody - APPROVED 2026-12-16:** mandatory 2-of-3 multisig with
+  three distinct custodians, no person controlling two shares, any two
+  authorizing, recovery and signer replacement documented and tested before
+  Mainnet, no administrator bypass. See
+  `docs/evidence/2026-12-16-founder-treasury-2of3/DECISION.md`.
+- **Four independent operators - APPROVED 2026-12-16:** the initial four
+  validators must be run by four independent operators with separate ownership
+  and operational control; four nodes under one organisation do not satisfy the
+  requirement. See
+  `docs/evidence/2026-12-16-founder-f2-four-independent-operators/DECISION.md`.
+- **No geographic quota - APPROVED 2026-12-16:** geography is not a gate;
+  validators may come from anywhere, with no minimum number of countries or
+  regions and no per-location cap. This supersedes a proposed geographic rule
+  that was not approved. See
+  `docs/evidence/2026-12-16-founder-f2-no-geographic-quota/DECISION.md`.
 - **Address-format risk (retained, 2026-12-13):** the consensus address format
   remains `svc` plus the first 20 bytes of `SHA-256(ed25519_public_key)` in
   lowercase hex. It is network-independent, has no per-network prefix and has no

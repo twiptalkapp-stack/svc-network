@@ -1346,6 +1346,18 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.92 Five founder policy decisions recorded for F1, F2 and treasury
+
+| Field | Value |
+|---|---|
+| Class | `FOUNDER-AUTH` for the decisions; `REPO` for recording them |
+| Decisions | (1) genesis timestamp is UTC and set once at freeze, never guessed, backdated or shifted for deployment delays; (2) four separately verified allocation destinations: treasury, founder vesting, other founders' vesting, participation; (3) treasury custody is a mandatory 2-of-3 multisig with three distinct custodians, no person holding two shares, documented and tested recovery, no administrator bypass; (4) the initial four validators are four independent operators, not four nodes under one organisation; (5) **no geographic quota** - geography is not a gate and the proposed geographic rule is superseded |
+| Evidence | `docs/evidence/2026-12-16-founder-f1-genesis-time/`, `...-f1-four-destinations/`, `...-treasury-2of3/`, `...-f2-four-independent-operators/`, `...-f2-no-geographic-quota/`, each with `DECISION.md` and `SHA256SUMS` |
+| Documents updated | register (new section 2a), matrix (3a), ledger (policy approvals), action packs (F1 and F2 rows), `docs/DECISION-REGISTER.md` (five new bullets; the 2-of-3 sentence moves from "intended policy" to approved mandatory policy) |
+| Guard | `scripts/test_f1_f2_policy.py`, 4 tests: all five documents carry all five decisions, no document imposes a geographic quota, the five decision files exist, and neither F1 nor F2 is marked CLOSED by a policy approval. Wired into `devnet.yml`. |
+| Gate status | F1 and F2 remain open. Approvals change what the gates require; they supply no addresses, custodians, operators, signatures or evidence. |
+| Non-claims | No keys, wallets, genesis, signing, deployment, recruitment, publication or launch. |
+
 ### 1.91 Founder approves the F4 cadence: calendar-month UTC
 
 | Field | Value |
