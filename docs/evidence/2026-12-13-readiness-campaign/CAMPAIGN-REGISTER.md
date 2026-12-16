@@ -1346,6 +1346,17 @@ locally for the bash side and through `devnet.yml` for the PowerShell side.
 | Gate effect | None closed or downgraded. F3 stays `BLOCKED`, F4 stays `PREPARED`. |
 | Consequence | No remaining launch gate is repository-fixable: every one needs a founder value, a signature, a repository setting, a device, a host or an operator. The only repository work left is depth on ADV-003 and ADV-004, which simulation cannot close either. |
 
+### 1.90 Final corrections: one C17 number everywhere, F4 stated the same way everywhere
+
+| Field | Value |
+|---|---|
+| Class | `REPO` |
+| Correction 1 | The register's O1 evidence cell and the matrix's ADV-003 row still said "1,100 accepted transfers", which came from the superseded async measurement. Both now state the authoritative result: 1 admitted, 1,099 refused with CheckTx code 3, one mempool slot per account, 21,400 sustained requests, 12 blocks. Global cap saturation is still unexercised and needs many funded identities. |
+| Historical evidence | The superseded async run is kept unedited as `docs/evidence/2026-12-15-load-containment/devnet-load-async-superseded.json` with a `superseded` block naming the reason and the replacement. It is not corrected in place. |
+| Correction 2 | F4 now reads the same in the register, matrix, ledger, decision package and action pack: 2,500,000,000 founder SVC over 48 monthly tranches with no cliff, and 500,000,000 other-founder SVC over 24 months are approved; the only open choice is the timestamp cadence, fixed 30-day UTC or calendar-month UTC. |
+| Guard | `scripts/test_f4_consistency.py` (5 tests) fails if any of the five documents stops stating the approved allocation and both cadences, if the action pack stops saying the tranche count is not open, or if a conflicting tranche count appears. Wired into `devnet.yml`. |
+| Non-claims | No status changed; no policy changed; no gate closed. |
+
 ### 1.89 Load containment re-measured with honest admission counting
 
 | Field | Value |

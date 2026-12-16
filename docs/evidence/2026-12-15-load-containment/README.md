@@ -39,10 +39,14 @@ slots, so a regression in the nonce rule is caught.
    and C9/C16 stopped the parent instead of the consensus engine. Fixed to search
    descendants only; C9, C16 and C17 pass.
 2. `broadcast_tx_async` returns before `CheckTx` runs, so an async flood reports
-   "accepted" for transactions that are then dropped. The first async run claimed
-   1,100 accepted while only 13 committed. The check now uses `broadcast_tx_sync`,
-   whose CheckTx code is the only honest admission signal, and asserts that every
-   admitted transfer commits.
+   "accepted" for transactions that are then dropped. The superseded async run
+   claimed 1,100 accepted while only 13 committed. The check now uses
+   `broadcast_tx_sync`, whose CheckTx code is the only honest admission signal,
+   and asserts that every admitted transfer commits.
+
+The superseded raw measurement is kept unedited as
+`devnet-load-async-superseded.json`, with a `superseded` block naming the reason
+and the replacement. It is history, not a current result.
 
 ## What this does not show
 

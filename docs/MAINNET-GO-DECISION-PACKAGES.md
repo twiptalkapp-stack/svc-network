@@ -63,6 +63,10 @@ choose the exact month rule.
 | Calendar-month UTC, same day/time each month, clamp to month end | Matches ordinary "monthly" expectations; 48 tranches spans four calendar years | Needs calendar arithmetic, month-end handling and new schedule tests; changes claim timing and state hash |
 | Fixed 28-day intervals | Simple and conservative | 48 tranches = 1,344 days, visibly shorter than four years; not recommended |
 
+**Approved and not open:** 2,500,000,000 founder SVC over 48 monthly tranches
+with no cliff, and 500,000,000 other-founder SVC over 24 months. The choice below
+is the cadence only; it does not change the tranche count or any duration.
+
 **Example proposal only; not approved:** fixed 30-day UTC intervals for v1,
 with the schedule published as exact Unix timestamps at genesis. Choose
 calendar-month UTC only if legal, investor or founder expectations require

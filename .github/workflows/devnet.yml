@@ -75,6 +75,8 @@ jobs:
         run: python3 scripts/test_check_blocker_register.py
       - name: Quorum cost calculation tests
         run: python3 scripts/test_quorum_cost.py
+      - name: F4 cadence consistency tests
+        run: python3 scripts/test_f4_consistency.py
       - name: Installer tests
         run: bash scripts/laptop/test-install.sh
       - name: Bootstrap stop tests
