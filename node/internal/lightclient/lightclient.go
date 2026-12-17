@@ -189,6 +189,9 @@ func fetchTarget(ctx context.Context, p lightprovider.Provider, requested, trust
 	if err != nil {
 		return nil, fmt.Errorf("fetch target light block: %w", err)
 	}
+	if target == nil || target.SignedHeader == nil || target.SignedHeader.Header == nil {
+		return nil, fmt.Errorf("fetch target light block: incomplete light block")
+	}
 	if target.Height <= trustedHeight {
 		return nil, fmt.Errorf("target height %d must be greater than checkpoint height %d", target.Height, trustedHeight)
 	}
@@ -205,6 +208,9 @@ func verifyFullChain(ctx context.Context, p lightprovider.Provider, trusted *typ
 		lb, err := p.LightBlock(ctx, h)
 		if err != nil {
 			return 0, fmt.Errorf("fetch light block %d: %w", h, err)
+		}
+		if lb == nil {
+			return 0, fmt.Errorf("fetch light block %d: incomplete light block", h)
 		}
 		if err := lb.ValidateBasic(pol.ChainID); err != nil {
 			return 0, fmt.Errorf("light block %d: %w", h, err)
